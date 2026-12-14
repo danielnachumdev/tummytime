@@ -213,7 +213,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  listEvents: (babyId: number) => request<CareEvent[]>(`/api/babies/${babyId}/events`),
+  listEvents: (babyId: number, limit = 500) =>
+    request<CareEvent[]>(`/api/babies/${babyId}/events?limit=${Math.min(500, Math.max(1, limit))}`),
   deleteEvent: (babyId: number, eventId: number) =>
     request<{ status: string }>(`/api/babies/${babyId}/events/${eventId}`, { method: 'DELETE' }),
   stats: (babyId: number, window = 'today') =>

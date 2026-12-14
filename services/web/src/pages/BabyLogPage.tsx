@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { api, type Baby, type CareEvent, type CareEventImportResult, type CareStats } from '../api'
 import { useRouteBaby } from '../babies'
 import { Button } from '../components/Button'
+import { CareActivityChart } from '../components/CareActivityChart'
+import { CareDayTimeline } from '../components/CareDayTimeline'
 import { Disclosure } from '../components/Disclosure'
 import { TextField } from '../components/Field'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
@@ -14,6 +16,7 @@ import { Section } from '../components/Section'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { StatGrid, StatTile } from '../components/StatTile'
 import { useToast } from '../components/Toast'
+import type { StatsWindow } from '../lib/careActivitySeries'
 import { CARE_KINDS, careKindMeta } from '../lib/careKinds'
 import {
   datetimeLocalToIso,
@@ -26,8 +29,6 @@ import {
   toDatetimeLocalValue,
 } from '../lib/format'
 import { useQuickLog } from '../lib/useQuickLog'
-
-type StatsWindow = 'today' | '7d' | '30d'
 
 type DayGroup = { key: string; date: Date; events: (CareEvent & { at: Date })[] }
 
@@ -221,9 +222,15 @@ export function BabyLogPage() {
             />
           ))}
         </StatGrid>
+        <div className="care-visuals">
+          <h3 className="care-visuals-heading">{t('activityChart')}</h3>
+          <CareActivityChart events={events} window={statsWindow} />
+          <h3 className="care-visuals-heading">{t('activityTimeline')}</h3>
+          <CareDayTimeline events={events} window={statsWindow} />
+        </div>
       </Section>
 
-      <Section title={t('timeline')} icon="clock">
+      <Section title={t('timeline')} icon="clock" description={t('timelineRecordsHint')}>
         {groups.length === 0 ? (
           <EmptyState icon="clock" title={t('timelineEmpty')} body={t('timelineEmptyHint')} />
         ) : (
