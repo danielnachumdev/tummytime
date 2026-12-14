@@ -33,6 +33,29 @@ class UserOut(BaseModel):
     family_name: str | None
     role: str | None
     preferences: dict
+    permissions: list[str] = []
+
+
+class FamilyMemberOut(BaseModel):
+    membership_id: int
+    user_id: int
+    email: str
+    display_name: str
+    role: str
+    created_at: datetime
+
+
+class FamilyMemberRolePatch(BaseModel):
+    role: Literal["admin", "parent"]
+
+
+class FamilyInviteAdminOut(BaseModel):
+    id: int
+    accept_path: str
+    expires_at: datetime
+    accepted_at: datetime | None
+    created_at: datetime
+    created_by_user_id: int
 
 
 class PreferencesPatch(BaseModel):

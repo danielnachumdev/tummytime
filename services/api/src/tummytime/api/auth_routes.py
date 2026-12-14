@@ -4,12 +4,21 @@ import json
 import secrets
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from tummytime.auth.principal import Principal
+from tummytime.auth.rbac.rbac_service import RbacService
 from tummytime.config import get_settings
-from tummytime.deps import AuthContext, current_user, get_db, optional_user, require_perm
-from tummytime.models import Family, FamilyInvite, FamilyMembership, User
+from tummytime.deps import (
+    AuthContext,
+    current_user,
+    get_db,
+    require_perm,
+    resolve_principal,
+)
+from tummytime.models import Family, FamilyInvite, FamilyMembership, Role, User
 from tummytime.reminder_engine import ensure_default_rules
 from tummytime.schemas import (
     AcceptInviteBody,
@@ -20,6 +29,7 @@ from tummytime.schemas import (
     UserOut,
 )
 from tummytime.security import hash_password, session_codec, verify_password
+from tummytime.seed import rbac_seeder
 
 router = APIRouter(prefix="/api")
 
@@ -32,11 +42,24 @@ def _prefs(user: User) -> dict:
         return {}
 
 
-def _user_out(db: Session, user: User) -> UserOut:
+def _ensure_rbac(db: Session) -> None:
+    if (
+        db.scalar(select(Role.id).limit(1)) is None
+        or db.scalar(select(Role.id).where(Role.name == "admin").limit(1)) is None
+    ):
+        rbac_seeder.seed(db)
+
+
+def _user_out(
+    db: Session, user: User, *, principal: Principal | None = None
+) -> UserOut:
     membership = (
         db.query(FamilyMembership).filter(FamilyMembership.user_id == user.id).one_or_none()
     )
     family = db.get(Family, membership.family_id) if membership else None
+    _ensure_rbac(db)
+    auth_principal = principal or Principal(user=user, token=None)
+    permissions = sorted(RbacService(db).permissions_for_principal(auth_principal))
     return UserOut(
         id=user.id,
         email=user.email,
@@ -45,6 +68,7 @@ def _user_out(db: Session, user: User) -> UserOut:
         family_name=family.name if family else None,
         role=membership.role if membership else None,
         preferences=_prefs(user),
+        permissions=permissions,
     )
 
 
@@ -87,7 +111,7 @@ def register(body: RegisterBody, response: Response, db: Session = Depends(get_d
     db.add(family)
     db.flush()
     db.add(
-        FamilyMembership(family_id=family.id, user_id=user.id, role="owner")
+        FamilyMembership(family_id=family.id, user_id=user.id, role="admin")
     )
     db.commit()
     ensure_default_rules(db, family.id)
@@ -112,10 +136,11 @@ def logout(response: Response) -> dict[str, str]:
 
 
 @router.get("/auth/me", response_model=UserOut | None)
-def me(user: User | None = Depends(optional_user), db: Session = Depends(get_db)):
-    if user is None:
+def me(request: Request, db: Session = Depends(get_db)):
+    principal = resolve_principal(request, db)
+    if principal is None:
         return None
-    return _user_out(db, user)
+    return _user_out(db, principal.user, principal=principal)
 
 
 @router.patch("/me/preferences", response_model=UserOut)
