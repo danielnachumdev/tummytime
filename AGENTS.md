@@ -22,8 +22,11 @@ Product pitch: [`README.md`](README.md). Deploy: private [`tummytime-deploy`](ht
 
 ## PII-safe (public repo)
 
-- Fixtures/screenshots/PR bodies: fictional only (`@example.com`, fake baby names)
-- No real birth dates, photos, uploaded audio, or prod dumps in git
+Public GitHub must never contain real family data. Apply to **code, fixtures, screenshots, commit messages, PR titles/bodies, comments, and CI logs**.
+
+- Use fictional only: `@example.com`, fake baby/parent names, invented track titles
+- Never include real: names, birth dates, photos, WhatsApp exports, uploaded audio, playlist/track titles from the household library, production URLs with personal content, or DB dumps
+- Prefer generic wording in PR writeups (“a YouTube track”, “demo baby”) — do not name real media or people
 - Live secrets and host inventory stay in **tummytime-deploy**
 
 ## Auth model
