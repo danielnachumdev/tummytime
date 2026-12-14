@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
 import { useAuth } from './auth'
+import { BabiesProvider } from './babies'
 import { AppLayout } from './components/AppLayout'
+import { LoadingState } from './components/Feedback'
 import { AuthPage } from './pages/AuthPage'
 import { BabyDetailPage } from './pages/BabyDetailPage'
 import { BabyLogPage } from './pages/BabyLogPage'
@@ -13,10 +14,15 @@ import { SettingsPage } from './pages/SettingsPage'
 
 function Protected({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
-  const { t } = useTranslation()
-  if (loading) return <p className="muted app-shell">{t('loading')}</p>
+  if (loading) {
+    return (
+      <div className="boot">
+        <LoadingState />
+      </div>
+    )
+  }
   if (!user) return <Navigate to="/login" replace />
-  return children
+  return <BabiesProvider key={user.id}>{children}</BabiesProvider>
 }
 
 export default function App() {

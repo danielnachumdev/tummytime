@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   api,
@@ -9,12 +9,29 @@ import {
   type Milestone,
   type Tip,
 } from '../api'
-import i18n from '../i18n'
+import { useRouteBaby } from '../babies'
+import { Button, ButtonLink } from '../components/Button'
+import { FieldRow, TextField } from '../components/Field'
+import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
+import { Icon } from '../components/Icon'
+import { List, ListRow } from '../components/List'
+import { PageHeader } from '../components/PageHeader'
+import { Section } from '../components/Section'
+import { StatGrid, StatTile } from '../components/StatTile'
+import { TipCard } from '../components/TipCard'
+import { useToast } from '../components/Toast'
+import { formatAge, formatDate } from '../lib/format'
+
+function weeksRange(fromDays: number, toDays: number): { from: number; to: number } {
+  return { from: Math.round(fromDays / 7), to: Math.round(toDays / 7) }
+}
 
 export function BabyDetailPage() {
   const { babyId = '' } = useParams()
   const id = Number(babyId)
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const toast = useToast()
+  useRouteBaby(id)
   const [baby, setBaby] = useState<Baby | null>(null)
   const [measurements, setMeasurements] = useState<Measurement[]>([])
   const [milestones, setMilestones] = useState<Milestone[]>([])
@@ -22,151 +39,227 @@ export function BabyDetailPage() {
   const [tips, setTips] = useState<Tip[]>([])
   const [weight, setWeight] = useState('')
   const [height, setHeight] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const lang = i18n.language
 
-  async function load() {
-    const [b, m, ms, cat, tipList] = await Promise.all([
-      api.getBaby(id),
-      api.listMeasurements(id),
-      api.listMilestones(id),
-      api.milestoneCatalog(),
-      api.listTips(id, i18n.language),
-    ])
-    setBaby(b)
-    setMeasurements(m)
-    setMilestones(ms)
-    setCatalog(cat)
-    setTips(tipList)
-  }
+  const load = useCallback(async () => {
+    try {
+      const [b, m, ms, cat, tipList] = await Promise.all([
+        api.getBaby(id),
+        api.listMeasurements(id),
+        api.listMilestones(id),
+        api.milestoneCatalog(),
+        api.listTips(id, lang),
+      ])
+      setBaby(b)
+      setMeasurements(m)
+      setMilestones(ms)
+      setCatalog(cat)
+      setTips(tipList)
+      setError('')
+    } catch (err) {
+      setError(errorMessage(err, t('genericError')))
+    }
+  }, [id, lang, t])
 
   useEffect(() => {
     void load()
-  }, [id])
+  }, [load])
 
   async function onMeasure(e: FormEvent) {
     e.preventDefault()
-    await api.createMeasurement(id, {
-      weight_kg: weight ? Number(weight) : undefined,
-      height_cm: height ? Number(height) : undefined,
-    })
-    setWeight('')
-    setHeight('')
-    await load()
+    if (!weight && !height) return
+    setSaving(true)
+    try {
+      await api.createMeasurement(id, {
+        weight_kg: weight ? Number(weight) : undefined,
+        height_cm: height ? Number(height) : undefined,
+      })
+      setWeight('')
+      setHeight('')
+      await load()
+      toast({ message: t('measurementSaved') })
+    } catch (err) {
+      setError(errorMessage(err, t('genericError')))
+    } finally {
+      setSaving(false)
+    }
   }
 
-  async function addCatalog(key: string, title: string) {
-    await api.createMilestone(id, {
-      title,
-      catalog_key: key,
-      achieved_at: new Date().toISOString().slice(0, 10),
-    })
-    await load()
+  async function addCatalog(item: CatalogMilestone) {
+    const title = lang === 'he' ? item.title_he : item.title_en
+    try {
+      await api.createMilestone(id, {
+        title,
+        catalog_key: item.key,
+        achieved_at: new Date().toISOString().slice(0, 10),
+      })
+      await load()
+      toast({ message: t('milestoneAdded', { title }) })
+    } catch (err) {
+      setError(errorMessage(err, t('genericError')))
+    }
   }
 
-  if (!baby) return <p className="muted">{t('loading')}</p>
+  if (!baby) return error ? <Notice tone="error">{error}</Notice> : <LoadingState />
 
-  const age = baby.age_days
-  const relevantTips = tips.filter((tip) => tip.days_from <= age && tip.days_to >= age)
+  const latest = measurements.reduce<{ weight?: Measurement; height?: Measurement }>((acc, m) => {
+    if (m.weight_kg != null && !acc.weight) acc.weight = m
+    if (m.height_cm != null && !acc.height) acc.height = m
+    return acc
+  }, {})
+  const achievedKeys = new Set(milestones.map((m) => m.catalog_key).filter(Boolean))
+  const upcoming = catalog.filter((c) => !achievedKeys.has(c.key))
+  const relevantTips = tips.filter((tip) => tip.days_from <= baby.age_days && tip.days_to >= baby.age_days)
+  const shownTips = relevantTips.length ? relevantTips : tips.slice(0, 3)
 
   return (
     <>
-      <div className="row" style={{ marginBottom: '1rem' }}>
-        <Link className="btn btn-ghost" to="/">
-          ← {t('home')}
-        </Link>
-        <Link className="btn btn-primary" to={`/babies/${id}/log`}>
-          {t('quickLog')}
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow={t('bornOn', { date: formatDate(baby.birth_date, lang) })}
+        title={baby.name}
+        subtitle={formatAge(baby.age_days, t)}
+        actions={
+          <ButtonLink to={`/babies/${id}/log`} variant="primary" icon="clock">
+            {t('quickLog')}
+          </ButtonLink>
+        }
+      />
+      {error && <Notice tone="error">{error}</Notice>}
 
-      <section className="panel">
-        <h2>{baby.name}</h2>
-        <p className="muted">{t('ageDays', { days: baby.age_days })}</p>
-      </section>
+      <Section title={t('growth')} icon="sprout" id="growth">
+        <StatGrid>
+          <StatTile
+            icon="scale"
+            label={t('weight')}
+            value={latest.weight ? `${latest.weight.weight_kg} ${t('unitKg')}` : '—'}
+            meta={
+              latest.weight?.weight_percentile != null
+                ? t('percentileShort', { value: Math.round(latest.weight.weight_percentile) })
+                : undefined
+            }
+          />
+          <StatTile
+            icon="sprout"
+            label={t('height')}
+            value={latest.height ? `${latest.height.height_cm} ${t('unitCm')}` : '—'}
+            meta={
+              latest.height?.height_percentile != null
+                ? t('percentileShort', { value: Math.round(latest.height.height_percentile) })
+                : undefined
+            }
+          />
+        </StatGrid>
 
-      <section className="panel">
-        <h2>{t('growth')}</h2>
-        <form className="stack" onSubmit={onMeasure}>
-          <div className="row">
-            <label style={{ flex: 1 }}>
-              {t('weightKg')}
-              <input
-                type="number"
-                step="0.01"
-                value={weight}
-                onChange={(e) => setWeight(e.target.value)}
-              />
-            </label>
-            <label style={{ flex: 1 }}>
-              {t('heightCm')}
-              <input
-                type="number"
-                step="0.1"
-                value={height}
-                onChange={(e) => setHeight(e.target.value)}
-              />
-            </label>
-          </div>
-          <button className="btn btn-primary" type="submit">
-            {t('save')}
-          </button>
+        <form className="form inline-form" onSubmit={onMeasure}>
+          <FieldRow>
+            <TextField
+              label={t('weightKg')}
+              type="number"
+              inputMode="decimal"
+              step="0.01"
+              min="0"
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+            />
+            <TextField
+              label={t('heightCm')}
+              type="number"
+              inputMode="decimal"
+              step="0.1"
+              min="0"
+              value={height}
+              onChange={(e) => setHeight(e.target.value)}
+            />
+          </FieldRow>
+          <Button variant="primary" type="submit" icon="plus" busy={saving} disabled={!weight && !height}>
+            {t('addMeasurement')}
+          </Button>
         </form>
-        <ul className="list">
-          {measurements.map((m) => (
-            <li key={m.id}>
-              <span>
-                {m.weight_kg != null && `${m.weight_kg} kg`}
-                {m.weight_kg != null && m.height_cm != null && ' · '}
-                {m.height_cm != null && `${m.height_cm} cm`}
-              </span>
-              <span className="muted">
-                {m.weight_percentile != null &&
-                  `${t('percentile')} W ${m.weight_percentile}%`}
-                {m.height_percentile != null &&
-                  ` H ${m.height_percentile}%`}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
 
-      <section className="panel">
-        <h2>{t('milestones')}</h2>
-        <ul className="list">
-          {milestones.map((m) => (
-            <li key={m.id}>
-              <span>{m.title}</span>
-              <span className="muted">{m.achieved_at || '—'}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="muted">{t('addFromCatalog')}</p>
-        <div className="row">
-          {catalog.map((c) => (
-            <button
-              key={c.key}
-              className="btn"
-              type="button"
-              onClick={() =>
-                void addCatalog(c.key, i18n.language === 'he' ? c.title_he : c.title_en)
-              }
-            >
-              {i18n.language === 'he' ? c.title_he : c.title_en}
-            </button>
-          ))}
-        </div>
-      </section>
+        {measurements.length > 0 && (
+          <List label={t('measurementHistory')}>
+            {measurements.map((m) => (
+              <ListRow
+                key={m.id}
+                icon="scale"
+                title={[
+                  m.weight_kg != null ? `${m.weight_kg} ${t('unitKg')}` : null,
+                  m.height_cm != null ? `${m.height_cm} ${t('unitCm')}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                meta={formatDate(m.recorded_at, lang)}
+                trailing={
+                  <span className="chip-row">
+                    {m.weight_percentile != null && (
+                      <span className="chip">
+                        {t('weightShort')} {t('percentileShort', { value: Math.round(m.weight_percentile) })}
+                      </span>
+                    )}
+                    {m.height_percentile != null && (
+                      <span className="chip">
+                        {t('heightShort')} {t('percentileShort', { value: Math.round(m.height_percentile) })}
+                      </span>
+                    )}
+                  </span>
+                }
+              />
+            ))}
+          </List>
+        )}
+      </Section>
 
-      <section className="panel">
-        <h2>{t('tips')}</h2>
-        <ul className="list">
-          {(relevantTips.length ? relevantTips : tips.slice(0, 3)).map((tip) => (
-            <li key={tip.id} style={{ display: 'block' }}>
-              <strong>{tip.title}</strong>
-              <div className="muted">{tip.body}</div>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Section title={t('milestones')} icon="star" id="milestones">
+        {milestones.length === 0 ? (
+          <EmptyState icon="star" title={t('milestonesEmpty')} body={t('milestonesEmptyHint')} />
+        ) : (
+          <List>
+            {milestones.map((m) => (
+              <ListRow
+                key={m.id}
+                icon="star"
+                tone="milestone"
+                title={m.title}
+                meta={m.achieved_at ? formatDate(m.achieved_at, lang) : '—'}
+              />
+            ))}
+          </List>
+        )}
+        {upcoming.length > 0 && (
+          <div className="catalog">
+            <h3 className="subheading">{t('addFromCatalog')}</h3>
+            <div className="catalog-grid">
+              {upcoming.map((c) => {
+                const range = weeksRange(c.typical_days_from, c.typical_days_to)
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    className="catalog-item"
+                    onClick={() => void addCatalog(c)}
+                  >
+                    <Icon name="plus" size={16} />
+                    <span className="catalog-title">{lang === 'he' ? c.title_he : c.title_en}</span>
+                    <span className="catalog-meta">{t('typicalWeeks', range)}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+      </Section>
+
+      {shownTips.length > 0 && (
+        <Section title={t('tips')} icon="bulb" id="tips" description={t('tipsHint')}>
+          <div className="tip-list">
+            {shownTips.map((tip) => (
+              <TipCard key={tip.id} tip={tip} />
+            ))}
+          </div>
+        </Section>
+      )}
     </>
   )
 }

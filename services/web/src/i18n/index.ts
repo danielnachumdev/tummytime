@@ -11,6 +11,20 @@ const saved = (() => {
   }
 })()
 
+function applyDocumentLocale(lng: string) {
+  document.documentElement.lang = lng
+  document.documentElement.dir = lng === 'he' ? 'rtl' : 'ltr'
+}
+
+i18n.on('languageChanged', (lng) => {
+  applyDocumentLocale(lng)
+  try {
+    localStorage.setItem('tummytime.locale', lng)
+  } catch {
+    /* ignore */
+  }
+})
+
 void i18n.use(initReactI18next).init({
   resources: {
     en: { common: en },
@@ -23,14 +37,6 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 })
 
-i18n.on('languageChanged', (lng) => {
-  document.documentElement.lang = lng
-  document.documentElement.dir = lng === 'he' ? 'rtl' : 'ltr'
-  try {
-    localStorage.setItem('tummytime.locale', lng)
-  } catch {
-    /* ignore */
-  }
-})
+applyDocumentLocale(i18n.language)
 
 export default i18n

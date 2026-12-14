@@ -1,123 +1,129 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type Baby, type Tip } from '../api'
+import { api, type CareStats, type Tip } from '../api'
 import { useAuth } from '../auth'
-import i18n from '../i18n'
+import { useBabies } from '../babies'
+import { AddBabyForm } from '../components/AddBabyForm'
+import { ButtonLink } from '../components/Button'
+import { Disclosure } from '../components/Disclosure'
+import { EmptyState, LoadingState } from '../components/Feedback'
+import { List, ListRow } from '../components/List'
+import { PageHeader } from '../components/PageHeader'
+import { QuickLogButtons } from '../components/QuickLogButtons'
+import { Section } from '../components/Section'
+import { TipCard } from '../components/TipCard'
+import { formatAge } from '../lib/format'
+import { useQuickLog } from '../lib/useQuickLog'
+
+function greetingKey(): string {
+  const hour = new Date().getHours()
+  if (hour < 5) return 'greetingNight'
+  if (hour < 12) return 'greetingMorning'
+  if (hour < 18) return 'greetingAfternoon'
+  return 'greetingEvening'
+}
 
 export function HomePage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { user } = useAuth()
-  const [babies, setBabies] = useState<Baby[]>([])
+  const { babies, loading, selected, select, refresh } = useBabies()
+  const [stats, setStats] = useState<CareStats | null>(null)
   const [tip, setTip] = useState<Tip | null>(null)
-  const [name, setName] = useState('')
-  const [birthDate, setBirthDate] = useState('')
-  const [sex, setSex] = useState('')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
+  const babyId = selected?.id
 
-  async function load() {
-    setLoading(true)
-    try {
-      const list = await api.listBabies()
-      setBabies(list)
-      const active = list.find((b) => b.active) || list[0]
-      if (active) {
-        setTip(await api.todayTip(active.id, i18n.language))
-      }
-    } finally {
-      setLoading(false)
-    }
-  }
+  const loadStats = useCallback(async () => {
+    if (!babyId) return
+    setStats(await api.stats(babyId, 'today'))
+  }, [babyId])
 
   useEffect(() => {
-    void load()
-  }, [])
+    setStats(null)
+    setTip(null)
+    if (!babyId) return
+    void loadStats().catch(() => setStats(null))
+    void api
+      .todayTip(babyId, i18n.language)
+      .then(setTip)
+      .catch(() => setTip(null))
+  }, [babyId, i18n.language, loadStats])
 
-  async function onAdd(e: FormEvent) {
-    e.preventDefault()
-    setError('')
-    try {
-      await api.createBaby({
-        name,
-        birth_date: birthDate,
-        sex: sex || null,
-      })
-      setName('')
-      setBirthDate('')
-      setSex('')
-      await load()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error')
-    }
+  const { busyKind, log } = useQuickLog(babyId, loadStats)
+
+  const greeting = t(greetingKey(), { name: user?.display_name ?? '' })
+
+  if (loading) return <LoadingState />
+
+  if (!selected) {
+    return (
+      <>
+        <PageHeader eyebrow={greeting} title={t('welcomeTitle')} subtitle={t('tagline')} />
+        <EmptyState icon="baby" title={t('noBabiesTitle')} body={t('noBabies')} />
+        <Section title={t('addBaby')} icon="plus" variant="raised">
+          <AddBabyForm
+            onCreated={async (baby) => {
+              await refresh()
+              select(baby.id)
+            }}
+          />
+        </Section>
+      </>
+    )
   }
-
-  if (loading) return <p className="muted">{t('loading')}</p>
 
   return (
     <>
+      <PageHeader
+        eyebrow={greeting}
+        title={selected.name}
+        subtitle={formatAge(selected.age_days, t)}
+        actions={
+          <ButtonLink to={`/babies/${selected.id}/log`} variant="secondary" iconEnd="chevronRight">
+            {t('openLog')}
+          </ButtonLink>
+        }
+      />
+
+      <Section title={t('quickLog')} description={t('quickLogHint')}>
+        <QuickLogButtons stats={stats} busyKind={busyKind} onLog={(kind) => void log(kind)} />
+      </Section>
+
       {tip && (
-        <section className="panel">
-          <h2>{t('todayTip')}</h2>
-          <strong>{tip.title}</strong>
-          <p className="muted">{tip.body}</p>
-        </section>
+        <Section title={t('todayTip')} icon="bulb">
+          <TipCard tip={tip} />
+        </Section>
       )}
 
-      <section className="panel">
-        <h2>{t('babies')}</h2>
-        {babies.length === 0 ? (
-          <p className="muted">{t('noBabies')}</p>
-        ) : (
-          <ul className="list">
-            {babies.map((b) => (
-              <li key={b.id}>
-                <div>
-                  <Link to={`/babies/${b.id}`}>
-                    <strong>{b.name}</strong>
-                  </Link>
-                  <div className="muted">{t('ageDays', { days: b.age_days })}</div>
-                </div>
-                <Link className="btn" to={`/babies/${b.id}/log`}>
-                  {t('quickLog')}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="panel">
-        <h2>{t('addBaby')}</h2>
-        <form className="stack" onSubmit={onAdd}>
-          <label>
-            {t('babyName')}
-            <input value={name} onChange={(e) => setName(e.target.value)} required />
-          </label>
-          <label>
-            {t('birthDate')}
-            <input
-              type="date"
-              value={birthDate}
-              onChange={(e) => setBirthDate(e.target.value)}
-              required
+      <Section
+        title={t('babies')}
+        icon="baby"
+        action={<span className="section-count">{babies.length}</span>}
+      >
+        <List>
+          {babies.map((b) => (
+            <ListRow
+              key={b.id}
+              icon="baby"
+              tone={b.id === selected.id ? 'brand' : undefined}
+              title={b.name}
+              meta={formatAge(b.age_days, t)}
+              to={`/babies/${b.id}`}
+              trailing={
+                <ButtonLink to={`/babies/${b.id}/log`} size="sm" variant="ghost" icon="clock">
+                  {t('navLog')}
+                </ButtonLink>
+              }
             />
-          </label>
-          <label>
-            {t('sex')}
-            <select value={sex} onChange={(e) => setSex(e.target.value)}>
-              <option value="">{t('other')}</option>
-              <option value="female">{t('female')}</option>
-              <option value="male">{t('male')}</option>
-            </select>
-          </label>
-          {error && <p className="error">{error}</p>}
-          <button className="btn btn-primary" type="submit">
-            {t('save')}
-          </button>
-        </form>
-        {user && <p className="muted">{user.email}</p>}
-      </section>
+          ))}
+        </List>
+        <Disclosure label={t('addBaby')}>
+          <AddBabyForm
+            onCreated={async (baby) => {
+              await refresh()
+              select(baby.id)
+            }}
+          />
+        </Disclosure>
+      </Section>
     </>
   )
 }

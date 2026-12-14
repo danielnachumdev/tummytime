@@ -5,6 +5,10 @@ import './i18n'
 import './styles/index.css'
 import App from './App.tsx'
 import { AuthProvider } from './auth.tsx'
+import { applyTheme, readThemePreference, watchSystemTheme } from './lib/theme'
+
+applyTheme(readThemePreference())
+watchSystemTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
