@@ -22,16 +22,45 @@ from tummytime.models import Family, FamilyInvite, FamilyMembership, Role, User
 from tummytime.reminder_engine import ensure_default_rules
 from tummytime.schemas import (
     AcceptInviteBody,
+    InviteCreateBody,
     InviteOut,
+    InvitePreviewOut,
     LoginBody,
     PreferencesPatch,
     RegisterBody,
     UserOut,
 )
-from tummytime.security import hash_password, session_codec, verify_password
+from tummytime.security import api_token_hasher, hash_password, session_codec, verify_password
 from tummytime.seed import rbac_seeder
 
 router = APIRouter(prefix="/api")
+
+INVITE_TTL = timedelta(days=14)
+
+
+def _normalize_optional_email(email: str | None) -> str | None:
+    if email is None:
+        return None
+    cleaned = str(email).strip().lower()
+    return cleaned or None
+
+
+def _usable_invite(db: Session, raw_token: str) -> FamilyInvite:
+    invite = (
+        db.query(FamilyInvite)
+        .filter(FamilyInvite.token_hash == api_token_hasher.hash(raw_token))
+        .one_or_none()
+    )
+    if invite is None:
+        raise HTTPException(status_code=404, detail="Invite not found")
+    if invite.accepted_at is not None:
+        raise HTTPException(status_code=410, detail="Invite already used")
+    expires = invite.expires_at
+    if expires.tzinfo is None:
+        expires = expires.replace(tzinfo=UTC)
+    if expires <= datetime.now(UTC):
+        raise HTTPException(status_code=410, detail="Invite expired")
+    return invite
 
 
 def _prefs(user: User) -> dict:
@@ -161,22 +190,40 @@ def patch_preferences(
 
 @router.post("/family/invites", response_model=InviteOut)
 def create_invite(
+    body: InviteCreateBody,
     ctx: AuthContext = Depends(require_perm("family:invite")),
     db: Session = Depends(get_db),
 ) -> InviteOut:
-    token = secrets.token_urlsafe(24)
+    email = _normalize_optional_email(body.email)
+    raw = secrets.token_urlsafe(32)
     invite = FamilyInvite(
         family_id=ctx.family_id,
-        token=token,
+        token_hash=api_token_hasher.hash(raw),
+        email=email,
         created_by_user_id=ctx.user.id,
-        expires_at=datetime.now(UTC) + timedelta(days=14),
+        expires_at=datetime.now(UTC) + INVITE_TTL,
     )
     db.add(invite)
     db.commit()
+    db.refresh(invite)
     return InviteOut(
-        token=token,
+        token=raw,
+        email=invite.email,
         expires_at=invite.expires_at,
-        accept_path=f"/invite/{token}",
+        accept_path=f"/invite/{raw}",
+    )
+
+
+@router.get("/auth/invites/{token}", response_model=InvitePreviewOut)
+def preview_invite(token: str, db: Session = Depends(get_db)) -> InvitePreviewOut:
+    invite = _usable_invite(db, token)
+    family = db.get(Family, invite.family_id)
+    return InvitePreviewOut(
+        valid=True,
+        email=invite.email,
+        email_bound=invite.email is not None,
+        expires_at=invite.expires_at,
+        family_name=family.name if family else None,
     )
 
 
@@ -186,14 +233,10 @@ def accept_invite(
     response: Response,
     db: Session = Depends(get_db),
 ) -> UserOut:
-    invite = (
-        db.query(FamilyInvite).filter(FamilyInvite.token == body.token).one_or_none()
-    )
-    if invite is None or invite.accepted_at is not None:
-        raise HTTPException(status_code=400, detail="Invalid invite")
-    if invite.expires_at.replace(tzinfo=UTC) < datetime.now(UTC):
-        raise HTTPException(status_code=400, detail="Invite expired")
+    invite = _usable_invite(db, body.token)
     email = body.email.lower().strip()
+    if invite.email is not None and invite.email != email:
+        raise HTTPException(status_code=400, detail="Email must match the invitation")
     if db.query(User).filter(User.email == email).one_or_none():
         raise HTTPException(status_code=409, detail="Email already registered")
     user = User(

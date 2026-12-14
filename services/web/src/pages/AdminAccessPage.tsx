@@ -194,7 +194,11 @@ export function AdminAccessPage() {
                 key={invite.id}
                 icon="link"
                 tone="brand"
-                title={invite.accept_path}
+                title={
+                  invite.email_bound && invite.email
+                    ? invite.email
+                    : t('adminInviteOpenLink')
+                }
                 meta={t('adminInviteExpires', {
                   when: formatDate(parseApiDate(invite.expires_at), i18n.language),
                 })}

@@ -25,7 +25,8 @@ export type FamilyMembershipRole = {
 
 export type FamilyInviteAdmin = {
   id: number
-  accept_path: string
+  email: string | null
+  email_bound: boolean
   expires_at: string
   accepted_at: string | null
   created_at: string
@@ -50,6 +51,21 @@ export type ApiToken = {
 
 export type ApiTokenCreated = ApiToken & {
   token: string
+}
+
+export type InviteCreated = {
+  token: string
+  email: string | null
+  expires_at: string
+  accept_path: string
+}
+
+export type InvitePreview = {
+  valid: boolean
+  email: string | null
+  email_bound: boolean
+  expires_at: string
+  family_name: string | null
 }
 
 export type Baby = {
@@ -205,7 +221,13 @@ export const api = {
     display_name: string
   }) =>
     request<User>('/api/auth/accept-invite', { method: 'POST', body: JSON.stringify(body) }),
-  createInvite: () => request<{ token: string; accept_path: string }>('/api/family/invites', { method: 'POST' }),
+  previewInvite: (token: string) =>
+    request<InvitePreview>(`/api/auth/invites/${encodeURIComponent(token)}`),
+  createInvite: (body: { email?: string | null } = {}) =>
+    request<InviteCreated>('/api/family/invites', {
+      method: 'POST',
+      body: JSON.stringify({ email: body.email?.trim() ? body.email.trim() : null }),
+    }),
   patchPreferences: (body: { theme?: string; locale?: string }) =>
     request<User>('/api/me/preferences', { method: 'PATCH', body: JSON.stringify(body) }),
 

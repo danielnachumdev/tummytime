@@ -64,7 +64,7 @@ def test_invited_parent_lacks_users_admin(tmp_path, monkeypatch) -> None:
     client = _prepare(tmp_path, monkeypatch)
     _register(client, email="admin@example.com")
 
-    invite = client.post("/api/family/invites")
+    invite = client.post("/api/family/invites", json={})
     assert invite.status_code == 200, invite.text
     token = invite.json()["token"]
 
@@ -95,7 +95,7 @@ def test_admin_can_list_and_promote_members(tmp_path, monkeypatch) -> None:
     client = _prepare(tmp_path, monkeypatch)
     _register(client, email="admin@example.com")
 
-    invite = client.post("/api/family/invites")
+    invite = client.post("/api/family/invites", json={})
     token = invite.json()["token"]
     client.post("/api/auth/logout")
     client.cookies.clear()
@@ -153,7 +153,7 @@ def test_cannot_demote_last_admin(tmp_path, monkeypatch) -> None:
 def test_admin_can_revoke_pending_invite(tmp_path, monkeypatch) -> None:
     client = _prepare(tmp_path, monkeypatch)
     _register(client)
-    created = client.post("/api/family/invites")
+    created = client.post("/api/family/invites", json={})
     assert created.status_code == 200
 
     invites = client.get("/api/admin/invites")
@@ -169,7 +169,7 @@ def test_admin_can_revoke_pending_invite(tmp_path, monkeypatch) -> None:
 def test_admin_can_revoke_member(tmp_path, monkeypatch) -> None:
     client = _prepare(tmp_path, monkeypatch)
     _register(client, email="admin@example.com")
-    invite = client.post("/api/family/invites").json()["token"]
+    invite = client.post("/api/family/invites", json={}).json()["token"]
     client.post("/api/auth/logout")
     client.cookies.clear()
 
