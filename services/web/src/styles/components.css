@@ -616,6 +616,15 @@
   color: var(--ink-2);
 }
 
+.notice-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.notice-body a {
+  font-weight: 700;
+}
+
 .empty-state {
   display: grid;
   justify-items: center;
