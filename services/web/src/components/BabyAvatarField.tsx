@@ -15,6 +15,8 @@ type Props = {
   onUpload?: (file: File) => Promise<void>
   onRemove?: () => Promise<void>
   busy?: boolean
+  /** When false, omit the visible label (e.g. Section already titles the block). */
+  showLabel?: boolean
 }
 
 export function BabyAvatarField({
@@ -25,6 +27,7 @@ export function BabyAvatarField({
   onUpload,
   onRemove,
   busy = false,
+  showLabel = true,
 }: Props) {
   const { t } = useTranslation()
   const inputId = useId()
@@ -67,16 +70,18 @@ export function BabyAvatarField({
     <div className="baby-avatar-field">
       <BabyAvatar name={name || '·'} avatarUrl={displayUrl} size="lg" />
       <div className="baby-avatar-field-actions">
-        <span className="field-label" id={`${inputId}-label`}>
-          {t('profilePhoto')}
-        </span>
+        {showLabel && (
+          <span className="field-label" id={`${inputId}-label`}>
+            {t('profilePhoto')}
+          </span>
+        )}
         <input
           ref={inputRef}
           id={inputId}
           type="file"
           accept={ACCEPT}
           className="visually-hidden"
-          aria-labelledby={`${inputId}-label`}
+          aria-label={t('profilePhoto')}
           onChange={(e) => void onPick(e)}
           disabled={busy}
         />

@@ -309,6 +309,7 @@ export function BabyDetailPage() {
           onUpload={uploadAvatar}
           onRemove={removeAvatar}
           busy={avatarBusy}
+          showLabel={false}
         />
       </Section>
 
