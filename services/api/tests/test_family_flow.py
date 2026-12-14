@@ -16,8 +16,9 @@ def test_register_baby_and_log_events(tmp_path, monkeypatch) -> None:
     database.rebind()
 
     # Ensure schema exists for this temp DB
-    from alembic import command
     from alembic.config import Config
+
+    from alembic import command
 
     cfg = Config("alembic.ini")
     command.upgrade(cfg, "head")
