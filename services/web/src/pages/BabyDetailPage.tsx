@@ -1,6 +1,15 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react'
 import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import {
   api,
   type Baby,
@@ -20,13 +29,74 @@ import { Icon } from '../components/Icon'
 import { List, ListRow } from '../components/List'
 import { PageHeader } from '../components/PageHeader'
 import { Section } from '../components/Section'
+import { SegmentedControl } from '../components/SegmentedControl'
 import { StatGrid, StatTile } from '../components/StatTile'
 import { TipCard } from '../components/TipCard'
 import { useToast } from '../components/Toast'
-import { formatAge, formatDate } from '../lib/format'
+import { formatAge, formatDate, parseApiDate } from '../lib/format'
 
-function weeksRange(fromDays: number, toDays: number): { from: number; to: number } {
-  return { from: Math.round(fromDays / 7), to: Math.round(toDays / 7) }
+type MilestoneView = 'catalog' | 'timeline'
+
+type AgeBand = {
+  key: string
+  from: number
+  to: number
+  labelKey: string
+}
+
+const AGE_BANDS: AgeBand[] = [
+  { key: '0_3', from: 0, to: 90, labelKey: 'catalogAgeBand0_3' },
+  { key: '3_6', from: 90, to: 180, labelKey: 'catalogAgeBand3_6' },
+  { key: '6_9', from: 180, to: 270, labelKey: 'catalogAgeBand6_9' },
+  { key: '9_12', from: 270, to: 365, labelKey: 'catalogAgeBand9_12' },
+  { key: '12_18', from: 365, to: 548, labelKey: 'catalogAgeBand12_18' },
+  { key: '18_24', from: 548, to: 730, labelKey: 'catalogAgeBand18_24' },
+  { key: '24plus', from: 730, to: Number.POSITIVE_INFINITY, labelKey: 'catalogAgeBand24plus' },
+]
+
+function typicalRangeLabel(fromDays: number, toDays: number, t: TFunction): string {
+  if (toDays < 180) {
+    return t('typicalWeeks', {
+      from: Math.round(fromDays / 7),
+      to: Math.round(toDays / 7),
+    })
+  }
+  return t('typicalMonths', {
+    from: Math.max(1, Math.round(fromDays / 30.4375)),
+    to: Math.round(toDays / 30.4375),
+  })
+}
+
+function categoryLabel(category: string, t: TFunction): string {
+  switch (category) {
+    case 'motor':
+      return t('categoryMotor')
+    case 'language':
+      return t('categoryLanguage')
+    case 'food':
+      return t('categoryFood')
+    case 'social':
+      return t('categorySocial')
+    default:
+      return category
+  }
+}
+
+function ageBandFor(daysFrom: number): AgeBand {
+  return AGE_BANDS.find((band) => daysFrom >= band.from && daysFrom < band.to) ?? AGE_BANDS[AGE_BANDS.length - 1]
+}
+
+function ageDaysAt(birthDate: string, achievedAt: string): number {
+  const birth = parseApiDate(birthDate)
+  const achieved = parseApiDate(achievedAt)
+  return Math.max(0, Math.floor((achieved.getTime() - birth.getTime()) / 86_400_000))
+}
+
+function notesSnippet(notes: string | null | undefined, max = 90): string | null {
+  if (!notes?.trim()) return null
+  const trimmed = notes.trim().replace(/\s+/g, ' ')
+  if (trimmed.length <= max) return trimmed
+  return `${trimmed.slice(0, max - 1).trimEnd()}…`
 }
 
 function mediaKind(contentType: string): 'image' | 'video' | 'audio' | 'other' {
@@ -184,6 +254,7 @@ export function BabyDetailPage() {
   const [saving, setSaving] = useState(false)
   const [avatarBusy, setAvatarBusy] = useState(false)
   const [error, setError] = useState('')
+  const [milestoneView, setMilestoneView] = useState<MilestoneView>('catalog')
   const lang = i18n.language
 
   const load = useCallback(async () => {
@@ -275,6 +346,40 @@ export function BabyDetailPage() {
     }
   }
 
+  const achievedKeys = useMemo(
+    () => new Set(milestones.map((m) => m.catalog_key).filter(Boolean)),
+    [milestones],
+  )
+  const upcoming = useMemo(
+    () =>
+      catalog
+        .filter((c) => !achievedKeys.has(c.key))
+        .slice()
+        .sort((a, b) => a.typical_days_from - b.typical_days_from || a.key.localeCompare(b.key)),
+    [catalog, achievedKeys],
+  )
+  const catalogByBand = useMemo(() => {
+    const groups: { band: AgeBand; items: CatalogMilestone[] }[] = []
+    for (const band of AGE_BANDS) {
+      const items = upcoming.filter((item) => ageBandFor(item.typical_days_from).key === band.key)
+      if (items.length) groups.push({ band, items })
+    }
+    return groups
+  }, [upcoming])
+  const timelineMilestones = useMemo(
+    () =>
+      milestones
+        .filter((m) => m.achieved_at)
+        .slice()
+        .sort((a, b) => {
+          const aTime = parseApiDate(a.achieved_at!).getTime()
+          const bTime = parseApiDate(b.achieved_at!).getTime()
+          if (aTime !== bTime) return aTime - bTime
+          return a.id - b.id
+        }),
+    [milestones],
+  )
+
   if (!baby) return error ? <Notice tone="error">{error}</Notice> : <LoadingState />
 
   const latest = measurements.reduce<{ weight?: Measurement; height?: Measurement }>((acc, m) => {
@@ -282,8 +387,6 @@ export function BabyDetailPage() {
     if (m.height_cm != null && !acc.height) acc.height = m
     return acc
   }, {})
-  const achievedKeys = new Set(milestones.map((m) => m.catalog_key).filter(Boolean))
-  const upcoming = catalog.filter((c) => !achievedKeys.has(c.key))
   const relevantTips = tips.filter((tip) => tip.days_from <= baby.age_days && tip.days_to >= baby.age_days)
   const shownTips = relevantTips.length ? relevantTips : tips.slice(0, 3)
 
@@ -397,44 +500,83 @@ export function BabyDetailPage() {
       </Section>
 
       <Section title={t('milestones')} icon="star" id="milestones" description={t('milestonesMediaHint')}>
-        {milestones.length === 0 ? (
-          <EmptyState icon="star" title={t('milestonesEmpty')} body={t('milestonesEmptyHint')} />
-        ) : (
-          <List>
-            {milestones.map((m) => (
-              <ListRow
-                key={m.id}
-                icon="star"
-                tone="milestone"
-                title={m.title}
-                meta={m.achieved_at ? formatDate(m.achieved_at, lang) : '—'}
-              >
-                <MilestoneMediaGallery babyId={id} milestone={m} onChanged={load} />
-              </ListRow>
-            ))}
-          </List>
-        )}
-        {upcoming.length > 0 && (
-          <div className="catalog">
-            <h3 className="subheading">{t('addFromCatalog')}</h3>
-            <div className="catalog-grid">
-              {upcoming.map((c) => {
-                const range = weeksRange(c.typical_days_from, c.typical_days_to)
-                return (
-                  <button
-                    key={c.key}
-                    type="button"
-                    className="catalog-item"
-                    onClick={() => void addCatalog(c)}
-                  >
-                    <Icon name="plus" size={16} />
-                    <span className="catalog-title">{lang === 'he' ? c.title_he : c.title_en}</span>
-                    <span className="catalog-meta">{t('typicalWeeks', range)}</span>
-                  </button>
-                )
-              })}
+        <SegmentedControl
+          label={t('milestonesViewLabel')}
+          value={milestoneView}
+          stretch
+          onChange={setMilestoneView}
+          options={[
+            { value: 'catalog', label: t('milestonesViewCatalog'), icon: 'star' },
+            { value: 'timeline', label: t('milestonesViewTimeline'), icon: 'clock' },
+          ]}
+        />
+
+        {milestoneView === 'catalog' ? (
+          upcoming.length === 0 ? (
+            <EmptyState
+              icon="star"
+              title={t('milestonesCatalogEmpty')}
+              body={t('milestonesCatalogEmptyHint')}
+            />
+          ) : (
+            <div className="catalog">
+              {catalogByBand.map(({ band, items }) => (
+                <div key={band.key} className="catalog-band">
+                  <h3 className="subheading">{t(band.labelKey)}</h3>
+                  <div className="catalog-grid">
+                    {items.map((c) => (
+                      <button
+                        key={c.key}
+                        type="button"
+                        className="catalog-item"
+                        onClick={() => void addCatalog(c)}
+                      >
+                        <Icon name="plus" size={16} />
+                        <span className="catalog-title">{lang === 'he' ? c.title_he : c.title_en}</span>
+                        <span className="catalog-meta">
+                          {categoryLabel(c.category, t)} ·{' '}
+                          {typicalRangeLabel(c.typical_days_from, c.typical_days_to, t)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
-          </div>
+          )
+        ) : timelineMilestones.length === 0 ? (
+          <EmptyState
+            icon="clock"
+            title={t('milestonesTimelineEmpty')}
+            body={t('milestonesTimelineEmptyHint')}
+          />
+        ) : (
+          <ol className="milestone-timeline">
+            {timelineMilestones.map((m) => {
+              const ageLabel = m.achieved_at
+                ? t('milestoneAgeAt', {
+                    age: formatAge(ageDaysAt(baby.birth_date, m.achieved_at), t),
+                  })
+                : null
+              const note = notesSnippet(m.notes)
+              return (
+                <li key={m.id} className="milestone-timeline-item">
+                  <span className="milestone-timeline-marker" aria-hidden />
+                  <div className="milestone-timeline-card">
+                    <div className="milestone-timeline-heading">
+                      <span className="milestone-timeline-title">{m.title}</span>
+                      <span className="milestone-timeline-date">
+                        {m.achieved_at ? formatDate(m.achieved_at, lang) : '—'}
+                      </span>
+                    </div>
+                    {ageLabel && <p className="milestone-timeline-meta">{ageLabel}</p>}
+                    {note && <p className="milestone-timeline-notes">{note}</p>}
+                    <MilestoneMediaGallery babyId={id} milestone={m} onChanged={load} />
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
         )}
       </Section>
 

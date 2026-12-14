@@ -251,6 +251,7 @@ class TrackOut(BaseModel):
 
 class CatalogMilestoneOut(BaseModel):
     key: str
+    category: str
     title_en: str
     title_he: str
     typical_days_from: int
