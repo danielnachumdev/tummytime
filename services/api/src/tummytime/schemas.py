@@ -116,6 +116,13 @@ class MeasurementCreate(BaseModel):
     notes: str | None = None
 
 
+class MeasurementUpdate(BaseModel):
+    recorded_at: datetime | None = None
+    weight_kg: float | None = None
+    height_cm: float | None = None
+    notes: str | None = None
+
+
 class MeasurementOut(BaseModel):
     id: int
     baby_id: int

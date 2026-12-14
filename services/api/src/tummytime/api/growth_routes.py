@@ -15,6 +15,7 @@ from tummytime.schemas import (
     CatalogMilestoneOut,
     MeasurementCreate,
     MeasurementOut,
+    MeasurementUpdate,
     MilestoneCreate,
     MilestoneMediaOut,
     MilestoneOut,
@@ -136,6 +137,39 @@ def list_measurements(
     return [_measurement_out(m, baby.birth_date, baby.sex) for m in rows]
 
 
+def _get_measurement(baby_id: int, measurement_id: int, db: Session) -> Measurement:
+    m = db.get(Measurement, measurement_id)
+    if m is None or m.baby_id != baby_id:
+        raise HTTPException(status_code=404, detail="Measurement not found")
+    return m
+
+
+@router.patch("/babies/{baby_id}/measurements/{measurement_id}", response_model=MeasurementOut)
+def update_measurement(
+    baby_id: int,
+    measurement_id: int,
+    body: MeasurementUpdate,
+    ctx: AuthContext = Depends(require_perm("growth:write")),
+    db: Session = Depends(get_db),
+) -> MeasurementOut:
+    baby = require_baby(baby_id, ctx, db)
+    m = _get_measurement(baby_id, measurement_id, db)
+    data = body.model_dump(exclude_unset=True)
+    if "recorded_at" in data and data["recorded_at"] is not None:
+        m.recorded_at = data["recorded_at"]
+    if "weight_kg" in data:
+        m.weight_kg = data["weight_kg"]
+    if "height_cm" in data:
+        m.height_cm = data["height_cm"]
+    if "notes" in data:
+        m.notes = data["notes"]
+    if m.weight_kg is None and m.height_cm is None:
+        raise HTTPException(status_code=400, detail="Provide weight_kg and/or height_cm")
+    db.commit()
+    db.refresh(m)
+    return _measurement_out(m, baby.birth_date, baby.sex)
+
+
 @router.delete("/babies/{baby_id}/measurements/{measurement_id}")
 def delete_measurement(
     baby_id: int,
@@ -144,9 +178,7 @@ def delete_measurement(
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     require_baby(baby_id, ctx, db)
-    m = db.get(Measurement, measurement_id)
-    if m is None or m.baby_id != baby_id:
-        raise HTTPException(status_code=404, detail="Measurement not found")
+    m = _get_measurement(baby_id, measurement_id, db)
     db.delete(m)
     db.commit()
     return {"status": "ok"}
