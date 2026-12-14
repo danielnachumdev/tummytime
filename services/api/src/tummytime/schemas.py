@@ -1,9 +1,21 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, BeforeValidator, EmailStr, Field
+
+from tummytime.measurement_time import coerce_measurement_recorded_at
+
+
+def _measurement_recorded_at(value: Any) -> datetime | None:
+    return coerce_measurement_recorded_at(value)
+
+
+MeasurementRecordedAt = Annotated[
+    datetime | None,
+    BeforeValidator(_measurement_recorded_at),
+]
 
 
 class RegisterBody(BaseModel):
@@ -110,14 +122,15 @@ class CareStatsOut(BaseModel):
 
 
 class MeasurementCreate(BaseModel):
-    recorded_at: datetime | None = None
+    # Date-only ISO (YYYY-MM-DD) → noon UTC; full datetime keeps clock time.
+    recorded_at: MeasurementRecordedAt = None
     weight_kg: float | None = None
     height_cm: float | None = None
     notes: str | None = None
 
 
 class MeasurementUpdate(BaseModel):
-    recorded_at: datetime | None = None
+    recorded_at: MeasurementRecordedAt = None
     weight_kg: float | None = None
     height_cm: float | None = None
     notes: str | None = None
