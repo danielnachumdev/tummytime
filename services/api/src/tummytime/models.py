@@ -144,6 +144,26 @@ class Milestone(Base):
         DateTime(timezone=True), server_default=func.now()
     )
 
+    media: Mapped[list[MilestoneMedia]] = relationship(
+        back_populates="milestone", cascade="all, delete-orphan"
+    )
+
+
+class MilestoneMedia(Base):
+    __tablename__ = "milestone_media"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    milestone_id: Mapped[int] = mapped_column(ForeignKey("milestones.id"), nullable=False)
+    storage_key: Mapped[str] = mapped_column(String(500), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(128), nullable=False)
+    original_filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_by_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    milestone: Mapped[Milestone] = relationship(back_populates="media")
+
 
 class Tip(Base):
     __tablename__ = "tips"

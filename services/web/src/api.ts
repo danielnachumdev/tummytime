@@ -53,6 +53,15 @@ export type Measurement = {
   height_percentile: number | null
 }
 
+export type MilestoneMedia = {
+  id: number
+  milestone_id: number
+  content_type: string
+  original_filename: string | null
+  content_url: string
+  created_at: string
+}
+
 export type Milestone = {
   id: number
   baby_id: number
@@ -60,6 +69,7 @@ export type Milestone = {
   title: string
   achieved_at: string | null
   notes: string | null
+  media: MilestoneMedia[]
 }
 
 export type Tip = {
@@ -229,6 +239,31 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(body),
     }),
+  uploadMilestoneMedia: async (babyId: number, milestoneId: number, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    const res = await fetch(`/api/babies/${babyId}/milestones/${milestoneId}/media`, {
+      method: 'POST',
+      credentials: 'include',
+      body: form,
+    })
+    if (!res.ok) {
+      let detail = res.statusText
+      try {
+        const body = await res.json()
+        detail = body.detail || detail
+      } catch {
+        /* ignore */
+      }
+      throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail))
+    }
+    return res.json() as Promise<MilestoneMedia>
+  },
+  deleteMilestoneMedia: (babyId: number, milestoneId: number, mediaId: number) =>
+    request<{ status: string }>(
+      `/api/babies/${babyId}/milestones/${milestoneId}/media/${mediaId}`,
+      { method: 'DELETE' },
+    ),
 
   todayTip: (babyId: number, locale: string) =>
     request<Tip | null>(`/api/babies/${babyId}/tips/today?locale=${locale}`),
