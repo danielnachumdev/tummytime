@@ -2,6 +2,7 @@ from datetime import date
 
 from fastapi.testclient import TestClient
 
+from tests.helpers import login_as, seed_additional_family
 from tummytime.main import create_app
 
 
@@ -177,7 +178,13 @@ def test_measurement_update_delete_cross_family_isolation(tmp_path, monkeypatch)
     client.post("/api/auth/logout")
     client.cookies.clear()
 
-    _register(client, email="b@example.com", family_name="Family B", display_name="Parent B")
+    seed_additional_family(
+        email="b@example.com",
+        password="password1234",
+        display_name="Parent B",
+        family_name="Family B",
+    )
+    login_as(client, email="b@example.com", password="password1234")
     baby_b = _create_baby(client, "Baby B")
 
     patch_wrong_baby = client.patch(

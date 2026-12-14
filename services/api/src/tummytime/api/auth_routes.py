@@ -5,7 +5,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from tummytime.auth.principal import Principal
@@ -28,6 +28,7 @@ from tummytime.schemas import (
     LoginBody,
     PreferencesPatch,
     RegisterBody,
+    RegistrationOpenOut,
     UserOut,
 )
 from tummytime.security import api_token_hasher, hash_password, session_codec, verify_password
@@ -79,6 +80,12 @@ def _ensure_rbac(db: Session) -> None:
         rbac_seeder.seed(db)
 
 
+def _registration_open(db: Session) -> bool:
+    """Public family registration is allowed only on an empty install (zero users)."""
+    count = db.scalar(select(func.count()).select_from(User)) or 0
+    return int(count) == 0
+
+
 def _user_out(
     db: Session, user: User, *, principal: Principal | None = None
 ) -> UserOut:
@@ -123,8 +130,18 @@ def _clear_session(response: Response) -> None:
     )
 
 
+@router.get("/auth/registration-open", response_model=RegistrationOpenOut)
+def registration_open(db: Session = Depends(get_db)) -> RegistrationOpenOut:
+    return RegistrationOpenOut(open=_registration_open(db))
+
+
 @router.post("/auth/register", response_model=UserOut)
 def register(body: RegisterBody, response: Response, db: Session = Depends(get_db)) -> UserOut:
+    if not _registration_open(db):
+        raise HTTPException(
+            status_code=403,
+            detail="Registration is invite-only. Use an invite link to join.",
+        )
     email = body.email.lower().strip()
     if db.query(User).filter(User.email == email).one_or_none():
         raise HTTPException(status_code=409, detail="Email already registered")

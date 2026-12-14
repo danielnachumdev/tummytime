@@ -204,6 +204,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   me: () => request<User | null>('/api/auth/me'),
+  registrationOpen: () =>
+    request<{ open: boolean }>('/api/auth/registration-open'),
   register: (body: {
     email: string
     password: string

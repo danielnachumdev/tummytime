@@ -25,6 +25,10 @@ class RegisterBody(BaseModel):
     family_name: str = Field(min_length=1, max_length=200)
 
 
+class RegistrationOpenOut(BaseModel):
+    open: bool
+
+
 class LoginBody(BaseModel):
     email: EmailStr
     password: str
