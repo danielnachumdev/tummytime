@@ -257,12 +257,22 @@ export function BabyDetailPage() {
   const [tips, setTips] = useState<Tip[]>([])
   const [weight, setWeight] = useState('')
   const [height, setHeight] = useState('')
+  const [notes, setNotes] = useState('')
   const [recordedAt, setRecordedAt] = useState(() => toDatetimeLocalValue())
+  const [editingId, setEditingId] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const [avatarBusy, setAvatarBusy] = useState(false)
   const [error, setError] = useState('')
   const [milestoneView, setMilestoneView] = useState<MilestoneView>('catalog')
   const lang = i18n.language
+
+  const resetMeasureForm = useCallback(() => {
+    setWeight('')
+    setHeight('')
+    setNotes('')
+    setRecordedAt(toDatetimeLocalValue())
+    setEditingId(null)
+  }, [])
 
   const load = useCallback(async () => {
     try {
@@ -288,25 +298,60 @@ export function BabyDetailPage() {
     void load()
   }, [load])
 
+  function startEdit(m: Measurement) {
+    setEditingId(m.id)
+    setWeight(m.weight_kg != null ? String(m.weight_kg) : '')
+    setHeight(m.height_cm != null ? String(m.height_cm) : '')
+    setNotes(m.notes ?? '')
+    setRecordedAt(toDatetimeLocalValue(parseApiDate(m.recorded_at)))
+    document.getElementById('growth')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   async function onMeasure(e: FormEvent) {
     e.preventDefault()
     if (!weight && !height) return
     setSaving(true)
+    setError('')
+    const payload = {
+      weight_kg: weight ? Number(weight) : null,
+      height_cm: height ? Number(height) : null,
+      recorded_at: datetimeLocalToIso(recordedAt || toDatetimeLocalValue()),
+      notes: notes.trim() ? notes.trim() : null,
+    }
     try {
-      await api.createMeasurement(id, {
-        weight_kg: weight ? Number(weight) : undefined,
-        height_cm: height ? Number(height) : undefined,
-        recorded_at: datetimeLocalToIso(recordedAt || toDatetimeLocalValue()),
-      })
-      setWeight('')
-      setHeight('')
-      setRecordedAt(toDatetimeLocalValue())
+      if (editingId != null) {
+        await api.updateMeasurement(id, editingId, payload)
+        toast({ message: t('measurementUpdated') })
+      } else {
+        await api.createMeasurement(id, {
+          weight_kg: payload.weight_kg ?? undefined,
+          height_cm: payload.height_cm ?? undefined,
+          recorded_at: payload.recorded_at,
+          notes: payload.notes ?? undefined,
+        })
+        toast({ message: t('measurementSaved') })
+      }
+      resetMeasureForm()
       await load()
-      toast({ message: t('measurementSaved') })
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
+      toast({ message: errorMessage(err, t('genericError')) })
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function removeMeasurement(m: Measurement) {
+    if (!window.confirm(t('confirmDeleteMeasurement'))) return
+    setError('')
+    try {
+      await api.deleteMeasurement(id, m.id)
+      if (editingId === m.id) resetMeasureForm()
+      await load()
+      toast({ message: t('measurementDeleted') })
+    } catch (err) {
+      setError(errorMessage(err, t('genericError')))
+      toast({ message: errorMessage(err, t('genericError')) })
     }
   }
 
@@ -477,9 +522,27 @@ export function BabyDetailPage() {
             onChange={(e) => setRecordedAt(e.target.value)}
             hint={t('recordedAtHint')}
           />
-          <Button variant="primary" type="submit" icon="plus" busy={saving} disabled={!weight && !height}>
-            {t('addMeasurement')}
-          </Button>
+          <TextField
+            label={t('notes')}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+          />
+          <div className="chip-row">
+            <Button
+              variant="primary"
+              type="submit"
+              icon={editingId != null ? 'check' : 'plus'}
+              busy={saving}
+              disabled={!weight && !height}
+            >
+              {editingId != null ? t('saveMeasurement') : t('addMeasurement')}
+            </Button>
+            {editingId != null && (
+              <Button type="button" variant="ghost" onClick={resetMeasureForm}>
+                {t('cancel')}
+              </Button>
+            )}
+          </div>
         </form>
 
         {measurements.length > 0 && (
@@ -494,7 +557,7 @@ export function BabyDetailPage() {
                 ]
                   .filter(Boolean)
                   .join(' · ')}
-                meta={formatDate(m.recorded_at, lang)}
+                meta={[formatDate(m.recorded_at, lang), m.notes].filter(Boolean).join(' · ')}
                 trailing={
                   <span className="chip-row">
                     {m.weight_percentile != null && (
@@ -507,6 +570,24 @@ export function BabyDetailPage() {
                         {t('heightShort')} {t('percentileShort', { value: Math.round(m.height_percentile) })}
                       </span>
                     )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon="edit"
+                      iconOnly
+                      aria-label={t('edit')}
+                      title={t('edit')}
+                      onClick={() => startEdit(m)}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon="trash"
+                      iconOnly
+                      aria-label={t('delete')}
+                      title={t('delete')}
+                      onClick={() => void removeMeasurement(m)}
+                    />
                   </span>
                 }
               />

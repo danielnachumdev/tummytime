@@ -257,6 +257,24 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+  updateMeasurement: (
+    babyId: number,
+    measurementId: number,
+    body: {
+      weight_kg?: number | null
+      height_cm?: number | null
+      recorded_at?: string
+      notes?: string | null
+    },
+  ) =>
+    request<Measurement>(`/api/babies/${babyId}/measurements/${measurementId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  deleteMeasurement: (babyId: number, measurementId: number) =>
+    request<{ status: string }>(`/api/babies/${babyId}/measurements/${measurementId}`, {
+      method: 'DELETE',
+    }),
 
   milestoneCatalog: () => request<CatalogMilestone[]>('/api/milestone-catalog'),
   listMilestones: (babyId: number) => request<Milestone[]>(`/api/babies/${babyId}/milestones`),
