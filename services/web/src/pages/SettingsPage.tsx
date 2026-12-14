@@ -190,6 +190,14 @@ export function SettingsPage() {
         </div>
       </Section>
 
+      {user?.permissions?.includes('users:admin') && (
+        <Section title={t('adminTitle')} icon="sliders" id="admin" description={t('adminSettingsHint')}>
+          <ButtonLink to="/admin" variant="secondary" icon="user" iconEnd="chevronRight">
+            {t('adminManage')}
+          </ButtonLink>
+        </Section>
+      )}
+
       <Section title={t('family')} icon="userPlus" id="invite" description={t('inviteHint')}>
         {inviteLink ? (
           <div className="copy-field">
@@ -205,11 +213,13 @@ export function SettingsPage() {
         )}
       </Section>
 
-      <Section title={t('tokensTitle')} icon="key" id="api-tokens" description={t('tokensSettingsHint')}>
-        <ButtonLink to="/tokens" variant="secondary" icon="key" iconEnd="chevronRight">
-          {t('tokensManage')}
-        </ButtonLink>
-      </Section>
+      {user?.permissions?.includes('tokens:manage') && (
+        <Section title={t('tokensTitle')} icon="key" id="api-tokens" description={t('tokensSettingsHint')}>
+          <ButtonLink to="/tokens" variant="secondary" icon="key" iconEnd="chevronRight">
+            {t('tokensManage')}
+          </ButtonLink>
+        </Section>
+      )}
 
       <Section title={t('notifications')} icon="bell" id="push" description={t('pushHint')}>
         {permission === 'unsupported' ? (

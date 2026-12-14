@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from tummytime.api import (
+    admin_routes,
     auth_routes,
     baby_routes,
     growth_routes,
@@ -86,6 +87,7 @@ def create_app() -> FastAPI:
         return {"status": "ok", "version": get_settings().running_version}
 
     app.include_router(auth_routes.router)
+    app.include_router(admin_routes.router)
     app.include_router(baby_routes.router)
     app.include_router(growth_routes.router)
     app.include_router(reminder_routes.router)
