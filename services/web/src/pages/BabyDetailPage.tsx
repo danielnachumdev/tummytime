@@ -33,7 +33,13 @@ import { SegmentedControl } from '../components/SegmentedControl'
 import { StatGrid, StatTile } from '../components/StatTile'
 import { TipCard } from '../components/TipCard'
 import { useToast } from '../components/Toast'
-import { formatAge, formatDate, parseApiDate } from '../lib/format'
+import {
+  datetimeLocalToIso,
+  formatAge,
+  formatDate,
+  parseApiDate,
+  toDatetimeLocalValue,
+} from '../lib/format'
 
 type MilestoneView = 'catalog' | 'timeline'
 
@@ -251,6 +257,7 @@ export function BabyDetailPage() {
   const [tips, setTips] = useState<Tip[]>([])
   const [weight, setWeight] = useState('')
   const [height, setHeight] = useState('')
+  const [recordedAt, setRecordedAt] = useState(() => toDatetimeLocalValue())
   const [saving, setSaving] = useState(false)
   const [avatarBusy, setAvatarBusy] = useState(false)
   const [error, setError] = useState('')
@@ -289,9 +296,11 @@ export function BabyDetailPage() {
       await api.createMeasurement(id, {
         weight_kg: weight ? Number(weight) : undefined,
         height_cm: height ? Number(height) : undefined,
+        recorded_at: datetimeLocalToIso(recordedAt || toDatetimeLocalValue()),
       })
       setWeight('')
       setHeight('')
+      setRecordedAt(toDatetimeLocalValue())
       await load()
       toast({ message: t('measurementSaved') })
     } catch (err) {
@@ -461,6 +470,13 @@ export function BabyDetailPage() {
               onChange={(e) => setHeight(e.target.value)}
             />
           </FieldRow>
+          <TextField
+            label={t('recordedAt')}
+            type="datetime-local"
+            value={recordedAt}
+            onChange={(e) => setRecordedAt(e.target.value)}
+            hint={t('recordedAtHint')}
+          />
           <Button variant="primary" type="submit" icon="plus" busy={saving} disabled={!weight && !height}>
             {t('addMeasurement')}
           </Button>

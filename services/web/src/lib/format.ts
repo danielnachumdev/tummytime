@@ -1,5 +1,16 @@
 import type { TFunction } from 'i18next'
 
+/** Format a Date for `<input type="datetime-local">` in the user's local timezone. */
+export function toDatetimeLocalValue(date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+/** Convert a datetime-local value (local wall time) to UTC ISO-8601 for the API. */
+export function datetimeLocalToIso(value: string): string {
+  return new Date(value).toISOString()
+}
+
 /** API timestamps may be naive UTC (no offset); treat them as UTC. */
 export function parseApiDate(value: string): Date {
   const hasZone = /([zZ]|[+-]\d\d:?\d\d)$/.test(value)

@@ -12,11 +12,14 @@ export function useQuickLog(babyId: number | null | undefined, onChange: () => P
   const [busyKind, setBusyKind] = useState<CareKind | null>(null)
 
   const log = useCallback(
-    async (kind: CareKind) => {
+    async (kind: CareKind, recordedAtIso?: string) => {
       if (!babyId) return
       setBusyKind(kind)
       try {
-        const event = await api.createEvent(babyId, { kind })
+        const event = await api.createEvent(babyId, {
+          kind,
+          ...(recordedAtIso ? { recorded_at: recordedAtIso } : {}),
+        })
         await onChange()
         const meta = careKindMeta(kind)
         toast({
