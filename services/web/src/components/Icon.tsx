@@ -7,6 +7,9 @@ const PATHS = {
   drop: 'M12 3.5s6 6.4 6 10.8a6 6 0 0 1-12 0C6 9.9 12 3.5 12 3.5z',
   diaper: 'M3.5 7h17v3.5a8.5 8.5 0 0 1-17 0zM8 7v3a4 4 0 0 0 8 0V7',
   heart: 'M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z',
+  /** Minimal breast outline (right-facing); left uses scaleX(-1). */
+  breastRight:
+    'M7.5 7.2c0-2.6 2.1-4.7 4.7-4.7S17 4.6 17 7.2c0 4.4-2.6 7.8-4.8 10.3-2.2-2.5-4.7-5.9-4.7-10.3zM12.2 8.4a1.35 1.35 0 1 0 0-.02',
   star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z',
   bulb: 'M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z',
   scale: 'M5 5h14l1 14H4zM9 9.5a3 3 0 0 1 6 0M12 9.5l1.4-1.6',
@@ -38,7 +41,12 @@ const PATHS = {
   alert: 'M12 8v5M12 16.5h.01M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
 } as const
 
-export type IconName = keyof typeof PATHS
+const EMOJIS = {
+  poop: '💩',
+  bottle: '🍼',
+} as const
+
+export type IconName = keyof typeof PATHS | keyof typeof EMOJIS | 'breastLeft'
 
 type Props = {
   name: IconName
@@ -49,7 +57,30 @@ type Props = {
 const DIRECTIONAL = new Set<IconName>(['arrowLeft', 'chevronRight'])
 
 export function Icon({ name, size = 20, className }: Props) {
-  const cls = ['icon', DIRECTIONAL.has(name) && 'flip-rtl', className].filter(Boolean).join(' ')
+  if (name in EMOJIS) {
+    const glyph = EMOJIS[name as keyof typeof EMOJIS]
+    return (
+      <span
+        className={['icon', 'icon-emoji', className].filter(Boolean).join(' ')}
+        style={{ fontSize: size, width: size, height: size }}
+        aria-hidden="true"
+      >
+        {glyph}
+      </span>
+    )
+  }
+
+  const pathName = name === 'breastLeft' ? 'breastRight' : name
+  const flipBreast = name === 'breastLeft'
+  const cls = [
+    'icon',
+    DIRECTIONAL.has(name) && 'flip-rtl',
+    flipBreast && 'flip-x',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
     <svg
       className={cls}
@@ -63,7 +94,7 @@ export function Icon({ name, size = 20, className }: Props) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d={PATHS[name]} />
+      <path d={PATHS[pathName as keyof typeof PATHS]} />
     </svg>
   )
 }

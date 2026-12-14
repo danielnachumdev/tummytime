@@ -30,10 +30,8 @@ export function QuickLogButtons({ stats, busyKind, onLog }: Props) {
           >
             <span className="quick-tile-icon">
               <Icon name={busy ? 'check' : k.icon} size={24} />
-              {k.kind === 'feed_left' && <span className="quick-tile-side">{t('sideLeftShort')}</span>}
-              {k.kind === 'feed_right' && (
-                <span className="quick-tile-side">{t('sideRightShort')}</span>
-              )}
+              {k.side === 'left' && <span className="quick-tile-side">{t('sideLeftShort')}</span>}
+              {k.side === 'right' && <span className="quick-tile-side">{t('sideRightShort')}</span>}
             </span>
             <span className="quick-tile-label">{t(k.labelKey)}</span>
             <span className="quick-tile-meta">

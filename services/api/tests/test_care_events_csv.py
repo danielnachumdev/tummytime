@@ -102,8 +102,9 @@ def test_import_creates_backfill_and_reports_invalid_rows(tmp_path, monkeypatch)
         "recorded_at,kind,duration_seconds,notes\n"
         "2026-02-10T08:15:00Z,poop,,first stool\n"
         "not-a-date,pee,,\n"
-        "2026-02-10T09:00:00Z,bottle,,\n"
+        "2026-02-10T09:00:00Z,formula,,\n"
         "2026-02-10T09:30:00Z,feed_right,300,\n"
+        "2026-02-10T10:00:00Z,feed_bottle,180,expressed milk\n"
     )
     res = client.post(
         f"/api/babies/{baby_id}/events/import",
@@ -111,7 +112,7 @@ def test_import_creates_backfill_and_reports_invalid_rows(tmp_path, monkeypatch)
     )
     assert res.status_code == 200, res.text
     payload = res.json()
-    assert payload["created"] == 2
+    assert payload["created"] == 3
     assert payload["skipped"] == 0
     assert len(payload["errors"]) == 2
     assert any("invalid recorded_at" in err for err in payload["errors"])
@@ -119,7 +120,7 @@ def test_import_creates_backfill_and_reports_invalid_rows(tmp_path, monkeypatch)
 
     events = client.get(f"/api/babies/{baby_id}/events").json()
     kinds = {e["kind"] for e in events}
-    assert kinds == {"poop", "feed_right"}
+    assert kinds == {"poop", "feed_right", "feed_bottle"}
 
 
 def test_export_date_range_filter(tmp_path, monkeypatch) -> None:

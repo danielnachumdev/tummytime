@@ -858,7 +858,13 @@
 
 @media (min-width: 620px) {
   .quick-log {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .quick-log {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
@@ -1032,6 +1038,10 @@ html[data-theme='dark'] .quick-tile-icon {
 
 [data-tone='feed-right'] {
   --tone: var(--tone-feed-right);
+}
+
+[data-tone='feed-bottle'] {
+  --tone: var(--tone-feed-bottle);
 }
 
 [data-tone='pee'] {

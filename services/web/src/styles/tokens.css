@@ -24,6 +24,7 @@
 
   --tone-feed-left: #c95571;
   --tone-feed-right: #d9774a;
+  --tone-feed-bottle: #5b8fbf;
   --tone-pee: #c99512;
   --tone-poop: #8c5f3c;
   --tone-milestone: #b07d12;
@@ -81,6 +82,7 @@ html[data-theme='dark'] {
 
   --tone-feed-left: #ec8aa1;
   --tone-feed-right: #f2a679;
+  --tone-feed-bottle: #8eb6e0;
   --tone-pee: #e8c25a;
   --tone-poop: #cfa07a;
   --tone-milestone: #e8c25a;

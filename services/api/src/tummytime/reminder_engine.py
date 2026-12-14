@@ -18,7 +18,7 @@ from tummytime.push import notify_user
 
 logger = logging.getLogger(__name__)
 
-FEED_KINDS = ("feed_left", "feed_right")
+FEED_KINDS = ("feed_left", "feed_right", "feed_bottle")
 DIAPER_KINDS = ("pee", "poop")
 
 

@@ -73,7 +73,7 @@ class BabyOut(BaseModel):
 
 
 class CareEventCreate(BaseModel):
-    kind: Literal["poop", "pee", "feed_left", "feed_right"]
+    kind: Literal["poop", "pee", "feed_left", "feed_right", "feed_bottle"]
     recorded_at: datetime | None = None
     duration_seconds: int | None = None
     notes: str | None = None
