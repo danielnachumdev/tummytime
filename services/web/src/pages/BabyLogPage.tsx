@@ -125,7 +125,10 @@ export function BabyLogPage() {
 
   if (!baby) return error ? <Notice tone="error">{error}</Notice> : <LoadingState />
 
-  const feeds = (stats?.counts.feed_left ?? 0) + (stats?.counts.feed_right ?? 0)
+  const feeds =
+    (stats?.counts.feed_left ?? 0) +
+    (stats?.counts.feed_right ?? 0) +
+    (stats?.counts.feed_bottle ?? 0)
   const diapers = (stats?.counts.pee ?? 0) + (stats?.counts.poop ?? 0)
 
   return (
@@ -153,8 +156,8 @@ export function BabyLogPage() {
         }
       >
         <StatGrid>
-          <StatTile label={t('feeds')} value={feeds} icon="heart" tone="feed-left" />
-          <StatTile label={t('diapers')} value={diapers} icon="diaper" tone="poop" />
+          <StatTile label={t('feeds')} value={feeds} icon="breastLeft" tone="feed-left" />
+          <StatTile label={t('diapers')} value={diapers} icon="poop" tone="poop" />
           {CARE_KINDS.map((k) => (
             <StatTile
               key={k.kind}

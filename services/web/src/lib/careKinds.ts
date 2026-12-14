@@ -1,19 +1,21 @@
 import type { IconName } from '../components/Icon'
 
-export type CareKind = 'pee' | 'poop' | 'feed_left' | 'feed_right'
+export type CareKind = 'pee' | 'poop' | 'feed_left' | 'feed_right' | 'feed_bottle'
 
 export type CareKindMeta = {
   kind: CareKind
   labelKey: string
   icon: IconName
   tone: string
+  side?: 'left' | 'right'
 }
 
 export const CARE_KINDS: CareKindMeta[] = [
-  { kind: 'feed_left', labelKey: 'feedLeft', icon: 'heart', tone: 'feed-left' },
-  { kind: 'feed_right', labelKey: 'feedRight', icon: 'heart', tone: 'feed-right' },
+  { kind: 'feed_left', labelKey: 'feedLeft', icon: 'breastLeft', tone: 'feed-left', side: 'left' },
+  { kind: 'feed_right', labelKey: 'feedRight', icon: 'breastRight', tone: 'feed-right', side: 'right' },
+  { kind: 'feed_bottle', labelKey: 'feedBottle', icon: 'bottle', tone: 'feed-bottle' },
   { kind: 'pee', labelKey: 'pee', icon: 'drop', tone: 'pee' },
-  { kind: 'poop', labelKey: 'poop', icon: 'diaper', tone: 'poop' },
+  { kind: 'poop', labelKey: 'poop', icon: 'poop', tone: 'poop' },
 ]
 
 export function careKindMeta(kind: string): CareKindMeta | undefined {

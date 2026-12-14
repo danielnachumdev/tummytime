@@ -78,6 +78,19 @@ button {
   transform: scaleX(-1);
 }
 
+.flip-x {
+  transform: scaleX(-1);
+}
+
+.icon-emoji {
+  display: inline-grid;
+  place-items: center;
+  line-height: 1;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  font-style: normal;
+  user-select: none;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
