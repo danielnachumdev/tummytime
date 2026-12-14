@@ -7,6 +7,7 @@ const ACCEPT = 'image/jpeg,image/png,image/webp'
 
 type Props = {
   name: string
+  sex?: string | null
   avatarUrl?: string | null
   /** Local file chosen before the baby exists (add form). */
   pendingFile?: File | null
@@ -21,6 +22,7 @@ type Props = {
 
 export function BabyAvatarField({
   name,
+  sex,
   avatarUrl,
   pendingFile,
   onPendingFileChange,
@@ -68,7 +70,7 @@ export function BabyAvatarField({
 
   return (
     <div className="baby-avatar-field">
-      <BabyAvatar name={name || '·'} avatarUrl={displayUrl} size="lg" />
+      <BabyAvatar name={name || '·'} sex={sex} avatarUrl={displayUrl} size="lg" />
       <div className="baby-avatar-field-actions">
         {showLabel && (
           <span className="field-label" id={`${inputId}-label`}>

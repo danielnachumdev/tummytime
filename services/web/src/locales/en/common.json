@@ -11,6 +11,7 @@
   "babies": "Babies",
   "addBaby": "Add baby",
   "babyName": "Baby name",
+  "babyAvatar": "Avatar for {{name}}",
   "profilePhoto": "Profile photo",
   "uploadPhoto": "Upload photo",
   "changePhoto": "Change photo",

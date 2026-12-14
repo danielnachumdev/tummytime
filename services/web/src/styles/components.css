@@ -820,29 +820,40 @@
   flex: none;
   overflow: hidden;
   border-radius: 50%;
-  background: linear-gradient(140deg, var(--tone-feed-left), var(--tone-feed-right));
+  background: var(--avatar-bg-neutral);
   color: #fff;
-  font-family: var(--font-display);
-  font-weight: 700;
   line-height: 1;
+}
+
+.baby-avatar .icon {
+  display: block;
+}
+
+.baby-avatar-sex-female {
+  background: var(--avatar-bg-female);
+}
+
+.baby-avatar-sex-male {
+  background: var(--avatar-bg-male);
+}
+
+.baby-avatar-sex-neutral {
+  background: var(--avatar-bg-neutral);
 }
 
 .baby-avatar-sm {
   width: 2.1rem;
   height: 2.1rem;
-  font-size: 0.95rem;
 }
 
 .baby-avatar-md {
   width: 2.5rem;
   height: 2.5rem;
-  font-size: 1.05rem;
 }
 
 .baby-avatar-lg {
   width: 3.4rem;
   height: 3.4rem;
-  font-size: 1.35rem;
 }
 
 .baby-avatar.has-photo {

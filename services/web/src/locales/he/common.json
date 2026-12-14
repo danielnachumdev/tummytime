@@ -11,6 +11,7 @@
   "babies": "תינוקות",
   "addBaby": "הוספת תינוק/ת",
   "babyName": "שם",
+  "babyAvatar": "אווטאר עבור {{name}}",
   "profilePhoto": "תמונת פרופיל",
   "uploadPhoto": "העלאת תמונה",
   "changePhoto": "החלפת תמונה",

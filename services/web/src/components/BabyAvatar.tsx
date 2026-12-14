@@ -1,28 +1,51 @@
+import { useTranslation } from 'react-i18next'
+import { Icon } from './Icon'
+
 type Size = 'sm' | 'md' | 'lg'
+type Sex = 'female' | 'male' | 'other' | string | null | undefined
 
 type Props = {
   name: string
   avatarUrl?: string | null
+  sex?: Sex
   size?: Size
   className?: string
 }
 
-function initialOf(name: string): string {
-  return name.trim().charAt(0).toUpperCase() || '·'
+const ICON_SIZE: Record<Size, number> = {
+  sm: 15,
+  md: 18,
+  lg: 24,
 }
 
-export function BabyAvatar({ name, avatarUrl, size = 'md', className }: Props) {
-  const classes = ['baby-avatar', `baby-avatar-${size}`, className].filter(Boolean).join(' ')
+function sexTone(sex: Sex): 'female' | 'male' | 'neutral' {
+  if (sex === 'female' || sex === 'male') return sex
+  return 'neutral'
+}
+
+export function BabyAvatar({ name, avatarUrl, sex, size = 'md', className }: Props) {
+  const { t } = useTranslation()
+  const tone = sexTone(sex)
+  const classes = [
+    'baby-avatar',
+    `baby-avatar-${size}`,
+    avatarUrl ? 'has-photo' : `baby-avatar-sex-${tone}`,
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   if (avatarUrl) {
     return (
-      <span className={`${classes} has-photo`} aria-hidden="true">
+      <span className={classes} aria-hidden="true">
         <img src={avatarUrl} alt="" />
       </span>
     )
   }
+
   return (
-    <span className={classes} aria-hidden="true">
-      {initialOf(name)}
+    <span className={classes} role="img" aria-label={t('babyAvatar', { name: name.trim() || t('babies') })}>
+      <Icon name="baby" size={ICON_SIZE[size]} />
     </span>
   )
 }

@@ -450,7 +450,9 @@ export function BabyDetailPage() {
         eyebrow={t('bornOn', { date: formatDate(baby.birth_date, lang) })}
         title={baby.name}
         subtitle={formatAge(baby.age_days, t)}
-        leading={<BabyAvatar name={baby.name} avatarUrl={baby.avatar_url} size="lg" />}
+        leading={
+          <BabyAvatar name={baby.name} sex={baby.sex} avatarUrl={baby.avatar_url} size="lg" />
+        }
         actions={
           <ButtonLink to={`/babies/${id}/log`} variant="primary" icon="clock">
             {t('quickLog')}
@@ -462,6 +464,7 @@ export function BabyDetailPage() {
       <Section title={t('profilePhoto')} icon="baby" id="profile-photo">
         <BabyAvatarField
           name={baby.name}
+          sex={baby.sex}
           avatarUrl={baby.avatar_url}
           onUpload={uploadAvatar}
           onRemove={removeAvatar}
