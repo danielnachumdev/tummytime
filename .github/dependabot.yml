@@ -1,15 +1,13 @@
-# Copied from danielnachumdev/actions templates/github/dependabot.yml.
-# noBump labels omitted: Semver is not adopted on this template.
-# Restore noBump (and create the label) when enabling Semver CI.
 version: 2
 updates:
   - package-ecosystem: "pip"
-    directory: "/"
+    directory: "/services/api"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
     labels:
       - "dependencies"
+      - "noBump"
     groups:
       pip-production:
         dependency-type: "production"
@@ -17,12 +15,13 @@ updates:
         dependency-type: "development"
 
   - package-ecosystem: "npm"
-    directory: "/"
+    directory: "/services/web"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
     labels:
       - "dependencies"
+      - "noBump"
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -31,3 +30,4 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
+      - "noBump"

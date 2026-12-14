@@ -31,3 +31,8 @@ dist/
 *.pem
 credentials.json
 client_secrets.json
+
+# Local runtime data (PII risk)
+services/api/data/
+*.db
+vapid.json

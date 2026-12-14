@@ -1,0 +1,44 @@
+import type { ReactNode } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { useAuth } from './auth'
+import { AppLayout } from './components/AppLayout'
+import { AuthPage } from './pages/AuthPage'
+import { BabyDetailPage } from './pages/BabyDetailPage'
+import { BabyLogPage } from './pages/BabyLogPage'
+import { HomePage } from './pages/HomePage'
+import { InvitePage } from './pages/InvitePage'
+import { MusicPage } from './pages/MusicPage'
+import { SettingsPage } from './pages/SettingsPage'
+
+function Protected({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth()
+  const { t } = useTranslation()
+  if (loading) return <p className="muted app-shell">{t('loading')}</p>
+  if (!user) return <Navigate to="/login" replace />
+  return children
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<AuthPage mode="login" />} />
+      <Route path="/register" element={<AuthPage mode="register" />} />
+      <Route path="/invite/:token" element={<InvitePage />} />
+      <Route
+        element={
+          <Protected>
+            <AppLayout />
+          </Protected>
+        }
+      >
+        <Route path="/" element={<HomePage />} />
+        <Route path="/babies/:babyId" element={<BabyDetailPage />} />
+        <Route path="/babies/:babyId/log" element={<BabyLogPage />} />
+        <Route path="/music" element={<MusicPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}

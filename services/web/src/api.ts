@@ -1,0 +1,234 @@
+export type User = {
+  id: number
+  email: string
+  display_name: string
+  family_id: number | null
+  family_name: string | null
+  role: string | null
+  preferences: Record<string, string>
+}
+
+export type Baby = {
+  id: number
+  family_id: number
+  name: string
+  birth_date: string
+  sex: string | null
+  notes: string | null
+  active: boolean
+  age_days: number
+}
+
+export type CareEvent = {
+  id: number
+  baby_id: number
+  kind: string
+  recorded_at: string
+  duration_seconds: number | null
+  notes: string | null
+  created_by_user_id: number
+}
+
+export type CareStats = {
+  window: string
+  counts: Record<string, number>
+  last_by_kind: Record<string, string | null>
+  hours_since: Record<string, number | null>
+}
+
+export type Measurement = {
+  id: number
+  baby_id: number
+  recorded_at: string
+  weight_kg: number | null
+  height_cm: number | null
+  notes: string | null
+  weight_percentile: number | null
+  height_percentile: number | null
+}
+
+export type Milestone = {
+  id: number
+  baby_id: number
+  catalog_key: string | null
+  title: string
+  achieved_at: string | null
+  notes: string | null
+}
+
+export type Tip = {
+  id: number
+  key: string
+  days_from: number
+  days_to: number
+  title: string
+  body: string
+}
+
+export type ReminderRule = {
+  id: number
+  family_id: number
+  baby_id: number | null
+  kind: string
+  enabled: boolean
+  threshold_hours: number | null
+  cadence_days: number | null
+  quiet_hours_start: number | null
+  quiet_hours_end: number | null
+  custom_title: string | null
+  custom_body: string | null
+  fire_at: string | null
+  last_fired_at: string | null
+}
+
+export type Track = {
+  id: number
+  family_id: number
+  title: string
+  source: string
+  external_url: string | null
+  content_type: string | null
+  play_url: string | null
+}
+
+export type CatalogMilestone = {
+  key: string
+  title_en: string
+  title_he: string
+  typical_days_from: number
+  typical_days_to: number
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, {
+    credentials: 'include',
+    ...init,
+    headers: {
+      ...(init?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+      ...init?.headers,
+    },
+  })
+  if (!res.ok) {
+    let detail = res.statusText
+    try {
+      const body = await res.json()
+      detail = body.detail || detail
+    } catch {
+      /* ignore */
+    }
+    throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail))
+  }
+  if (res.status === 204) return undefined as T
+  return res.json() as Promise<T>
+}
+
+export const api = {
+  me: () => request<User | null>('/api/auth/me'),
+  register: (body: {
+    email: string
+    password: string
+    display_name: string
+    family_name: string
+  }) =>
+    request<User>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+  login: (body: { email: string; password: string }) =>
+    request<User>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  logout: () => request<{ status: string }>('/api/auth/logout', { method: 'POST' }),
+  acceptInvite: (body: {
+    token: string
+    email: string
+    password: string
+    display_name: string
+  }) =>
+    request<User>('/api/auth/accept-invite', { method: 'POST', body: JSON.stringify(body) }),
+  createInvite: () => request<{ token: string; accept_path: string }>('/api/family/invites', { method: 'POST' }),
+  patchPreferences: (body: { theme?: string; locale?: string }) =>
+    request<User>('/api/me/preferences', { method: 'PATCH', body: JSON.stringify(body) }),
+
+  listBabies: () => request<Baby[]>('/api/babies'),
+  createBaby: (body: {
+    name: string
+    birth_date: string
+    sex?: string | null
+    notes?: string | null
+  }) => request<Baby>('/api/babies', { method: 'POST', body: JSON.stringify(body) }),
+  getBaby: (id: number) => request<Baby>(`/api/babies/${id}`),
+  updateBaby: (id: number, body: Partial<Baby>) =>
+    request<Baby>(`/api/babies/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+
+  createEvent: (
+    babyId: number,
+    body: { kind: string; recorded_at?: string; duration_seconds?: number; notes?: string },
+  ) =>
+    request<CareEvent>(`/api/babies/${babyId}/events`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  listEvents: (babyId: number) => request<CareEvent[]>(`/api/babies/${babyId}/events`),
+  deleteEvent: (babyId: number, eventId: number) =>
+    request<{ status: string }>(`/api/babies/${babyId}/events/${eventId}`, { method: 'DELETE' }),
+  stats: (babyId: number, window = 'today') =>
+    request<CareStats>(`/api/babies/${babyId}/stats?window=${window}`),
+
+  listMeasurements: (babyId: number) =>
+    request<Measurement[]>(`/api/babies/${babyId}/measurements`),
+  createMeasurement: (
+    babyId: number,
+    body: { weight_kg?: number; height_cm?: number; recorded_at?: string; notes?: string },
+  ) =>
+    request<Measurement>(`/api/babies/${babyId}/measurements`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  milestoneCatalog: () => request<CatalogMilestone[]>('/api/milestone-catalog'),
+  listMilestones: (babyId: number) => request<Milestone[]>(`/api/babies/${babyId}/milestones`),
+  createMilestone: (
+    babyId: number,
+    body: { title: string; catalog_key?: string; achieved_at?: string; notes?: string },
+  ) =>
+    request<Milestone>(`/api/babies/${babyId}/milestones`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updateMilestone: (babyId: number, id: number, body: Partial<Milestone>) =>
+    request<Milestone>(`/api/babies/${babyId}/milestones/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+
+  todayTip: (babyId: number, locale: string) =>
+    request<Tip | null>(`/api/babies/${babyId}/tips/today?locale=${locale}`),
+  listTips: (babyId: number, locale: string) =>
+    request<Tip[]>(`/api/babies/${babyId}/tips?locale=${locale}`),
+
+  listReminders: () => request<ReminderRule[]>('/api/reminders'),
+  createReminder: (body: Partial<ReminderRule> & { kind: string }) =>
+    request<ReminderRule>('/api/reminders', { method: 'POST', body: JSON.stringify(body) }),
+  updateReminder: (id: number, body: Partial<ReminderRule>) =>
+    request<ReminderRule>(`/api/reminders/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteReminder: (id: number) =>
+    request<{ status: string }>(`/api/reminders/${id}`, { method: 'DELETE' }),
+
+  vapidPublicKey: () => request<{ public_key: string }>('/api/push/vapid-public-key'),
+  listPushSubs: () => request<{ id: number; endpoint: string }[]>('/api/me/push/subscriptions'),
+  subscribePush: (body: { endpoint: string; p256dh: string; auth: string }) =>
+    request<{ id: number; endpoint: string }>('/api/me/push/subscriptions', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  listTracks: () => request<Track[]>('/api/tracks'),
+  createExternalTrack: (body: { title: string; external_url: string }) =>
+    request<Track>('/api/tracks/external', { method: 'POST', body: JSON.stringify(body) }),
+  uploadTrack: async (title: string, file: File) => {
+    const form = new FormData()
+    form.append('title', title)
+    form.append('file', file)
+    const res = await fetch('/api/tracks/upload', { method: 'POST', credentials: 'include', body: form })
+    if (!res.ok) throw new Error(await res.text())
+    return res.json() as Promise<Track>
+  },
+  deleteTrack: (id: number) =>
+    request<{ status: string }>(`/api/tracks/${id}`, { method: 'DELETE' }),
+}

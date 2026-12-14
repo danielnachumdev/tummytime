@@ -1,0 +1,109 @@
+from __future__ import annotations
+
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from tummytime.api import (
+    auth_routes,
+    baby_routes,
+    growth_routes,
+    music_routes,
+    push_routes,
+    reminder_routes,
+)
+from tummytime.config import get_settings
+from tummytime.db import database
+from tummytime.reminder_engine import evaluate_reminders
+from tummytime.tips_seed import seed_tips
+
+logger = logging.getLogger(__name__)
+
+
+async def _reminder_loop(stop: asyncio.Event) -> None:
+    settings = get_settings()
+    while not stop.is_set():
+        try:
+            db = database.session()
+            try:
+                fired = evaluate_reminders(db)
+                if fired:
+                    logger.info("Reminder tick fired %s rule(s)", fired)
+            finally:
+                db.close()
+        except Exception:
+            logger.exception("Reminder tick failed")
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=settings.reminder_tick_seconds)
+        except TimeoutError:
+            pass
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    settings = get_settings()
+    if settings.database_url.startswith("sqlite"):
+        Path(settings.database_url.removeprefix("sqlite:///")).parent.mkdir(
+            parents=True, exist_ok=True
+        )
+    Path(settings.media_local_root).mkdir(parents=True, exist_ok=True)
+    db = database.session()
+    try:
+        seed_tips(db)
+    finally:
+        db.close()
+    stop = asyncio.Event()
+    task = asyncio.create_task(_reminder_loop(stop))
+    yield
+    stop.set()
+    await task
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title=settings.app_name,
+        version=settings.running_version,
+        lifespan=lifespan,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.get("/api/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok", "version": get_settings().running_version}
+
+    app.include_router(auth_routes.router)
+    app.include_router(baby_routes.router)
+    app.include_router(growth_routes.router)
+    app.include_router(reminder_routes.router)
+    app.include_router(push_routes.router)
+    app.include_router(music_routes.router)
+    return app
+
+
+app = create_app()
+
+
+def main() -> None:
+    import os
+
+    import uvicorn
+
+    host = os.getenv("HOST", "127.0.0.1")
+    reload = os.getenv("RELOAD", "1") not in {"0", "false", "False"}
+    uvicorn.run(
+        "tummytime.main:app",
+        host=host,
+        port=int(os.getenv("PORT", "8000")),
+        reload=reload,
+    )

@@ -1,0 +1,50 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from tummytime import __version__
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "tummytime"
+    debug: bool = False
+    database_url: str = f"sqlite:///{ROOT / 'data' / 'tummytime.db'}"
+    cors_origins: str = "http://127.0.0.1:5173,http://localhost:5173"
+    session_secret: str = "dev-only-session-secret"
+    session_cookie: str = "tummytime_session"
+    session_max_age_seconds: int = 60 * 60 * 24 * 30
+    session_cookie_secure: bool = False
+    media_local_root: str = str(ROOT / "data" / "media")
+    media_max_bytes: int = 20 * 1024 * 1024
+    tummytime_version: str = ""
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = "mailto:admin@example.com"
+    reminder_tick_seconds: int = 60
+    db_pool_size: int = 15
+    db_pool_max_overflow: int = 30
+    db_pool_timeout_seconds: float = 5.0
+    db_pool_recycle_seconds: int = 1800
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def running_version(self) -> str:
+        baked = self.tummytime_version.strip()
+        return baked if baked else __version__
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

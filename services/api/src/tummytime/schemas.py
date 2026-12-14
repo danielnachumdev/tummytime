@@ -1,0 +1,240 @@
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, EmailStr, Field
+
+
+class RegisterBody(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=200)
+    display_name: str = Field(min_length=1, max_length=200)
+    family_name: str = Field(min_length=1, max_length=200)
+
+
+class LoginBody(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class AcceptInviteBody(BaseModel):
+    token: str
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=200)
+    display_name: str = Field(min_length=1, max_length=200)
+
+
+class UserOut(BaseModel):
+    id: int
+    email: str
+    display_name: str
+    family_id: int | None
+    family_name: str | None
+    role: str | None
+    preferences: dict
+
+
+class PreferencesPatch(BaseModel):
+    theme: str | None = None
+    locale: str | None = None
+
+
+class InviteOut(BaseModel):
+    token: str
+    expires_at: datetime
+    accept_path: str
+
+
+class BabyCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    birth_date: date
+    sex: Literal["female", "male", "other"] | None = None
+    notes: str | None = None
+
+
+class BabyUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    birth_date: date | None = None
+    sex: Literal["female", "male", "other"] | None = None
+    notes: str | None = None
+    active: bool | None = None
+
+
+class BabyOut(BaseModel):
+    id: int
+    family_id: int
+    name: str
+    birth_date: date
+    sex: str | None
+    notes: str | None
+    active: bool
+    age_days: int
+
+
+class CareEventCreate(BaseModel):
+    kind: Literal["poop", "pee", "feed_left", "feed_right"]
+    recorded_at: datetime | None = None
+    duration_seconds: int | None = None
+    notes: str | None = None
+
+
+class CareEventOut(BaseModel):
+    id: int
+    baby_id: int
+    kind: str
+    recorded_at: datetime
+    duration_seconds: int | None
+    notes: str | None
+    created_by_user_id: int
+
+
+class CareStatsOut(BaseModel):
+    window: str
+    counts: dict[str, int]
+    last_by_kind: dict[str, datetime | None]
+    hours_since: dict[str, float | None]
+
+
+class MeasurementCreate(BaseModel):
+    recorded_at: datetime | None = None
+    weight_kg: float | None = None
+    height_cm: float | None = None
+    notes: str | None = None
+
+
+class MeasurementOut(BaseModel):
+    id: int
+    baby_id: int
+    recorded_at: datetime
+    weight_kg: float | None
+    height_cm: float | None
+    notes: str | None
+    weight_percentile: float | None = None
+    height_percentile: float | None = None
+
+
+class MilestoneCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    catalog_key: str | None = None
+    achieved_at: date | None = None
+    notes: str | None = None
+
+
+class MilestoneUpdate(BaseModel):
+    title: str | None = None
+    achieved_at: date | None = None
+    notes: str | None = None
+
+
+class MilestoneOut(BaseModel):
+    id: int
+    baby_id: int
+    catalog_key: str | None
+    title: str
+    achieved_at: date | None
+    notes: str | None
+
+
+class TipOut(BaseModel):
+    id: int
+    key: str
+    days_from: int
+    days_to: int
+    title: str
+    body: str
+
+
+class ReminderRuleCreate(BaseModel):
+    kind: Literal[
+        "feed_gap",
+        "diaper_gap",
+        "daily_tip",
+        "measurement_cadence",
+        "custom",
+    ]
+    baby_id: int | None = None
+    enabled: bool = True
+    threshold_hours: float | None = None
+    cadence_days: int | None = None
+    quiet_hours_start: int | None = Field(default=None, ge=0, le=23)
+    quiet_hours_end: int | None = Field(default=None, ge=0, le=23)
+    custom_title: str | None = None
+    custom_body: str | None = None
+    fire_at: datetime | None = None
+
+
+class ReminderRuleUpdate(BaseModel):
+    enabled: bool | None = None
+    baby_id: int | None = None
+    threshold_hours: float | None = None
+    cadence_days: int | None = None
+    quiet_hours_start: int | None = Field(default=None, ge=0, le=23)
+    quiet_hours_end: int | None = Field(default=None, ge=0, le=23)
+    custom_title: str | None = None
+    custom_body: str | None = None
+    fire_at: datetime | None = None
+
+
+class ReminderRuleOut(BaseModel):
+    id: int
+    family_id: int
+    baby_id: int | None
+    kind: str
+    enabled: bool
+    threshold_hours: float | None
+    cadence_days: int | None
+    quiet_hours_start: int | None
+    quiet_hours_end: int | None
+    custom_title: str | None
+    custom_body: str | None
+    fire_at: datetime | None
+    last_fired_at: datetime | None
+
+
+class PushSubscribeBody(BaseModel):
+    endpoint: str
+    p256dh: str
+    auth: str
+
+
+class PushSubscriptionOut(BaseModel):
+    id: int
+    endpoint: str
+
+
+class VapidPublicOut(BaseModel):
+    public_key: str
+
+
+class NotificationOut(BaseModel):
+    id: int
+    kind: str
+    title: str
+    body: str
+    url: str
+    read_at: datetime | None
+    created_at: datetime
+
+
+class TrackCreateExternal(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    external_url: str = Field(min_length=1)
+
+
+class TrackOut(BaseModel):
+    id: int
+    family_id: int
+    title: str
+    source: str
+    external_url: str | None
+    content_type: str | None
+    play_url: str | None
+
+
+class CatalogMilestoneOut(BaseModel):
+    key: str
+    title_en: str
+    title_he: str
+    typical_days_from: int
+    typical_days_to: int
