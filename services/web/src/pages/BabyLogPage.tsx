@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { api, type Baby, type CareEvent, type CareEventImportResult, type CareStats } from '../api'
 import { useRouteBaby } from '../babies'
 import { Button } from '../components/Button'
+import { Disclosure } from '../components/Disclosure'
+import { TextField } from '../components/Field'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { List, ListRow } from '../components/List'
 import { PageHeader } from '../components/PageHeader'
@@ -13,7 +15,16 @@ import { SegmentedControl } from '../components/SegmentedControl'
 import { StatGrid, StatTile } from '../components/StatTile'
 import { useToast } from '../components/Toast'
 import { CARE_KINDS, careKindMeta } from '../lib/careKinds'
-import { dayKey, formatAge, formatDayHeading, formatHoursAgo, formatTime, parseApiDate } from '../lib/format'
+import {
+  datetimeLocalToIso,
+  dayKey,
+  formatAge,
+  formatDayHeading,
+  formatHoursAgo,
+  formatTime,
+  parseApiDate,
+  toDatetimeLocalValue,
+} from '../lib/format'
 import { useQuickLog } from '../lib/useQuickLog'
 
 type StatsWindow = 'today' | '7d' | '30d'
@@ -45,6 +56,8 @@ export function BabyLogPage() {
   const [error, setError] = useState('')
   const [csvBusy, setCsvBusy] = useState<'export' | 'import' | null>(null)
   const [importResult, setImportResult] = useState<CareEventImportResult | null>(null)
+  const [customTime, setCustomTime] = useState('')
+  const [useCustomTime, setUseCustomTime] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
@@ -137,7 +150,43 @@ export function BabyLogPage() {
       {error && <Notice tone="error">{error}</Notice>}
 
       <Section title={t('quickLog')} description={t('quickLogHint')}>
-        <QuickLogButtons stats={stats} busyKind={busyKind} onLog={(kind) => void log(kind)} />
+        <QuickLogButtons
+          stats={stats}
+          busyKind={busyKind}
+          onLog={(kind) => {
+            const recordedAt =
+              useCustomTime && customTime ? datetimeLocalToIso(customTime) : undefined
+            void log(kind, recordedAt)
+          }}
+        />
+        <Disclosure label={t('customTime')} icon="clock">
+          <TextField
+            label={t('recordedAt')}
+            type="datetime-local"
+            value={customTime || toDatetimeLocalValue()}
+            onFocus={() => {
+              if (!customTime) setCustomTime(toDatetimeLocalValue())
+              setUseCustomTime(true)
+            }}
+            onChange={(e) => {
+              setCustomTime(e.target.value)
+              setUseCustomTime(Boolean(e.target.value))
+            }}
+            hint={useCustomTime ? t('customTimeActiveHint') : t('customTimeHint')}
+          />
+          {useCustomTime && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setCustomTime('')
+                setUseCustomTime(false)
+              }}
+            >
+              {t('useCurrentTime')}
+            </Button>
+          )}
+        </Disclosure>
       </Section>
 
       <Section

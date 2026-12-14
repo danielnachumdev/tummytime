@@ -14,6 +14,8 @@ export type Baby = {
   name: string
   birth_date: string
   sex: string | null
+  birth_weight_kg: number | null
+  birth_height_cm: number | null
   notes: string | null
   active: boolean
   age_days: number
@@ -110,6 +112,7 @@ export type Track = {
 
 export type CatalogMilestone = {
   key: string
+  category: string
   title_en: string
   title_he: string
   typical_days_from: number
@@ -167,6 +170,8 @@ export const api = {
     name: string
     birth_date: string
     sex?: string | null
+    birth_weight_kg?: number | null
+    birth_height_cm?: number | null
     notes?: string | null
   }) => request<Baby>('/api/babies', { method: 'POST', body: JSON.stringify(body) }),
   getBaby: (id: number) => request<Baby>(`/api/babies/${id}`),

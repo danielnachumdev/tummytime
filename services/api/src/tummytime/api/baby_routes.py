@@ -3,7 +3,7 @@ from __future__ import annotations
 import csv
 import io
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from tummytime.config import get_settings
 from tummytime.deps import AuthContext, auth_ctx, baby_age_days, get_db, require_baby
-from tummytime.models import Baby, CareEvent
+from tummytime.models import Baby, CareEvent, Measurement
 from tummytime.schemas import (
     BabyCreate,
     BabyOut,
@@ -22,6 +22,24 @@ from tummytime.schemas import (
     CareEventOut,
     CareStatsOut,
 )
+
+
+def birth_measurement_recorded_at(birth_date: date) -> datetime:
+    """Seed birth Measurement at noon UTC on the birth calendar date.
+
+    ``birth_date`` is date-only (no client timezone on create). Noon UTC keeps
+    ``age_days`` at 0 for that calendar day in most zones and is stable for charts.
+    """
+    return datetime(
+        birth_date.year,
+        birth_date.month,
+        birth_date.day,
+        12,
+        0,
+        0,
+        tzinfo=UTC,
+    )
+
 
 router = APIRouter(prefix="/api")
 
@@ -107,6 +125,8 @@ def _baby_out(baby: Baby) -> BabyOut:
         name=baby.name,
         birth_date=baby.birth_date,
         sex=baby.sex,
+        birth_weight_kg=baby.birth_weight_kg,
+        birth_height_cm=baby.birth_height_cm,
         notes=baby.notes,
         active=baby.active,
         age_days=baby_age_days(baby.birth_date),
@@ -139,10 +159,24 @@ def create_baby(
         name=body.name.strip(),
         birth_date=body.birth_date,
         sex=body.sex,
+        birth_weight_kg=body.birth_weight_kg,
+        birth_height_cm=body.birth_height_cm,
         notes=body.notes,
         active=True,
     )
     db.add(baby)
+    db.flush()
+    if body.birth_weight_kg is not None or body.birth_height_cm is not None:
+        db.add(
+            Measurement(
+                baby_id=baby.id,
+                recorded_at=birth_measurement_recorded_at(body.birth_date),
+                weight_kg=body.birth_weight_kg,
+                height_cm=body.birth_height_cm,
+                notes=None,
+                created_by_user_id=ctx.user.id,
+            )
+        )
     db.commit()
     db.refresh(baby)
     return _baby_out(baby)
@@ -171,6 +205,10 @@ def update_baby(
         baby.birth_date = body.birth_date
     if body.sex is not None:
         baby.sex = body.sex
+    if body.birth_weight_kg is not None:
+        baby.birth_weight_kg = body.birth_weight_kg
+    if body.birth_height_cm is not None:
+        baby.birth_height_cm = body.birth_height_cm
     if body.notes is not None:
         baby.notes = body.notes
     if body.active is not None:

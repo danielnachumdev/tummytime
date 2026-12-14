@@ -12,6 +12,8 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
   const [birthDate, setBirthDate] = useState('')
   const [sex, setSex] = useState('')
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
+  const [birthWeight, setBirthWeight] = useState('')
+  const [birthHeight, setBirthHeight] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const today = new Date().toISOString().slice(0, 10)
@@ -21,7 +23,13 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
     setError('')
     setBusy(true)
     try {
-      let baby = await api.createBaby({ name, birth_date: birthDate, sex: sex || null })
+      let baby = await api.createBaby({
+        name,
+        birth_date: birthDate,
+        sex: sex || null,
+        birth_weight_kg: birthWeight ? Number(birthWeight) : null,
+        birth_height_cm: birthHeight ? Number(birthHeight) : null,
+      })
       if (avatarFile) {
         baby = await api.uploadBabyAvatar(baby.id, avatarFile)
       }
@@ -29,6 +37,8 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
       setBirthDate('')
       setSex('')
       setAvatarFile(null)
+      setBirthWeight('')
+      setBirthHeight('')
       await onCreated(baby)
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
@@ -66,6 +76,27 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
           <option value="female">{t('female')}</option>
           <option value="male">{t('male')}</option>
         </SelectField>
+      </FieldRow>
+      <FieldRow>
+        <TextField
+          label={t('birthWeightKg')}
+          type="number"
+          inputMode="decimal"
+          step="0.01"
+          min="0"
+          value={birthWeight}
+          onChange={(e) => setBirthWeight(e.target.value)}
+          hint={t('birthStatsOptional')}
+        />
+        <TextField
+          label={t('birthHeightCm')}
+          type="number"
+          inputMode="decimal"
+          step="0.1"
+          min="0"
+          value={birthHeight}
+          onChange={(e) => setBirthHeight(e.target.value)}
+        />
       </FieldRow>
       {error && <Notice tone="error">{error}</Notice>}
       <Button variant="primary" type="submit" icon="plus" busy={busy}>
