@@ -33,3 +33,5 @@ Compose: `docker compose up --build` → UI `http://127.0.0.1:8088/`.
 ## PII
 
 This repo is **public**. Never commit real family names, emails, birth dates, photos, audio, or production databases. Use fictional demo data only (e.g. `@example.com`).
+
+For UI PR Proof screenshots, use the local helpers under [`scripts/pr_screenshots/`](scripts/pr_screenshots/AGENTS.md) (seed → capture selected routes → attach into the PR description).
