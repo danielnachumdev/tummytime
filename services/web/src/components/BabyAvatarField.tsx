@@ -67,12 +67,16 @@ export function BabyAvatarField({
     <div className="baby-avatar-field">
       <BabyAvatar name={name || '·'} avatarUrl={displayUrl} size="lg" />
       <div className="baby-avatar-field-actions">
+        <span className="field-label" id={`${inputId}-label`}>
+          {t('profilePhoto')}
+        </span>
         <input
           ref={inputRef}
           id={inputId}
           type="file"
           accept={ACCEPT}
           className="visually-hidden"
+          aria-labelledby={`${inputId}-label`}
           onChange={(e) => void onPick(e)}
           disabled={busy}
         />
