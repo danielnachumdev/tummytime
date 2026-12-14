@@ -110,6 +110,7 @@ export type Track = {
 
 export type CatalogMilestone = {
   key: string
+  category: string
   title_en: string
   title_he: string
   typical_days_from: number
