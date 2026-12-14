@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import csv
+import io
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from tummytime.deps import AuthContext, auth_ctx, baby_age_days, get_db, require_baby
@@ -12,11 +15,63 @@ from tummytime.schemas import (
     BabyOut,
     BabyUpdate,
     CareEventCreate,
+    CareEventImportResult,
     CareEventOut,
     CareStatsOut,
 )
 
 router = APIRouter(prefix="/api")
+
+CARE_EVENT_KINDS = frozenset({"poop", "pee", "feed_left", "feed_right"})
+CSV_COLUMNS = ("id", "recorded_at", "kind", "duration_seconds", "notes")
+
+
+def _event_out(event: CareEvent) -> CareEventOut:
+    return CareEventOut(
+        id=event.id,
+        baby_id=event.baby_id,
+        kind=event.kind,
+        recorded_at=event.recorded_at,
+        duration_seconds=event.duration_seconds,
+        notes=event.notes,
+        created_by_user_id=event.created_by_user_id,
+    )
+
+
+def _format_recorded_at(value: datetime) -> str:
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    else:
+        value = value.astimezone(UTC)
+    return value.isoformat().replace("+00:00", "Z")
+
+
+def _parse_recorded_at(raw: str) -> datetime:
+    text = raw.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    parsed = datetime.fromisoformat(text)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC)
+
+
+def _parse_optional_int(raw: str | None) -> int | None:
+    if raw is None:
+        return None
+    text = raw.strip()
+    if not text:
+        return None
+    return int(text)
+
+
+def _parse_optional_id(raw: str | None) -> int | None:
+    if raw is None:
+        return None
+    text = raw.strip()
+    if not text:
+        return None
+    return int(text)
 
 
 def _baby_out(baby: Baby) -> BabyOut:
@@ -118,15 +173,7 @@ def create_event(
     db.add(event)
     db.commit()
     db.refresh(event)
-    return CareEventOut(
-        id=event.id,
-        baby_id=event.baby_id,
-        kind=event.kind,
-        recorded_at=event.recorded_at,
-        duration_seconds=event.duration_seconds,
-        notes=event.notes,
-        created_by_user_id=event.created_by_user_id,
-    )
+    return _event_out(event)
 
 
 @router.get("/babies/{baby_id}/events", response_model=list[CareEventOut])
@@ -145,18 +192,164 @@ def list_events(
         .limit(limit)
         .all()
     )
-    return [
-        CareEventOut(
-            id=e.id,
-            baby_id=e.baby_id,
-            kind=e.kind,
-            recorded_at=e.recorded_at,
-            duration_seconds=e.duration_seconds,
-            notes=e.notes,
-            created_by_user_id=e.created_by_user_id,
+    return [_event_out(e) for e in events]
+
+
+@router.get("/babies/{baby_id}/events/export.csv")
+def export_events_csv(
+    baby_id: int,
+    from_: datetime | None = Query(default=None, alias="from"),
+    to: datetime | None = Query(default=None),
+    ctx: AuthContext = Depends(auth_ctx),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Export care events as CSV.
+
+    Columns: id, recorded_at (ISO-8601 UTC), kind, duration_seconds, notes.
+    Optional query params ``from`` / ``to`` filter by recorded_at (inclusive).
+    """
+    require_baby(baby_id, ctx, db)
+    query = db.query(CareEvent).filter(CareEvent.baby_id == baby_id)
+    if from_ is not None:
+        start = from_ if from_.tzinfo else from_.replace(tzinfo=UTC)
+        query = query.filter(CareEvent.recorded_at >= start.astimezone(UTC))
+    if to is not None:
+        end = to if to.tzinfo else to.replace(tzinfo=UTC)
+        query = query.filter(CareEvent.recorded_at <= end.astimezone(UTC))
+    events = query.order_by(CareEvent.recorded_at.asc(), CareEvent.id.asc()).all()
+
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=CSV_COLUMNS, lineterminator="\n")
+    writer.writeheader()
+    for event in events:
+        writer.writerow(
+            {
+                "id": event.id,
+                "recorded_at": _format_recorded_at(event.recorded_at),
+                "kind": event.kind,
+                "duration_seconds": (
+                    "" if event.duration_seconds is None else event.duration_seconds
+                ),
+                "notes": event.notes or "",
+            }
         )
-        for e in events
-    ]
+
+    filename = f"tummytime-care-events-baby-{baby_id}.csv"
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.post("/babies/{baby_id}/events/import", response_model=CareEventImportResult)
+async def import_events_csv(
+    baby_id: int,
+    file: UploadFile = File(...),
+    ctx: AuthContext = Depends(auth_ctx),
+    db: Session = Depends(get_db),
+) -> CareEventImportResult:
+    """Import care events from CSV for backfill / restore.
+
+    Expected columns: recorded_at, kind; optional id, duration_seconds, notes.
+    - Rows without ``id`` (or unknown id for this baby) create new events.
+    - Rows whose ``id`` already belongs to this baby are updated and counted as
+      skipped (no duplicate created).
+    - Invalid kinds / timestamps are reported in ``errors`` and not imported.
+    """
+    require_baby(baby_id, ctx, db)
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Empty CSV file")
+
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise HTTPException(status_code=400, detail="CSV must be UTF-8") from exc
+
+    reader = csv.DictReader(io.StringIO(text))
+    if reader.fieldnames is None:
+        raise HTTPException(status_code=400, detail="CSV has no header row")
+
+    field_map = {name.strip().lower(): name for name in reader.fieldnames if name}
+    required = ("recorded_at", "kind")
+    missing = [col for col in required if col not in field_map]
+    if missing:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Missing required CSV columns: {', '.join(missing)}",
+        )
+
+    def cell(row: dict[str, str | None], col: str) -> str:
+        key = field_map.get(col)
+        if key is None:
+            return ""
+        value = row.get(key)
+        return "" if value is None else str(value)
+
+    created = 0
+    skipped = 0
+    errors: list[str] = []
+
+    for row_num, row in enumerate(reader, start=2):
+        kind = cell(row, "kind").strip().lower()
+        recorded_raw = cell(row, "recorded_at").strip()
+        if (
+            not kind
+            and not recorded_raw
+            and not cell(row, "id").strip()
+            and not cell(row, "notes").strip()
+        ):
+            continue
+
+        if kind not in CARE_EVENT_KINDS:
+            errors.append(f"Row {row_num}: invalid kind {kind!r}")
+            continue
+
+        try:
+            recorded_at = _parse_recorded_at(recorded_raw)
+        except ValueError:
+            errors.append(f"Row {row_num}: invalid recorded_at {recorded_raw!r}")
+            continue
+
+        try:
+            duration_seconds = _parse_optional_int(cell(row, "duration_seconds"))
+            event_id = _parse_optional_id(cell(row, "id"))
+        except ValueError:
+            errors.append(f"Row {row_num}: invalid id or duration_seconds")
+            continue
+
+        notes_raw = cell(row, "notes").strip()
+        notes = notes_raw or None
+
+        existing: CareEvent | None = None
+        if event_id is not None:
+            existing = db.get(CareEvent, event_id)
+            if existing is not None and existing.baby_id != baby_id:
+                errors.append(f"Row {row_num}: id {event_id} belongs to another baby")
+                continue
+
+        if existing is not None:
+            existing.kind = kind
+            existing.recorded_at = recorded_at
+            existing.duration_seconds = duration_seconds
+            existing.notes = notes
+            skipped += 1
+            continue
+
+        event = CareEvent(
+            baby_id=baby_id,
+            kind=kind,
+            recorded_at=recorded_at,
+            duration_seconds=duration_seconds,
+            notes=notes,
+            created_by_user_id=ctx.user.id,
+        )
+        db.add(event)
+        created += 1
+
+    db.commit()
+    return CareEventImportResult(created=created, skipped=skipped, errors=errors)
 
 
 @router.delete("/babies/{baby_id}/events/{event_id}")

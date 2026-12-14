@@ -167,5 +167,13 @@
   "enable": "הפעלה",
   "remindersEmpty": "עדיין אין תזכורות",
   "when": "מתי",
-  "account": "חשבון"
+  "account": "חשבון",
+  "csvBackup": "גיבוי וייבוא",
+  "csvBackupHint": "הורידו גיבוי CSV של רישומי הטיפול, או ייבאו קובץ כדי להשלים היסטוריה.",
+  "csvSchema": "עמודות: id, recorded_at (ISO-8601 UTC), kind, duration_seconds, notes. סוגים: pee, poop, feed_left, feed_right.",
+  "csvIdempotencyHint": "שורות עם id שכבר שייך לתינוק/ת זה מעודכנות ונספרות כדולגות (בלי כפילות). שורות בלי id יוצרות רישומים חדשים.",
+  "csvExport": "ייצוא CSV",
+  "csvImport": "ייבוא CSV",
+  "csvExportDone": "קובץ CSV הורד",
+  "csvImportSummary": "הייבוא הסתיים: {{created}} נוצרו, {{skipped}} דולגו, {{errors}} שגיאות"
 }

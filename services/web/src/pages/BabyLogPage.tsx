@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { api, type Baby, type CareEvent, type CareStats } from '../api'
+import { api, type Baby, type CareEvent, type CareEventImportResult, type CareStats } from '../api'
 import { useRouteBaby } from '../babies'
 import { Button } from '../components/Button'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
@@ -11,6 +11,7 @@ import { QuickLogButtons } from '../components/QuickLogButtons'
 import { Section } from '../components/Section'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { StatGrid, StatTile } from '../components/StatTile'
+import { useToast } from '../components/Toast'
 import { CARE_KINDS, careKindMeta } from '../lib/careKinds'
 import { dayKey, formatAge, formatDayHeading, formatHoursAgo, formatTime, parseApiDate } from '../lib/format'
 import { useQuickLog } from '../lib/useQuickLog'
@@ -35,12 +36,16 @@ export function BabyLogPage() {
   const { babyId = '' } = useParams()
   const id = Number(babyId)
   const { t, i18n } = useTranslation()
+  const toast = useToast()
   useRouteBaby(id)
   const [baby, setBaby] = useState<Baby | null>(null)
   const [events, setEvents] = useState<CareEvent[]>([])
   const [stats, setStats] = useState<CareStats | null>(null)
   const [statsWindow, setStatsWindow] = useState<StatsWindow>('today')
   const [error, setError] = useState('')
+  const [csvBusy, setCsvBusy] = useState<'export' | 'import' | null>(null)
+  const [importResult, setImportResult] = useState<CareEventImportResult | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
     try {
@@ -72,6 +77,49 @@ export function BabyLogPage() {
       await load()
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
+    }
+  }
+
+  async function exportCsv() {
+    setCsvBusy('export')
+    setError('')
+    try {
+      const { blob, filename } = await api.exportEventsCsv(id)
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = filename
+      anchor.click()
+      URL.revokeObjectURL(url)
+      toast({ message: t('csvExportDone') })
+    } catch (err) {
+      setError(errorMessage(err, t('genericError')))
+    } finally {
+      setCsvBusy(null)
+    }
+  }
+
+  async function onImportFile(file: File | undefined) {
+    if (!file) return
+    setCsvBusy('import')
+    setError('')
+    setImportResult(null)
+    try {
+      const result = await api.importEventsCsv(id, file)
+      setImportResult(result)
+      await load()
+      toast({
+        message: t('csvImportSummary', {
+          created: result.created,
+          skipped: result.skipped,
+          errors: result.errors.length,
+        }),
+      })
+    } catch (err) {
+      setError(errorMessage(err, t('genericError')))
+    } finally {
+      setCsvBusy(null)
+      if (fileInputRef.current) fileInputRef.current.value = ''
     }
   }
 
@@ -160,6 +208,55 @@ export function BabyLogPage() {
               </List>
             </div>
           ))
+        )}
+      </Section>
+
+      <Section title={t('csvBackup')} icon="download" description={t('csvBackupHint')}>
+        <p className="csv-schema">{t('csvSchema')}</p>
+        <p className="setting-hint">{t('csvIdempotencyHint')}</p>
+        <div className="csv-actions">
+          <Button
+            variant="secondary"
+            icon="download"
+            busy={csvBusy === 'export'}
+            onClick={() => void exportCsv()}
+          >
+            {t('csvExport')}
+          </Button>
+          <Button
+            variant="secondary"
+            icon="upload"
+            busy={csvBusy === 'import'}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            {t('csvImport')}
+          </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            className="visually-hidden"
+            aria-label={t('csvImport')}
+            onChange={(e) => void onImportFile(e.target.files?.[0])}
+          />
+        </div>
+        {importResult && (
+          <div className="csv-import-result">
+            <Notice tone={importResult.errors.length ? 'error' : 'info'}>
+              {t('csvImportSummary', {
+                created: importResult.created,
+                skipped: importResult.skipped,
+                errors: importResult.errors.length,
+              })}
+            </Notice>
+            {importResult.errors.length > 0 && (
+              <ul className="csv-import-errors">
+                {importResult.errors.map((err) => (
+                  <li key={err}>{err}</li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
       </Section>
     </>

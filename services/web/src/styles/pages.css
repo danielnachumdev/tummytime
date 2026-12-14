@@ -376,3 +376,32 @@
 .section > .copy-field {
   justify-self: stretch;
 }
+
+/* ---------- Care-event CSV backup ---------- */
+
+.csv-schema {
+  margin: 0 0 0.5rem;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.csv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.85rem;
+}
+
+.csv-import-result {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.csv-import-errors {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  color: var(--danger, #b42318);
+  font-size: 0.9rem;
+}

@@ -36,6 +36,12 @@ export type CareStats = {
   hours_since: Record<string, number | null>
 }
 
+export type CareEventImportResult = {
+  created: number
+  skipped: number
+  errors: string[]
+}
+
 export type Measurement = {
   id: number
   baby_id: number
@@ -169,6 +175,33 @@ export const api = {
     request<{ status: string }>(`/api/babies/${babyId}/events/${eventId}`, { method: 'DELETE' }),
   stats: (babyId: number, window = 'today') =>
     request<CareStats>(`/api/babies/${babyId}/stats?window=${window}`),
+
+  exportEventsCsv: async (babyId: number) => {
+    const res = await fetch(`/api/babies/${babyId}/events/export.csv`, { credentials: 'include' })
+    if (!res.ok) {
+      let detail = res.statusText
+      try {
+        const body = await res.json()
+        detail = body.detail || detail
+      } catch {
+        /* ignore */
+      }
+      throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail))
+    }
+    const blob = await res.blob()
+    const disposition = res.headers.get('Content-Disposition') || ''
+    const match = /filename="([^"]+)"/.exec(disposition)
+    const filename = match?.[1] ?? `tummytime-care-events-baby-${babyId}.csv`
+    return { blob, filename }
+  },
+  importEventsCsv: async (babyId: number, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request<CareEventImportResult>(`/api/babies/${babyId}/events/import`, {
+      method: 'POST',
+      body: form,
+    })
+  },
 
   listMeasurements: (babyId: number) =>
     request<Measurement[]>(`/api/babies/${babyId}/measurements`),

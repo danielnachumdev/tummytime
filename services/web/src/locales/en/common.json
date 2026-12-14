@@ -167,5 +167,13 @@
   "enable": "Enable",
   "remindersEmpty": "No reminders yet",
   "when": "When",
-  "account": "Account"
+  "account": "Account",
+  "csvBackup": "Backup & import",
+  "csvBackupHint": "Download a CSV backup of care events, or import a file to backfill history.",
+  "csvSchema": "Columns: id, recorded_at (ISO-8601 UTC), kind, duration_seconds, notes. Kinds: pee, poop, feed_left, feed_right.",
+  "csvIdempotencyHint": "Rows with an id that already belongs to this baby are updated and counted as skipped (no duplicate). Rows without id create new events.",
+  "csvExport": "Export CSV",
+  "csvImport": "Import CSV",
+  "csvExportDone": "CSV downloaded",
+  "csvImportSummary": "Import finished: {{created}} created, {{skipped}} skipped, {{errors}} errors"
 }

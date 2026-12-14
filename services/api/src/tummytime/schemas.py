@@ -89,6 +89,12 @@ class CareEventOut(BaseModel):
     created_by_user_id: int
 
 
+class CareEventImportResult(BaseModel):
+    created: int
+    skipped: int
+    errors: list[str]
+
+
 class CareStatsOut(BaseModel):
     window: str
     counts: dict[str, int]
