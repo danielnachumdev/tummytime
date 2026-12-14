@@ -43,3 +43,4 @@ VAPID + `pywebpush`. Empty keys → generate `vapid.json` beside SQLite for loca
 - Each service owns its Dockerfile under `services/<name>/`
 - Raft / host / TLS / live env live only in **tummytime-deploy**
 - UI: `en` + `he` locales; Hebrew mirrors English keys
+- **UI PR screenshots:** seed dummy data + capture **only the changed surfaces** with [`scripts/pr_screenshots/AGENTS.md`](scripts/pr_screenshots/AGENTS.md) (`seed_demo.py` → `screenshots.sh --shots …` → `attach_to_pr.sh` into the PR **body** via `gh pr edit --attach`). Example.com emails only; never prod.
