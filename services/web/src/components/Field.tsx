@@ -62,7 +62,12 @@ export function SelectField({ label, hint, fieldClassName, id, children, ...rest
   const fieldId = id ?? autoId
   return (
     <FieldShell id={fieldId} label={label} hint={hint} className={fieldClassName}>
-      <select id={fieldId} className="input select" {...rest}>
+      <select
+        id={fieldId}
+        className="input select"
+        aria-describedby={hint != null ? `${fieldId}-hint` : undefined}
+        {...rest}
+      >
         {children}
       </select>
     </FieldShell>

@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type ApiToken, type TokenRole } from '../api'
 import { Button } from '../components/Button'
 import { EmptyState, errorMessage, Notice } from '../components/Feedback'
-import { TextField } from '../components/Field'
+import { SelectField, TextField } from '../components/Field'
 import { List, ListRow } from '../components/List'
 import { PageHeader } from '../components/PageHeader'
 import { Section } from '../components/Section'
 import { Switch } from '../components/Switch'
 import { useToast } from '../components/Toast'
 import { formatDate, parseApiDate } from '../lib/format'
+import { tokenRoleDescription } from '../lib/tokenRoles'
 
 export function TokensPage() {
   const { t, i18n } = useTranslation()
@@ -22,6 +23,24 @@ export function TokensPage() {
   const [createdRaw, setCreatedRaw] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  const rolesByName = useMemo(() => {
+    const map = new Map<string, TokenRole>()
+    for (const role of roles) map.set(role.name, role)
+    return map
+  }, [roles])
+
+  const selectedRole = useMemo(
+    () => (roleId === '' ? null : roles.find((role) => String(role.id) === roleId) ?? null),
+    [roleId, roles],
+  )
+
+  const selectedRoleHint = tokenRoleDescription(
+    t,
+    i18n,
+    selectedRole?.name ?? null,
+    selectedRole?.description,
+  )
 
   const load = useCallback(async () => {
     const [tokenRows, roleRows] = await Promise.all([
@@ -83,6 +102,11 @@ export function TokensPage() {
     }
   }
 
+  function explanationForToken(token: ApiToken): string {
+    const apiDesc = token.role_name ? rolesByName.get(token.role_name)?.description : null
+    return tokenRoleDescription(t, i18n, token.role_name, apiDesc)
+  }
+
   return (
     <>
       <PageHeader title={t('tokensTitle')} subtitle={t('tokensSubtitle')} backTo="/settings" />
@@ -121,17 +145,19 @@ export function TokensPage() {
             required
             maxLength={120}
           />
-          <label className="field">
-            <span className="field-label">{t('tokensPermissions')}</span>
-            <select className="input" value={roleId} onChange={(e) => setRoleId(e.target.value)}>
-              <option value="">{t('tokensFullOption')}</option>
-              {roles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={t('tokensPermissions')}
+            value={roleId}
+            onChange={(e) => setRoleId(e.target.value)}
+            hint={selectedRoleHint}
+          >
+            <option value="">{t('tokensFullOption')}</option>
+            {roles.map((role) => (
+              <option key={role.id} value={role.id}>
+                {role.name}
+              </option>
+            ))}
+          </SelectField>
           <Button variant="primary" type="submit" icon="plus" busy={busy} disabled={!name.trim()}>
             {t('tokensCreate')}
           </Button>
@@ -161,6 +187,9 @@ export function TokensPage() {
           <List>
             {tokens.map((token) => {
               const revoked = token.revoked_at != null
+              const roleLabel = token.role_name
+                ? t('tokensRole', { name: token.role_name })
+                : t('tokensFullPermissions')
               return (
                 <ListRow
                   key={token.id}
@@ -168,9 +197,7 @@ export function TokensPage() {
                   tone={revoked ? undefined : 'brand'}
                   title={token.name}
                   meta={[
-                    token.role_name
-                      ? t('tokensRole', { name: token.role_name })
-                      : t('tokensFullPermissions'),
+                    roleLabel,
                     t('tokensCreated', {
                       when: formatDate(parseApiDate(token.created_at), i18n.language),
                     }),
@@ -194,7 +221,9 @@ export function TokensPage() {
                       </Button>
                     )
                   }
-                />
+                >
+                  <span className="list-meta token-role-desc">{explanationForToken(token)}</span>
+                </ListRow>
               )
             })}
           </List>

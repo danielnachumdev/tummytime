@@ -58,23 +58,23 @@ _AGENT_CARE = [
 
 ROLES: dict[str, tuple[str, list[str]]] = {
     "admin": (
-        "Family administrator: full access including member and role management",
+        "Full access including managing family members, roles, and access",
         _ALL_CODES,
     ),
     "parent": (
-        "Family parent: full care access without member administration",
+        "Full care access (babies, care, growth, milestones, music, invites, reminders, push, tokens) without member administration",
         _PARENT_CODES,
     ),
     "agent_worker": (
-        "AI agent: read/write babies, care, growth, milestones, music",
+        "Read/write babies, care, growth, milestones, and music; no invites, reminders, push, or tokens",
         _AGENT_CORE,
     ),
     "agent_readonly": (
-        "AI agent: read-only family data",
+        "Read-only family, babies, care, growth, milestones, and music",
         _AGENT_READONLY,
     ),
     "agent_care": (
-        "AI agent: log and read care events",
+        "Read family/babies and read/write care events only",
         _AGENT_CARE,
     ),
 }
