@@ -8,6 +8,26 @@ export type User = {
   preferences: Record<string, string>
 }
 
+export type TokenRole = {
+  id: number
+  name: string
+  description: string
+}
+
+export type ApiToken = {
+  id: number
+  name: string
+  role_id: number | null
+  role_name: string | null
+  created_at: string
+  last_used_at: string | null
+  revoked_at: string | null
+}
+
+export type ApiTokenCreated = ApiToken & {
+  token: string
+}
+
 export type Baby = {
   id: number
   family_id: number
@@ -312,4 +332,15 @@ export const api = {
   },
   deleteTrack: (id: number) =>
     request<{ status: string }>(`/api/tracks/${id}`, { method: 'DELETE' }),
+
+  listTokens: (includeRevoked = false) =>
+    request<ApiToken[]>(`/api/tokens?include_revoked=${includeRevoked}`),
+  listAssignableRoles: () => request<TokenRole[]>('/api/tokens/roles'),
+  createToken: (body: { name: string; role_id?: number | null }) =>
+    request<ApiTokenCreated>('/api/tokens', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  revokeToken: (id: number) =>
+    request<ApiToken>(`/api/tokens/${id}/revoke`, { method: 'POST' }),
 }

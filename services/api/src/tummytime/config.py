@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite:///{ROOT / 'data' / 'tummytime.db'}"
     cors_origins: str = "http://127.0.0.1:5173,http://localhost:5173"
     session_secret: str = "dev-only-session-secret"
+    token_pepper: str = "dev-only-change-me"
     session_cookie: str = "tummytime_session"
     session_max_age_seconds: int = 60 * 60 * 24 * 30
     session_cookie_secure: bool = False

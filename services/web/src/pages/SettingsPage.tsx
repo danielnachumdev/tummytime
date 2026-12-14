@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type ReminderRule } from '../api'
 import { useAuth } from '../auth'
-import { Button } from '../components/Button'
+import { Button, ButtonLink } from '../components/Button'
 import { Disclosure } from '../components/Disclosure'
 import { TextAreaField, TextField } from '../components/Field'
 import { EmptyState, errorMessage, Notice } from '../components/Feedback'
@@ -203,6 +203,12 @@ export function SettingsPage() {
             {t('createInviteLink')}
           </Button>
         )}
+      </Section>
+
+      <Section title={t('tokensTitle')} icon="key" id="api-tokens" description={t('tokensSettingsHint')}>
+        <ButtonLink to="/tokens" variant="secondary" icon="key" iconEnd="chevronRight">
+          {t('tokensManage')}
+        </ButtonLink>
       </Section>
 
       <Section title={t('notifications')} icon="bell" id="push" description={t('pushHint')}>

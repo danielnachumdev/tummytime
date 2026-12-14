@@ -11,6 +11,7 @@ import { HomePage } from './pages/HomePage'
 import { InvitePage } from './pages/InvitePage'
 import { MusicPage } from './pages/MusicPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { TokensPage } from './pages/TokensPage'
 
 function Protected({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
@@ -43,6 +44,7 @@ export default function App() {
         <Route path="/babies/:babyId/log" element={<BabyLogPage />} />
         <Route path="/music" element={<MusicPage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/tokens" element={<TokensPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -31,7 +31,13 @@ Product pitch: [`README.md`](README.md). Deploy: private [`tummytime-deploy`](ht
 - Register creates a **family** + owner membership
 - Co-parent joins via invite token (separate login)
 - Multiple **babies** per family; all parents share full access in v1
-- Session cookie auth (`tummytime_session`)
+- Session cookie auth (`tummytime_session`) for the SPA
+- **API tokens** (Settings → API tokens): mint Bearer tokens for AI agents
+  - Prefix `tt_`; stored hashed with `TOKEN_PEPPER` (plaintext shown once at create)
+  - Optional downscope role: `agent_worker`, `agent_readonly`, `agent_care` (or full = same as parent)
+  - `Authorization: Bearer <token>` accepted on protected family APIs alongside cookies
+  - Endpoints: `GET|POST /api/tokens`, `GET /api/tokens/roles`, `POST /api/tokens/{id}/revoke`
+  - Example: `curl -H "Authorization: Bearer tt_…" http://127.0.0.1:8000/api/babies`
 
 ## Web Push
 
