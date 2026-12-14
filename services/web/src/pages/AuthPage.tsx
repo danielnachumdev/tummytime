@@ -3,76 +3,98 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { useAuth } from '../auth'
+import { AuthShell } from '../components/AuthShell'
+import { Button } from '../components/Button'
+import { TextField } from '../components/Field'
+import { errorMessage, Notice } from '../components/Feedback'
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { t } = useTranslation()
   const { setUser } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [familyName, setFamilyName] = useState('')
+  const isLogin = mode === 'login'
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError('')
+    setBusy(true)
     try {
-      const user =
-        mode === 'login'
-          ? await api.login({ email, password })
-          : await api.register({ email, password, display_name: displayName, family_name: familyName })
+      const user = isLogin
+        ? await api.login({ email, password })
+        : await api.register({ email, password, display_name: displayName, family_name: familyName })
       setUser(user)
       navigate('/')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error')
+      setError(errorMessage(err, t('genericError')))
+    } finally {
+      setBusy(false)
     }
   }
 
   return (
-    <div className="app-shell hero-auth">
-      <h1 className="brand">{t('brand')}</h1>
-      <p className="tagline">{t('tagline')}</p>
-      <form className="panel stack" onSubmit={onSubmit}>
-        <h2>{mode === 'login' ? t('login') : t('register')}</h2>
-        {mode === 'register' && (
+    <AuthShell
+      title={isLogin ? t('welcomeBack') : t('register')}
+      subtitle={isLogin ? t('loginSubtitle') : t('registerSubtitle')}
+      footer={
+        isLogin ? (
           <>
-            <label>
-              {t('displayName')}
-              <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} required />
-            </label>
-            <label>
-              {t('familyName')}
-              <input value={familyName} onChange={(e) => setFamilyName(e.target.value)} required />
-            </label>
+            {t('noAccount')} <Link to="/register">{t('register')}</Link>
+          </>
+        ) : (
+          <>
+            {t('haveAccount')} <Link to="/login">{t('login')}</Link>
+          </>
+        )
+      }
+    >
+      <form className="form" onSubmit={onSubmit}>
+        {!isLogin && (
+          <>
+            <TextField
+              label={t('displayName')}
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              autoComplete="name"
+              required
+            />
+            <TextField
+              label={t('familyName')}
+              value={familyName}
+              onChange={(e) => setFamilyName(e.target.value)}
+              required
+            />
           </>
         )}
-        <label>
-          {t('email')}
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </label>
-        <label>
-          {t('password')}
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={8}
-          />
-        </label>
-        {error && <p className="error">{error}</p>}
-        <button className="btn btn-primary" type="submit">
-          {mode === 'login' ? t('login') : t('register')}
-        </button>
-        <p className="muted">
-          {mode === 'login' ? (
-            <Link to="/register">{t('register')}</Link>
-          ) : (
-            <Link to="/login">{t('login')}</Link>
-          )}
-        </p>
+        <TextField
+          label={t('email')}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <TextField
+          label={t('password')}
+          type="password"
+          autoComplete={isLogin ? 'current-password' : 'new-password'}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          hint={isLogin ? undefined : t('passwordHint')}
+          required
+          minLength={8}
+        />
+        {error && <Notice tone="error">{error}</Notice>}
+        <Button variant="primary" size="lg" type="submit" block busy={busy}>
+          {isLogin ? t('login') : t('register')}
+        </Button>
       </form>
-    </div>
+    </AuthShell>
   )
 }

@@ -1,220 +1,343 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type ReminderRule } from '../api'
 import { useAuth } from '../auth'
+import { Button } from '../components/Button'
+import { Disclosure } from '../components/Disclosure'
+import { TextAreaField, TextField } from '../components/Field'
+import { EmptyState, errorMessage, Notice } from '../components/Feedback'
+import { List, ListRow } from '../components/List'
+import { PageHeader } from '../components/PageHeader'
+import { Section } from '../components/Section'
+import { SegmentedControl } from '../components/SegmentedControl'
+import { Switch } from '../components/Switch'
+import { useToast } from '../components/Toast'
+import { applyTheme, readThemePreference, type ThemePreference } from '../lib/theme'
 import { enableWebPush, pushSupported } from '../lib/webPush'
+import type { IconName } from '../components/Icon'
+
+const REMINDER_META: Record<string, { titleKey: string; bodyKey: string; icon: IconName }> = {
+  feed_gap: { titleKey: 'reminderFeedGap', bodyKey: 'reminderFeedGapHint', icon: 'heart' },
+  diaper_gap: { titleKey: 'reminderDiaperGap', bodyKey: 'reminderDiaperGapHint', icon: 'diaper' },
+  daily_tip: { titleKey: 'reminderDailyTip', bodyKey: 'reminderDailyTipHint', icon: 'bulb' },
+  measurement_cadence: {
+    titleKey: 'reminderMeasurement',
+    bodyKey: 'reminderMeasurementHint',
+    icon: 'scale',
+  },
+  custom: { titleKey: 'customReminder', bodyKey: 'reminderCustomHint', icon: 'bell' },
+}
+
+function pushPermission(): NotificationPermission | 'unsupported' {
+  return pushSupported() ? Notification.permission : 'unsupported'
+}
 
 export function SettingsPage() {
-  const { t, i18n: i18next } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { user, setUser, refresh } = useAuth()
+  const toast = useToast()
   const [rules, setRules] = useState<ReminderRule[]>([])
-  const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [inviteLink, setInviteLink] = useState('')
+  const [theme, setThemeState] = useState<ThemePreference>(readThemePreference)
+  const [permission, setPermission] = useState(pushPermission)
   const [customTitle, setCustomTitle] = useState('')
   const [customBody, setCustomBody] = useState('')
   const [fireAt, setFireAt] = useState('')
+  const [busy, setBusy] = useState<string | null>(null)
 
-  async function load() {
-    setRules(await api.listReminders())
-  }
+  const load = useCallback(async () => {
+    try {
+      setRules(await api.listReminders())
+    } catch (err) {
+      setError(errorMessage(err, t('genericError')))
+    }
+  }, [t])
 
   useEffect(() => {
     void load()
-  }, [])
+  }, [load])
 
-  async function invite() {
+  async function run(key: string, action: () => Promise<void>) {
     setError('')
+    setBusy(key)
     try {
-      const inv = await api.createInvite()
-      const link = `${window.location.origin}${inv.accept_path}`
-      await navigator.clipboard.writeText(link)
-      setMessage(`${t('copyInvite')}: ${link}`)
+      await action()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error')
+      setError(errorMessage(err, t('genericError')))
+    } finally {
+      setBusy(null)
     }
   }
 
-  async function onPush() {
-    setError('')
-    try {
-      await enableWebPush()
-      setMessage(t('enablePush'))
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error')
-    }
-  }
-
-  async function setLocale(locale: string) {
-    await i18next.changeLanguage(locale)
-    const updated = await api.patchPreferences({ locale })
-    setUser(updated)
-  }
-
-  async function setTheme(theme: string) {
-    document.documentElement.dataset.theme = theme
-    try {
-      localStorage.setItem('tummytime.theme', theme)
-    } catch {
-      /* ignore */
-    }
-    const updated = await api.patchPreferences({ theme })
-    setUser(updated)
-  }
-
-  async function toggleRule(rule: ReminderRule) {
-    await api.updateReminder(rule.id, { enabled: !rule.enabled })
-    await load()
-  }
-
-  async function saveThreshold(rule: ReminderRule, value: number) {
-    await api.updateReminder(rule.id, { threshold_hours: value })
-    await load()
-  }
-
-  async function saveCadence(rule: ReminderRule, value: number) {
-    await api.updateReminder(rule.id, { cadence_days: value })
-    await load()
-  }
-
-  async function addCustom(e: FormEvent) {
-    e.preventDefault()
-    await api.createReminder({
-      kind: 'custom',
-      custom_title: customTitle,
-      custom_body: customBody,
-      fire_at: fireAt ? new Date(fireAt).toISOString() : null,
-      enabled: true,
+  function setLocale(locale: string) {
+    void run('locale', async () => {
+      await i18n.changeLanguage(locale)
+      setUser(await api.patchPreferences({ locale }))
     })
-    setCustomTitle('')
-    setCustomBody('')
-    setFireAt('')
-    await load()
   }
 
-  async function logout() {
-    await api.logout()
-    setUser(null)
-    await refresh()
+  function setTheme(next: ThemePreference) {
+    setThemeState(next)
+    applyTheme(next)
+    void run('theme', async () => {
+      setUser(await api.patchPreferences({ theme: next }))
+    })
+  }
+
+  function createInvite() {
+    void run('invite', async () => {
+      const inv = await api.createInvite()
+      setInviteLink(`${window.location.origin}${inv.accept_path}`)
+    })
+  }
+
+  async function copyInvite() {
+    try {
+      await navigator.clipboard.writeText(inviteLink)
+      toast({ message: t('copyInvite') })
+    } catch {
+      toast({ tone: 'error', message: t('copyFailed') })
+    }
+  }
+
+  function onPush() {
+    void run('push', async () => {
+      try {
+        await enableWebPush()
+        toast({ message: t('pushEnabled') })
+      } finally {
+        setPermission(pushPermission())
+      }
+    })
+  }
+
+  function updateRule(rule: ReminderRule, body: Partial<ReminderRule>) {
+    void run(`rule-${rule.id}`, async () => {
+      const updated = await api.updateReminder(rule.id, body)
+      setRules((list) => list.map((r) => (r.id === updated.id ? updated : r)))
+    })
+  }
+
+  function deleteRule(rule: ReminderRule) {
+    if (!window.confirm(t('confirmDeleteReminder'))) return
+    void run(`rule-${rule.id}`, async () => {
+      await api.deleteReminder(rule.id)
+      await load()
+    })
+  }
+
+  function addCustom(e: FormEvent) {
+    e.preventDefault()
+    void run('custom', async () => {
+      await api.createReminder({
+        kind: 'custom',
+        custom_title: customTitle,
+        custom_body: customBody,
+        fire_at: fireAt ? new Date(fireAt).toISOString() : null,
+        enabled: true,
+      })
+      setCustomTitle('')
+      setCustomBody('')
+      setFireAt('')
+      await load()
+      toast({ message: t('reminderSaved') })
+    })
+  }
+
+  function logout() {
+    void run('logout', async () => {
+      await api.logout()
+      setUser(null)
+      await refresh()
+    })
   }
 
   return (
     <>
-      <section className="panel stack" id="invite">
-        <h2>{t('settings')}</h2>
-        <div className="row">
-          <button className="btn" type="button" onClick={() => void setLocale('he')}>
-            עברית
-          </button>
-          <button className="btn" type="button" onClick={() => void setLocale('en')}>
-            English
-          </button>
-          <button className="btn" type="button" onClick={() => void setTheme('light')}>
-            {t('light')}
-          </button>
-          <button className="btn" type="button" onClick={() => void setTheme('dark')}>
-            {t('dark')}
-          </button>
+      <PageHeader title={t('settings')} subtitle={user?.family_name ?? undefined} />
+      {error && <Notice tone="error">{error}</Notice>}
+
+      <Section title={t('appearance')} icon="sun" id="appearance">
+        <div className="setting-row">
+          <div className="setting-text">
+            <span className="setting-title">{t('language')}</span>
+          </div>
+          <SegmentedControl
+            label={t('language')}
+            value={i18n.language === 'en' ? 'en' : 'he'}
+            onChange={setLocale}
+            options={[
+              { value: 'he', label: <span lang="he">עברית</span> },
+              { value: 'en', label: <span lang="en">English</span> },
+            ]}
+          />
         </div>
-        <button className="btn btn-primary" type="button" onClick={() => void invite()}>
-          {t('invite')}
-        </button>
-        {pushSupported() && (
-          <>
-            <button className="btn" type="button" onClick={() => void onPush()}>
-              {t('enablePush')}
-            </button>
-            <p className="muted">{t('pushHint')}</p>
-          </>
+        <div className="setting-row">
+          <div className="setting-text">
+            <span className="setting-title">{t('theme')}</span>
+          </div>
+          <SegmentedControl<ThemePreference>
+            label={t('theme')}
+            value={theme}
+            onChange={setTheme}
+            options={[
+              { value: 'light', label: t('light'), icon: 'sun' },
+              { value: 'dark', label: t('dark'), icon: 'moon' },
+              { value: 'system', label: t('system'), icon: 'monitor' },
+            ]}
+          />
+        </div>
+      </Section>
+
+      <Section title={t('family')} icon="userPlus" id="invite" description={t('inviteHint')}>
+        {inviteLink ? (
+          <div className="copy-field">
+            <input className="input" readOnly value={inviteLink} aria-label={t('inviteLink')} onFocus={(e) => e.target.select()} />
+            <Button variant="primary" icon="copy" onClick={() => void copyInvite()}>
+              {t('copy')}
+            </Button>
+          </div>
+        ) : (
+          <Button variant="primary" icon="link" busy={busy === 'invite'} onClick={createInvite}>
+            {t('createInviteLink')}
+          </Button>
         )}
-        <button className="btn" type="button" onClick={() => void logout()}>
-          {t('logout')}
-        </button>
-        {user && <p className="muted">{user.email}</p>}
-        {message && <p>{message}</p>}
-        {error && <p className="error">{error}</p>}
-      </section>
+      </Section>
 
-      <section className="panel" id="reminders">
-        <h2>{t('reminders')}</h2>
-        <ul className="list">
-          {rules.map((rule) => (
-            <li key={rule.id} style={{ display: 'block' }}>
-              <div className="row" style={{ justifyContent: 'space-between' }}>
-                <strong>{rule.kind}</strong>
-                <label className="row" style={{ margin: 0 }}>
-                  {t('enabled')}
-                  <input
-                    type="checkbox"
-                    checked={rule.enabled}
-                    onChange={() => void toggleRule(rule)}
-                  />
-                </label>
-              </div>
-              {rule.kind === 'feed_gap' || rule.kind === 'diaper_gap' ? (
-                <label>
-                  {t('thresholdHours')}
-                  <input
-                    type="number"
-                    step="0.5"
-                    defaultValue={rule.threshold_hours ?? undefined}
-                    onBlur={(e) => void saveThreshold(rule, Number(e.target.value))}
-                  />
-                </label>
-              ) : null}
-              {rule.kind === 'measurement_cadence' ? (
-                <label>
-                  {t('cadenceDays')}
-                  <input
-                    type="number"
-                    defaultValue={rule.cadence_days ?? undefined}
-                    onBlur={(e) => void saveCadence(rule, Number(e.target.value))}
-                  />
-                </label>
-              ) : null}
-              {rule.quiet_hours_start != null && (
-                <p className="muted">
-                  {t('quietHours')}: {rule.quiet_hours_start}–{rule.quiet_hours_end}
-                </p>
-              )}
-              {rule.kind === 'custom' && (
-                <button
-                  className="btn"
-                  type="button"
-                  onClick={() => void api.deleteReminder(rule.id).then(load)}
+      <Section title={t('notifications')} icon="bell" id="push" description={t('pushHint')}>
+        {permission === 'unsupported' ? (
+          <Notice tone="info">{t('pushUnsupported')}</Notice>
+        ) : permission === 'denied' ? (
+          <Notice tone="error">{t('pushDenied')}</Notice>
+        ) : (
+          <div className="setting-row">
+            <div className="setting-text">
+              <span className="setting-title">{t('enablePush')}</span>
+              <span className="setting-hint">
+                {permission === 'granted' ? t('pushStatusOn') : t('pushStatusOff')}
+              </span>
+            </div>
+            <Button
+              variant={permission === 'granted' ? 'secondary' : 'primary'}
+              icon="bell"
+              busy={busy === 'push'}
+              onClick={onPush}
+            >
+              {permission === 'granted' ? t('pushResubscribe') : t('enable')}
+            </Button>
+          </div>
+        )}
+      </Section>
+
+      <Section title={t('reminders')} icon="clock" id="reminders">
+        {rules.length === 0 ? (
+          <EmptyState icon="bell" title={t('remindersEmpty')} />
+        ) : (
+          <List>
+            {rules.map((rule) => {
+              const meta = REMINDER_META[rule.kind] ?? REMINDER_META.custom
+              const isGap = rule.kind === 'feed_gap' || rule.kind === 'diaper_gap'
+              return (
+                <ListRow
+                  key={rule.id}
+                  icon={meta.icon}
+                  tone={rule.enabled ? 'brand' : undefined}
+                  title={rule.kind === 'custom' && rule.custom_title ? rule.custom_title : t(meta.titleKey)}
+                  meta={rule.kind === 'custom' && rule.custom_body ? rule.custom_body : t(meta.bodyKey)}
+                  trailing={
+                    <>
+                      {rule.kind === 'custom' && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
+                          icon="trash"
+                          aria-label={t('delete')}
+                          title={t('delete')}
+                          onClick={() => deleteRule(rule)}
+                        />
+                      )}
+                      <Switch
+                        checked={rule.enabled}
+                        label={t('enabled')}
+                        disabled={busy === `rule-${rule.id}`}
+                        onChange={(enabled) => updateRule(rule, { enabled })}
+                      />
+                    </>
+                  }
                 >
-                  {t('delete')}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="panel">
-        <h2>{t('customReminder')}</h2>
-        <form className="stack" onSubmit={addCustom}>
-          <label>
-            {t('title')}
-            <input value={customTitle} onChange={(e) => setCustomTitle(e.target.value)} required />
-          </label>
-          <label>
-            {t('notes')}
-            <textarea value={customBody} onChange={(e) => setCustomBody(e.target.value)} />
-          </label>
-          <label>
-            When
-            <input
+                  {(isGap || rule.kind === 'measurement_cadence') && (
+                    <label className="inline-number">
+                      <span>{isGap ? t('thresholdHours') : t('cadenceDays')}</span>
+                      <input
+                        className="input"
+                        type="number"
+                        inputMode="decimal"
+                        min={isGap ? 0.5 : 1}
+                        step={isGap ? 0.5 : 1}
+                        defaultValue={(isGap ? rule.threshold_hours : rule.cadence_days) ?? undefined}
+                        onBlur={(e) => {
+                          const value = Number(e.target.value)
+                          if (!value) return
+                          updateRule(rule, isGap ? { threshold_hours: value } : { cadence_days: value })
+                        }}
+                      />
+                    </label>
+                  )}
+                  {rule.quiet_hours_start != null && rule.quiet_hours_end != null && (
+                    <span className="list-meta">
+                      {t('quietHours')}: {rule.quiet_hours_start}:00–{rule.quiet_hours_end}:00
+                    </span>
+                  )}
+                </ListRow>
+              )
+            })}
+          </List>
+        )}
+        <Disclosure label={t('customReminder')} icon="plus">
+          <form className="form" onSubmit={addCustom}>
+            <TextField label={t('title')} value={customTitle} onChange={(e) => setCustomTitle(e.target.value)} required />
+            <TextAreaField label={t('notes')} value={customBody} rows={2} onChange={(e) => setCustomBody(e.target.value)} />
+            <TextField
+              label={t('when')}
               type="datetime-local"
               value={fireAt}
               onChange={(e) => setFireAt(e.target.value)}
               required
             />
-          </label>
-          <button className="btn btn-primary" type="submit">
-            {t('save')}
-          </button>
-        </form>
-      </section>
+            <Button variant="primary" type="submit" icon="plus" busy={busy === 'custom'}>
+              {t('save')}
+            </Button>
+          </form>
+        </Disclosure>
+      </Section>
+
+      <Section title={t('account')} icon="user" id="account">
+        {user && (
+          <dl className="account-details">
+            <div>
+              <dt>{t('displayName')}</dt>
+              <dd>{user.display_name}</dd>
+            </div>
+            <div>
+              <dt>{t('email')}</dt>
+              <dd>
+                <bdi>{user.email}</bdi>
+              </dd>
+            </div>
+            {user.family_name && (
+              <div>
+                <dt>{t('familyName')}</dt>
+                <dd>{user.family_name}</dd>
+              </div>
+            )}
+          </dl>
+        )}
+        <Button variant="danger" icon="logout" busy={busy === 'logout'} onClick={logout}>
+          {t('logout')}
+        </Button>
+      </Section>
     </>
   )
 }

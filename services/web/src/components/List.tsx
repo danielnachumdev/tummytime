@@ -1,0 +1,51 @@
+import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { Icon, type IconName } from './Icon'
+
+export function List({ children, label }: { children: ReactNode; label?: string }) {
+  return (
+    <ul className="list" aria-label={label}>
+      {children}
+    </ul>
+  )
+}
+
+type ListRowProps = {
+  title: ReactNode
+  meta?: ReactNode
+  icon?: IconName
+  tone?: string
+  trailing?: ReactNode
+  to?: string
+  children?: ReactNode
+}
+
+export function ListRow({ title, meta, icon, tone, trailing, to, children }: ListRowProps) {
+  const body = (
+    <>
+      {icon && (
+        <span className="list-icon" data-tone={tone}>
+          <Icon name={icon} size={18} />
+        </span>
+      )}
+      <span className="list-text">
+        <span className="list-title">{title}</span>
+        {meta != null && <span className="list-meta">{meta}</span>}
+        {children}
+      </span>
+    </>
+  )
+  return (
+    <li className="list-row">
+      {to ? (
+        <Link to={to} className="list-main list-link">
+          {body}
+          {!trailing && <Icon name="chevronRight" size={16} className="list-chevron" />}
+        </Link>
+      ) : (
+        <div className="list-main">{body}</div>
+      )}
+      {trailing && <div className="list-trailing">{trailing}</div>}
+    </li>
+  )
+}

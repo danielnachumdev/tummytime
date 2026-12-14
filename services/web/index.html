@@ -12,12 +12,15 @@
     <meta name="apple-mobile-web-app-title" content="Tummytime" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Frank+Ruhl+Libre:wght@500;700&family=Heebo:wght@400;600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
     <title>Tummytime</title>
     <script>
       try {
-        const theme = localStorage.getItem('tummytime.theme') || 'light'
-        document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light'
+        const pref = localStorage.getItem('tummytime.theme') || 'system'
+        const dark =
+          pref === 'dark' ||
+          (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
         const locale = localStorage.getItem('tummytime.locale')
         const code = (locale || navigator.language || 'he').toLowerCase().split('-')[0]
         const dirs = { en: 'ltr', he: 'rtl' }
