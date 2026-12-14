@@ -29,7 +29,15 @@ body {
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   overscroll-behavior-y: none;
+}
+
+/* Hebrew UI: lead with Rubik/Assistant so Latin + digits match Hebrew (not Fraunces/Source Sans). */
+html[lang='he'] {
+  --font-display: 'Rubik', 'Fraunces', system-ui, sans-serif;
+  --font-body: 'Assistant', 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-numeric: var(--font-body);
 }
 
 html[lang='he'] body {

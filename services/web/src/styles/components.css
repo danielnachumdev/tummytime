@@ -324,9 +324,10 @@
   border-radius: var(--radius-pill);
   background: var(--surface-2);
   color: var(--muted);
+  font-family: var(--font-numeric);
   font-size: 0.8rem;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .subheading {
@@ -403,7 +404,9 @@
 
 .list-meta {
   color: var(--muted);
+  font-family: var(--font-numeric);
   font-size: 0.9rem;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .list-chevron {
@@ -435,9 +438,10 @@
   border-radius: var(--radius-pill);
   background: var(--brand-soft);
   color: var(--brand);
+  font-family: var(--font-numeric);
   font-size: 0.8rem;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
 }
 
@@ -770,16 +774,19 @@
 }
 
 .stat-value {
-  font-family: var(--font-display);
+  font-family: var(--font-numeric);
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.1;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .stat-meta {
   color: var(--muted);
+  font-family: var(--font-numeric);
   font-size: 0.82rem;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* ---------- Baby switcher ---------- */
@@ -1021,7 +1028,9 @@ html[data-theme='dark'] .quick-tile-icon {
 
 .quick-tile-meta {
   color: var(--muted);
+  font-family: var(--font-numeric);
   font-size: 0.85rem;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .quick-tile-count {
@@ -1034,11 +1043,12 @@ html[data-theme='dark'] .quick-tile-icon {
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--tone) 18%, transparent);
   color: var(--tone);
+  font-family: var(--font-numeric);
   font-size: 0.85rem;
   font-weight: 800;
   line-height: 1.6rem;
   text-align: center;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* ---------- Tips ---------- */

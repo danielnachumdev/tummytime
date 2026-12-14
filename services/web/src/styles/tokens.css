@@ -30,8 +30,11 @@
   --tone-milestone: #b07d12;
   --tone-brand: var(--brand);
 
+  /* Latin: soft display serif + UI sans. Hebrew overrides prefer Rubik/Assistant first. */
   --font-display: 'Fraunces', 'Rubik', Georgia, serif;
   --font-body: 'Source Sans 3', 'Assistant', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Counts, times, durations — never Fraunces (soft figures look awkward in log/stats). */
+  --font-numeric: var(--font-body);
 
   --radius-sm: 10px;
   --radius: 14px;
