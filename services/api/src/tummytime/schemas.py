@@ -63,7 +63,8 @@ class FamilyMemberRolePatch(BaseModel):
 
 class FamilyInviteAdminOut(BaseModel):
     id: int
-    accept_path: str
+    email: str | None
+    email_bound: bool
     expires_at: datetime
     accepted_at: datetime | None
     created_at: datetime

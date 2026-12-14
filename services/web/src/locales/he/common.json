@@ -273,6 +273,7 @@
   "adminInvitesHint": "ניתן לבטל כאן קישורי הזמנה שלא נוצלו.",
   "adminInvitesEmpty": "אין הזמנות ממתינות",
   "adminInvitesEmptyHint": "צרו קישור הזמנה בהגדרות כשתרצו להוסיף הורה נוסף.",
+  "adminInviteOpenLink": "קישור הזמנה פתוח",
   "adminInviteExpires": "פג תוקף {{when}}",
   "adminRevokeInviteBody": "לבטל את קישור ההזמנה? הוא לא יעבוד יותר.",
   "adminInviteRevoked": "ההזמנה בוטלה",

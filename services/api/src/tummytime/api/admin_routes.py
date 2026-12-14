@@ -31,7 +31,8 @@ def _member_out(membership: FamilyMembership, user: User) -> FamilyMemberOut:
 def _invite_out(invite: FamilyInvite) -> FamilyInviteAdminOut:
     return FamilyInviteAdminOut(
         id=invite.id,
-        accept_path=f"/invite/{invite.token}",
+        email=invite.email,
+        email_bound=invite.email is not None,
         expires_at=invite.expires_at,
         accepted_at=invite.accepted_at,
         created_at=invite.created_at,

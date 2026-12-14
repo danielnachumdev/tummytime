@@ -273,6 +273,7 @@
   "adminInvitesHint": "Unused invite links can be revoked here.",
   "adminInvitesEmpty": "No pending invites",
   "adminInvitesEmptyHint": "Create an invite link from Settings when you want to add a co-parent.",
+  "adminInviteOpenLink": "Open invite link",
   "adminInviteExpires": "Expires {{when}}",
   "adminRevokeInviteBody": "Revoke this invite link? It will no longer work.",
   "adminInviteRevoked": "Invite revoked",

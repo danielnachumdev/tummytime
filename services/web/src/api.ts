@@ -25,7 +25,8 @@ export type FamilyMembershipRole = {
 
 export type FamilyInviteAdmin = {
   id: number
-  accept_path: string
+  email: string | null
+  email_bound: boolean
   expires_at: string
   accepted_at: string | null
   created_at: string
