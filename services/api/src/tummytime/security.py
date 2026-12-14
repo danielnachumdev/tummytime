@@ -1,3 +1,5 @@
+import hashlib
+
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from pwdlib import PasswordHash
 
@@ -12,6 +14,15 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, password_hash: str) -> bool:
     return _password_hash.verify(password, password_hash)
+
+
+class ApiTokenHasher:
+    def hash(self, raw_token: str) -> str:
+        pepper = get_settings().token_pepper
+        return hashlib.sha256(f"{pepper}:{raw_token}".encode()).hexdigest()
+
+
+api_token_hasher = ApiTokenHasher()
 
 
 class SessionCodec:

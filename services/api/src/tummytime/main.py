@@ -16,9 +16,11 @@ from tummytime.api import (
     push_routes,
     reminder_routes,
 )
+from tummytime.api.tokens import token_routes
 from tummytime.config import get_settings
 from tummytime.db import database
 from tummytime.reminder_engine import evaluate_reminders
+from tummytime.seed import rbac_seeder
 from tummytime.tips_seed import seed_tips
 
 logger = logging.getLogger(__name__)
@@ -54,6 +56,7 @@ async def lifespan(_app: FastAPI):
     db = database.session()
     try:
         seed_tips(db)
+        rbac_seeder.seed(db)
     finally:
         db.close()
     stop = asyncio.Event()
@@ -88,6 +91,7 @@ def create_app() -> FastAPI:
     app.include_router(reminder_routes.router)
     app.include_router(push_routes.router)
     app.include_router(music_routes.router)
+    app.include_router(token_routes.router)
     return app
 
 

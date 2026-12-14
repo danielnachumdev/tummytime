@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, Response
 from sqlalchemy.orm import Session
 
 from tummytime.config import get_settings
-from tummytime.deps import AuthContext, auth_ctx, baby_age_days, get_db, require_baby
+from tummytime.deps import AuthContext, baby_age_days, get_db, require_baby, require_perm
 from tummytime.models import Baby, CareEvent, Measurement
 from tummytime.schemas import (
     BabyCreate,
@@ -136,7 +136,7 @@ def _baby_out(baby: Baby) -> BabyOut:
 
 @router.get("/babies", response_model=list[BabyOut])
 def list_babies(
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("babies:read")),
     db: Session = Depends(get_db),
 ) -> list[BabyOut]:
     babies = (
@@ -151,7 +151,7 @@ def list_babies(
 @router.post("/babies", response_model=BabyOut)
 def create_baby(
     body: BabyCreate,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("babies:write")),
     db: Session = Depends(get_db),
 ) -> BabyOut:
     baby = Baby(
@@ -185,7 +185,7 @@ def create_baby(
 @router.get("/babies/{baby_id}", response_model=BabyOut)
 def get_baby(
     baby_id: int,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("babies:read")),
     db: Session = Depends(get_db),
 ) -> BabyOut:
     return _baby_out(require_baby(baby_id, ctx, db))
@@ -195,7 +195,7 @@ def get_baby(
 def update_baby(
     baby_id: int,
     body: BabyUpdate,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("babies:write")),
     db: Session = Depends(get_db),
 ) -> BabyOut:
     baby = require_baby(baby_id, ctx, db)
@@ -223,7 +223,7 @@ def update_baby(
 async def upload_baby_avatar(
     baby_id: int,
     file: UploadFile = File(...),
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("babies:write")),
     db: Session = Depends(get_db),
 ) -> BabyOut:
     baby = require_baby(baby_id, ctx, db)
@@ -251,7 +251,7 @@ async def upload_baby_avatar(
 @router.get("/babies/{baby_id}/avatar")
 def get_baby_avatar(
     baby_id: int,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("babies:read")),
     db: Session = Depends(get_db),
 ):
     baby = require_baby(baby_id, ctx, db)
@@ -270,7 +270,7 @@ def get_baby_avatar(
 @router.delete("/babies/{baby_id}/avatar", response_model=BabyOut)
 def delete_baby_avatar(
     baby_id: int,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("babies:write")),
     db: Session = Depends(get_db),
 ) -> BabyOut:
     baby = require_baby(baby_id, ctx, db)
@@ -286,7 +286,7 @@ def delete_baby_avatar(
 def create_event(
     baby_id: int,
     body: CareEventCreate,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("care:write")),
     db: Session = Depends(get_db),
 ) -> CareEventOut:
     require_baby(baby_id, ctx, db)
@@ -309,7 +309,7 @@ def create_event(
 def list_events(
     baby_id: int,
     limit: int = 100,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("care:read")),
     db: Session = Depends(get_db),
 ) -> list[CareEventOut]:
     require_baby(baby_id, ctx, db)
@@ -329,7 +329,7 @@ def export_events_csv(
     baby_id: int,
     from_: datetime | None = Query(default=None, alias="from"),
     to: datetime | None = Query(default=None),
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("care:read")),
     db: Session = Depends(get_db),
 ) -> Response:
     """Export care events as CSV.
@@ -375,7 +375,7 @@ def export_events_csv(
 async def import_events_csv(
     baby_id: int,
     file: UploadFile = File(...),
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("care:write")),
     db: Session = Depends(get_db),
 ) -> CareEventImportResult:
     """Import care events from CSV for backfill / restore.
@@ -485,7 +485,7 @@ async def import_events_csv(
 def delete_event(
     baby_id: int,
     event_id: int,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("care:write")),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     require_baby(baby_id, ctx, db)
@@ -501,7 +501,7 @@ def delete_event(
 def care_stats(
     baby_id: int,
     window: str = "today",
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("care:read")),
     db: Session = Depends(get_db),
 ) -> CareStatsOut:
     require_baby(baby_id, ctx, db)
