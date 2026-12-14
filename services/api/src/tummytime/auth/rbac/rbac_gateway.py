@@ -8,11 +8,14 @@ from tummytime.models import (
     RolePermission,
 )
 
-# FamilyMembership.role is a string ("owner" / "parent"); map to RBAC role names.
+# FamilyMembership.role is a string ("admin" / "parent"; legacy "owner" → admin).
 _MEMBERSHIP_TO_RBAC = {
-    "owner": "parent",
+    "admin": "admin",
+    "owner": "admin",  # legacy pre-0006
     "parent": "parent",
 }
+
+MEMBERSHIP_ROLES = ("admin", "parent")
 
 
 class RbacGateway:

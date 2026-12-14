@@ -20,8 +20,11 @@ def get_db() -> Session:
 
 
 def _ensure_rbac(db: Session) -> None:
-    """Seed RBAC if empty (covers TestClient without lifespan context)."""
-    if db.scalar(select(Role.id).limit(1)) is None:
+    """Seed RBAC if catalog is missing (covers TestClient without lifespan)."""
+    if (
+        db.scalar(select(Role.id).limit(1)) is None
+        or db.scalar(select(Role.id).where(Role.name == "admin").limit(1)) is None
+    ):
         rbac_seeder.seed(db)
 
 

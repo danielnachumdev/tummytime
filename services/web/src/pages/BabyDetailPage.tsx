@@ -34,11 +34,14 @@ import { StatGrid, StatTile } from '../components/StatTile'
 import { TipCard } from '../components/TipCard'
 import { useToast } from '../components/Toast'
 import {
-  datetimeLocalToIso,
   formatAge,
   formatDate,
+  isNoonUtcTimestamp,
+  measurementRecordedAtPayload,
   parseApiDate,
-  toDatetimeLocalValue,
+  toDateInputValue,
+  toTimeInputValue,
+  toUtcDateInputValue,
 } from '../lib/format'
 
 type MilestoneView = 'catalog' | 'timeline'
@@ -258,7 +261,8 @@ export function BabyDetailPage() {
   const [weight, setWeight] = useState('')
   const [height, setHeight] = useState('')
   const [notes, setNotes] = useState('')
-  const [recordedAt, setRecordedAt] = useState(() => toDatetimeLocalValue())
+  const [recordedDate, setRecordedDate] = useState(() => toDateInputValue())
+  const [recordedTime, setRecordedTime] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const [avatarBusy, setAvatarBusy] = useState(false)
@@ -270,7 +274,8 @@ export function BabyDetailPage() {
     setWeight('')
     setHeight('')
     setNotes('')
-    setRecordedAt(toDatetimeLocalValue())
+    setRecordedDate(toDateInputValue())
+    setRecordedTime('')
     setEditingId(null)
   }, [])
 
@@ -303,19 +308,23 @@ export function BabyDetailPage() {
     setWeight(m.weight_kg != null ? String(m.weight_kg) : '')
     setHeight(m.height_cm != null ? String(m.height_cm) : '')
     setNotes(m.notes ?? '')
-    setRecordedAt(toDatetimeLocalValue(parseApiDate(m.recorded_at)))
+    const at = parseApiDate(m.recorded_at)
+    const dateOnly = isNoonUtcTimestamp(m.recorded_at)
+    setRecordedDate(dateOnly ? toUtcDateInputValue(at) : toDateInputValue(at))
+    setRecordedTime(dateOnly ? '' : toTimeInputValue(at))
     document.getElementById('growth')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   async function onMeasure(e: FormEvent) {
     e.preventDefault()
     if (!weight && !height) return
+    if (!recordedDate.trim()) return
     setSaving(true)
     setError('')
     const payload = {
       weight_kg: weight ? Number(weight) : null,
       height_cm: height ? Number(height) : null,
-      recorded_at: datetimeLocalToIso(recordedAt || toDatetimeLocalValue()),
+      recorded_at: measurementRecordedAtPayload(recordedDate, recordedTime),
       notes: notes.trim() ? notes.trim() : null,
     }
     try {
@@ -518,13 +527,22 @@ export function BabyDetailPage() {
               onChange={(e) => setHeight(e.target.value)}
             />
           </FieldRow>
-          <TextField
-            label={t('recordedAt')}
-            type="datetime-local"
-            value={recordedAt}
-            onChange={(e) => setRecordedAt(e.target.value)}
-            hint={t('recordedAtHint')}
-          />
+          <FieldRow>
+            <TextField
+              label={t('measurementDate')}
+              type="date"
+              required
+              value={recordedDate}
+              onChange={(e) => setRecordedDate(e.target.value)}
+            />
+            <TextField
+              label={t('measurementTime')}
+              type="time"
+              value={recordedTime}
+              onChange={(e) => setRecordedTime(e.target.value)}
+              hint={t('measurementTimeHint')}
+            />
+          </FieldRow>
           <TextField
             label={t('notes')}
             value={notes}
