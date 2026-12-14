@@ -53,19 +53,19 @@ _AGENT_CARE = [
 
 ROLES: dict[str, tuple[str, list[str]]] = {
     "parent": (
-        "Full family access (session parents and undownscoped tokens)",
+        "Full family access: babies, care, growth, milestones, music, invites, reminders, push, and API tokens",
         [code for code, _ in PERMISSIONS],
     ),
     "agent_worker": (
-        "AI agent: read/write babies, care, growth, milestones, music",
+        "Read/write babies, care, growth, milestones, and music; no invites, reminders, push, or tokens",
         _AGENT_CORE,
     ),
     "agent_readonly": (
-        "AI agent: read-only family data",
+        "Read-only family, babies, care, growth, milestones, and music",
         _AGENT_READONLY,
     ),
     "agent_care": (
-        "AI agent: log and read care events",
+        "Read family/babies and read/write care events only",
         _AGENT_CARE,
     ),
 }
@@ -99,6 +99,8 @@ class RbacSeeder:
                 role = Role(name=name, description=description, is_system=True)
                 session.add(role)
                 session.flush()
+            elif role.description != description:
+                role.description = description
             self._ensure_role_permissions(session, role, codes, perm_by_code)
 
     def _ensure_role_permissions(
