@@ -1,9 +1,25 @@
 import type { TFunction } from 'i18next'
 
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
 /** Format a Date for `<input type="datetime-local">` in the user's local timezone. */
 export function toDatetimeLocalValue(date = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return `${toDateInputValue(date)}T${toTimeInputValue(date)}`
+}
+
+/** Format a Date for `<input type="date">` in the user's local timezone. */
+export function toDateInputValue(date = new Date()): string {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
+}
+
+/** Format a Date for `<input type="date">` using UTC calendar components. */
+export function toUtcDateInputValue(date: Date): string {
+  return `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`
+}
+
+/** Format a Date for `<input type="time">` in the user's local timezone. */
+export function toTimeInputValue(date = new Date()): string {
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`
 }
 
 /** Convert a datetime-local value (local wall time) to UTC ISO-8601 for the API. */
@@ -15,6 +31,36 @@ export function datetimeLocalToIso(value: string): string {
 export function parseApiDate(value: string): Date {
   const hasZone = /([zZ]|[+-]\d\d:?\d\d)$/.test(value)
   return new Date(hasZone || value.length <= 10 ? value : `${value}Z`)
+}
+
+/**
+ * Build measurement `recorded_at` for the API.
+ * Date is required; time is optional. Date-only → `YYYY-MM-DD` (API stores noon UTC).
+ */
+export function measurementRecordedAtPayload(dateValue: string, timeValue: string): string {
+  const date = dateValue.trim()
+  const time = timeValue.trim()
+  if (!date) {
+    throw new Error('measurement date is required')
+  }
+  if (!time) {
+    return date
+  }
+  return datetimeLocalToIso(`${date}T${time}`)
+}
+
+/**
+ * True when the API timestamp is exactly noon UTC (date-only / birth-seed convention).
+ * Edit forms leave the time field empty in that case.
+ */
+export function isNoonUtcTimestamp(value: string): boolean {
+  const date = parseApiDate(value)
+  return (
+    date.getUTCHours() === 12 &&
+    date.getUTCMinutes() === 0 &&
+    date.getUTCSeconds() === 0 &&
+    date.getUTCMilliseconds() === 0
+  )
 }
 
 export function formatTime(date: Date, locale: string): string {
