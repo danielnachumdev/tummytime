@@ -14,20 +14,22 @@ type ListRowProps = {
   title: ReactNode
   meta?: ReactNode
   icon?: IconName
+  leading?: ReactNode
   tone?: string
   trailing?: ReactNode
   to?: string
   children?: ReactNode
 }
 
-export function ListRow({ title, meta, icon, tone, trailing, to, children }: ListRowProps) {
+export function ListRow({ title, meta, icon, leading, tone, trailing, to, children }: ListRowProps) {
   const body = (
     <>
-      {icon && (
-        <span className="list-icon" data-tone={tone}>
-          <Icon name={icon} size={18} />
-        </span>
-      )}
+      {leading ??
+        (icon && (
+          <span className="list-icon" data-tone={tone}>
+            <Icon name={icon} size={18} />
+          </span>
+        ))}
       <span className="list-text">
         <span className="list-title">{title}</span>
         {meta != null && <span className="list-meta">{meta}</span>}

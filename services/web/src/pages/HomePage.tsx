@@ -4,6 +4,7 @@ import { api, type CareStats, type Tip } from '../api'
 import { useAuth } from '../auth'
 import { useBabies } from '../babies'
 import { AddBabyForm } from '../components/AddBabyForm'
+import { BabyAvatar } from '../components/BabyAvatar'
 import { ButtonLink } from '../components/Button'
 import { Disclosure } from '../components/Disclosure'
 import { EmptyState, LoadingState } from '../components/Feedback'
@@ -76,6 +77,9 @@ export function HomePage() {
         eyebrow={greeting}
         title={selected.name}
         subtitle={formatAge(selected.age_days, t)}
+        leading={
+          <BabyAvatar name={selected.name} avatarUrl={selected.avatar_url} size="lg" />
+        }
         actions={
           <ButtonLink to={`/babies/${selected.id}/log`} variant="secondary" iconEnd="chevronRight">
             {t('openLog')}
@@ -102,7 +106,7 @@ export function HomePage() {
           {babies.map((b) => (
             <ListRow
               key={b.id}
-              icon="baby"
+              leading={<BabyAvatar name={b.name} avatarUrl={b.avatar_url} size="sm" />}
               tone={b.id === selected.id ? 'brand' : undefined}
               title={b.name}
               meta={formatAge(b.age_days, t)}
