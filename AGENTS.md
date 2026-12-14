@@ -29,6 +29,12 @@ Public GitHub must never contain real family data. Apply to **code, fixtures, sc
 - Prefer generic wording in PR writeups (“a YouTube track”, “demo baby”) — do not name real media or people
 - Live secrets and host inventory stay in **tummytime-deploy**
 
+## Releases / CD
+
+- Semver comes from PR labels (`bumpPatch` / `bumpMinor` / `bumpMajor` / `noBump`) via `danielnachumdev/actions` `semver-cd`.
+- CD builds a wheel with `scripts/release/build_release_wheel.sh` (required by semver-cd) then pushes GHCR images.
+- Do not replace `build-command` with a bare `echo` — releases will fail after resolving the next version.
+
 ## Auth model
 
 - Register creates a **family** + owner membership
