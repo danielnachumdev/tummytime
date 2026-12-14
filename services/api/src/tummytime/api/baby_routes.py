@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from tummytime.config import get_settings
 from tummytime.deps import AuthContext, baby_age_days, get_db, require_baby, require_perm
+from tummytime.measurement_time import noon_utc_on
 from tummytime.models import Baby, CareEvent, Measurement
 from tummytime.schemas import (
     BabyCreate,
@@ -29,16 +30,9 @@ def birth_measurement_recorded_at(birth_date: date) -> datetime:
 
     ``birth_date`` is date-only (no client timezone on create). Noon UTC keeps
     ``age_days`` at 0 for that calendar day in most zones and is stable for charts.
+    Same convention as date-only measurement ``recorded_at`` values.
     """
-    return datetime(
-        birth_date.year,
-        birth_date.month,
-        birth_date.day,
-        12,
-        0,
-        0,
-        tzinfo=UTC,
-    )
+    return noon_utc_on(birth_date)
 
 
 router = APIRouter(prefix="/api")

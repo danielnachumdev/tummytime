@@ -103,6 +103,46 @@ def test_update_and_delete_measurement(tmp_path, monkeypatch) -> None:
     assert missing.status_code == 404
 
 
+def test_create_measurement_date_only_stores_noon_utc(tmp_path, monkeypatch) -> None:
+    client = _boot(tmp_path, monkeypatch)
+    _register(client, email="parent@example.com", family_name="Example Family")
+    baby_id = _create_baby(client)
+
+    created = client.post(
+        f"/api/babies/{baby_id}/measurements",
+        json={"weight_kg": 4.0, "recorded_at": "2026-03-15"},
+    )
+    assert created.status_code == 200, created.text
+    assert created.json()["recorded_at"].startswith("2026-03-15T12:00:00")
+
+
+def test_update_measurement_date_only_and_explicit_time(tmp_path, monkeypatch) -> None:
+    client = _boot(tmp_path, monkeypatch)
+    _register(client, email="parent@example.com", family_name="Example Family")
+    baby_id = _create_baby(client)
+
+    created = client.post(
+        f"/api/babies/{baby_id}/measurements",
+        json={"weight_kg": 4.0, "recorded_at": "2026-03-01T10:00:00Z"},
+    )
+    assert created.status_code == 200, created.text
+    mid = created.json()["id"]
+
+    date_only = client.patch(
+        f"/api/babies/{baby_id}/measurements/{mid}",
+        json={"recorded_at": "2026-04-02"},
+    )
+    assert date_only.status_code == 200, date_only.text
+    assert date_only.json()["recorded_at"].startswith("2026-04-02T12:00:00")
+
+    with_time = client.patch(
+        f"/api/babies/{baby_id}/measurements/{mid}",
+        json={"recorded_at": "2026-04-02T18:45:00Z"},
+    )
+    assert with_time.status_code == 200, with_time.text
+    assert with_time.json()["recorded_at"].startswith("2026-04-02T18:45:00")
+
+
 def test_update_measurement_rejects_empty_weight_and_height(tmp_path, monkeypatch) -> None:
     client = _boot(tmp_path, monkeypatch)
     _register(client, email="parent@example.com", family_name="Example Family")

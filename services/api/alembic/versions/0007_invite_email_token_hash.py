@@ -1,11 +1,10 @@
 """Store hashed invite tokens and optional bound email
 
-Revision ID: 0006_invite_email
-Revises: 0005
+Revision ID: 0007
+Revises: 0006
 Create Date: 2026-12-14
 
-Note: revision id avoids colliding with parallel admin RBAC ``0006`` on
-``feat/admin-rbac``. After that lands on main, rebase this chain onto it.
+Chains after admin role ``0006``.
 """
 
 from typing import Sequence, Union
@@ -13,8 +12,8 @@ from typing import Sequence, Union
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "0006_invite_email"
-down_revision: Union[str, Sequence[str], None] = "0005"
+revision: str = "0007"
+down_revision: Union[str, Sequence[str], None] = "0006"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

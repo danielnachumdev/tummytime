@@ -19,7 +19,12 @@ PERMISSIONS: list[tuple[str, str]] = [
     ("reminders:manage", "Manage reminder rules and notifications"),
     ("push:manage", "Manage Web Push subscriptions"),
     ("tokens:manage", "Create and revoke API tokens"),
+    ("users:admin", "Manage family members, roles, and access"),
 ]
+
+_ALL_CODES = [code for code, _ in PERMISSIONS]
+
+_PARENT_CODES = [code for code in _ALL_CODES if code != "users:admin"]
 
 _AGENT_CORE = [
     "family:read",
@@ -52,9 +57,13 @@ _AGENT_CARE = [
 ]
 
 ROLES: dict[str, tuple[str, list[str]]] = {
+    "admin": (
+        "Family administrator: full access including member and role management",
+        _ALL_CODES,
+    ),
     "parent": (
-        "Full family access (session parents and undownscoped tokens)",
-        [code for code, _ in PERMISSIONS],
+        "Family parent: full care access without member administration",
+        _PARENT_CODES,
     ),
     "agent_worker": (
         "AI agent: read/write babies, care, growth, milestones, music",
@@ -87,6 +96,8 @@ class RbacSeeder:
                 existing = Permission(code=code, description=description)
                 session.add(existing)
                 session.flush()
+            else:
+                existing.description = description
             perm_by_code[code] = existing
         return perm_by_code
 
@@ -99,6 +110,8 @@ class RbacSeeder:
                 role = Role(name=name, description=description, is_system=True)
                 session.add(role)
                 session.flush()
+            else:
+                role.description = description
             self._ensure_role_permissions(session, role, codes, perm_by_code)
 
     def _ensure_role_permissions(
@@ -108,6 +121,7 @@ class RbacSeeder:
         codes: list[str],
         perm_by_code: dict[str, Permission],
     ) -> None:
+        wanted = set(codes)
         for code in codes:
             perm = perm_by_code[code]
             link = session.scalar(
@@ -118,6 +132,16 @@ class RbacSeeder:
             )
             if link is None:
                 session.add(RolePermission(role_id=role.id, permission_id=perm.id))
+
+        # Drop links that are no longer part of the role definition (e.g. parent
+        # must not keep users:admin if it was previously seeded with all codes).
+        existing_links = session.scalars(
+            select(RolePermission).where(RolePermission.role_id == role.id)
+        ).all()
+        for link in existing_links:
+            perm = session.get(Permission, link.permission_id)
+            if perm is None or perm.code not in wanted:
+                session.delete(link)
 
 
 rbac_seeder = RbacSeeder()

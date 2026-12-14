@@ -6,6 +6,30 @@ export type User = {
   family_name: string | null
   role: string | null
   preferences: Record<string, string>
+  permissions: string[]
+}
+
+export type FamilyMember = {
+  membership_id: number
+  user_id: number
+  email: string
+  display_name: string
+  role: string
+  created_at: string
+}
+
+export type FamilyMembershipRole = {
+  name: string
+  description: string
+}
+
+export type FamilyInviteAdmin = {
+  id: number
+  accept_path: string
+  expires_at: string
+  accepted_at: string | null
+  created_at: string
+  created_by_user_id: number
 }
 
 export type TokenRole = {
@@ -205,6 +229,19 @@ export const api = {
     }),
   patchPreferences: (body: { theme?: string; locale?: string }) =>
     request<User>('/api/me/preferences', { method: 'PATCH', body: JSON.stringify(body) }),
+
+  listAdminMembers: () => request<FamilyMember[]>('/api/admin/members'),
+  updateAdminMemberRole: (membershipId: number, role: 'admin' | 'parent') =>
+    request<FamilyMember>(`/api/admin/members/${membershipId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    }),
+  revokeAdminMember: (membershipId: number) =>
+    request<void>(`/api/admin/members/${membershipId}`, { method: 'DELETE' }),
+  listAdminInvites: () => request<FamilyInviteAdmin[]>('/api/admin/invites'),
+  revokeAdminInvite: (inviteId: number) =>
+    request<void>(`/api/admin/invites/${inviteId}`, { method: 'DELETE' }),
+  listAdminMembershipRoles: () => request<FamilyMembershipRole[]>('/api/admin/roles'),
 
   listBabies: () => request<Baby[]>('/api/babies'),
   createBaby: (body: {

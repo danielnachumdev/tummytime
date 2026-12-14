@@ -50,7 +50,8 @@ function useNavItems(): NavItem[] {
       to: '/settings',
       label: t('settings'),
       icon: 'sliders',
-      active: pathname === '/settings' || pathname === '/tokens',
+      active:
+        pathname === '/settings' || pathname === '/tokens' || pathname === '/admin',
     },
   ]
 }
