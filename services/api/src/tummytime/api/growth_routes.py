@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session, joinedload
 
 from tummytime.config import get_settings
-from tummytime.deps import AuthContext, auth_ctx, baby_age_days, get_db, require_baby
+from tummytime.deps import AuthContext, baby_age_days, get_db, require_baby, require_perm
 from tummytime.models import Measurement, Milestone, MilestoneMedia
 from tummytime.schemas import (
     CatalogMilestoneOut,
@@ -100,7 +100,7 @@ def _measurement_out(m: Measurement, birth_date, sex: str | None) -> Measurement
 def create_measurement(
     baby_id: int,
     body: MeasurementCreate,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("growth:write")),
     db: Session = Depends(get_db),
 ) -> MeasurementOut:
     baby = require_baby(baby_id, ctx, db)
@@ -123,7 +123,7 @@ def create_measurement(
 @router.get("/babies/{baby_id}/measurements", response_model=list[MeasurementOut])
 def list_measurements(
     baby_id: int,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("growth:read")),
     db: Session = Depends(get_db),
 ) -> list[MeasurementOut]:
     baby = require_baby(baby_id, ctx, db)
@@ -140,7 +140,7 @@ def list_measurements(
 def delete_measurement(
     baby_id: int,
     measurement_id: int,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("growth:write")),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     require_baby(baby_id, ctx, db)
@@ -160,7 +160,7 @@ def milestone_catalog() -> list[CatalogMilestoneOut]:
 @router.get("/babies/{baby_id}/milestones", response_model=list[MilestoneOut])
 def list_milestones(
     baby_id: int,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("milestones:read")),
     db: Session = Depends(get_db),
 ) -> list[MilestoneOut]:
     require_baby(baby_id, ctx, db)
@@ -178,7 +178,7 @@ def list_milestones(
 def create_milestone(
     baby_id: int,
     body: MilestoneCreate,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("milestones:write")),
     db: Session = Depends(get_db),
 ) -> MilestoneOut:
     require_baby(baby_id, ctx, db)
@@ -206,7 +206,7 @@ def update_milestone(
     baby_id: int,
     milestone_id: int,
     body: MilestoneUpdate,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("milestones:write")),
     db: Session = Depends(get_db),
 ) -> MilestoneOut:
     require_baby(baby_id, ctx, db)
@@ -230,7 +230,7 @@ async def upload_milestone_media(
     baby_id: int,
     milestone_id: int,
     file: UploadFile = File(...),
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("milestones:write")),
     db: Session = Depends(get_db),
 ) -> MilestoneMediaOut:
     baby = require_baby(baby_id, ctx, db)
@@ -267,7 +267,7 @@ def milestone_media_content(
     baby_id: int,
     milestone_id: int,
     media_id: int,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("milestones:read")),
     db: Session = Depends(get_db),
 ):
     require_baby(baby_id, ctx, db)
@@ -291,7 +291,7 @@ def delete_milestone_media(
     baby_id: int,
     milestone_id: int,
     media_id: int,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("milestones:write")),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     require_baby(baby_id, ctx, db)
@@ -311,7 +311,7 @@ def delete_milestone_media(
 def list_tips(
     baby_id: int,
     locale: str = "en",
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("milestones:read")),
     db: Session = Depends(get_db),
 ) -> list[TipOut]:
     from tummytime.models import Tip
@@ -341,7 +341,7 @@ def list_tips(
 def today_tip(
     baby_id: int,
     locale: str = "en",
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("milestones:read")),
     db: Session = Depends(get_db),
 ) -> TipOut | None:
     from tummytime.models import Tip

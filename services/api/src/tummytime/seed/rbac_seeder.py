@@ -1,0 +1,123 @@
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from tummytime.models import Permission, Role, RolePermission
+
+PERMISSIONS: list[tuple[str, str]] = [
+    ("family:read", "Read family profile and preferences"),
+    ("family:invite", "Create co-parent invite links"),
+    ("babies:read", "List and view babies"),
+    ("babies:write", "Create and update babies and avatars"),
+    ("care:read", "Read care events and stats"),
+    ("care:write", "Create, import, and delete care events"),
+    ("growth:read", "Read measurements and percentiles"),
+    ("growth:write", "Create and delete measurements"),
+    ("milestones:read", "Read milestones, media, and tips"),
+    ("milestones:write", "Create and update milestones and media"),
+    ("music:read", "List and play family music tracks"),
+    ("music:write", "Add and delete music tracks"),
+    ("reminders:manage", "Manage reminder rules and notifications"),
+    ("push:manage", "Manage Web Push subscriptions"),
+    ("tokens:manage", "Create and revoke API tokens"),
+]
+
+_AGENT_CORE = [
+    "family:read",
+    "babies:read",
+    "babies:write",
+    "care:read",
+    "care:write",
+    "growth:read",
+    "growth:write",
+    "milestones:read",
+    "milestones:write",
+    "music:read",
+    "music:write",
+]
+
+_AGENT_READONLY = [
+    "family:read",
+    "babies:read",
+    "care:read",
+    "growth:read",
+    "milestones:read",
+    "music:read",
+]
+
+_AGENT_CARE = [
+    "family:read",
+    "babies:read",
+    "care:read",
+    "care:write",
+]
+
+ROLES: dict[str, tuple[str, list[str]]] = {
+    "parent": (
+        "Full family access (session parents and undownscoped tokens)",
+        [code for code, _ in PERMISSIONS],
+    ),
+    "agent_worker": (
+        "AI agent: read/write babies, care, growth, milestones, music",
+        _AGENT_CORE,
+    ),
+    "agent_readonly": (
+        "AI agent: read-only family data",
+        _AGENT_READONLY,
+    ),
+    "agent_care": (
+        "AI agent: log and read care events",
+        _AGENT_CARE,
+    ),
+}
+
+
+class RbacSeeder:
+    """Idempotent system RBAC seed."""
+
+    def seed(self, session: Session) -> None:
+        perm_by_code = self._ensure_permissions(session)
+        self._ensure_roles(session, perm_by_code)
+        session.commit()
+
+    def _ensure_permissions(self, session: Session) -> dict[str, Permission]:
+        perm_by_code: dict[str, Permission] = {}
+        for code, description in PERMISSIONS:
+            existing = session.scalar(select(Permission).where(Permission.code == code))
+            if existing is None:
+                existing = Permission(code=code, description=description)
+                session.add(existing)
+                session.flush()
+            perm_by_code[code] = existing
+        return perm_by_code
+
+    def _ensure_roles(
+        self, session: Session, perm_by_code: dict[str, Permission]
+    ) -> None:
+        for name, (description, codes) in ROLES.items():
+            role = session.scalar(select(Role).where(Role.name == name))
+            if role is None:
+                role = Role(name=name, description=description, is_system=True)
+                session.add(role)
+                session.flush()
+            self._ensure_role_permissions(session, role, codes, perm_by_code)
+
+    def _ensure_role_permissions(
+        self,
+        session: Session,
+        role: Role,
+        codes: list[str],
+        perm_by_code: dict[str, Permission],
+    ) -> None:
+        for code in codes:
+            perm = perm_by_code[code]
+            link = session.scalar(
+                select(RolePermission).where(
+                    RolePermission.role_id == role.id,
+                    RolePermission.permission_id == perm.id,
+                )
+            )
+            if link is None:
+                session.add(RolePermission(role_id=role.id, permission_id=perm.id))
+
+
+rbac_seeder = RbacSeeder()

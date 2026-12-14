@@ -6,10 +6,18 @@ const PATHS = {
   sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   drop: 'M12 3.5s6 6.4 6 10.8a6 6 0 0 1-12 0C6 9.9 12 3.5 12 3.5z',
   diaper: 'M3.5 7h17v3.5a8.5 8.5 0 0 1-17 0zM8 7v3a4 4 0 0 0 8 0V7',
+  /** Soft stacked-mound outline (abstract diaper-stool mark). */
+  poop: 'M12 6.8c1.4 0 2.5 1 2.5 2.2S13.4 11.2 12 11.2 9.5 10.2 9.5 9 10.6 6.8 12 6.8zM12 10.5c2.2 0 4 1.35 4 3.05S14.2 16.6 12 16.6s-4-1.35-4-3.05 1.8-3.05 4-3.05zM12 15.2c2.95 0 5.4 1.5 5.4 3.35S14.95 21.9 12 21.9s-5.4-1.5-5.4-3.35 2.45-3.35 5.4-3.35z',
+  /** Baby bottle: nipple, collar, body, measure ticks. */
+  bottle:
+    'M12 2.6c1.15 0 2 .75 2 1.7V5.4H10V4.3c0-.95.85-1.7 2-1.7zM7.5 5.4h9M8.6 5.4v2h6.8v-2M8.6 7.4h6.8v10.6a2.4 2.4 0 0 1-2.4 2.4h-2a2.4 2.4 0 0 1-2.4-2.4V7.4zM10.6 11.2h2.8M10.6 14.2h2.8M10.6 17.2h2',
   heart: 'M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z',
-  /** Minimal breast outline (right-facing); left uses scaleX(-1). */
+  /**
+   * Fuller breast outline (right-facing); nipple/areola offset outward.
+   * Left uses scaleX(-1) so the offset mirrors for L/R distinction.
+   */
   breastRight:
-    'M7.5 7.2c0-2.6 2.1-4.7 4.7-4.7S17 4.6 17 7.2c0 4.4-2.6 7.8-4.8 10.3-2.2-2.5-4.7-5.9-4.7-10.3zM12.2 8.4a1.35 1.35 0 1 0 0-.02',
+    'M12 3.1c3.65 0 6.4 2.9 6.4 6.55 0 4.55-3.25 7.95-6.4 10.75-3.15-2.8-6.4-6.2-6.4-10.75C5.6 6 8.35 3.1 12 3.1zM14.55 8.55a1.85 1.85 0 1 0 0-.02',
   star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z',
   bulb: 'M9.5 18h5M10.5 21h3M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z',
   scale: 'M5 5h14l1 14H4zM9 9.5a3 3 0 0 1 6 0M12 9.5l1.4-1.6',
@@ -39,14 +47,10 @@ const PATHS = {
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   info: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 11v5M12 7.5h.01',
   alert: 'M12 8v5M12 16.5h.01M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
+  key: 'M15 7a4 4 0 1 1-2.3 7.3L8 19H5v-3l4.7-4.7A4 4 0 0 1 15 7zM15 9.2a1.8 1.8 0 1 0 0-.05',
 } as const
 
-const EMOJIS = {
-  poop: '💩',
-  bottle: '🍼',
-} as const
-
-export type IconName = keyof typeof PATHS | keyof typeof EMOJIS | 'breastLeft'
+export type IconName = keyof typeof PATHS | 'breastLeft'
 
 type Props = {
   name: IconName
@@ -57,19 +61,6 @@ type Props = {
 const DIRECTIONAL = new Set<IconName>(['arrowLeft', 'chevronRight'])
 
 export function Icon({ name, size = 20, className }: Props) {
-  if (name in EMOJIS) {
-    const glyph = EMOJIS[name as keyof typeof EMOJIS]
-    return (
-      <span
-        className={['icon', 'icon-emoji', className].filter(Boolean).join(' ')}
-        style={{ fontSize: size, width: size, height: size }}
-        aria-hidden="true"
-      >
-        {glyph}
-      </span>
-    )
-  }
-
   const pathName = name === 'breastLeft' ? 'breastRight' : name
   const flipBreast = name === 'breastLeft'
   const cls = [

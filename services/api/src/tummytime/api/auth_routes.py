@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
 from tummytime.config import get_settings
-from tummytime.deps import AuthContext, auth_ctx, current_user, get_db, optional_user
+from tummytime.deps import AuthContext, current_user, get_db, optional_user, require_perm
 from tummytime.models import Family, FamilyInvite, FamilyMembership, User
 from tummytime.reminder_engine import ensure_default_rules
 from tummytime.schemas import (
@@ -136,7 +136,7 @@ def patch_preferences(
 
 @router.post("/family/invites", response_model=InviteOut)
 def create_invite(
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("family:invite")),
     db: Session = Depends(get_db),
 ) -> InviteOut:
     token = secrets.token_urlsafe(24)

@@ -1,18 +1,28 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import date
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
 
 from fastapi import Depends, HTTPException, Request
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from tummytime.auth.principal import Principal
+from tummytime.auth.rbac.rbac_service import RbacService
 from tummytime.db import database
-from tummytime.models import Baby, FamilyMembership, User
-from tummytime.security import session_codec
+from tummytime.models import ApiToken, Baby, FamilyMembership, Role, User
+from tummytime.security import api_token_hasher, session_codec
+from tummytime.seed import rbac_seeder
 
 
 def get_db() -> Session:
     yield from database.get_db()
+
+
+def _ensure_rbac(db: Session) -> None:
+    """Seed RBAC if empty (covers TestClient without lifespan context)."""
+    if db.scalar(select(Role.id).limit(1)) is None:
+        rbac_seeder.seed(db)
 
 
 @dataclass
@@ -20,22 +30,11 @@ class AuthContext:
     user: User
     membership: FamilyMembership
     family_id: int
+    principal: Principal
+    permissions: set[str] = field(default_factory=set)
 
 
-def current_user(request: Request, db: Session = Depends(get_db)) -> User:
-    token = request.cookies.get("tummytime_session")
-    if not token:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    user_id = session_codec.load(token)
-    if user_id is None:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    user = db.get(User, user_id)
-    if user is None:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    return user
-
-
-def optional_user(request: Request, db: Session = Depends(get_db)) -> User | None:
+def _user_from_session(request: Request, db: Session) -> User | None:
     token = request.cookies.get("tummytime_session")
     if not token:
         return None
@@ -45,13 +44,90 @@ def optional_user(request: Request, db: Session = Depends(get_db)) -> User | Non
     return db.get(User, user_id)
 
 
-def auth_ctx(user: User = Depends(current_user), db: Session = Depends(get_db)) -> AuthContext:
+def _principal_from_bearer(request: Request, db: Session) -> Principal | None:
+    auth = request.headers.get("Authorization")
+    if not auth or not auth.lower().startswith("bearer "):
+        return None
+    raw = auth[7:].strip()
+    if not raw:
+        return None
+    token = db.scalar(
+        select(ApiToken).where(
+            ApiToken.token_hash == api_token_hasher.hash(raw),
+            ApiToken.revoked_at.is_(None),
+        )
+    )
+    if token is None:
+        return None
+    user = db.get(User, token.user_id)
+    if user is None:
+        return None
+    token.last_used_at = datetime.now(UTC)
+    db.commit()
+    db.refresh(token)
+    db.refresh(user)
+    return Principal(user=user, token=token)
+
+
+def resolve_principal(request: Request, db: Session) -> Principal | None:
+    """Prefer Bearer token, then session cookie (Waymark order)."""
+    bearer = _principal_from_bearer(request, db)
+    if bearer is not None:
+        return bearer
+    user = _user_from_session(request, db)
+    if user is None:
+        return None
+    return Principal(user=user, token=None)
+
+
+def current_user(request: Request, db: Session = Depends(get_db)) -> User:
+    principal = resolve_principal(request, db)
+    if principal is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return principal.user
+
+
+def optional_user(request: Request, db: Session = Depends(get_db)) -> User | None:
+    principal = resolve_principal(request, db)
+    return principal.user if principal else None
+
+
+def auth_ctx(
+    request: Request, db: Session = Depends(get_db)
+) -> AuthContext:
+    principal = resolve_principal(request, db)
+    if principal is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
     membership = (
-        db.query(FamilyMembership).filter(FamilyMembership.user_id == user.id).one_or_none()
+        db.query(FamilyMembership)
+        .filter(FamilyMembership.user_id == principal.user_id)
+        .one_or_none()
     )
     if membership is None:
         raise HTTPException(status_code=400, detail="User has no family")
-    return AuthContext(user=user, membership=membership, family_id=membership.family_id)
+    _ensure_rbac(db)
+    permissions = RbacService(db).permissions_for_principal(principal)
+    return AuthContext(
+        user=principal.user,
+        membership=membership,
+        family_id=membership.family_id,
+        principal=principal,
+        permissions=permissions,
+    )
+
+
+def require_perm(permission: str):
+    """FastAPI dependency factory: authenticated family member with permission."""
+
+    def _dep(ctx: AuthContext = Depends(auth_ctx)) -> AuthContext:
+        if permission not in ctx.permissions:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Missing permission: {permission}",
+            )
+        return ctx
+
+    return _dep
 
 
 def require_baby(baby_id: int, ctx: AuthContext, db: Session) -> Baby:

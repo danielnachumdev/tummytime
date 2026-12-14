@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from tummytime.deps import AuthContext, auth_ctx, get_db, require_baby
+from tummytime.deps import AuthContext, get_db, require_baby, require_perm
 from tummytime.models import Notification, ReminderRule
 from tummytime.schemas import (
     NotificationOut,
@@ -35,7 +35,7 @@ def _rule_out(r: ReminderRule) -> ReminderRuleOut:
 
 @router.get("/reminders", response_model=list[ReminderRuleOut])
 def list_reminders(
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("reminders:manage")),
     db: Session = Depends(get_db),
 ) -> list[ReminderRuleOut]:
     rows = (
@@ -50,7 +50,7 @@ def list_reminders(
 @router.post("/reminders", response_model=ReminderRuleOut)
 def create_reminder(
     body: ReminderRuleCreate,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("reminders:manage")),
     db: Session = Depends(get_db),
 ) -> ReminderRuleOut:
     if body.baby_id is not None:
@@ -78,7 +78,7 @@ def create_reminder(
 def update_reminder(
     rule_id: int,
     body: ReminderRuleUpdate,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("reminders:manage")),
     db: Session = Depends(get_db),
 ) -> ReminderRuleOut:
     rule = db.get(ReminderRule, rule_id)
@@ -97,7 +97,7 @@ def update_reminder(
 @router.delete("/reminders/{rule_id}")
 def delete_reminder(
     rule_id: int,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("reminders:manage")),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     rule = db.get(ReminderRule, rule_id)
@@ -110,7 +110,7 @@ def delete_reminder(
 
 @router.get("/notifications", response_model=list[NotificationOut])
 def list_notifications(
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_perm("reminders:manage")),
     db: Session = Depends(get_db),
 ) -> list[NotificationOut]:
     rows = (
