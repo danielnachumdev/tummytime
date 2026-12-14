@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -7,6 +7,7 @@ import {
   type CatalogMilestone,
   type Measurement,
   type Milestone,
+  type MilestoneMedia,
   type Tip,
 } from '../api'
 import { useRouteBaby } from '../babies'
@@ -24,6 +25,144 @@ import { formatAge, formatDate } from '../lib/format'
 
 function weeksRange(fromDays: number, toDays: number): { from: number; to: number } {
   return { from: Math.round(fromDays / 7), to: Math.round(toDays / 7) }
+}
+
+function mediaKind(contentType: string): 'image' | 'video' | 'audio' | 'other' {
+  if (contentType.startsWith('image/')) return 'image'
+  if (contentType.startsWith('video/')) return 'video'
+  if (contentType.startsWith('audio/')) return 'audio'
+  return 'other'
+}
+
+function MilestoneMediaGallery({
+  babyId,
+  milestone,
+  onChanged,
+}: {
+  babyId: number
+  milestone: Milestone
+  onChanged: () => Promise<void>
+}) {
+  const { t } = useTranslation()
+  const toast = useToast()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [preview, setPreview] = useState<MilestoneMedia | null>(null)
+
+  async function onPick(e: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    if (!files.length) return
+    setBusy(true)
+    try {
+      for (const file of files) {
+        await api.uploadMilestoneMedia(babyId, milestone.id, file)
+      }
+      await onChanged()
+      toast({ message: t('milestoneMediaAdded') })
+    } catch (err) {
+      toast({ message: errorMessage(err, t('genericError')), tone: 'error' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function onRemove(media: MilestoneMedia) {
+    if (!window.confirm(t('confirmDeleteMilestoneMedia'))) return
+    setBusy(true)
+    try {
+      await api.deleteMilestoneMedia(babyId, milestone.id, media.id)
+      if (preview?.id === media.id) setPreview(null)
+      await onChanged()
+      toast({ message: t('milestoneMediaRemoved') })
+    } catch (err) {
+      toast({ message: errorMessage(err, t('genericError')), tone: 'error' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const media = milestone.media ?? []
+
+  return (
+    <div className="milestone-media">
+      {media.length > 0 && (
+        <div className="milestone-media-grid" role="list">
+          {media.map((item) => {
+            const kind = mediaKind(item.content_type)
+            return (
+              <div key={item.id} className="milestone-media-item" role="listitem">
+                {kind === 'image' ? (
+                  <button
+                    type="button"
+                    className="milestone-media-thumb"
+                    onClick={() => setPreview(item)}
+                    aria-label={item.original_filename || t('milestoneMediaView')}
+                  >
+                    <img src={item.content_url} alt="" loading="lazy" />
+                  </button>
+                ) : kind === 'video' ? (
+                  <video className="milestone-media-player" src={item.content_url} controls playsInline />
+                ) : kind === 'audio' ? (
+                  <audio className="milestone-media-audio" src={item.content_url} controls />
+                ) : (
+                  <a className="milestone-media-file" href={item.content_url} target="_blank" rel="noreferrer">
+                    {item.original_filename || t('milestoneMediaFile')}
+                  </a>
+                )}
+                <button
+                  type="button"
+                  className="milestone-media-remove"
+                  onClick={() => void onRemove(item)}
+                  disabled={busy}
+                  aria-label={t('removeMilestoneMedia')}
+                >
+                  <Icon name="trash" size={14} />
+                </button>
+              </div>
+            )
+          })}
+        </div>
+      )}
+      <div className="milestone-media-actions">
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*,video/*,audio/*"
+          multiple
+          hidden
+          onChange={(e) => void onPick(e)}
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          icon="upload"
+          busy={busy}
+          onClick={() => inputRef.current?.click()}
+        >
+          {t('attachMilestoneMedia')}
+        </Button>
+      </div>
+      {preview && mediaKind(preview.content_type) === 'image' && (
+        <div
+          className="milestone-media-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('milestoneMediaView')}
+          onClick={() => setPreview(null)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setPreview(null)
+          }}
+        >
+          <img src={preview.content_url} alt={preview.original_filename || ''} />
+          <Button type="button" variant="secondary" icon="x" onClick={() => setPreview(null)}>
+            {t('close')}
+          </Button>
+        </div>
+      )}
+    </div>
+  )
 }
 
 export function BabyDetailPage() {
@@ -211,7 +350,7 @@ export function BabyDetailPage() {
         )}
       </Section>
 
-      <Section title={t('milestones')} icon="star" id="milestones">
+      <Section title={t('milestones')} icon="star" id="milestones" description={t('milestonesMediaHint')}>
         {milestones.length === 0 ? (
           <EmptyState icon="star" title={t('milestonesEmpty')} body={t('milestonesEmptyHint')} />
         ) : (
@@ -223,7 +362,9 @@ export function BabyDetailPage() {
                 tone="milestone"
                 title={m.title}
                 meta={m.achieved_at ? formatDate(m.achieved_at, lang) : '—'}
-              />
+              >
+                <MilestoneMediaGallery babyId={id} milestone={m} onChanged={load} />
+              </ListRow>
             ))}
           </List>
         )}

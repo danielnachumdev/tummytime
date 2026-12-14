@@ -133,6 +133,15 @@ class MilestoneUpdate(BaseModel):
     notes: str | None = None
 
 
+class MilestoneMediaOut(BaseModel):
+    id: int
+    milestone_id: int
+    content_type: str
+    original_filename: str | None
+    content_url: str
+    created_at: datetime
+
+
 class MilestoneOut(BaseModel):
     id: int
     baby_id: int
@@ -140,6 +149,7 @@ class MilestoneOut(BaseModel):
     title: str
     achieved_at: date | None
     notes: str | None
+    media: list[MilestoneMediaOut] = []
 
 
 class TipOut(BaseModel):

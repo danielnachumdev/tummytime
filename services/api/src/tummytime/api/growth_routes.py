@@ -1,17 +1,22 @@
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, datetime
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from sqlalchemy.orm import Session, joinedload
 
+from tummytime.config import get_settings
 from tummytime.deps import AuthContext, auth_ctx, baby_age_days, get_db, require_baby
-from tummytime.models import Measurement, Milestone
+from tummytime.models import Measurement, Milestone, MilestoneMedia
 from tummytime.schemas import (
     CatalogMilestoneOut,
     MeasurementCreate,
     MeasurementOut,
     MilestoneCreate,
+    MilestoneMediaOut,
     MilestoneOut,
     MilestoneUpdate,
     TipOut,
@@ -20,6 +25,57 @@ from tummytime.tips_seed import MILESTONE_CATALOG
 from tummytime.who_percentiles import percentile
 
 router = APIRouter(prefix="/api")
+
+_ALLOWED_MEDIA_PREFIXES = ("image/", "video/", "audio/")
+_ALLOWED_MEDIA_EXACT = {"application/octet-stream"}
+
+
+def _media_root() -> Path:
+    root = Path(get_settings().media_local_root)
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+def _is_allowed_media_type(content_type: str) -> bool:
+    return content_type.startswith(_ALLOWED_MEDIA_PREFIXES) or content_type in _ALLOWED_MEDIA_EXACT
+
+
+def _media_out(baby_id: int, media: MilestoneMedia) -> MilestoneMediaOut:
+    return MilestoneMediaOut(
+        id=media.id,
+        milestone_id=media.milestone_id,
+        content_type=media.content_type,
+        original_filename=media.original_filename,
+        content_url=(
+            f"/api/babies/{baby_id}/milestones/{media.milestone_id}/media/{media.id}/content"
+        ),
+        created_at=media.created_at,
+    )
+
+
+def _milestone_out(m: Milestone) -> MilestoneOut:
+    media_rows = sorted(m.media, key=lambda row: (row.created_at, row.id))
+    return MilestoneOut(
+        id=m.id,
+        baby_id=m.baby_id,
+        catalog_key=m.catalog_key,
+        title=m.title,
+        achieved_at=m.achieved_at,
+        notes=m.notes,
+        media=[_media_out(m.baby_id, row) for row in media_rows],
+    )
+
+
+def _get_milestone(baby_id: int, milestone_id: int, db: Session) -> Milestone:
+    m = (
+        db.query(Milestone)
+        .options(joinedload(Milestone.media))
+        .filter(Milestone.id == milestone_id, Milestone.baby_id == baby_id)
+        .one_or_none()
+    )
+    if m is None:
+        raise HTTPException(status_code=404, detail="Milestone not found")
+    return m
 
 
 def _measurement_out(m: Measurement, birth_date, sex: str | None) -> MeasurementOut:
@@ -110,21 +166,12 @@ def list_milestones(
     require_baby(baby_id, ctx, db)
     rows = (
         db.query(Milestone)
+        .options(joinedload(Milestone.media))
         .filter(Milestone.baby_id == baby_id)
         .order_by(Milestone.achieved_at.is_(None), Milestone.achieved_at.desc())
         .all()
     )
-    return [
-        MilestoneOut(
-            id=r.id,
-            baby_id=r.baby_id,
-            catalog_key=r.catalog_key,
-            title=r.title,
-            achieved_at=r.achieved_at,
-            notes=r.notes,
-        )
-        for r in rows
-    ]
+    return [_milestone_out(r) for r in rows]
 
 
 @router.post("/babies/{baby_id}/milestones", response_model=MilestoneOut)
@@ -151,14 +198,7 @@ def create_milestone(
     db.add(m)
     db.commit()
     db.refresh(m)
-    return MilestoneOut(
-        id=m.id,
-        baby_id=m.baby_id,
-        catalog_key=m.catalog_key,
-        title=m.title,
-        achieved_at=m.achieved_at,
-        notes=m.notes,
-    )
+    return _milestone_out(_get_milestone(baby_id, m.id, db))
 
 
 @router.patch("/babies/{baby_id}/milestones/{milestone_id}", response_model=MilestoneOut)
@@ -170,9 +210,7 @@ def update_milestone(
     db: Session = Depends(get_db),
 ) -> MilestoneOut:
     require_baby(baby_id, ctx, db)
-    m = db.get(Milestone, milestone_id)
-    if m is None or m.baby_id != baby_id:
-        raise HTTPException(status_code=404, detail="Milestone not found")
+    m = _get_milestone(baby_id, milestone_id, db)
     if body.title is not None:
         m.title = body.title.strip()
     if body.achieved_at is not None:
@@ -181,14 +219,92 @@ def update_milestone(
         m.notes = body.notes
     db.commit()
     db.refresh(m)
-    return MilestoneOut(
-        id=m.id,
-        baby_id=m.baby_id,
-        catalog_key=m.catalog_key,
-        title=m.title,
-        achieved_at=m.achieved_at,
-        notes=m.notes,
+    return _milestone_out(_get_milestone(baby_id, milestone_id, db))
+
+
+@router.post(
+    "/babies/{baby_id}/milestones/{milestone_id}/media",
+    response_model=MilestoneMediaOut,
+)
+async def upload_milestone_media(
+    baby_id: int,
+    milestone_id: int,
+    file: UploadFile = File(...),
+    ctx: AuthContext = Depends(auth_ctx),
+    db: Session = Depends(get_db),
+) -> MilestoneMediaOut:
+    baby = require_baby(baby_id, ctx, db)
+    m = _get_milestone(baby_id, milestone_id, db)
+    settings = get_settings()
+    data = await file.read()
+    if len(data) > settings.media_max_bytes:
+        raise HTTPException(status_code=413, detail="File too large")
+    content_type = file.content_type or "application/octet-stream"
+    if not _is_allowed_media_type(content_type):
+        raise HTTPException(
+            status_code=400,
+            detail="Expected an image, video, or audio file",
+        )
+    key = f"{baby.family_id}/milestones/{uuid.uuid4().hex}"
+    path = _media_root() / key
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    media = MilestoneMedia(
+        milestone_id=m.id,
+        storage_key=key,
+        content_type=content_type,
+        original_filename=file.filename,
+        created_by_user_id=ctx.user.id,
     )
+    db.add(media)
+    db.commit()
+    db.refresh(media)
+    return _media_out(baby_id, media)
+
+
+@router.get("/babies/{baby_id}/milestones/{milestone_id}/media/{media_id}/content")
+def milestone_media_content(
+    baby_id: int,
+    milestone_id: int,
+    media_id: int,
+    ctx: AuthContext = Depends(auth_ctx),
+    db: Session = Depends(get_db),
+):
+    require_baby(baby_id, ctx, db)
+    m = _get_milestone(baby_id, milestone_id, db)
+    media = next((row for row in m.media if row.id == media_id), None)
+    if media is None:
+        raise HTTPException(status_code=404, detail="Media not found")
+    path = _media_root() / media.storage_key
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="File missing on disk")
+    filename = media.original_filename or f"milestone-{media.id}"
+    return FileResponse(
+        path,
+        media_type=media.content_type,
+        filename=filename,
+    )
+
+
+@router.delete("/babies/{baby_id}/milestones/{milestone_id}/media/{media_id}")
+def delete_milestone_media(
+    baby_id: int,
+    milestone_id: int,
+    media_id: int,
+    ctx: AuthContext = Depends(auth_ctx),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    require_baby(baby_id, ctx, db)
+    m = _get_milestone(baby_id, milestone_id, db)
+    media = next((row for row in m.media if row.id == media_id), None)
+    if media is None:
+        raise HTTPException(status_code=404, detail="Media not found")
+    path = _media_root() / media.storage_key
+    if path.is_file():
+        path.unlink()
+    db.delete(media)
+    db.commit()
+    return {"status": "ok"}
 
 
 @router.get("/babies/{baby_id}/tips", response_model=list[TipOut])
