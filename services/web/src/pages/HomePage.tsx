@@ -78,7 +78,12 @@ export function HomePage() {
         title={selected.name}
         subtitle={formatAge(selected.age_days, t)}
         leading={
-          <BabyAvatar name={selected.name} avatarUrl={selected.avatar_url} size="lg" />
+          <BabyAvatar
+            name={selected.name}
+            sex={selected.sex}
+            avatarUrl={selected.avatar_url}
+            size="lg"
+          />
         }
         actions={
           <ButtonLink to={`/babies/${selected.id}/log`} variant="secondary" iconEnd="chevronRight">
@@ -106,7 +111,9 @@ export function HomePage() {
           {babies.map((b) => (
             <ListRow
               key={b.id}
-              leading={<BabyAvatar name={b.name} avatarUrl={b.avatar_url} size="sm" />}
+              leading={
+                <BabyAvatar name={b.name} sex={b.sex} avatarUrl={b.avatar_url} size="sm" />
+              }
               tone={b.id === selected.id ? 'brand' : undefined}
               title={b.name}
               meta={formatAge(b.age_days, t)}

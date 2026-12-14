@@ -51,6 +51,7 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
     <form className="form" onSubmit={onSubmit}>
       <BabyAvatarField
         name={name}
+        sex={sex || null}
         pendingFile={avatarFile}
         onPendingFileChange={setAvatarFile}
         busy={busy}

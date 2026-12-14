@@ -22,6 +22,7 @@ export function BabySwitcher({ compact = false }: { compact?: boolean }) {
   const avatar = (
     <BabyAvatar
       name={selected.name}
+      sex={selected.sex}
       avatarUrl={selected.avatar_url}
       size={compact ? 'sm' : 'md'}
     />
