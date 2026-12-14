@@ -70,8 +70,11 @@ jobs:
       sha: ${{ needs.changes.outputs.sha }}
       python-version: "3.12"
       retags: '["latest"]'
+      # Monorepo package under services/api; stamp __version__ + wheel for the Release asset.
+      # semver-cd requires stdout `wheel=<path>` — a no-op echo breaks every bumpPatch release.
       build-command: >-
-        echo "skip wheel; container images only"
+        export PATH="${HOME}/.local/bin:${PATH}";
+        bash scripts/release/build_release_wheel.sh "${TAG}" dist
 
   build-push:
     name: Build and push GHCR images

@@ -1,0 +1,8 @@
+# Semver seed only — used by semver-cd when no GitHub Release exists yet.
+# The publishable package lives in services/api/ (see scripts/release/).
+[project]
+name = "tummytime"
+version = "0.1.15"
+description = "Family baby tracking PWA"
+readme = "README.md"
+requires-python = ">=3.12"
