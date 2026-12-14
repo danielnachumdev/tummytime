@@ -29,8 +29,8 @@
   --tone-milestone: #b07d12;
   --tone-brand: var(--brand);
 
-  --font-display: 'Fraunces', 'Frank Ruhl Libre', Georgia, serif;
-  --font-body: 'Source Sans 3', 'Heebo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces', 'Rubik', Georgia, serif;
+  --font-body: 'Source Sans 3', 'Assistant', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --radius-sm: 10px;
   --radius: 14px;
