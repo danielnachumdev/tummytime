@@ -7,11 +7,12 @@ type Props = {
   title: string
   eyebrow?: ReactNode
   subtitle?: ReactNode
+  leading?: ReactNode
   backTo?: string
   actions?: ReactNode
 }
 
-export function PageHeader({ title, eyebrow, subtitle, backTo, actions }: Props) {
+export function PageHeader({ title, eyebrow, subtitle, leading, backTo, actions }: Props) {
   const { t } = useTranslation()
   usePageTitle(title)
   return (
@@ -28,10 +29,13 @@ export function PageHeader({ title, eyebrow, subtitle, backTo, actions }: Props)
         </ButtonLink>
       )}
       <div className="page-header-main">
-        <div className="page-header-text">
-          {eyebrow != null && <p className="page-eyebrow">{eyebrow}</p>}
-          <h1 className="page-title">{title}</h1>
-          {subtitle != null && <p className="page-subtitle">{subtitle}</p>}
+        <div className="page-header-identity">
+          {leading}
+          <div className="page-header-text">
+            {eyebrow != null && <p className="page-eyebrow">{eyebrow}</p>}
+            <h1 className="page-title">{title}</h1>
+            {subtitle != null && <p className="page-subtitle">{subtitle}</p>}
+          </div>
         </div>
         {actions && <div className="page-actions">{actions}</div>}
       </div>

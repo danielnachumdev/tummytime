@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import csv
 import io
+import uuid
 from datetime import UTC, datetime
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 from sqlalchemy.orm import Session
 
+from tummytime.config import get_settings
 from tummytime.deps import AuthContext, auth_ctx, baby_age_days, get_db, require_baby
 from tummytime.models import Baby, CareEvent
 from tummytime.schemas import (
@@ -24,6 +27,29 @@ router = APIRouter(prefix="/api")
 
 CARE_EVENT_KINDS = frozenset({"poop", "pee", "feed_left", "feed_right", "feed_bottle"})
 CSV_COLUMNS = ("id", "recorded_at", "kind", "duration_seconds", "notes")
+AVATAR_MAX_BYTES = 5 * 1024 * 1024
+AVATAR_CONTENT_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
+
+
+def _media_root() -> Path:
+    root = Path(get_settings().media_local_root)
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+def _avatar_url(baby: Baby) -> str | None:
+    if not baby.avatar_storage_key:
+        return None
+    return f"/api/babies/{baby.id}/avatar"
+
+
+def _clear_avatar_file(baby: Baby) -> None:
+    if not baby.avatar_storage_key:
+        return
+    path = _media_root() / baby.avatar_storage_key
+    if path.is_file():
+        path.unlink()
+
 
 
 def _event_out(event: CareEvent) -> CareEventOut:
@@ -84,6 +110,7 @@ def _baby_out(baby: Baby) -> BabyOut:
         notes=baby.notes,
         active=baby.active,
         age_days=baby_age_days(baby.birth_date),
+        avatar_url=_avatar_url(baby),
     )
 
 
@@ -148,6 +175,70 @@ def update_baby(
         baby.notes = body.notes
     if body.active is not None:
         baby.active = body.active
+    db.commit()
+    db.refresh(baby)
+    return _baby_out(baby)
+
+
+@router.put("/babies/{baby_id}/avatar", response_model=BabyOut)
+@router.post("/babies/{baby_id}/avatar", response_model=BabyOut)
+async def upload_baby_avatar(
+    baby_id: int,
+    file: UploadFile = File(...),
+    ctx: AuthContext = Depends(auth_ctx),
+    db: Session = Depends(get_db),
+) -> BabyOut:
+    baby = require_baby(baby_id, ctx, db)
+    data = await file.read()
+    if len(data) > AVATAR_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Avatar too large (max 5MB)")
+    content_type = (file.content_type or "").lower().strip()
+    if content_type not in AVATAR_CONTENT_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail="Expected a JPEG, PNG, or WebP image",
+        )
+    _clear_avatar_file(baby)
+    key = f"{baby.family_id}/avatars/{uuid.uuid4().hex}"
+    path = _media_root() / key
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    baby.avatar_storage_key = key
+    baby.avatar_content_type = content_type
+    db.commit()
+    db.refresh(baby)
+    return _baby_out(baby)
+
+
+@router.get("/babies/{baby_id}/avatar")
+def get_baby_avatar(
+    baby_id: int,
+    ctx: AuthContext = Depends(auth_ctx),
+    db: Session = Depends(get_db),
+):
+    baby = require_baby(baby_id, ctx, db)
+    if not baby.avatar_storage_key:
+        raise HTTPException(status_code=404, detail="Avatar not set")
+    path = _media_root() / baby.avatar_storage_key
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Avatar file missing on disk")
+    return FileResponse(
+        path,
+        media_type=baby.avatar_content_type or "application/octet-stream",
+        filename=f"baby-{baby.id}-avatar",
+    )
+
+
+@router.delete("/babies/{baby_id}/avatar", response_model=BabyOut)
+def delete_baby_avatar(
+    baby_id: int,
+    ctx: AuthContext = Depends(auth_ctx),
+    db: Session = Depends(get_db),
+) -> BabyOut:
+    baby = require_baby(baby_id, ctx, db)
+    _clear_avatar_file(baby)
+    baby.avatar_storage_key = None
+    baby.avatar_content_type = None
     db.commit()
     db.refresh(baby)
     return _baby_out(baby)

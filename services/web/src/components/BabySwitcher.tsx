@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useBabies } from '../babies'
+import { BabyAvatar } from './BabyAvatar'
 import { Icon } from './Icon'
 
 /** Rewrites `/babies/:id[/sub]` to the newly selected baby; other routes stay put. */
@@ -17,15 +18,19 @@ export function BabySwitcher({ compact = false }: { compact?: boolean }) {
 
   if (!selected) return null
 
-  const initial = selected.name.trim().charAt(0).toUpperCase() || '·'
   const className = compact ? 'baby-switcher compact' : 'baby-switcher'
+  const avatar = (
+    <BabyAvatar
+      name={selected.name}
+      avatarUrl={selected.avatar_url}
+      size={compact ? 'sm' : 'md'}
+    />
+  )
 
   if (babies.length < 2) {
     return (
       <div className={className}>
-        <span className="baby-avatar" aria-hidden="true">
-          {initial}
-        </span>
+        {avatar}
         <span className="baby-switcher-name">{selected.name}</span>
       </div>
     )
@@ -33,9 +38,7 @@ export function BabySwitcher({ compact = false }: { compact?: boolean }) {
 
   return (
     <label className={`${className} has-select`}>
-      <span className="baby-avatar" aria-hidden="true">
-        {initial}
-      </span>
+      {avatar}
       <span className="visually-hidden">{t('switchBaby')}</span>
       <select
         value={selected.id}

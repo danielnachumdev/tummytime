@@ -17,6 +17,7 @@ export type Baby = {
   notes: string | null
   active: boolean
   age_days: number
+  avatar_url: string | null
 }
 
 export type CareEvent = {
@@ -171,6 +172,13 @@ export const api = {
   getBaby: (id: number) => request<Baby>(`/api/babies/${id}`),
   updateBaby: (id: number, body: Partial<Baby>) =>
     request<Baby>(`/api/babies/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  uploadBabyAvatar: async (id: number, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request<Baby>(`/api/babies/${id}/avatar`, { method: 'PUT', body: form })
+  },
+  deleteBabyAvatar: (id: number) =>
+    request<Baby>(`/api/babies/${id}/avatar`, { method: 'DELETE' }),
 
   createEvent: (
     babyId: number,
