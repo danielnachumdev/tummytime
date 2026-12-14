@@ -39,6 +39,7 @@ export function SettingsPage() {
   const [rules, setRules] = useState<ReminderRule[]>([])
   const [error, setError] = useState('')
   const [inviteLink, setInviteLink] = useState('')
+  const [inviteEmail, setInviteEmail] = useState('')
   const [theme, setThemeState] = useState<ThemePreference>(readThemePreference)
   const [permission, setPermission] = useState(pushPermission)
   const [customTitle, setCustomTitle] = useState('')
@@ -87,8 +88,11 @@ export function SettingsPage() {
 
   function createInvite() {
     void run('invite', async () => {
-      const inv = await api.createInvite()
+      const inv = await api.createInvite({
+        email: inviteEmail.trim() ? inviteEmail.trim() : null,
+      })
       setInviteLink(`${window.location.origin}${inv.accept_path}`)
+      setInviteEmail('')
     })
   }
 
@@ -191,6 +195,20 @@ export function SettingsPage() {
       </Section>
 
       <Section title={t('family')} icon="userPlus" id="invite" description={t('inviteHint')}>
+        <TextField
+          label={t('inviteEmailOptional')}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          value={inviteEmail}
+          onChange={(e) => setInviteEmail(e.target.value)}
+          hint={t('inviteEmailOptionalHint')}
+          placeholder="partner@example.com"
+          maxLength={320}
+        />
+        <Button variant="primary" icon="link" busy={busy === 'invite'} onClick={createInvite}>
+          {t('createInviteLink')}
+        </Button>
         {inviteLink ? (
           <div className="copy-field">
             <input className="input" readOnly value={inviteLink} aria-label={t('inviteLink')} onFocus={(e) => e.target.select()} />
@@ -198,11 +216,7 @@ export function SettingsPage() {
               {t('copy')}
             </Button>
           </div>
-        ) : (
-          <Button variant="primary" icon="link" busy={busy === 'invite'} onClick={createInvite}>
-            {t('createInviteLink')}
-          </Button>
-        )}
+        ) : null}
       </Section>
 
       <Section title={t('tokensTitle')} icon="key" id="api-tokens" description={t('tokensSettingsHint')}>

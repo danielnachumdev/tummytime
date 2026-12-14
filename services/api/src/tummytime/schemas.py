@@ -19,7 +19,7 @@ class LoginBody(BaseModel):
 
 
 class AcceptInviteBody(BaseModel):
-    token: str
+    token: str = Field(min_length=8, max_length=200)
     email: EmailStr
     password: str = Field(min_length=8, max_length=200)
     display_name: str = Field(min_length=1, max_length=200)
@@ -40,10 +40,23 @@ class PreferencesPatch(BaseModel):
     locale: str | None = None
 
 
+class InviteCreateBody(BaseModel):
+    email: EmailStr | None = None
+
+
 class InviteOut(BaseModel):
     token: str
+    email: str | None
     expires_at: datetime
     accept_path: str
+
+
+class InvitePreviewOut(BaseModel):
+    valid: bool
+    email: str | None
+    email_bound: bool
+    expires_at: datetime
+    family_name: str | None = None
 
 
 class BabyCreate(BaseModel):
