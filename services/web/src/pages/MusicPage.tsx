@@ -10,7 +10,13 @@ import { List, ListRow } from '../components/List'
 import { PageHeader } from '../components/PageHeader'
 import { Section } from '../components/Section'
 import { SegmentedControl } from '../components/SegmentedControl'
-import { isYouTubeHost, resolveMusicEmbed, type MusicEmbed } from '../musicEmbed'
+import {
+  isLoopbackIpHost,
+  isYouTubeHost,
+  localhostMirrorUrl,
+  resolveMusicEmbed,
+  type MusicEmbed,
+} from '../musicEmbed'
 
 type AddMode = 'link' | 'upload'
 type PlayMode = 'upload' | 'embed' | null
@@ -172,13 +178,30 @@ export function MusicPage() {
   }
 
   const showPlayer = Boolean(current && playMode)
+  const youtubePlaying = playMode === 'embed' && embed?.provider === 'youtube'
   const spotifyHint =
     playMode === 'embed' && embed?.provider === 'spotify' ? t('spotifyEmbedHint') : null
+  const youtubeLoopbackHint =
+    youtubePlaying && isLoopbackIpHost() ? t('youtubeLoopbackHint') : null
+  const youtubeEmbedHint =
+    youtubePlaying && !youtubeLoopbackHint ? t('youtubeEmbedHint') : null
+  const localhostUrl = youtubeLoopbackHint ? localhostMirrorUrl() : null
 
   return (
     <>
       <PageHeader title={t('music')} subtitle={t('musicSubtitle')} />
       {error && <Notice tone="error">{error}</Notice>}
+      {youtubeLoopbackHint && (
+        <Notice tone="info">
+          {youtubeLoopbackHint}
+          {localhostUrl && (
+            <>
+              {' '}
+              <a href={localhostUrl}>{localhostUrl.replace(/\/$/, '')}</a>
+            </>
+          )}
+        </Notice>
+      )}
 
       <div className={showPlayer ? 'now-playing visible' : 'now-playing'} aria-hidden={!showPlayer}>
         <span className="now-playing-icon">
@@ -222,7 +245,7 @@ export function MusicPage() {
           onEnded={() => setPlaying(false)}
         />
 
-        {playMode === 'embed' && embed?.provider === 'youtube' && (
+        {youtubePlaying && embed && (
           <div className="now-playing-embed now-playing-embed-youtube">
             <iframe
               key={embed.embedUrl}
@@ -250,6 +273,7 @@ export function MusicPage() {
         )}
 
         {spotifyHint && <p className="now-playing-hint">{spotifyHint}</p>}
+        {youtubeEmbedHint && <p className="now-playing-hint">{youtubeEmbedHint}</p>}
       </div>
 
       <Section title={t('library')} icon="music" action={<span className="section-count">{tracks.length}</span>}>

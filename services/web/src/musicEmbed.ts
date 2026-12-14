@@ -133,3 +133,25 @@ export function isYouTubeHost(rawUrl: string): boolean {
     return /youtu\.?be/i.test(rawUrl)
   }
 }
+
+/**
+ * YouTube often shows "This video is unavailable" for embeds when the parent
+ * page origin is a raw loopback IP (127.0.0.1 / ::1). The same embed works on
+ * `http://localhost` (and on real hostnames). Detect that local-dev trap.
+ */
+export function isLoopbackIpHost(hostname: string = typeof window !== 'undefined' ? window.location.hostname : ''): boolean {
+  const host = hostname.trim().toLowerCase()
+  return host === '127.0.0.1' || host === '::1' || host === '[::1]'
+}
+
+/** Same path/query/hash on localhost, preserving port (for the loopback-IP workaround). */
+export function localhostMirrorUrl(href: string = typeof window !== 'undefined' ? window.location.href : ''): string | null {
+  try {
+    const url = new URL(href)
+    if (!isLoopbackIpHost(url.hostname)) return null
+    url.hostname = 'localhost'
+    return url.toString()
+  } catch {
+    return null
+  }
+}

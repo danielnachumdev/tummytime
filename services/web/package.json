@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "npm run check:locales && tsc -b && vite build",
     "check:locales": "node scripts/check-locale-keys.mjs",
-    "test": "npm run check:locales && tsc -b",
+    "test:music-embed": "npx --yes tsx scripts/test-music-embed.mjs",
+    "test": "npm run check:locales && tsc -b && npm run test:music-embed",
     "preview": "vite preview"
   },
   "dependencies": {
