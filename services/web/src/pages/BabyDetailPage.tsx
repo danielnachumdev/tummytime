@@ -10,7 +10,9 @@ import {
   type MilestoneMedia,
   type Tip,
 } from '../api'
-import { useRouteBaby } from '../babies'
+import { useBabies, useRouteBaby } from '../babies'
+import { BabyAvatar } from '../components/BabyAvatar'
+import { BabyAvatarField } from '../components/BabyAvatarField'
 import { Button, ButtonLink } from '../components/Button'
 import { FieldRow, TextField } from '../components/Field'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
@@ -170,6 +172,7 @@ export function BabyDetailPage() {
   const id = Number(babyId)
   const { t, i18n } = useTranslation()
   const toast = useToast()
+  const { refresh } = useBabies()
   useRouteBaby(id)
   const [baby, setBaby] = useState<Baby | null>(null)
   const [measurements, setMeasurements] = useState<Measurement[]>([])
@@ -179,6 +182,7 @@ export function BabyDetailPage() {
   const [weight, setWeight] = useState('')
   const [height, setHeight] = useState('')
   const [saving, setSaving] = useState(false)
+  const [avatarBusy, setAvatarBusy] = useState(false)
   const [error, setError] = useState('')
   const lang = i18n.language
 
@@ -241,6 +245,36 @@ export function BabyDetailPage() {
     }
   }
 
+  async function uploadAvatar(file: File) {
+    setAvatarBusy(true)
+    setError('')
+    try {
+      const updated = await api.uploadBabyAvatar(id, file)
+      setBaby(updated)
+      await refresh()
+      toast({ message: t('photoUpdated') })
+    } catch (err) {
+      setError(errorMessage(err, t('genericError')))
+    } finally {
+      setAvatarBusy(false)
+    }
+  }
+
+  async function removeAvatar() {
+    setAvatarBusy(true)
+    setError('')
+    try {
+      const updated = await api.deleteBabyAvatar(id)
+      setBaby(updated)
+      await refresh()
+      toast({ message: t('photoRemoved') })
+    } catch (err) {
+      setError(errorMessage(err, t('genericError')))
+    } finally {
+      setAvatarBusy(false)
+    }
+  }
+
   if (!baby) return error ? <Notice tone="error">{error}</Notice> : <LoadingState />
 
   const latest = measurements.reduce<{ weight?: Measurement; height?: Measurement }>((acc, m) => {
@@ -259,6 +293,7 @@ export function BabyDetailPage() {
         eyebrow={t('bornOn', { date: formatDate(baby.birth_date, lang) })}
         title={baby.name}
         subtitle={formatAge(baby.age_days, t)}
+        leading={<BabyAvatar name={baby.name} avatarUrl={baby.avatar_url} size="lg" />}
         actions={
           <ButtonLink to={`/babies/${id}/log`} variant="primary" icon="clock">
             {t('quickLog')}
@@ -266,6 +301,16 @@ export function BabyDetailPage() {
         }
       />
       {error && <Notice tone="error">{error}</Notice>}
+
+      <Section title={t('profilePhoto')} icon="baby" id="profile-photo">
+        <BabyAvatarField
+          name={baby.name}
+          avatarUrl={baby.avatar_url}
+          onUpload={uploadAvatar}
+          onRemove={removeAvatar}
+          busy={avatarBusy}
+        />
+      </Section>
 
       <Section title={t('growth')} icon="sprout" id="growth">
         <StatGrid>

@@ -70,6 +70,7 @@ class BabyOut(BaseModel):
     notes: str | None
     active: bool
     age_days: int
+    avatar_url: str | None = None
 
 
 class CareEventCreate(BaseModel):
