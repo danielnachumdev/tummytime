@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useBabies } from '../babies'
-import { applyTheme, type ThemePreference } from '../lib/theme'
+import { applyTheme, coerceThemePreference } from '../lib/theme'
 import { BabySwitcher } from './BabySwitcher'
 import { Brand } from './Brand'
 import { Icon, type IconName } from './Icon'
@@ -80,9 +80,8 @@ function useSyncedPreferences() {
   useEffect(() => {
     if (!user) return
     const { theme, locale } = user.preferences ?? {}
-    if (theme === 'light' || theme === 'dark' || theme === 'system') {
-      applyTheme(theme as ThemePreference)
-    }
+    const pref = coerceThemePreference(theme)
+    if (pref) applyTheme(pref)
     if ((locale === 'en' || locale === 'he') && locale !== i18n.language) {
       void i18n.changeLanguage(locale)
     }

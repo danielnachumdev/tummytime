@@ -10,7 +10,8 @@
     "test:music-embed": "npx --yes tsx scripts/test-music-embed.mjs",
     "test:diary-groups": "npx --yes tsx scripts/test-diary-groups.mjs",
     "test:build-refresh": "npx --yes tsx scripts/test-build-refresh.mjs",
-    "test": "npm run check:locales && tsc -b && npm run test:music-embed && npm run test:diary-groups && npm run test:build-refresh",
+    "test:theme": "npx --yes tsx scripts/test-theme.mjs",
+    "test": "npm run check:locales && tsc -b && npm run test:music-embed && npm run test:diary-groups && npm run test:build-refresh && npm run test:theme",
     "preview": "vite preview"
   },
   "dependencies": {
