@@ -21,3 +21,7 @@ export const CARE_KINDS: CareKindMeta[] = [
 export function careKindMeta(kind: string): CareKindMeta | undefined {
   return CARE_KINDS.find((k) => k.kind === kind)
 }
+
+export function isCareKind(value: string): value is CareKind {
+  return CARE_KINDS.some((k) => k.kind === value)
+}

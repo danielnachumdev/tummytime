@@ -35,6 +35,47 @@ export default defineConfig({
             purpose: 'maskable',
           },
         ],
+        // Android Chrome long-press on the installed icon. iOS ignores shortcuts.
+        // English only: vite-plugin-pwa embeds a single static manifest (no per-locale
+        // shortcut names). Deep links: /?quick=<careKind> → home auto-logs for the
+        // selected baby (undo toast), then strips the query param.
+        shortcuts: [
+          {
+            name: 'Log bottle',
+            short_name: 'Bottle',
+            description: 'Log a bottle feed for the selected baby',
+            url: '/?quick=feed_bottle',
+            icons: [{ src: 'pwa-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Log left breast',
+            short_name: 'Left',
+            description: 'Log a left-breast feed for the selected baby',
+            url: '/?quick=feed_left',
+            icons: [{ src: 'pwa-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Log right breast',
+            short_name: 'Right',
+            description: 'Log a right-breast feed for the selected baby',
+            url: '/?quick=feed_right',
+            icons: [{ src: 'pwa-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Log poop',
+            short_name: 'Poop',
+            description: 'Log a poop diaper for the selected baby',
+            url: '/?quick=poop',
+            icons: [{ src: 'pwa-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Log pee',
+            short_name: 'Pee',
+            description: 'Log a pee diaper for the selected baby',
+            url: '/?quick=pee',
+            icons: [{ src: 'pwa-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
       },
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,ico,svg,png,webmanifest}'],
