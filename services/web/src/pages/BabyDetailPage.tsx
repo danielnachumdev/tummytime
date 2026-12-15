@@ -271,6 +271,11 @@ export function BabyDetailPage() {
   const [avatarBusy, setAvatarBusy] = useState(false)
   const [error, setError] = useState('')
   const [milestoneView, setMilestoneView] = useState<MilestoneView>('catalog')
+  const [editingMilestoneId, setEditingMilestoneId] = useState<number | null>(null)
+  const [msTitle, setMsTitle] = useState('')
+  const [msDate, setMsDate] = useState(() => toDateInputValue())
+  const [msNotes, setMsNotes] = useState('')
+  const [msSaving, setMsSaving] = useState(false)
   const lang = i18n.language
 
   const resetMeasureForm = useCallback(() => {
@@ -280,6 +285,13 @@ export function BabyDetailPage() {
     setRecordedDate(toDateInputValue())
     setRecordedTime('')
     setEditingId(null)
+  }, [])
+
+  const resetMilestoneForm = useCallback(() => {
+    setEditingMilestoneId(null)
+    setMsTitle('')
+    setMsDate(toDateInputValue())
+    setMsNotes('')
   }, [])
 
   const load = useCallback(async () => {
@@ -377,6 +389,51 @@ export function BabyDetailPage() {
       toast({ message: t('milestoneAdded', { title }) })
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
+    }
+  }
+
+  function startEditMilestone(m: Milestone) {
+    setEditingMilestoneId(m.id)
+    setMsTitle(m.title)
+    setMsDate(m.achieved_at ?? toDateInputValue())
+    setMsNotes(m.notes ?? '')
+    setMilestoneView('timeline')
+    document.getElementById('milestones')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  async function onSaveMilestone(e: FormEvent) {
+    e.preventDefault()
+    if (editingMilestoneId == null) return
+    const title = msTitle.trim()
+    if (!title) return
+    setMsSaving(true)
+    setError('')
+    try {
+      await api.updateMilestone(id, editingMilestoneId, {
+        title,
+        achieved_at: msDate.trim() || null,
+        notes: msNotes.trim() ? msNotes.trim() : null,
+      })
+      resetMilestoneForm()
+      await load()
+      toast({ message: t('milestoneUpdated') })
+    } catch (err) {
+      toast({ tone: 'error', message: errorMessage(err, t('genericError')) })
+    } finally {
+      setMsSaving(false)
+    }
+  }
+
+  async function removeMilestone(m: Milestone) {
+    if (!window.confirm(t('confirmDeleteMilestone'))) return
+    setError('')
+    try {
+      await api.deleteMilestone(id, m.id)
+      if (editingMilestoneId === m.id) resetMilestoneForm()
+      await load()
+      toast({ message: t('milestoneDeleted') })
+    } catch (err) {
+      toast({ tone: 'error', message: errorMessage(err, t('genericError')) })
     }
   }
 
@@ -635,6 +692,42 @@ export function BabyDetailPage() {
           ]}
         />
 
+        {editingMilestoneId != null && (
+          <form className="form inline-form" onSubmit={onSaveMilestone}>
+            <TextField
+              label={t('milestoneTitle')}
+              value={msTitle}
+              onChange={(e) => setMsTitle(e.target.value)}
+              required
+            />
+            <TextField
+              label={t('milestoneDate')}
+              type="date"
+              value={msDate}
+              onChange={(e) => setMsDate(e.target.value)}
+            />
+            <TextField
+              label={t('notes')}
+              value={msNotes}
+              onChange={(e) => setMsNotes(e.target.value)}
+            />
+            <div className="form-actions">
+              <Button
+                variant="primary"
+                type="submit"
+                icon="check"
+                busy={msSaving}
+                disabled={!msTitle.trim()}
+              >
+                {t('saveMilestone')}
+              </Button>
+              <Button type="button" variant="ghost" onClick={resetMilestoneForm}>
+                {t('cancel')}
+              </Button>
+            </div>
+          </form>
+        )}
+
         {milestoneView === 'catalog' ? (
           upcoming.length === 0 ? (
             <EmptyState
@@ -688,10 +781,32 @@ export function BabyDetailPage() {
                   <span className="milestone-timeline-marker" aria-hidden />
                   <div className="milestone-timeline-card">
                     <div className="milestone-timeline-heading">
-                      <span className="milestone-timeline-title">{m.title}</span>
-                      <span className="milestone-timeline-date">
-                        {m.achieved_at ? formatDate(m.achieved_at, lang) : '—'}
-                      </span>
+                      <div className="milestone-timeline-heading-text">
+                        <span className="milestone-timeline-title">{m.title}</span>
+                        <span className="milestone-timeline-date">
+                          {m.achieved_at ? formatDate(m.achieved_at, lang) : '—'}
+                        </span>
+                      </div>
+                      <div className="milestone-timeline-actions">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon="edit"
+                          iconOnly
+                          aria-label={t('editMilestone')}
+                          title={t('editMilestone')}
+                          onClick={() => startEditMilestone(m)}
+                        />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon="trash"
+                          iconOnly
+                          aria-label={t('delete')}
+                          title={t('delete')}
+                          onClick={() => void removeMilestone(m)}
+                        />
+                      </div>
                     </div>
                     {ageLabel && <p className="milestone-timeline-meta">{ageLabel}</p>}
                     {note && <p className="milestone-timeline-notes">{note}</p>}

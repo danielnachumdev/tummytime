@@ -390,10 +390,18 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  updateMilestone: (babyId: number, id: number, body: Partial<Milestone>) =>
+  updateMilestone: (
+    babyId: number,
+    id: number,
+    body: { title?: string; achieved_at?: string | null; notes?: string | null },
+  ) =>
     request<Milestone>(`/api/babies/${babyId}/milestones/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
+    }),
+  deleteMilestone: (babyId: number, milestoneId: number) =>
+    request<{ status: string }>(`/api/babies/${babyId}/milestones/${milestoneId}`, {
+      method: 'DELETE',
     }),
   uploadMilestoneMedia: async (babyId: number, milestoneId: number, file: File) => {
     const ready =
