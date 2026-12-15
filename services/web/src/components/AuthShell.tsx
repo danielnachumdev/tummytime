@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { usePageTitle } from '../lib/usePageTitle'
-import { Logo } from './AppLayout'
+import { Brand } from './Brand'
 import { LanguageToggle } from './LanguageToggle'
 import './AuthShell.css'
 
@@ -18,10 +18,7 @@ export function AuthShell({ title, subtitle, footer, children }: Props) {
   return (
     <div className="auth-shell">
       <div className="auth-topline">
-        <span className="brand">
-          <Logo />
-          <span className="brand-name">{t('brand')}</span>
-        </span>
+        <Brand static />
         <LanguageToggle />
       </div>
       <div className="auth-grid">

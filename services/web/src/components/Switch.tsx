@@ -1,4 +1,5 @@
 import './Switch.css'
+
 type Props = {
   checked: boolean
   onChange: (checked: boolean) => void
@@ -19,5 +20,15 @@ export function Switch({ checked, onChange, label, disabled }: Props) {
     >
       <span className="switch-thumb" />
     </button>
+  )
+}
+
+/** Switch with its label rendered as visible, tappable text before it. */
+export function LabeledSwitch(props: Props) {
+  return (
+    <label className="switch-field">
+      <span className="switch-field-label">{props.label}</span>
+      <Switch {...props} />
+    </label>
   )
 }

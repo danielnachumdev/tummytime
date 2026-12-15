@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type ApiToken, type TokenRole } from '../api'
+import { Badge } from '../components/Badge'
 import { Button } from '../components/Button'
-import { EmptyState, errorMessage, Notice } from '../components/Feedback'
+import { CopyField } from '../components/CopyField'
+import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { SelectField, TextField } from '../components/Field'
 import { List, ListRow } from '../components/List'
 import { PageHeader } from '../components/PageHeader'
 import { Section } from '../components/Section'
-import { Switch } from '../components/Switch'
+import { LabeledSwitch } from '../components/Switch'
 import { useToast } from '../components/Toast'
 import { formatDate, parseApiDate } from '../lib/format'
 import { tokenRoleDescription } from '../lib/tokenRoles'
@@ -92,16 +94,6 @@ export function TokensPage() {
     })
   }
 
-  async function copySecret() {
-    if (!createdRaw) return
-    try {
-      await navigator.clipboard.writeText(createdRaw)
-      toast({ message: t('tokenCopied') })
-    } catch {
-      toast({ tone: 'error', message: t('copyFailed') })
-    }
-  }
-
   function explanationForToken(token: ApiToken): string {
     const apiDesc = token.role_name ? rolesByName.get(token.role_name)?.description : null
     return tokenRoleDescription(t, i18n, token.role_name, apiDesc)
@@ -114,24 +106,13 @@ export function TokensPage() {
       {error && <Notice tone="error">{error}</Notice>}
 
       {createdRaw && (
-        <Notice tone="success">
-          <p className="setting-title">{t('tokensRevealTitle')}</p>
-          <p className="setting-hint">{t('tokensRevealHint')}</p>
-          <div className="copy-field" style={{ marginTop: '0.75rem' }}>
-            <input
-              className="input"
-              readOnly
-              value={createdRaw}
-              aria-label={t('tokensRevealTitle')}
-              onFocus={(e) => e.target.select()}
-            />
-            <Button variant="primary" icon="copy" onClick={() => void copySecret()}>
-              {t('copy')}
-            </Button>
+        <Notice tone="success" title={t('tokensRevealTitle')}>
+          <p>{t('tokensRevealHint')}</p>
+          <CopyField value={createdRaw} label={t('tokensRevealTitle')} copiedMessage={t('tokenCopied')}>
             <Button variant="ghost" icon="x" onClick={() => setCreatedRaw(null)}>
               {t('dismiss')}
             </Button>
-          </div>
+          </CopyField>
         </Notice>
       )}
 
@@ -169,18 +150,15 @@ export function TokensPage() {
         icon="key"
         id="token-list"
         action={
-          <div className="setting-row" style={{ gap: '0.5rem', margin: 0 }}>
-            <span className="setting-hint">{t('tokensShowRevoked')}</span>
-            <Switch
-              checked={includeRevoked}
-              label={t('tokensShowRevoked')}
-              onChange={setIncludeRevoked}
-            />
-          </div>
+          <LabeledSwitch
+            checked={includeRevoked}
+            label={t('tokensShowRevoked')}
+            onChange={setIncludeRevoked}
+          />
         }
       >
         {tokens == null ? (
-          <p className="setting-hint">{t('loading')}</p>
+          <LoadingState />
         ) : tokens.length === 0 ? (
           <EmptyState icon="key" title={t('tokensEmptyTitle')} body={t('tokensEmptyHint')} />
         ) : (
@@ -209,7 +187,7 @@ export function TokensPage() {
                   ].join(' · ')}
                   trailing={
                     revoked ? (
-                      <span className="tag">{t('tokensRevoked')}</span>
+                      <Badge variant="tag">{t('tokensRevoked')}</Badge>
                     ) : (
                       <Button
                         variant="ghost"
@@ -222,7 +200,7 @@ export function TokensPage() {
                     )
                   }
                 >
-                  <span className="list-meta token-role-desc">{explanationForToken(token)}</span>
+                  <span className="list-meta">{explanationForToken(token)}</span>
                 </ListRow>
               )
             })}

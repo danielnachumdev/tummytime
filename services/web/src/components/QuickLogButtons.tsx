@@ -8,16 +8,18 @@ import './QuickLogButtons.css'
 type Props = {
   stats?: CareStats | null
   busyKind?: CareKind | null
+  /** Count bubbles only make sense for a same-day window. */
+  showCounts?: boolean
   onLog: (kind: CareKind) => void
 }
 
-export function QuickLogButtons({ stats, busyKind, onLog }: Props) {
+export function QuickLogButtons({ stats, busyKind, showCounts = true, onLog }: Props) {
   const { t, i18n } = useTranslation()
   return (
     <div className="quick-log" role="group" aria-label={t('quickLog')}>
       {CARE_KINDS.map((k) => {
         const hours = stats?.hours_since[k.kind]
-        const count = stats?.counts[k.kind]
+        const count = showCounts ? stats?.counts[k.kind] : undefined
         const busy = busyKind === k.kind
         return (
           <button

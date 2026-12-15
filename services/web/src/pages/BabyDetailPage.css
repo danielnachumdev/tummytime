@@ -1,50 +1,22 @@
-/* ---------- Chips ---------- */
-
-.chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.3rem;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.2rem 0.6rem;
-  border-radius: var(--radius-pill);
-  background: var(--brand-soft);
-  color: var(--brand);
-  font-family: var(--font-numeric);
-  font-size: 0.8rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums lining-nums;
-  white-space: nowrap;
-}
-
 /* ---------- Growth & milestones ---------- */
 
 .inline-form {
   padding: 1rem;
+  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-2);
 }
 
-@media (min-width: 620px) {
-  .inline-form {
-    grid-template-columns: 1fr auto;
-    align-items: end;
-  }
-
-  .inline-form > .btn {
-    min-height: var(--control-h);
-  }
+.measure-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.2rem;
 }
 
 .catalog {
   display: grid;
-  gap: 1rem;
-  margin-top: 0.75rem;
+  gap: 1.25rem;
 }
 
 .catalog-band {
@@ -69,7 +41,7 @@
   padding: 0.6rem 0.85rem;
   border: 1px dashed color-mix(in srgb, var(--tone-milestone) 45%, transparent);
   border-radius: var(--radius);
-  background: transparent;
+  background: var(--surface-solid);
   color: var(--ink);
   text-align: start;
   transition:
@@ -94,18 +66,6 @@
 .catalog-meta {
   color: var(--muted);
   font-size: 0.82rem;
-}
-
-.list-row:has(.milestone-media) {
-  align-items: flex-start;
-}
-
-.list-row:has(.milestone-media) .list-main {
-  align-items: flex-start;
-}
-
-.list-row:has(.milestone-media) .list-icon {
-  margin-top: 0.65rem;
 }
 
 .milestone-media {
@@ -172,11 +132,11 @@
   inset-inline-end: 0.25rem;
   display: grid;
   place-items: center;
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 2rem;
+  height: 2rem;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: 50%;
   background: color-mix(in srgb, var(--ink) 72%, transparent);
   color: #fff;
   cursor: pointer;
@@ -213,7 +173,7 @@
 
 .milestone-timeline {
   list-style: none;
-  margin: 0.85rem 0 0;
+  margin: 0;
   padding: 0;
   display: grid;
   gap: 0;

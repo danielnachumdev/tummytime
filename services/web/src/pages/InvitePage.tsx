@@ -6,7 +6,7 @@ import { useAuth } from '../auth'
 import { AuthShell } from '../components/AuthShell'
 import { Button } from '../components/Button'
 import { TextField } from '../components/Field'
-import { errorMessage, Notice } from '../components/Feedback'
+import { errorMessage, LoadingState, Notice } from '../components/Feedback'
 
 export function InvitePage() {
   const { token = '' } = useParams()
@@ -71,7 +71,7 @@ export function InvitePage() {
   return (
     <AuthShell title={t('acceptInvite')} subtitle={subtitle}>
       {loadError && <Notice tone="error">{loadError}</Notice>}
-      {!loadError && !preview && <p className="muted">{t('loading')}</p>}
+      {!loadError && !preview && <LoadingState />}
       {preview && (
         <form className="form" onSubmit={onSubmit}>
           <TextField

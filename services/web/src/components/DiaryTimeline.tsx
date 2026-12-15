@@ -9,6 +9,7 @@ import {
   formatDayJumpLabel,
   formatTime,
 } from '../lib/format'
+import { Badge } from './Badge'
 import { Button } from './Button'
 import { EmptyState } from './Feedback'
 import { Icon } from './Icon'
@@ -53,7 +54,7 @@ export function DiaryTimeline({ events, onDelete }: Props) {
     <div className="diary-timeline">
       {groups.length > 1 && (
         <nav className="diary-jump" aria-labelledby={jumpNavId}>
-          <p id={jumpNavId} className="diary-jump-label">
+          <p id={jumpNavId} className="subheading">
             {t('timelineJumpLabel')}
           </p>
           <div className="diary-jump-row" role="list">
@@ -68,7 +69,7 @@ export function DiaryTimeline({ events, onDelete }: Props) {
                 <span className="diary-jump-chip-label">
                   {formatDayJumpLabel(group.date, i18n.language, t)}
                 </span>
-                <span className="diary-jump-chip-count">{group.events.length}</span>
+                <Badge>{group.events.length}</Badge>
               </button>
             ))}
           </div>
@@ -98,9 +99,7 @@ export function DiaryTimeline({ events, onDelete }: Props) {
                   <span className="timeline-day-title">{heading}</span>
                   {caption && <span className="timeline-day-caption">{caption}</span>}
                 </span>
-                <span className="section-count" aria-hidden="true">
-                  {group.events.length}
-                </span>
+                <Badge decorative>{group.events.length}</Badge>
                 <Icon name="chevronDown" size={18} className="timeline-day-chevron" />
                 <span className="visually-hidden">
                   {open

@@ -145,11 +145,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           </Button>
         </form>
       )}
-      {registerClosed && (
-        <p className="muted" style={{ marginTop: '1rem' }}>
-          {t('haveAccount')} <Link to="/login">{t('login')}</Link>
-        </p>
-      )}
     </AuthShell>
   )
 }

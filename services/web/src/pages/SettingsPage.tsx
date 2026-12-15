@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type ReminderRule } from '../api'
 import { useAuth } from '../auth'
-import { Button, ButtonLink } from '../components/Button'
+import { Button } from '../components/Button'
+import { CopyField } from '../components/CopyField'
 import { Disclosure } from '../components/Disclosure'
 import { TextAreaField, TextField } from '../components/Field'
 import { EmptyState, errorMessage, Notice } from '../components/Feedback'
@@ -10,6 +11,7 @@ import { List, ListRow } from '../components/List'
 import { PageHeader } from '../components/PageHeader'
 import { Section } from '../components/Section'
 import { SegmentedControl } from '../components/SegmentedControl'
+import { SettingList, SettingRow } from '../components/SettingRow'
 import { Switch } from '../components/Switch'
 import { useToast } from '../components/Toast'
 import { applyTheme, readThemePreference, type ThemePreference } from '../lib/theme'
@@ -97,15 +99,6 @@ export function SettingsPage() {
     })
   }
 
-  async function copyInvite() {
-    try {
-      await navigator.clipboard.writeText(inviteLink)
-      toast({ message: t('copyInvite') })
-    } catch {
-      toast({ tone: 'error', message: t('copyFailed') })
-    }
-  }
-
   function onPush() {
     void run('push', async () => {
       try {
@@ -118,6 +111,8 @@ export function SettingsPage() {
   }
 
   const activityUpdatesEnabled = user?.preferences?.activity_updates !== false
+  const canAdmin = Boolean(user?.permissions?.includes('users:admin'))
+  const canTokens = Boolean(user?.permissions?.includes('tokens:manage'))
 
   function setActivityUpdates(enabled: boolean) {
     void run('activity_updates', async () => {
@@ -172,44 +167,32 @@ export function SettingsPage() {
       {error && <Notice tone="error">{error}</Notice>}
 
       <Section title={t('appearance')} icon="sun" id="appearance">
-        <div className="setting-row">
-          <div className="setting-text">
-            <span className="setting-title">{t('language')}</span>
-          </div>
-          <SegmentedControl
-            label={t('language')}
-            value={i18n.language === 'en' ? 'en' : 'he'}
-            onChange={setLocale}
-            options={[
-              { value: 'he', label: <span lang="he">עברית</span> },
-              { value: 'en', label: <span lang="en">English</span> },
-            ]}
-          />
-        </div>
-        <div className="setting-row">
-          <div className="setting-text">
-            <span className="setting-title">{t('theme')}</span>
-          </div>
-          <SegmentedControl<ThemePreference>
-            label={t('theme')}
-            value={theme}
-            onChange={setTheme}
-            options={[
-              { value: 'light', label: t('light'), icon: 'sun' },
-              { value: 'dark', label: t('dark'), icon: 'moon' },
-              { value: 'system', label: t('system'), icon: 'monitor' },
-            ]}
-          />
-        </div>
+        <SettingList>
+          <SettingRow title={t('language')}>
+            <SegmentedControl
+              label={t('language')}
+              value={i18n.language === 'en' ? 'en' : 'he'}
+              onChange={setLocale}
+              options={[
+                { value: 'he', label: <span lang="he">עברית</span> },
+                { value: 'en', label: <span lang="en">English</span> },
+              ]}
+            />
+          </SettingRow>
+          <SettingRow title={t('theme')}>
+            <SegmentedControl<ThemePreference>
+              label={t('theme')}
+              value={theme}
+              onChange={setTheme}
+              options={[
+                { value: 'light', label: t('light'), icon: 'sun' },
+                { value: 'dark', label: t('dark'), icon: 'moon' },
+                { value: 'system', label: t('system'), icon: 'monitor' },
+              ]}
+            />
+          </SettingRow>
+        </SettingList>
       </Section>
-
-      {user?.permissions?.includes('users:admin') && (
-        <Section title={t('adminTitle')} icon="sliders" id="admin" description={t('adminSettingsHint')}>
-          <ButtonLink to="/admin" variant="secondary" icon="user" iconEnd="chevronRight">
-            {t('adminManage')}
-          </ButtonLink>
-        </Section>
-      )}
 
       <Section title={t('family')} icon="userPlus" id="invite" description={t('inviteHint')}>
         <TextField
@@ -223,62 +206,72 @@ export function SettingsPage() {
           placeholder="partner@example.com"
           maxLength={320}
         />
-        <Button variant="primary" icon="link" busy={busy === 'invite'} onClick={createInvite}>
+        <Button
+          variant={inviteLink ? 'secondary' : 'primary'}
+          icon="link"
+          busy={busy === 'invite'}
+          onClick={createInvite}
+        >
           {t('createInviteLink')}
         </Button>
-        {inviteLink ? (
-          <div className="copy-field">
-            <input className="input" readOnly value={inviteLink} aria-label={t('inviteLink')} onFocus={(e) => e.target.select()} />
-            <Button variant="primary" icon="copy" onClick={() => void copyInvite()}>
-              {t('copy')}
-            </Button>
-          </div>
-        ) : null}
+        {inviteLink && (
+          <CopyField value={inviteLink} label={t('inviteLink')} copiedMessage={t('copyInvite')} />
+        )}
+        {(canAdmin || canTokens) && (
+          <List>
+            {canAdmin && (
+              <ListRow
+                to="/admin"
+                icon="user"
+                tone="brand"
+                title={t('adminManage')}
+                meta={t('adminSettingsHint')}
+              />
+            )}
+            {canTokens && (
+              <ListRow
+                to="/tokens"
+                icon="key"
+                tone="brand"
+                title={t('tokensManage')}
+                meta={t('tokensSettingsHint')}
+              />
+            )}
+          </List>
+        )}
       </Section>
-
-      {user?.permissions?.includes('tokens:manage') && (
-        <Section title={t('tokensTitle')} icon="key" id="api-tokens" description={t('tokensSettingsHint')}>
-          <ButtonLink to="/tokens" variant="secondary" icon="key" iconEnd="chevronRight">
-            {t('tokensManage')}
-          </ButtonLink>
-        </Section>
-      )}
 
       <Section title={t('notifications')} icon="bell" id="push" description={t('pushHint')}>
         {permission === 'unsupported' ? (
           <Notice tone="info">{t('pushUnsupported')}</Notice>
         ) : permission === 'denied' ? (
           <Notice tone="error">{t('pushDenied')}</Notice>
-        ) : (
-          <div className="setting-row">
-            <div className="setting-text">
-              <span className="setting-title">{t('enablePush')}</span>
-              <span className="setting-hint">
-                {permission === 'granted' ? t('pushStatusOn') : t('pushStatusOff')}
-              </span>
-            </div>
-            <Button
-              variant={permission === 'granted' ? 'secondary' : 'primary'}
-              icon="bell"
-              busy={busy === 'push'}
-              onClick={onPush}
+        ) : null}
+        <SettingList>
+          {permission !== 'unsupported' && permission !== 'denied' && (
+            <SettingRow
+              title={t('enablePush')}
+              hint={permission === 'granted' ? t('pushStatusOn') : t('pushStatusOff')}
             >
-              {permission === 'granted' ? t('pushResubscribe') : t('enable')}
-            </Button>
-          </div>
-        )}
-        <div className="setting-row">
-          <div className="setting-text">
-            <span className="setting-title">{t('activityUpdates')}</span>
-            <span className="setting-hint">{t('activityUpdatesHint')}</span>
-          </div>
-          <Switch
-            checked={activityUpdatesEnabled}
-            onChange={setActivityUpdates}
-            label={t('activityUpdates')}
-            disabled={busy === 'activity_updates'}
-          />
-        </div>
+              <Button
+                variant={permission === 'granted' ? 'secondary' : 'primary'}
+                icon="bell"
+                busy={busy === 'push'}
+                onClick={onPush}
+              >
+                {permission === 'granted' ? t('pushResubscribe') : t('enable')}
+              </Button>
+            </SettingRow>
+          )}
+          <SettingRow title={t('activityUpdates')} hint={t('activityUpdatesHint')}>
+            <Switch
+              checked={activityUpdatesEnabled}
+              onChange={setActivityUpdates}
+              label={t('activityUpdates')}
+              disabled={busy === 'activity_updates'}
+            />
+          </SettingRow>
+        </SettingList>
       </Section>
 
       <Section title={t('reminders')} icon="clock" id="reminders">

@@ -11,11 +11,16 @@ const NOTICE_ICONS: Record<NoticeTone, IconName> = {
   info: 'info',
 }
 
-export function Notice({ tone = 'info', children }: { tone?: NoticeTone; children: ReactNode }) {
+type NoticeProps = { tone?: NoticeTone; title?: ReactNode; children: ReactNode }
+
+export function Notice({ tone = 'info', title, children }: NoticeProps) {
   return (
     <div className={`notice notice-${tone}`} role={tone === 'error' ? 'alert' : 'status'}>
       <Icon name={NOTICE_ICONS[tone]} size={18} />
-      <div className="notice-body">{children}</div>
+      <div className="notice-body">
+        {title != null && <p className="notice-title">{title}</p>}
+        {children}
+      </div>
     </div>
   )
 }
@@ -40,10 +45,10 @@ export function EmptyState({ icon, title, body, action }: EmptyStateProps) {
   )
 }
 
-export function LoadingState({ label }: { label?: string }) {
+export function LoadingState({ label, fullscreen }: { label?: string; fullscreen?: boolean }) {
   const { t } = useTranslation()
   return (
-    <div className="loading-state" role="status">
+    <div className={fullscreen ? 'loading-state loading-state-screen' : 'loading-state'} role="status">
       <span className="spinner" aria-hidden="true" />
       <span>{label ?? t('loading')}</span>
     </div>
