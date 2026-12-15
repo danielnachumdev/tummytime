@@ -43,6 +43,11 @@ CARE_EVENT_KINDS = frozenset({"poop", "pee", "feed_left", "feed_right", "feed_bo
 CSV_COLUMNS = ("id", "recorded_at", "kind", "duration_seconds", "notes")
 AVATAR_MAX_BYTES = 5 * 1024 * 1024
 AVATAR_CONTENT_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
+_AVATAR_CONTENT_ALIASES = {
+    "image/jpg": "image/jpeg",
+    "image/pjpeg": "image/jpeg",
+    "image/x-png": "image/png",
+}
 
 
 def _media_root() -> Path:
@@ -54,7 +59,31 @@ def _media_root() -> Path:
 def _avatar_url(baby: Baby) -> str | None:
     if not baby.avatar_storage_key:
         return None
-    return f"/api/babies/{baby.id}/avatar"
+    # Cache-bust so replace/upload refreshes <img> without a hard reload.
+    version = baby.avatar_storage_key.rsplit("/", 1)[-1]
+    return f"/api/babies/{baby.id}/avatar?v={version}"
+
+
+def _sniff_avatar_content_type(data: bytes, declared: str, filename: str | None) -> str | None:
+    """Resolve JPEG/PNG/WebP from declaration, magic bytes, or filename."""
+    normalized = (declared or "").lower().strip().split(";", 1)[0].strip()
+    normalized = _AVATAR_CONTENT_ALIASES.get(normalized, normalized)
+    if normalized in AVATAR_CONTENT_TYPES:
+        return normalized
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if len(data) >= 12 and data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return "image/webp"
+    name = (filename or "").lower()
+    if name.endswith((".jpg", ".jpeg")):
+        return "image/jpeg"
+    if name.endswith(".png"):
+        return "image/png"
+    if name.endswith(".webp"):
+        return "image/webp"
+    return None
 
 
 def _clear_avatar_file(baby: Baby) -> None:
@@ -230,10 +259,15 @@ async def upload_baby_avatar(
 ) -> BabyOut:
     baby = require_baby(baby_id, ctx, db)
     data = await file.read()
+    if not data:
+        raise HTTPException(
+            status_code=400,
+            detail="Empty upload; pick a JPEG, PNG, or WebP image and try again",
+        )
     if len(data) > AVATAR_MAX_BYTES:
         raise HTTPException(status_code=413, detail="Avatar too large (max 5MB)")
-    content_type = (file.content_type or "").lower().strip()
-    if content_type not in AVATAR_CONTENT_TYPES:
+    content_type = _sniff_avatar_content_type(data, file.content_type or "", file.filename)
+    if content_type is None:
         raise HTTPException(
             status_code=400,
             detail="Expected a JPEG, PNG, or WebP image",
@@ -262,10 +296,12 @@ def get_baby_avatar(
     path = _media_root() / baby.avatar_storage_key
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Avatar file missing on disk")
+    # Inline so <img src> can render (Starlette defaults filename= to attachment).
     return FileResponse(
         path,
         media_type=baby.avatar_content_type or "application/octet-stream",
         filename=f"baby-{baby.id}-avatar",
+        content_disposition_type="inline",
     )
 
 
