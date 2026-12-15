@@ -227,9 +227,22 @@
 .milestone-timeline-heading {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.35rem 0.75rem;
+}
+
+.milestone-timeline-heading-text {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.milestone-timeline-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.15rem;
 }
 
 .milestone-timeline-title {

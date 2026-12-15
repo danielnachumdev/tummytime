@@ -243,15 +243,37 @@ def update_milestone(
 ) -> MilestoneOut:
     require_baby(baby_id, ctx, db)
     m = _get_milestone(baby_id, milestone_id, db)
-    if body.title is not None:
-        m.title = body.title.strip()
-    if body.achieved_at is not None:
-        m.achieved_at = body.achieved_at
-    if body.notes is not None:
-        m.notes = body.notes
+    data = body.model_dump(exclude_unset=True)
+    if "title" in data:
+        title = (data["title"] or "").strip()
+        if not title:
+            raise HTTPException(status_code=400, detail="Title is required")
+        m.title = title
+    if "achieved_at" in data:
+        m.achieved_at = data["achieved_at"]
+    if "notes" in data:
+        m.notes = data["notes"]
     db.commit()
     db.refresh(m)
     return _milestone_out(_get_milestone(baby_id, milestone_id, db))
+
+
+@router.delete("/babies/{baby_id}/milestones/{milestone_id}")
+def delete_milestone(
+    baby_id: int,
+    milestone_id: int,
+    ctx: AuthContext = Depends(require_perm("milestones:write")),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    require_baby(baby_id, ctx, db)
+    m = _get_milestone(baby_id, milestone_id, db)
+    for media in list(m.media):
+        path = _media_root() / media.storage_key
+        if path.is_file():
+            path.unlink()
+    db.delete(m)
+    db.commit()
+    return {"status": "ok"}
 
 
 @router.post(
