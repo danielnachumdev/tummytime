@@ -4,7 +4,9 @@ import { tokenRoleDescription } from '../../lib/tokenRoles'
 
 export function roleLabel(t: TFunction, name: string | null | undefined): string {
   if (!name) return t('adminNoRole')
-  return name === 'parent' ? t('adminRoleParent') : name
+  if (name === 'parent') return t('adminRoleParent')
+  if (name === 'app_admin') return t('adminRoleAppAdmin')
+  return name
 }
 
 /** Localized permission explanation; falls back to the API catalog text. */

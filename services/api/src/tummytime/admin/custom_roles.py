@@ -12,8 +12,9 @@ from tummytime.models import (
     Permission,
     Role,
     RolePermission,
+    UserRole,
 )
-from tummytime.seed.rbac_seeder import is_token_role
+from tummytime.seed.rbac_seeder import APP_PERMISSION_CODES, is_app_role, is_token_role
 
 _NAME_RE = re.compile(r"^[a-z][a-z0-9_-]{1,31}$")
 # Pre-0009 membership names are remapped to ``parent`` by the RBAC gateway.
@@ -21,7 +22,11 @@ _RESERVED_NAMES = frozenset({"admin", "owner"})
 
 
 def role_scope(role: Role) -> str:
-    return "token" if is_token_role(role.name) else "membership"
+    if is_token_role(role.name):
+        return "token"
+    if is_app_role(role.name):
+        return "app"
+    return "membership"
 
 
 def normalize_role_name(db: Session, raw: str, *, current: Role | None = None) -> str:
@@ -31,7 +36,7 @@ def normalize_role_name(db: Session, raw: str, *, current: Role | None = None) -
             status_code=400,
             detail="Role name must be 2-32 lowercase letters, digits, - or _",
         )
-    if name in _RESERVED_NAMES or is_token_role(name):
+    if name in _RESERVED_NAMES or is_token_role(name) or is_app_role(name):
         raise HTTPException(status_code=400, detail="Role name is reserved")
     existing = db.scalar(select(Role).where(Role.name == name))
     if existing is not None and existing is not current:
@@ -41,6 +46,15 @@ def normalize_role_name(db: Session, raw: str, *, current: Role | None = None) -
 
 def resolve_permissions(db: Session, codes: list[str]) -> list[Permission]:
     wanted = sorted(set(codes))
+    app_codes = sorted(set(wanted) & APP_PERMISSION_CODES)
+    if app_codes:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "App permissions cannot be assigned to membership roles: "
+                + ", ".join(app_codes)
+            ),
+        )
     perms = list(db.scalars(select(Permission).where(Permission.code.in_(wanted))))
     unknown = set(wanted) - {p.code for p in perms}
     if unknown:
@@ -62,6 +76,16 @@ def require_custom(role: Role) -> None:
 
 
 def member_count(db: Session, role_name: str) -> int:
+    if is_app_role(role_name):
+        return int(
+            db.scalar(
+                select(func.count())
+                .select_from(UserRole)
+                .join(Role, Role.id == UserRole.role_id)
+                .where(Role.name == role_name)
+            )
+            or 0
+        )
     return int(
         db.scalar(
             select(func.count())

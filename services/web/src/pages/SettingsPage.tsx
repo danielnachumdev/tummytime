@@ -100,7 +100,7 @@ export function SettingsPage() {
   }
 
   const activityUpdatesEnabled = user?.preferences?.activity_updates !== false
-  const canAdmin = Boolean(user?.is_app_admin)
+  const canAdmin = Boolean(user?.permissions?.includes('app:admin'))
   const canTokens = Boolean(user?.permissions?.includes('tokens:manage'))
 
   function setActivityUpdates(enabled: boolean) {

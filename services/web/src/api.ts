@@ -55,7 +55,7 @@ export type AdminRole = {
   name: string
   description: string
   is_system: boolean
-  scope: 'membership' | 'token'
+  scope: 'membership' | 'token' | 'app'
   permissions: string[]
   member_count: number
 }

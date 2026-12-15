@@ -449,7 +449,7 @@ def main() -> None:
     ensure_measurements(client, primary_id)
     milestone_id = ensure_milestone(client, primary_id)
     track_id = ensure_track(client)
-    if owner.get("is_app_admin"):
+    if owner.get("is_app_admin") or "app:admin" in (owner.get("permissions") or []):
         ensure_admin_extras(client)
 
     state = {

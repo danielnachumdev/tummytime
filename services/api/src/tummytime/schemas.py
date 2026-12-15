@@ -131,7 +131,7 @@ class AdminRoleOut(BaseModel):
     name: str
     description: str
     is_system: bool
-    scope: Literal["membership", "token"]
+    scope: Literal["membership", "token", "app"]
     permissions: list[str]
     member_count: int
 

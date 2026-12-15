@@ -14,6 +14,7 @@ export function AdminRolesSection({ data, busy, run }: AdminSectionProps) {
   const { t, i18n } = useTranslation()
   const [editing, setEditing] = useState<number | 'new' | null>(null)
   const familyRoles = data.roles.filter((role) => role.scope === 'membership')
+  const appRoles = data.roles.filter((role) => role.scope === 'app')
   const tokenRoles = data.roles.filter((role) => role.scope === 'token')
 
   async function save(role: AdminRole | null, input: AdminRoleInput) {
@@ -44,7 +45,7 @@ export function AdminRolesSection({ data, busy, run }: AdminSectionProps) {
     return (
       <ListRow
         key={role.id}
-        icon={role.scope === 'token' ? 'key' : 'user'}
+        icon={role.scope === 'token' ? 'key' : role.scope === 'app' ? 'star' : 'user'}
         tone={role.is_system ? undefined : 'brand'}
         title={roleLabel(t, role.name)}
         meta={roleDescription(t, i18n, role)}
@@ -78,11 +79,13 @@ export function AdminRolesSection({ data, busy, run }: AdminSectionProps) {
           <Badge variant="tag" tone={role.is_system ? undefined : 'brand'}>
             {role.scope === 'token'
               ? t('adminRoleTokenBadge')
-              : role.is_system
-                ? t('adminRoleSystemBadge')
-                : t('adminRoleCustomBadge')}
+              : role.scope === 'app'
+                ? t('adminRoleAppBadge')
+                : role.is_system
+                  ? t('adminRoleSystemBadge')
+                  : t('adminRoleCustomBadge')}
           </Badge>
-          {role.scope === 'membership' && (
+          {(role.scope === 'membership' || role.scope === 'app') && (
             <Badge variant="tag">{t('adminRoleMembers', { n: role.member_count })}</Badge>
           )}
         </span>
@@ -131,6 +134,13 @@ export function AdminRolesSection({ data, busy, run }: AdminSectionProps) {
       )}
       <h3 className="admin-subheading">{t('adminFamilyRoles')}</h3>
       <List label={t('adminFamilyRoles')}>{familyRoles.map(renderRow)}</List>
+      {appRoles.length > 0 && (
+        <>
+          <h3 className="admin-subheading">{t('adminAppRoles')}</h3>
+          <p className="field-hint">{t('adminAppRolesHint')}</p>
+          <List label={t('adminAppRoles')}>{appRoles.map(renderRow)}</List>
+        </>
+      )}
       <h3 className="admin-subheading">{t('adminTokenRoles')}</h3>
       <p className="field-hint">{t('adminTokenRolesHint')}</p>
       <List label={t('adminTokenRoles')}>{tokenRoles.map(renderRow)}</List>
@@ -151,6 +161,7 @@ function RoleForm({ role, permissions, busy, onSubmit, onCancel }: RoleFormProps
   const [name, setName] = useState(role?.name ?? '')
   const [description, setDescription] = useState(role?.description ?? '')
   const [selected, setSelected] = useState<Set<string>>(new Set(role?.permissions ?? []))
+  const assignable = permissions.filter((permission) => !permission.code.startsWith('app:'))
 
   function toggle(code: string) {
     setSelected((prev) => {
@@ -192,7 +203,7 @@ function RoleForm({ role, permissions, busy, onSubmit, onCancel }: RoleFormProps
       />
       <fieldset className="admin-perm-picker">
         <legend className="field-label">{t('adminPermissions')}</legend>
-        {permissions.map((permission) => (
+        {assignable.map((permission) => (
           <label key={permission.code} className="admin-perm-option">
             <input
               type="checkbox"
