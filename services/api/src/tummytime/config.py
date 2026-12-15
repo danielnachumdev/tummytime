@@ -4,6 +4,7 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from tummytime import __version__
+from tummytime.app_version import resolve_app_version
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -26,6 +27,7 @@ class Settings(BaseSettings):
     session_cookie_secure: bool = False
     media_local_root: str = str(ROOT / "data" / "media")
     media_max_bytes: int = 20 * 1024 * 1024
+    # CD release semver (X.Y.Z). Distinct from tummytime_build_id (git SHA).
     tummytime_version: str = ""
     # CD git SHA (same value baked into the web image / Vite bundle).
     tummytime_build_id: str = ""
@@ -48,8 +50,11 @@ class Settings(BaseSettings):
 
     @property
     def running_version(self) -> str:
-        baked = self.tummytime_version.strip()
-        return baked if baked else __version__
+        """UI / ``/api/version`` semver — never a commit SHA."""
+        return resolve_app_version(
+            env_value=self.tummytime_version,
+            package_version=__version__,
+        )
 
 
 @lru_cache

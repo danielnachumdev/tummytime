@@ -34,6 +34,7 @@ Public GitHub must never contain real family data. Apply to **code, fixtures, sc
 - Semver comes from PR labels (`bumpPatch` / `bumpMinor` / `bumpMajor` / `noBump`) via `danielnachumdev/actions` `semver-cd`.
 - CD builds a wheel with `scripts/release/build_release_wheel.sh` (required by semver-cd) then pushes GHCR images.
 - Do not replace `build-command` with a bare `echo` — releases will fail after resolving the next version.
+- **Bake into images:** CD passes release semver as `TUMMYTIME_VERSION` (API image ENV + `/app/TUMMYTIME_VERSION`) for Settings / `GET /api/version`. Git SHA stays in `TUMMYTIME_BUILD_ID` for stale-SW refresh only — never use a SHA as the human version. On `noBump`, bake the latest `vX.Y.Z` tag (not the commit short SHA). Local/dev without bake falls back to package `__version__`.
 
 ## Auth model
 
