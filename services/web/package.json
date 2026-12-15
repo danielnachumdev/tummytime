@@ -13,7 +13,8 @@
     "test:theme": "npx --yes tsx scripts/test-theme.mjs",
     "test:app-version": "npx --yes tsx scripts/test-app-version.mjs",
     "test:compress-image": "npx --yes tsx scripts/test-compress-image.mjs",
-    "test": "npm run check:locales && tsc -b && npm run test:music-embed && npm run test:diary-groups && npm run test:build-refresh && npm run test:theme && npm run test:app-version && npm run test:compress-image",
+    "test:avatar-crop": "npx --yes tsx scripts/test-avatar-crop.mjs",
+    "test": "npm run check:locales && tsc -b && npm run test:music-embed && npm run test:diary-groups && npm run test:build-refresh && npm run test:theme && npm run test:app-version && npm run test:compress-image && npm run test:avatar-crop",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AvatarCropDialog } from './AvatarCropDialog'
 import { BabyAvatar } from './BabyAvatar'
 import { Button } from './Button'
 import './BabyAvatarField.css'
@@ -36,6 +37,7 @@ export function BabyAvatarField({
   const inputId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [cropFile, setCropFile] = useState<File | null>(null)
 
   useEffect(() => {
     if (!pendingFile) {
@@ -50,15 +52,23 @@ export function BabyAvatarField({
   const displayUrl = previewUrl ?? avatarUrl ?? null
   const hasPhoto = Boolean(displayUrl)
 
-  async function onPick(e: ChangeEvent<HTMLInputElement>) {
+  function onPick(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0] ?? null
     e.target.value = ''
     if (!file) return
+    setCropFile(file)
+  }
+
+  async function onCropConfirm(cropped: File) {
     if (onPendingFileChange) {
-      onPendingFileChange(file)
+      onPendingFileChange(cropped)
+      setCropFile(null)
       return
     }
-    if (onUpload) await onUpload(file)
+    if (onUpload) {
+      await onUpload(cropped)
+      setCropFile(null)
+    }
   }
 
   async function clear() {
@@ -85,8 +95,8 @@ export function BabyAvatarField({
           accept={ACCEPT}
           className="visually-hidden"
           aria-label={t('profilePhoto')}
-          onChange={(e) => void onPick(e)}
-          disabled={busy}
+          onChange={onPick}
+          disabled={busy || Boolean(cropFile)}
         />
         <Button
           type="button"
@@ -94,6 +104,7 @@ export function BabyAvatarField({
           size="sm"
           icon="upload"
           busy={busy}
+          disabled={Boolean(cropFile)}
           onClick={() => inputRef.current?.click()}
         >
           {hasPhoto ? t('changePhoto') : t('uploadPhoto')}
@@ -103,7 +114,7 @@ export function BabyAvatarField({
             type="button"
             variant="ghost"
             size="sm"
-            disabled={busy}
+            disabled={busy || Boolean(cropFile)}
             onClick={() => void clear()}
           >
             {t('removePhoto')}
@@ -111,6 +122,13 @@ export function BabyAvatarField({
         )}
         <p className="field-hint">{t('photoHint')}</p>
       </div>
+      {cropFile && (
+        <AvatarCropDialog
+          file={cropFile}
+          onCancel={() => setCropFile(null)}
+          onConfirm={(cropped) => void onCropConfirm(cropped)}
+        />
+      )}
     </div>
   )
 }
