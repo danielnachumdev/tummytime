@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     tummytime_version: str = ""
     # CD git SHA (same value baked into the web image / Vite bundle).
     tummytime_build_id: str = ""
+    github_repo_owner: str = "danielnachumdev"
+    github_repo_name: str = "tummytime"
+    version_check_cache_ttl_seconds: float = 900.0
     vapid_public_key: str = ""
     vapid_private_key: str = ""
     vapid_subject: str = "mailto:admin@example.com"
@@ -37,6 +40,7 @@ class Settings(BaseSettings):
     db_pool_max_overflow: int = 30
     db_pool_timeout_seconds: float = 5.0
     db_pool_recycle_seconds: int = 1800
+
 
     @property
     def cors_origin_list(self) -> list[str]:

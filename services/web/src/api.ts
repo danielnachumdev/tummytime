@@ -182,6 +182,14 @@ export type CatalogMilestone = {
   typical_days_to: number
 }
 
+export type VersionStatus = {
+  version: string
+  latest_version: string | null
+  update_available: boolean
+  release_url: string | null
+}
+
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     credentials: 'include',
@@ -456,4 +464,7 @@ export const api = {
     }),
   revokeToken: (id: number) =>
     request<ApiToken>(`/api/tokens/${id}/revoke`, { method: 'POST' }),
+
+  version: () => request<VersionStatus>('/api/version'),
 }
+

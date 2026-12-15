@@ -322,5 +322,10 @@
   "tokensLoadFailed": "Could not load tokens",
   "tokenCopied": "Token copied",
   "revoke": "Revoke",
-  "dismiss": "Dismiss"
+  "dismiss": "Dismiss",
+  "updateAvailable": "Update available",
+  "updateAvailableVersion": "Update available: v{{version}}",
+  "versionUpgrade": "v{{current}} → v{{latest}}",
+  "releaseNotes": "Release notes"
 }
+

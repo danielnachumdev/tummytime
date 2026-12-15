@@ -1,0 +1,68 @@
+.app-version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+  color: var(--muted);
+  font-family: var(--font-numeric);
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.app-version--footer {
+  margin-top: 1.5rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface-solid) 88%, transparent);
+}
+
+.app-version--compact {
+  font-size: 0.72rem;
+}
+
+.app-version--update {
+  color: var(--brand-strong);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-solid));
+}
+
+.app-version__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: color-mix(in srgb, var(--accent) 72%, var(--ink));
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.app-version__label {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.app-version__label:hover,
+a.app-version__notes:hover {
+  text-decoration: underline;
+}
+
+.app-version__notes {
+  margin-inline-start: auto;
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+html[data-theme='dark'] .app-version--footer {
+  background: color-mix(in srgb, var(--surface-solid) 92%, transparent);
+}
+
+html[data-theme='dark'] .app-version--update {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-solid));
+  color: color-mix(in srgb, var(--accent) 55%, var(--ink));
+}

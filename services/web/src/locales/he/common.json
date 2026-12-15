@@ -322,5 +322,10 @@
   "tokensLoadFailed": "טעינת האסימונים נכשלה",
   "tokenCopied": "האסימון הועתק",
   "revoke": "ביטול",
-  "dismiss": "סגירה"
+  "dismiss": "סגירה",
+  "updateAvailable": "עדכון זמין",
+  "updateAvailableVersion": "עדכון זמין: v{{version}}",
+  "versionUpgrade": "v{{current}} → v{{latest}}",
+  "releaseNotes": "הערות גרסה"
 }
+

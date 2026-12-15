@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type ReminderRule } from '../api'
 import { useAuth } from '../auth'
+import { AppVersion, useAppVersion } from '../components/AppVersion'
 import { Button } from '../components/Button'
 import { CopyField } from '../components/CopyField'
 import { Disclosure } from '../components/Disclosure'
@@ -39,6 +40,7 @@ export function SettingsPage() {
   const { t, i18n } = useTranslation()
   const { user, setUser, refresh } = useAuth()
   const toast = useToast()
+  const appVersion = useAppVersion()
   const [rules, setRules] = useState<ReminderRule[]>([])
   const [error, setError] = useState('')
   const [inviteLink, setInviteLink] = useState('')
@@ -383,6 +385,8 @@ export function SettingsPage() {
           {t('logout')}
         </Button>
       </Section>
+
+      <AppVersion info={appVersion} />
     </>
   )
 }
