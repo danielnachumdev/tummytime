@@ -10,30 +10,65 @@ export type User = {
   role: string | null
   preferences: Record<string, string | boolean>
   permissions: string[]
+  is_app_admin: boolean
 }
 
-export type FamilyMember = {
-  membership_id: number
-  user_id: number
+export type AdminUser = {
+  id: number
   email: string
   display_name: string
-  role: string
+  family_id: number | null
+  family_name: string | null
+  role: string | null
+  is_app_admin: boolean
+  disabled_at: string | null
   created_at: string
 }
 
-export type FamilyMembershipRole = {
+export type AdminFamily = {
+  id: number
   name: string
-  description: string
+  created_at: string
+  member_count: number
+  baby_count: number
 }
 
-export type FamilyInviteAdmin = {
+export type AdminInvite = {
   id: number
+  family_id: number
+  family_name: string | null
+  role: string
   email: string | null
-  email_bound: boolean
+  status: 'pending' | 'accepted' | 'expired'
   expires_at: string
   accepted_at: string | null
   created_at: string
-  created_by_user_id: number
+}
+
+export type AdminInviteCreated = AdminInvite & {
+  token: string
+  accept_path: string
+}
+
+export type AdminRole = {
+  id: number
+  name: string
+  description: string
+  is_system: boolean
+  scope: 'membership' | 'token'
+  permissions: string[]
+  member_count: number
+}
+
+export type AdminRoleInput = {
+  name: string
+  description: string
+  permissions: string[]
+}
+
+export type Permission = {
+  code: string
+  description: string
 }
 
 export type TokenRole = {
@@ -54,13 +89,6 @@ export type ApiToken = {
 
 export type ApiTokenCreated = ApiToken & {
   token: string
-}
-
-export type InviteCreated = {
-  token: string
-  email: string | null
-  expires_at: string
-  accept_path: string
 }
 
 export type InvitePreview = {
@@ -250,29 +278,74 @@ export const api = {
     request<User>('/api/auth/accept-invite', { method: 'POST', body: JSON.stringify(body) }),
   previewInvite: (token: string) =>
     request<InvitePreview>(`/api/auth/invites/${encodeURIComponent(token)}`),
-  createInvite: (body: { email?: string | null } = {}) =>
-    request<InviteCreated>('/api/family/invites', {
-      method: 'POST',
-      body: JSON.stringify({ email: body.email?.trim() ? body.email.trim() : null }),
-    }),
   patchPreferences: (body: {
     theme?: string
     locale?: string
     activity_updates?: boolean
   }) => request<User>('/api/me/preferences', { method: 'PATCH', body: JSON.stringify(body) }),
 
-  listAdminMembers: () => request<FamilyMember[]>('/api/admin/members'),
-  updateAdminMemberRole: (membershipId: number, role: 'admin' | 'parent') =>
-    request<FamilyMember>(`/api/admin/members/${membershipId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ role }),
-    }),
-  revokeAdminMember: (membershipId: number) =>
-    request<void>(`/api/admin/members/${membershipId}`, { method: 'DELETE' }),
-  listAdminInvites: () => request<FamilyInviteAdmin[]>('/api/admin/invites'),
-  revokeAdminInvite: (inviteId: number) =>
-    request<void>(`/api/admin/invites/${inviteId}`, { method: 'DELETE' }),
-  listAdminMembershipRoles: () => request<FamilyMembershipRole[]>('/api/admin/roles'),
+  admin: {
+    listUsers: () => request<AdminUser[]>('/api/admin/users'),
+    setUserRole: (userId: number, role: string) =>
+      request<AdminUser>(`/api/admin/users/${userId}/role`, {
+        method: 'PATCH',
+        body: JSON.stringify({ role }),
+      }),
+    moveUser: (userId: number, familyId: number, role?: string) =>
+      request<AdminUser>(`/api/admin/users/${userId}/move`, {
+        method: 'POST',
+        body: JSON.stringify({ family_id: familyId, role: role ?? null }),
+      }),
+    setAppAdmin: (userId: number, isAppAdmin: boolean) =>
+      request<AdminUser>(`/api/admin/users/${userId}/app-admin`, {
+        method: 'PATCH',
+        body: JSON.stringify({ is_app_admin: isAppAdmin }),
+      }),
+    disableUser: (userId: number) =>
+      request<AdminUser>(`/api/admin/users/${userId}/disable`, { method: 'POST' }),
+    enableUser: (userId: number) =>
+      request<AdminUser>(`/api/admin/users/${userId}/enable`, { method: 'POST' }),
+    removeFromFamily: (userId: number) =>
+      request<AdminUser>(`/api/admin/users/${userId}/membership`, { method: 'DELETE' }),
+
+    listFamilies: () => request<AdminFamily[]>('/api/admin/families'),
+    createFamily: (name: string) =>
+      request<AdminFamily>('/api/admin/families', {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+      }),
+    renameFamily: (familyId: number, name: string) =>
+      request<AdminFamily>(`/api/admin/families/${familyId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ name }),
+      }),
+    deleteFamily: (familyId: number, confirmName: string) =>
+      request<void>(`/api/admin/families/${familyId}`, {
+        method: 'DELETE',
+        body: JSON.stringify({ confirm_name: confirmName }),
+      }),
+
+    listInvites: () => request<AdminInvite[]>('/api/admin/invites'),
+    createInvite: (body: { family_id: number; role: string; email: string | null }) =>
+      request<AdminInviteCreated>('/api/admin/invites', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    revokeInvite: (inviteId: number) =>
+      request<void>(`/api/admin/invites/${inviteId}`, { method: 'DELETE' }),
+
+    listPermissions: () => request<Permission[]>('/api/admin/permissions'),
+    listRoles: () => request<AdminRole[]>('/api/admin/roles'),
+    createRole: (body: AdminRoleInput) =>
+      request<AdminRole>('/api/admin/roles', { method: 'POST', body: JSON.stringify(body) }),
+    updateRole: (roleId: number, body: Partial<AdminRoleInput>) =>
+      request<AdminRole>(`/api/admin/roles/${roleId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      }),
+    deleteRole: (roleId: number) =>
+      request<void>(`/api/admin/roles/${roleId}`, { method: 'DELETE' }),
+  },
 
   listBabies: () => request<Baby[]>('/api/babies'),
   createBaby: (body: {

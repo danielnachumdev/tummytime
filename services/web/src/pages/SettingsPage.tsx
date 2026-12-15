@@ -4,7 +4,6 @@ import { api, type ReminderRule } from '../api'
 import { useAuth } from '../auth'
 import { AppVersion, useAppVersion } from '../components/AppVersion'
 import { Button } from '../components/Button'
-import { CopyField } from '../components/CopyField'
 import { Disclosure } from '../components/Disclosure'
 import { TextAreaField, TextField } from '../components/Field'
 import { EmptyState, errorMessage, Notice } from '../components/Feedback'
@@ -43,8 +42,6 @@ export function SettingsPage() {
   const appVersion = useAppVersion()
   const [rules, setRules] = useState<ReminderRule[]>([])
   const [error, setError] = useState('')
-  const [inviteLink, setInviteLink] = useState('')
-  const [inviteEmail, setInviteEmail] = useState('')
   const [theme, setThemeState] = useState<ThemePreference>(readThemePreference)
   const [permission, setPermission] = useState(pushPermission)
   const [customTitle, setCustomTitle] = useState('')
@@ -91,16 +88,6 @@ export function SettingsPage() {
     })
   }
 
-  function createInvite() {
-    void run('invite', async () => {
-      const inv = await api.createInvite({
-        email: inviteEmail.trim() ? inviteEmail.trim() : null,
-      })
-      setInviteLink(`${window.location.origin}${inv.accept_path}`)
-      setInviteEmail('')
-    })
-  }
-
   function onPush() {
     void run('push', async () => {
       try {
@@ -113,7 +100,7 @@ export function SettingsPage() {
   }
 
   const activityUpdatesEnabled = user?.preferences?.activity_updates !== false
-  const canAdmin = Boolean(user?.permissions?.includes('users:admin'))
+  const canAdmin = Boolean(user?.is_app_admin)
   const canTokens = Boolean(user?.permissions?.includes('tokens:manage'))
 
   function setActivityUpdates(enabled: boolean) {
@@ -197,29 +184,12 @@ export function SettingsPage() {
         </SettingList>
       </Section>
 
-      <Section title={t('family')} icon="userPlus" id="invite" description={t('inviteHint')}>
-        <TextField
-          label={t('inviteEmailOptional')}
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          value={inviteEmail}
-          onChange={(e) => setInviteEmail(e.target.value)}
-          hint={t('inviteEmailOptionalHint')}
-          placeholder="partner@example.com"
-          maxLength={320}
-        />
-        <Button
-          variant={inviteLink ? 'secondary' : 'primary'}
-          icon="link"
-          busy={busy === 'invite'}
-          onClick={createInvite}
-        >
-          {t('createInviteLink')}
-        </Button>
-        {inviteLink && (
-          <CopyField value={inviteLink} label={t('inviteLink')} copiedMessage={t('copyInvite')} />
-        )}
+      <Section
+        title={t('family')}
+        icon="user"
+        id="access"
+        description={canAdmin ? t('familyAccessAdminHint') : t('familyAccessHint')}
+      >
         {(canAdmin || canTokens) && (
           <List>
             {canAdmin && (

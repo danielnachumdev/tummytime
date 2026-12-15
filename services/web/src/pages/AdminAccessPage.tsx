@@ -1,230 +1,73 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import {
-  api,
-  type FamilyInviteAdmin,
-  type FamilyMember,
-  type FamilyMembershipRole,
-} from '../api'
+import type { User } from '../api'
 import { useAuth } from '../auth'
-import { Button, ButtonLink } from '../components/Button'
-import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
-import { List, ListRow } from '../components/List'
+import { LoadingState, Notice } from '../components/Feedback'
 import { PageHeader } from '../components/PageHeader'
-import { Section } from '../components/Section'
-import { useToast } from '../components/Toast'
-import { formatDate, parseApiDate } from '../lib/format'
+import { SegmentedControl } from '../components/SegmentedControl'
+import { AdminFamiliesSection } from './admin/AdminFamiliesSection'
+import { AdminInvitesSection } from './admin/AdminInvitesSection'
+import { AdminRolesSection } from './admin/AdminRolesSection'
+import { AdminUsersSection } from './admin/AdminUsersSection'
+import { useAdminConsole } from './admin/useAdminConsole'
 import '../components/Field.css'
 import './AdminAccessPage.css'
 
-function hasAdmin(user: { permissions?: string[] } | null): boolean {
-  return Boolean(user?.permissions?.includes('users:admin'))
+const TABS = ['users', 'roles', 'families', 'invites'] as const
+type Tab = (typeof TABS)[number]
+
+function asTab(value: string | null): Tab {
+  return TABS.includes(value as Tab) ? (value as Tab) : 'users'
 }
 
 export function AdminAccessPage() {
-  const { t, i18n } = useTranslation()
   const { user } = useAuth()
-  const toast = useToast()
-  const canAdmin = hasAdmin(user)
+  // Same outcome as an unknown route: non-admins get no hint the console exists.
+  if (!user?.is_app_admin) return <Navigate to="/" replace />
+  return <AdminConsole user={user} />
+}
 
-  const [members, setMembers] = useState<FamilyMember[] | null>(null)
-  const [invites, setInvites] = useState<FamilyInviteAdmin[] | null>(null)
-  const [roles, setRoles] = useState<FamilyMembershipRole[]>([])
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+function AdminConsole({ user }: { user: User }) {
+  const { t } = useTranslation()
+  const [params, setParams] = useSearchParams()
+  const tab = asTab(params.get('tab'))
+  const { data, error, busy, run } = useAdminConsole()
 
-  const load = useCallback(async () => {
-    if (!canAdmin) {
-      setMembers([])
-      setInvites([])
-      return
-    }
-    const [memberRows, inviteRows, roleRows] = await Promise.all([
-      api.listAdminMembers(),
-      api.listAdminInvites(),
-      api.listAdminMembershipRoles(),
-    ])
-    setMembers(memberRows)
-    setInvites(inviteRows)
-    setRoles(roleRows)
-  }, [canAdmin])
-
-  useEffect(() => {
-    void load().catch((err: unknown) => setError(errorMessage(err, t('adminLoadFailed'))))
-  }, [load, t])
-
-  if (!canAdmin) {
-    return <Navigate to="/settings" replace />
+  function selectTab(next: Tab) {
+    setParams(next === 'users' ? {} : { tab: next }, { replace: true })
   }
 
-  async function run(action: () => Promise<void>) {
-    setError('')
-    setBusy(true)
-    try {
-      await action()
-    } catch (err) {
-      setError(errorMessage(err, t('genericError')))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  function onRoleChange(member: FamilyMember, role: 'admin' | 'parent') {
-    if (role === member.role) return
-    void run(async () => {
-      await api.updateAdminMemberRole(member.membership_id, role)
-      await load()
-      toast({ message: t('adminRoleUpdated', { name: member.display_name }) })
-    })
-  }
-
-  function onRevokeMember(member: FamilyMember) {
-    if (member.user_id === user?.id) return
-    if (!window.confirm(t('adminRevokeMemberBody', { name: member.display_name }))) return
-    void run(async () => {
-      await api.revokeAdminMember(member.membership_id)
-      await load()
-      toast({ message: t('adminMemberRevoked', { name: member.display_name }) })
-    })
-  }
-
-  function onRevokeInvite(invite: FamilyInviteAdmin) {
-    if (!window.confirm(t('adminRevokeInviteBody'))) return
-    void run(async () => {
-      await api.revokeAdminInvite(invite.id)
-      await load()
-      toast({ message: t('adminInviteRevoked') })
-    })
-  }
-
-  const pendingInvites = (invites ?? []).filter((inv) => inv.accepted_at == null)
-  const roleLabel = (name: string) =>
-    name === 'admin' ? t('adminRoleAdmin') : name === 'parent' ? t('adminRoleParent') : name
+  const section = data && { data, busy, run }
 
   return (
     <>
       <PageHeader title={t('adminTitle')} subtitle={t('adminSubtitle')} backTo="/settings" />
+      <div className="admin-tabs">
+        <SegmentedControl<Tab>
+          label={t('adminTitle')}
+          value={tab}
+          onChange={selectTab}
+          stretch
+          options={[
+            { value: 'users', label: t('adminTabUsers') },
+            { value: 'roles', label: t('adminTabRoles') },
+            { value: 'families', label: t('adminTabFamilies') },
+            { value: 'invites', label: t('adminTabInvites') },
+          ]}
+        />
+      </div>
       {error && <Notice tone="error">{error}</Notice>}
-
-      <Section title={t('adminMembersTitle')} icon="user" id="admin-members" description={t('adminMembersHint')}>
-        {members == null ? (
-          <LoadingState />
-        ) : members.length === 0 ? (
-          <EmptyState icon="user" title={t('adminMembersEmpty')} />
-        ) : (
-          <List>
-            {members.map((member) => {
-              const isSelf = member.user_id === user?.id
-              return (
-                <ListRow
-                  key={member.membership_id}
-                  icon="user"
-                  tone={member.role === 'admin' ? 'brand' : undefined}
-                  title={member.display_name}
-                  meta={[
-                    member.email,
-                    roleLabel(member.role),
-                    t('adminJoined', {
-                      when: formatDate(parseApiDate(member.created_at), i18n.language),
-                    }),
-                  ].join(' · ')}
-                  trailing={
-                    <div className="admin-member-actions">
-                      <label className="admin-role">
-                        <span className="visually-hidden">{t('adminChangeRole')}</span>
-                        <select
-                          className="input select"
-                          value={member.role === 'owner' ? 'admin' : member.role}
-                          disabled={busy}
-                          onChange={(e) =>
-                            onRoleChange(member, e.target.value as 'admin' | 'parent')
-                          }
-                        >
-                          {(roles.length
-                            ? roles
-                            : [
-                                { name: 'admin', description: '' },
-                                { name: 'parent', description: '' },
-                              ]
-                          ).map((role) => (
-                            <option key={role.name} value={role.name}>
-                              {roleLabel(role.name)}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      {!isSelf && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          icon="trash"
-                          disabled={busy}
-                          onClick={() => onRevokeMember(member)}
-                        >
-                          {t('adminRemove')}
-                        </Button>
-                      )}
-                    </div>
-                  }
-                />
-              )
-            })}
-          </List>
-        )}
-      </Section>
-
-      <Section
-        title={t('adminInvitesTitle')}
-        icon="link"
-        id="admin-invites"
-        description={t('adminInvitesHint')}
-        action={
-          <ButtonLink to="/settings#invite" variant="secondary" size="sm" icon="userPlus">
-            {t('createInviteLink')}
-          </ButtonLink>
-        }
-      >
-        {invites == null ? (
-          <LoadingState />
-        ) : pendingInvites.length === 0 ? (
-          <EmptyState icon="link" title={t('adminInvitesEmpty')} body={t('adminInvitesEmptyHint')} />
-        ) : (
-          <List>
-            {pendingInvites.map((invite) => (
-              <ListRow
-                key={invite.id}
-                icon="link"
-                tone="brand"
-                title={
-                  invite.email_bound && invite.email
-                    ? invite.email
-                    : t('adminInviteOpenLink')
-                }
-                meta={t('adminInviteExpires', {
-                  when: formatDate(parseApiDate(invite.expires_at), i18n.language),
-                })}
-                trailing={
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => onRevokeInvite(invite)}
-                  >
-                    {t('revoke')}
-                  </Button>
-                }
-              />
-            ))}
-          </List>
-        )}
-      </Section>
-
-      <Section title={t('tokensTitle')} icon="key" id="admin-tokens" description={t('tokensSettingsHint')}>
-        <ButtonLink to="/tokens" variant="secondary" icon="key" iconEnd="chevronRight">
-          {t('tokensManage')}
-        </ButtonLink>
-      </Section>
+      {!section ? (
+        <LoadingState />
+      ) : tab === 'users' ? (
+        <AdminUsersSection {...section} currentUserId={user.id} />
+      ) : tab === 'roles' ? (
+        <AdminRolesSection {...section} />
+      ) : tab === 'families' ? (
+        <AdminFamiliesSection {...section} currentFamilyId={user.family_id} />
+      ) : (
+        <AdminInvitesSection {...section} defaultFamilyId={user.family_id} />
+      )}
     </>
   )
 }
