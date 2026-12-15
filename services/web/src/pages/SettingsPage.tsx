@@ -187,7 +187,8 @@ export function SettingsPage() {
               options={[
                 { value: 'light', label: t('light'), icon: 'sun' },
                 { value: 'dark', label: t('dark'), icon: 'moon' },
-                { value: 'system', label: t('system'), icon: 'monitor' },
+                { value: 'device', label: t('device'), icon: 'monitor' },
+                { value: 'smart', label: t('smart'), icon: 'clock' },
               ]}
             />
           </SettingRow>
