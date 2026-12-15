@@ -7,7 +7,7 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from 'react'
-import { useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import {
@@ -35,6 +35,7 @@ import { StatGrid, StatTile } from '../components/StatTile'
 import { TipCard } from '../components/TipCard'
 import { useToast } from '../components/Toast'
 import {
+  ageDaysAt,
   formatAge,
   formatDate,
   isNoonUtcTimestamp,
@@ -95,12 +96,6 @@ function categoryLabel(category: string, t: TFunction): string {
 
 function ageBandFor(daysFrom: number): AgeBand {
   return AGE_BANDS.find((band) => daysFrom >= band.from && daysFrom < band.to) ?? AGE_BANDS[AGE_BANDS.length - 1]
-}
-
-function ageDaysAt(birthDate: string, achievedAt: string): number {
-  const birth = parseApiDate(birthDate)
-  const achieved = parseApiDate(achievedAt)
-  return Math.max(0, Math.floor((achieved.getTime() - birth.getTime()) / 86_400_000))
 }
 
 function notesSnippet(notes: string | null | undefined, max = 90): string | null {
@@ -255,6 +250,7 @@ export function BabyDetailPage() {
   const { t, i18n } = useTranslation()
   const toast = useToast()
   const { refresh } = useBabies()
+  const { hash } = useLocation()
   useRouteBaby(id)
   const [baby, setBaby] = useState<Baby | null>(null)
   const [measurements, setMeasurements] = useState<Measurement[]>([])
@@ -501,6 +497,25 @@ export function BabyDetailPage() {
     [milestones],
   )
 
+  const focusMilestoneId = Number(/^#milestone-(\d+)$/.exec(hash)?.[1] ?? NaN) || null
+  const scrolledHash = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (focusMilestoneId != null) setMilestoneView('timeline')
+  }, [focusMilestoneId])
+
+  useEffect(() => {
+    if (!hash || scrolledHash.current === hash || !baby) return
+    const target =
+      focusMilestoneId != null ? `milestone-${focusMilestoneId}` : hash === '#milestones' ? 'milestones' : null
+    if (!target) return
+    if (focusMilestoneId != null && milestoneView !== 'timeline') return
+    const el = document.getElementById(target)
+    if (!el) return
+    scrolledHash.current = hash
+    el.scrollIntoView({ behavior: 'smooth', block: focusMilestoneId != null ? 'center' : 'start' })
+  }, [hash, focusMilestoneId, milestoneView, baby, timelineMilestones])
+
   if (!baby) return error ? <Notice tone="error">{error}</Notice> : <LoadingState />
 
   const latest = measurements.reduce<{ weight?: Measurement; height?: Measurement }>((acc, m) => {
@@ -680,7 +695,17 @@ export function BabyDetailPage() {
         )}
       </Section>
 
-      <Section title={t('milestones')} icon="star" id="milestones" description={t('milestonesMediaHint')}>
+      <Section
+        title={t('milestones')}
+        icon="star"
+        id="milestones"
+        description={t('milestonesMediaHint')}
+        action={
+          <ButtonLink to={`/babies/${id}/album`} variant="secondary" size="sm" icon="book">
+            {t('openAlbum')}
+          </ButtonLink>
+        }
+      >
         <SegmentedControl
           label={t('milestonesViewLabel')}
           value={milestoneView}
@@ -777,7 +802,15 @@ export function BabyDetailPage() {
                 : null
               const note = notesSnippet(m.notes)
               return (
-                <li key={m.id} className="milestone-timeline-item">
+                <li
+                  key={m.id}
+                  id={`milestone-${m.id}`}
+                  className={
+                    m.id === focusMilestoneId
+                      ? 'milestone-timeline-item is-focused'
+                      : 'milestone-timeline-item'
+                  }
+                >
                   <span className="milestone-timeline-marker" aria-hidden />
                   <div className="milestone-timeline-card">
                     <div className="milestone-timeline-heading">

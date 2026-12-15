@@ -340,6 +340,26 @@
   "updateAvailable": "Update available",
   "updateAvailableVersion": "Update available: v{{version}}",
   "versionUpgrade": "v{{current}} → v{{latest}}",
-  "releaseNotes": "Release notes"
+  "releaseNotes": "Release notes",
+  "openAlbum": "Open album",
+  "albumTitle": "{{name}}'s album",
+  "albumEyebrow": "Milestone album",
+  "albumCoverEyebrow": "Our milestones",
+  "albumCoverRange": "{{from}} – {{to}}",
+  "albumCoverCount": "Milestones: {{count}}",
+  "albumCoverEmpty": "Pages fill in as milestones are logged",
+  "albumPageOf": "Page {{page}} of {{total}}",
+  "albumPagesOf": "Pages {{from}}–{{to}} of {{total}}",
+  "albumPrevPage": "Previous page",
+  "albumNextPage": "Next page",
+  "albumNavHint": "Swipe or use the arrow keys to turn pages.",
+  "albumBookLabel": "Milestone photo album",
+  "albumNoPhoto": "No photo yet",
+  "albumAddPhoto": "Add a photo",
+  "albumPlayVideo": "Play video",
+  "albumPlayAudio": "Play audio",
+  "albumAudio": "Audio",
+  "albumMoreMedia": "{{count}} more on this milestone",
+  "albumEmptyHint": "Mark milestones on the baby page — each one becomes a page in this album.",
+  "albumMediaViewer": "Milestone media"
 }
-

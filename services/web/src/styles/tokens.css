@@ -35,6 +35,12 @@
   --avatar-bg-male: #3d7a68;
   --avatar-bg-neutral: #6b857a;
 
+  /* Milestone album: warm paper, photo mat, and spine shade. */
+  --album-paper: #fbf7ee;
+  --album-paper-edge: #ece3d1;
+  --album-mat: #ffffff;
+  --album-spine: rgb(84 62 30 / 0.16);
+
   /* Latin: soft display serif + UI sans. Hebrew overrides prefer Rubik/Assistant first. */
   --font-display: 'Fraunces', 'Rubik', Georgia, serif;
   --font-body: 'Source Sans 3', 'Assistant', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -98,6 +104,11 @@ html[data-theme='dark'] {
   --avatar-bg-female: #e09a7a;
   --avatar-bg-male: #6bb89a;
   --avatar-bg-neutral: #8aa398;
+
+  --album-paper: #22302a;
+  --album-paper-edge: #18231e;
+  --album-mat: #2c3b34;
+  --album-spine: rgb(0 0 0 / 0.38);
 
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 10px 28px rgb(0 0 0 / 0.3);

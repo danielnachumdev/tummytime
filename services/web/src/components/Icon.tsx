@@ -27,6 +27,9 @@ const PATHS = {
   x: 'M6 6l12 12M18 6L6 18',
   chevronDown: 'M6 9l6 6 6-6',
   chevronRight: 'M9 6l6 6-6 6',
+  chevronLeft: 'M15 6l-6 6 6 6',
+  book: 'M12 6.5C10.3 5.2 7.8 4.5 4 4.5v13c3.8 0 6.3.7 8 2 1.7-1.3 4.2-2 8-2v-13c-3.8 0-6.3.7-8 2zM12 6.5v13',
+  image: 'M4 5h16v14H4zM4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17.5M15.5 9.2a1.2 1.2 0 1 0 0-.02',
   arrowLeft: 'M19 12H5M11 6l-6 6 6 6',
   play: 'M7.5 4.8v14.4L19 12z',
   pause: 'M8.5 5v14M15.5 5v14',
@@ -59,7 +62,7 @@ type Props = {
   className?: string
 }
 
-const DIRECTIONAL = new Set<IconName>(['arrowLeft', 'chevronRight'])
+const DIRECTIONAL = new Set<IconName>(['arrowLeft', 'chevronRight', 'chevronLeft'])
 
 export function Icon({ name, size = 20, className }: Props) {
   const pathName = name === 'breastLeft' ? 'breastRight' : name

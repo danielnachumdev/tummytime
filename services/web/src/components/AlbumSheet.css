@@ -1,0 +1,299 @@
+/* ---------- Album sheet (one page of the milestone book) ---------- */
+
+/* Sizes use cqi so a page scales like a printed page at any width. */
+.album-leaf {
+  container-type: inline-size;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.album-sheet {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 3cqi;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  padding: 7cqi 7cqi 4cqi;
+  overflow: hidden;
+  border-radius: 1.6cqi;
+  background-color: var(--album-paper);
+  color: var(--ink);
+}
+
+.album-sheet-blank {
+  display: block;
+}
+
+/* ---------- Milestone page ---------- */
+
+.album-sheet-header {
+  display: grid;
+  gap: 1cqi;
+}
+
+.album-sheet-title {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 6.4cqi;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ink);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.album-sheet-meta {
+  margin: 0;
+  font-family: var(--font-numeric);
+  font-size: 3.4cqi;
+  color: var(--muted);
+}
+
+.album-sheet-notes {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 3.6cqi;
+  line-height: 1.45;
+  color: var(--ink-2);
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+}
+
+/* User text resolves its own bidi direction but stays aligned with the UI language. */
+.album-sheet-milestone [dir='auto'] {
+  text-align: left;
+}
+
+html[dir='rtl'] .album-sheet-milestone [dir='auto'] {
+  text-align: right;
+}
+
+.album-sheet-folio {
+  font-family: var(--font-numeric);
+  font-size: 2.8cqi;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- Photo slots ---------- */
+
+.album-slots {
+  display: grid;
+  gap: 2.4cqi;
+  min-height: 0;
+}
+
+.album-slots-empty,
+.album-slots-hero {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.album-slots-pair {
+  grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+}
+
+.album-slots-collage[data-count='3'] {
+  grid-template: repeat(2, minmax(0, 1fr)) / minmax(0, 1.4fr) minmax(0, 1fr);
+}
+
+.album-slots-collage[data-count='3'] > :first-child {
+  grid-row: span 2;
+}
+
+.album-slots-collage[data-count='4'] {
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+}
+
+.album-slot {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 1.4cqi;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0.6cqi;
+  background: var(--album-mat);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 3px 10px rgb(0 0 0 / 0.08);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.album-slot:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+.album-slot img,
+.album-slot video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  border-radius: 0.3cqi;
+  background: var(--surface-2);
+  pointer-events: none;
+}
+
+.album-slot-audio-art {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.6cqi;
+  border-radius: 0.3cqi;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.album-slot-caption {
+  font-size: 3cqi;
+  font-weight: 600;
+}
+
+.album-slot-play {
+  display: grid;
+  place-items: center;
+  width: max(2.5rem, 11cqi);
+  height: max(2.5rem, 11cqi);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.58);
+  color: #fff;
+}
+
+.album-slot-audio-art .album-slot-play {
+  width: max(2rem, 8cqi);
+  height: max(2rem, 8cqi);
+}
+
+.album-slot-play-overlay {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+}
+
+.album-slot-more {
+  position: absolute;
+  inset-block-end: 2.8cqi;
+  inset-inline-end: 2.8cqi;
+  padding: 0.6cqi 2cqi;
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 0.62);
+  color: #fff;
+  font-family: var(--font-numeric);
+  font-size: max(0.75rem, 3.4cqi);
+  font-weight: 700;
+}
+
+.album-slot-empty {
+  place-content: center;
+  justify-items: center;
+  gap: 1.6cqi;
+  padding: 4cqi;
+  border: 0.45cqi dashed var(--line-strong);
+  background: color-mix(in srgb, var(--album-paper-edge) 45%, transparent);
+  box-shadow: none;
+  color: var(--muted);
+  text-align: center;
+  cursor: default;
+}
+
+.album-slot-empty-label {
+  font-size: 3.6cqi;
+}
+
+.album-slot-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--brand);
+  font-size: max(0.8rem, 3.4cqi);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.album-slot-add:hover {
+  background: var(--brand-soft);
+}
+
+.album-slot-add:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+/* ---------- Cover ---------- */
+
+.album-sheet-cover {
+  display: grid;
+  place-items: center;
+  grid-template-rows: 1fr;
+  box-shadow:
+    inset 0 0 0 3cqi var(--album-paper),
+    inset 0 0 0 3.35cqi var(--album-paper-edge);
+}
+
+.album-cover {
+  display: grid;
+  justify-items: center;
+  gap: 2.6cqi;
+  text-align: center;
+}
+
+.album-cover-eyebrow {
+  margin: 0;
+  font-size: 3.2cqi;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.album-cover-portrait {
+  margin-block: 2cqi;
+}
+
+.album-cover-portrait .baby-avatar {
+  width: 38cqi;
+  height: 38cqi;
+  box-shadow:
+    0 0 0 2cqi var(--album-mat),
+    0 4px 18px rgb(0 0 0 / 0.14);
+}
+
+.album-cover-portrait .baby-avatar .icon {
+  width: 40%;
+  height: 40%;
+}
+
+.album-cover-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 9cqi;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--brand-strong);
+}
+
+.album-cover-range {
+  margin: 0;
+  font-family: var(--font-numeric);
+  font-size: 3.8cqi;
+  color: var(--ink-2);
+}
+
+.album-cover-count {
+  margin: 0;
+  font-size: 3.2cqi;
+  color: var(--muted);
+}

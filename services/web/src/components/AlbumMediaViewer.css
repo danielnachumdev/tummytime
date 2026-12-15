@@ -1,0 +1,63 @@
+/* ---------- Album media viewer ---------- */
+
+.album-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.85rem;
+  padding: calc(1rem + var(--safe-top)) 1rem calc(1rem + var(--safe-bottom));
+  background: color-mix(in srgb, #000 76%, transparent);
+}
+
+.album-viewer-body {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  max-width: min(100%, 46rem);
+}
+
+.album-viewer-body img,
+.album-viewer-body video {
+  display: block;
+  max-width: 100%;
+  max-height: min(74vh, 44rem);
+  border-radius: var(--radius);
+  object-fit: contain;
+  background: #000;
+}
+
+.album-viewer-audio {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  width: min(86vw, 24rem);
+  padding: 1.5rem 1.25rem;
+  border-radius: var(--radius-lg);
+  background: var(--album-paper);
+  color: var(--ink);
+}
+
+.album-viewer-audio-icon {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.album-viewer-audio audio {
+  width: 100%;
+}
+
+.album-viewer-caption {
+  margin: 0;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  text-align: center;
+}

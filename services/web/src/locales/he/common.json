@@ -340,6 +340,26 @@
   "updateAvailable": "עדכון זמין",
   "updateAvailableVersion": "עדכון זמין: v{{version}}",
   "versionUpgrade": "v{{current}} → v{{latest}}",
-  "releaseNotes": "הערות גרסה"
+  "releaseNotes": "הערות גרסה",
+  "openAlbum": "פתיחת האלבום",
+  "albumTitle": "האלבום של {{name}}",
+  "albumEyebrow": "אלבום אבני דרך",
+  "albumCoverEyebrow": "אבני הדרך שלנו",
+  "albumCoverRange": "{{from}} – {{to}}",
+  "albumCoverCount": "אבני דרך: {{count}}",
+  "albumCoverEmpty": "העמודים יתמלאו ככל שיתועדו אבני דרך",
+  "albumPageOf": "עמוד {{page}} מתוך {{total}}",
+  "albumPagesOf": "עמודים {{from}}–{{to}} מתוך {{total}}",
+  "albumPrevPage": "העמוד הקודם",
+  "albumNextPage": "העמוד הבא",
+  "albumNavHint": "החליקו או השתמשו במקשי החיצים כדי לדפדף.",
+  "albumBookLabel": "אלבום תמונות של אבני דרך",
+  "albumNoPhoto": "עדיין אין תמונה",
+  "albumAddPhoto": "הוספת תמונה",
+  "albumPlayVideo": "ניגון סרטון",
+  "albumPlayAudio": "ניגון הקלטה",
+  "albumAudio": "הקלטה",
+  "albumMoreMedia": "עוד {{count}} באבן הדרך הזו",
+  "albumEmptyHint": "סמנו אבני דרך בעמוד התינוק — כל אחת תהפוך לעמוד באלבום.",
+  "albumMediaViewer": "מדיה של אבן דרך"
 }
-
