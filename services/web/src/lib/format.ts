@@ -91,6 +91,23 @@ export function formatDayHeading(date: Date, locale: string, t: TFunction): stri
   )
 }
 
+/** Short calendar caption under Today/Yesterday; null when the heading already includes the date. */
+export function formatDayCaption(date: Date, locale: string): string | null {
+  const diffDays = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86_400_000)
+  if (diffDays > 1) return null
+  return new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(
+    date,
+  )
+}
+
+/** Compact label for day-jump chips. */
+export function formatDayJumpLabel(date: Date, locale: string, t: TFunction): string {
+  const diffDays = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86_400_000)
+  if (diffDays === 0) return t('today')
+  if (diffDays === 1) return t('yesterday')
+  return new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric' }).format(date)
+}
+
 /** "3 hours ago" / "in 5 minutes" style, from a number of hours elapsed. */
 export function formatHoursAgo(hours: number, locale: string): string {
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' })

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api, type Baby, type CareEvent, type CareEventImportResult, type CareStats } from '../api'
@@ -6,10 +6,10 @@ import { useRouteBaby } from '../babies'
 import { Button } from '../components/Button'
 import { CareActivityChart } from '../components/CareActivityChart'
 import { CareDayTimeline } from '../components/CareDayTimeline'
+import { DiaryTimeline } from '../components/DiaryTimeline'
 import { Disclosure } from '../components/Disclosure'
 import { TextField } from '../components/Field'
-import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
-import { List, ListRow } from '../components/List'
+import { errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { PageHeader } from '../components/PageHeader'
 import { QuickLogButtons } from '../components/QuickLogButtons'
 import { Section } from '../components/Section'
@@ -17,32 +17,14 @@ import { SegmentedControl } from '../components/SegmentedControl'
 import { StatGrid, StatTile } from '../components/StatTile'
 import { useToast } from '../components/Toast'
 import type { StatsWindow } from '../lib/careActivitySeries'
-import { CARE_KINDS, careKindMeta } from '../lib/careKinds'
+import { CARE_KINDS } from '../lib/careKinds'
 import {
   datetimeLocalToIso,
-  dayKey,
   formatAge,
-  formatDayHeading,
   formatHoursAgo,
-  formatTime,
-  parseApiDate,
   toDatetimeLocalValue,
 } from '../lib/format'
 import { useQuickLog } from '../lib/useQuickLog'
-
-type DayGroup = { key: string; date: Date; events: (CareEvent & { at: Date })[] }
-
-function groupByDay(events: CareEvent[]): DayGroup[] {
-  const groups: DayGroup[] = []
-  for (const event of events) {
-    const at = parseApiDate(event.recorded_at)
-    const key = dayKey(at)
-    const last = groups[groups.length - 1]
-    if (last && last.key === key) last.events.push({ ...event, at })
-    else groups.push({ key, date: at, events: [{ ...event, at }] })
-  }
-  return groups
-}
 
 export function BabyLogPage() {
   const { babyId = '' } = useParams()
@@ -82,7 +64,6 @@ export function BabyLogPage() {
   }, [load])
 
   const { busyKind, log } = useQuickLog(id, load)
-  const groups = useMemo(() => groupByDay(events), [events])
 
   async function removeEvent(event: CareEvent) {
     if (!window.confirm(t('confirmDeleteEvent'))) return
@@ -231,49 +212,7 @@ export function BabyLogPage() {
       </Section>
 
       <Section title={t('timeline')} icon="clock" description={t('timelineRecordsHint')}>
-        {groups.length === 0 ? (
-          <EmptyState icon="clock" title={t('timelineEmpty')} body={t('timelineEmptyHint')} />
-        ) : (
-          groups.map((group) => (
-            <div key={group.key} className="timeline-day">
-              <h3 className="timeline-day-heading">
-                {formatDayHeading(group.date, i18n.language, t)}
-                <span className="section-count">{group.events.length}</span>
-              </h3>
-              <List>
-                {group.events.map((event) => {
-                  const meta = careKindMeta(event.kind)
-                  return (
-                    <ListRow
-                      key={event.id}
-                      icon={meta?.icon ?? 'clock'}
-                      tone={meta?.tone}
-                      title={meta ? t(meta.labelKey) : event.kind}
-                      meta={
-                        event.reporter_display_name
-                          ? `${formatTime(event.at, i18n.language)} · ${t('reportedBy', {
-                              name: event.reporter_display_name,
-                            })}`
-                          : formatTime(event.at, i18n.language)
-                      }
-                      trailing={
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          icon="trash"
-                          iconOnly
-                          aria-label={t('delete')}
-                          title={t('delete')}
-                          onClick={() => void removeEvent(event)}
-                        />
-                      }
-                    />
-                  )
-                })}
-              </List>
-            </div>
-          ))
-        )}
+        <DiaryTimeline events={events} onDelete={(event) => void removeEvent(event)} />
       </Section>
 
       <Section title={t('csvBackup')} icon="download" description={t('csvBackupHint')}>
