@@ -4,6 +4,8 @@ PII-safe local seed + `agent-browser` SPA screenshots for **UI PR Proof**. Dummy
 
 ## Agent rule (required)
 
+**Before + after for every UI PR.** Any pull request that changes the SPA appearance or interaction must attach **before** and **after** screenshots of the changed surfaces into the PR **body** (Proof section). Label files/captions clearly (`Before — …`, `After — …`). Capture “before” from `main` (or the merge-base) and “after” from the PR branch; same viewport/theme when comparing.
+
 **Do not capture or attach every demo route.** Choose only the SPA surfaces this PR changes (or that prove the bugfix). A new page → `--shots that-page` (and `--extra` if it is not in the built-in catalog yet). A small UI tweak on Log → `--shots log`, not the whole app.
 
 Attach those selected PNGs into the **PR description** Proof section via `attach_to_pr.sh` (`gh pr edit --attach`). **Never** use `gh pr comment --attach` for Proof screenshots.
