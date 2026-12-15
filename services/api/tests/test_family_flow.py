@@ -53,6 +53,12 @@ def test_register_baby_and_log_events(tmp_path, monkeypatch) -> None:
     bottle = client.post(f"/api/babies/{baby_id}/events", json={"kind": "feed_bottle"})
     assert bottle.status_code == 200, bottle.text
 
+    sleep = client.post(
+        f"/api/babies/{baby_id}/events",
+        json={"kind": "sleep", "duration_seconds": 3600},
+    )
+    assert sleep.status_code == 200, sleep.text
+
     bad = client.post(f"/api/babies/{baby_id}/events", json={"kind": "feed_formula"})
     assert bad.status_code == 422
 
@@ -60,6 +66,7 @@ def test_register_baby_and_log_events(tmp_path, monkeypatch) -> None:
     assert stats.status_code == 200
     assert stats.json()["counts"]["feed_left"] >= 1
     assert stats.json()["counts"]["feed_bottle"] >= 1
+    assert stats.json()["counts"]["sleep"] >= 1
 
     measurement = client.post(
         f"/api/babies/{baby_id}/measurements",
