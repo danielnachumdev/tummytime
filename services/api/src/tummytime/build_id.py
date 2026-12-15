@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Optional
 
 _SAFE_ID = re.compile(r"^[0-9A-Za-z._-]{1,64}$")
 _DEFAULT_FILE = Path("/app/TUMMYTIME_BUILD_ID")
 
 
-def normalize_build_id(raw: Optional[str]) -> Optional[str]:
+def normalize_build_id(raw: str | None) -> str | None:
     if not isinstance(raw, str):
         return None
     value = raw.strip()
@@ -19,7 +18,7 @@ def normalize_build_id(raw: Optional[str]) -> Optional[str]:
     return None
 
 
-def read_build_id_file(path: Path = _DEFAULT_FILE) -> Optional[str]:
+def read_build_id_file(path: Path = _DEFAULT_FILE) -> str | None:
     try:
         return normalize_build_id(path.read_text(encoding="utf-8"))
     except OSError:
@@ -28,9 +27,9 @@ def read_build_id_file(path: Path = _DEFAULT_FILE) -> Optional[str]:
 
 def resolve_build_id(
     *,
-    env_value: Optional[str] = None,
+    env_value: str | None = None,
     file_path: Path = _DEFAULT_FILE,
-) -> Optional[str]:
+) -> str | None:
     """Prefer env (Compose/CD), then the file stamped into the API image."""
     from_env = normalize_build_id(env_value)
     if from_env:

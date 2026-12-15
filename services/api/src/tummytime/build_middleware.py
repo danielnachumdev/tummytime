@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from tummytime.build_id import resolve_build_id
@@ -14,7 +12,7 @@ BUILD_HEADER = b"x-tummytime-build"
 class BuildIdMiddleware:
     """Echo the deploy build id so a tab on an older SPA bundle can reload."""
 
-    def __init__(self, app: ASGIApp, build_id: Optional[str] = None) -> None:
+    def __init__(self, app: ASGIApp, build_id: str | None = None) -> None:
         self.app = app
         self._build_id = build_id
 
@@ -35,5 +33,5 @@ class BuildIdMiddleware:
         await self.app(scope, receive, send_with_build)
 
 
-def build_id_from_settings(settings) -> Optional[str]:
+def build_id_from_settings(settings) -> str | None:
     return resolve_build_id(env_value=getattr(settings, "tummytime_build_id", "") or "")
