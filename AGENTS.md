@@ -52,6 +52,16 @@ Public GitHub must never contain real family data. Apply to **code, fixtures, sc
 
 VAPID + `pywebpush`. Empty keys → generate `vapid.json` beside SQLite for local/dev. Client: Settings → enable push. iOS requires Home Screen install. Reminder scheduler runs in the API process.
 
+## Stale-bundle / SW refresh
+
+Adapted from **raft** (`src/spa/vite.config.ts` `raftBuildId`, `src/spa/src/shared/api/buildRefresh.ts`, `BuildIdMiddleware` / `ServeBuildId`). Waymark/tummytime already bake the same CD SHA as `TUMMYTIME_BUILD_ID` into both images (deploy combine fails on mismatch); this wires the SPA to use it.
+
+- CD passes `TUMMYTIME_BUILD_ID=<git sha>` into API + web image builds.
+- Vite bakes that id into the bundle (`__TUMMYTIME_BUILD_ID__`) and emits `build.json` (not precached). Local `npm run build` without the env uses a build-time id; API has no header → refresh stays inert.
+- API `BuildIdMiddleware` sends `X-Tummytime-Build` on every HTTP response when a build id is set (`TUMMYTIME_BUILD_ID` env or `/app/TUMMYTIME_BUILD_ID`).
+- `api.request` compares the header to the bundle id; on mismatch drops service workers + caches and reloads (once per served id per tab via `sessionStorage`), deferred while a dialog/field is focused.
+- Dev (`vite` / no baked id / no header): no forced refresh.
+
 ## Conventions
 
 - Prefer SQLite-lean schema

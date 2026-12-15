@@ -1,12 +1,15 @@
 /// <reference lib="webworker" />
+import { clientsClaim } from 'workbox-core'
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
 import { NetworkOnly } from 'workbox-strategies'
 
 declare let self: ServiceWorkerGlobalScope
 
+void self.skipWaiting()
 precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
+clientsClaim()
 
 registerRoute(({ url }) => url.pathname.startsWith('/api/'), new NetworkOnly())
 registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html')))

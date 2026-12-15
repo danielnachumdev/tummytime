@@ -9,7 +9,8 @@
     "check:locales": "node scripts/check-locale-keys.mjs",
     "test:music-embed": "npx --yes tsx scripts/test-music-embed.mjs",
     "test:diary-groups": "npx --yes tsx scripts/test-diary-groups.mjs",
-    "test": "npm run check:locales && tsc -b && npm run test:music-embed && npm run test:diary-groups",
+    "test:build-refresh": "npx --yes tsx scripts/test-build-refresh.mjs",
+    "test": "npm run check:locales && tsc -b && npm run test:music-embed && npm run test:diary-groups && npm run test:build-refresh",
     "preview": "vite preview"
   },
   "dependencies": {

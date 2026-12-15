@@ -1,3 +1,5 @@
+import { refreshIfStaleBuild } from './lib/buildRefresh'
+
 export type User = {
   id: number
   email: string
@@ -188,6 +190,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       ...(init?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       ...init?.headers,
     },
+  })
+  void refreshIfStaleBuild(res).catch((err: unknown) => {
+    console.warn('tummytime: stale-build refresh failed', err)
   })
   if (!res.ok) {
     let detail = res.statusText

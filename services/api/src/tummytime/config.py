@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     media_local_root: str = str(ROOT / "data" / "media")
     media_max_bytes: int = 20 * 1024 * 1024
     tummytime_version: str = ""
+    # CD git SHA (same value baked into the web image / Vite bundle).
+    tummytime_build_id: str = ""
     vapid_public_key: str = ""
     vapid_private_key: str = ""
     vapid_subject: str = "mailto:admin@example.com"
