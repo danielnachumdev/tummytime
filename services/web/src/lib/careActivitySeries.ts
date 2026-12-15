@@ -18,7 +18,7 @@ export type TimedCareEvent = CareEvent & { at: Date }
 const KIND_KEYS = CARE_KINDS.map((k) => k.kind)
 
 function emptyCounts(): CareKindCounts {
-  return { pee: 0, poop: 0, feed_left: 0, feed_right: 0, feed_bottle: 0 }
+  return { pee: 0, poop: 0, feed_left: 0, feed_right: 0, feed_bottle: 0, sleep: 0 }
 }
 
 function startOfLocalDay(date: Date): Date {
@@ -157,6 +157,10 @@ export function isFeedKind(kind: string): boolean {
 
 export function isDiaperKind(kind: string): boolean {
   return kind === 'pee' || kind === 'poop'
+}
+
+export function isSleepKind(kind: string): boolean {
+  return kind === 'sleep'
 }
 
 /** Fraction of local day [0,1] for positioning on a 24h strip. */

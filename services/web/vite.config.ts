@@ -105,6 +105,13 @@ export default defineConfig({
             url: '/?quick=pee',
             icons: [{ src: 'pwa-192.png', sizes: '192x192', type: 'image/png' }],
           },
+          {
+            name: 'Log sleep',
+            short_name: 'Sleep',
+            description: 'Log a sleep for the selected baby',
+            url: '/?quick=sleep',
+            icons: [{ src: 'pwa-192.png', sizes: '192x192', type: 'image/png' }],
+          },
         ],
       },
       injectManifest: {

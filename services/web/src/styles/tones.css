@@ -22,6 +22,10 @@ html [data-tone='poop'] {
   --tone: var(--tone-poop);
 }
 
+html [data-tone='sleep'] {
+  --tone: var(--tone-sleep);
+}
+
 html [data-tone='milestone'] {
   --tone: var(--tone-milestone);
 }

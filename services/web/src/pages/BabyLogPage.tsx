@@ -128,6 +128,7 @@ export function BabyLogPage() {
     (stats?.counts.feed_right ?? 0) +
     (stats?.counts.feed_bottle ?? 0)
   const diapers = (stats?.counts.pee ?? 0) + (stats?.counts.poop ?? 0)
+  const sleeps = stats?.counts.sleep ?? 0
   const customAt = useCustomTime && customTime ? new Date(customTime) : null
   const customAtLabel =
     customAt && !Number.isNaN(customAt.getTime())
@@ -204,6 +205,7 @@ export function BabyLogPage() {
         <StatGrid>
           <StatTile label={t('feeds')} value={feeds} icon="breastLeft" tone="feed-left" emphasis />
           <StatTile label={t('diapers')} value={diapers} icon="poop" tone="poop" emphasis />
+          <StatTile label={t('sleeps')} value={sleeps} icon="moon" tone="sleep" emphasis />
         </StatGrid>
         <StatGrid compact>
           {CARE_KINDS.map((k) => (

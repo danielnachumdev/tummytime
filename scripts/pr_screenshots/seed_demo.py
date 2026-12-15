@@ -96,6 +96,12 @@ DEMO_EVENTS: list[dict[str, Any]] = [
         "hours_ago": 8,
         "duration_seconds": 300,
     },
+    {
+        "kind": "sleep",
+        "notes": "demo:seed:sleep",
+        "hours_ago": 2.5,
+        "duration_seconds": 5400,
+    },
 ]
 
 DEMO_MEASUREMENTS: list[dict[str, Any]] = [

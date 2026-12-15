@@ -27,6 +27,7 @@
   --tone-feed-bottle: #5b8fbf;
   --tone-pee: #c99512;
   --tone-poop: #8c5f3c;
+  --tone-sleep: #5a6f9a;
   --tone-milestone: #b07d12;
   --tone-brand: var(--brand);
 
@@ -99,6 +100,7 @@ html[data-theme='dark'] {
   --tone-feed-bottle: #8eb6e0;
   --tone-pee: #e8c25a;
   --tone-poop: #cfa07a;
+  --tone-sleep: #9aafd4;
   --tone-milestone: #e8c25a;
 
   --avatar-bg-female: #e09a7a;

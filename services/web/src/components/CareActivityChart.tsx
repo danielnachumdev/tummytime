@@ -26,6 +26,7 @@ const KIND_COLORS: Record<CareKind, string> = {
   feed_bottle: 'var(--tone-feed-bottle)',
   pee: 'var(--tone-pee)',
   poop: 'var(--tone-poop)',
+  sleep: 'var(--tone-sleep)',
 }
 
 type Props = {

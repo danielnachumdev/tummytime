@@ -39,7 +39,7 @@ def birth_measurement_recorded_at(birth_date: date) -> datetime:
 
 router = APIRouter(prefix="/api")
 
-CARE_EVENT_KINDS = frozenset({"poop", "pee", "feed_left", "feed_right", "feed_bottle"})
+CARE_EVENT_KINDS = frozenset({"poop", "pee", "feed_left", "feed_right", "feed_bottle", "sleep"})
 CSV_COLUMNS = ("id", "recorded_at", "kind", "duration_seconds", "notes")
 AVATAR_MAX_BYTES = 5 * 1024 * 1024
 AVATAR_CONTENT_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
@@ -594,7 +594,7 @@ def care_stats(
         .order_by(CareEvent.recorded_at.desc())
         .all()
     )
-    kinds = ("poop", "pee", "feed_left", "feed_right", "feed_bottle")
+    kinds = ("poop", "pee", "feed_left", "feed_right", "feed_bottle", "sleep")
     counts = {k: 0 for k in kinds}
     last_by_kind: dict[str, datetime | None] = {k: None for k in kinds}
     for e in events:

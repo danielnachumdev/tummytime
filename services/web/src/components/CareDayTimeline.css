@@ -170,6 +170,10 @@ html[dir='rtl'] .care-day-now {
   background: var(--tone-pee);
 }
 
+.care-day-lane-dot[data-lane='sleep'] {
+  background: var(--tone-sleep);
+}
+
 @media (max-width: 420px) {
   .care-day-timeline-hours,
   .care-day-strip {
