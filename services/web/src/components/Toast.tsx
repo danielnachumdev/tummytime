@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Icon } from './Icon'
+import './Toast.css'
 
 type ToastInput = {
   message: string

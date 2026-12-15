@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { usePageTitle } from '../lib/usePageTitle'
 import { Logo } from './AppLayout'
 import { LanguageToggle } from './LanguageToggle'
+import './AuthShell.css'
 
 type Props = {
   title: string

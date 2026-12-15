@@ -1,3 +1,4 @@
+import './Switch.css'
 type Props = {
   checked: boolean
   onChange: (checked: boolean) => void

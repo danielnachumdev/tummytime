@@ -3,6 +3,7 @@ import type { CareStats } from '../api'
 import { CARE_KINDS, type CareKind } from '../lib/careKinds'
 import { formatHoursAgo } from '../lib/format'
 import { Icon } from './Icon'
+import './QuickLogButtons.css'
 
 type Props = {
   stats?: CareStats | null

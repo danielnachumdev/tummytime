@@ -1,0 +1,82 @@
+/* ---------- Lists ---------- */
+
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.list-main {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0.65rem 0;
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.list-link {
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--radius);
+}
+
+.list-link:hover {
+  color: var(--ink);
+  background: var(--surface-hover);
+}
+
+.list-icon {
+  --tone: var(--muted);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  color: var(--tone);
+}
+
+.list-text {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.list-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.list-meta {
+  color: var(--muted);
+  font-family: var(--font-numeric);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.list-chevron {
+  flex: none;
+  color: var(--muted);
+}
+
+.list-trailing {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: none;
+}

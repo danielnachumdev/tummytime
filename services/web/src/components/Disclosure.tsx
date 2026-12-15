@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
+import './Disclosure.css'
 
 type Props = {
   label: ReactNode

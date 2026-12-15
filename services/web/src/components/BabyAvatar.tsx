@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Icon } from './Icon'
+import './BabyAvatar.css'
 
 type Size = 'sm' | 'md' | 'lg'
 type Sex = 'female' | 'male' | 'other' | string | null | undefined

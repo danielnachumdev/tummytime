@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useBabies } from '../babies'
 import { BabyAvatar } from './BabyAvatar'
 import { Icon } from './Icon'
+import './BabySwitcher.css'
 
 /** Rewrites `/babies/:id[/sub]` to the newly selected baby; other routes stay put. */
 function retarget(pathname: string, id: number): string | null {

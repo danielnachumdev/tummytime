@@ -13,6 +13,7 @@ import { Button } from './Button'
 import { EmptyState } from './Feedback'
 import { Icon } from './Icon'
 import { List, ListRow } from './List'
+import './DiaryTimeline.css'
 
 type Props = {
   events: CareEvent[]

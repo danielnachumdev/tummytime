@@ -15,6 +15,7 @@ import { useToast } from '../components/Toast'
 import { applyTheme, readThemePreference, type ThemePreference } from '../lib/theme'
 import { enableWebPush, pushSupported } from '../lib/webPush'
 import type { IconName } from '../components/Icon'
+import './SettingsPage.css'
 
 const REMINDER_META: Record<string, { titleKey: string; bodyKey: string; icon: IconName }> = {
   feed_gap: { titleKey: 'reminderFeedGap', bodyKey: 'reminderFeedGapHint', icon: 'breastLeft' },

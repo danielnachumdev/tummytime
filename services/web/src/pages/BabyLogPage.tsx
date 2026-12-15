@@ -25,6 +25,7 @@ import {
   toDatetimeLocalValue,
 } from '../lib/format'
 import { useQuickLog } from '../lib/useQuickLog'
+import './BabyLogPage.css'
 
 export function BabyLogPage() {
   const { babyId = '' } = useParams()

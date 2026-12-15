@@ -1,0 +1,117 @@
+/* ---------- Music ---------- */
+
+.now-playing {
+  display: none;
+}
+
+.now-playing.visible {
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--safe-top) + 0.5rem);
+  z-index: 10;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--brand);
+  color: var(--brand-ink);
+  box-shadow: var(--shadow-lg);
+  animation: rise 0.25s ease-out;
+}
+
+.now-playing-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--brand-ink) 18%, transparent);
+}
+
+.now-playing-text {
+  display: grid;
+  min-width: 0;
+}
+
+.now-playing-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.now-playing-title {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.now-playing-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.now-playing-actions .btn {
+  color: inherit;
+}
+
+.now-playing audio {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 40px;
+}
+
+.now-playing audio.now-playing-audio-hidden {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.now-playing-embed {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--brand-ink) 12%, transparent);
+}
+
+.now-playing-embed iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+.now-playing-embed-youtube {
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+}
+
+.now-playing-embed-youtube iframe {
+  height: 100%;
+  min-height: 200px;
+}
+
+.now-playing-embed-spotify iframe {
+  min-height: 152px;
+}
+
+.now-playing-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  opacity: 0.9;
+}
+
+@media (min-width: 900px) {
+  .now-playing.visible {
+    top: 1rem;
+  }
+}
