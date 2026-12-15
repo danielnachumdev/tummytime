@@ -5,6 +5,7 @@ import { BabiesProvider } from './babies'
 import { AppLayout } from './components/AppLayout'
 import { LoadingState } from './components/Feedback'
 import { AuthPage } from './pages/AuthPage'
+import { BabyAlbumPage } from './pages/BabyAlbumPage'
 import { BabyDetailPage } from './pages/BabyDetailPage'
 import { BabyLogPage } from './pages/BabyLogPage'
 import { HomePage } from './pages/HomePage'
@@ -39,6 +40,7 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/babies/:babyId" element={<BabyDetailPage />} />
         <Route path="/babies/:babyId/log" element={<BabyLogPage />} />
+        <Route path="/babies/:babyId/album" element={<BabyAlbumPage />} />
         <Route path="/music" element={<MusicPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/admin" element={<AdminAccessPage />} />

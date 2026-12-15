@@ -224,6 +224,10 @@
   background: color-mix(in srgb, var(--tone-milestone) 7%, var(--surface-2));
 }
 
+.milestone-timeline-item.is-focused .milestone-timeline-card {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone-milestone) 55%, transparent);
+}
+
 .milestone-timeline-heading {
   display: flex;
   flex-wrap: wrap;

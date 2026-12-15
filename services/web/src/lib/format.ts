@@ -117,6 +117,13 @@ export function formatHoursAgo(hours: number, locale: string): string {
   return rtf.format(-Math.round(hours / 24), 'day')
 }
 
+/** Whole days from birth to a later API date (never negative). */
+export function ageDaysAt(birthDate: string, at: string): number {
+  const birth = parseApiDate(birthDate)
+  const when = parseApiDate(at)
+  return Math.max(0, Math.floor((when.getTime() - birth.getTime()) / 86_400_000))
+}
+
 export function formatAge(days: number, t: TFunction): string {
   if (days < 14) return t('ageDay', { day: days + 1 })
   if (days < 7 * 13) return t('ageWeeks', { weeks: Math.floor(days / 7), days: days % 7 })
