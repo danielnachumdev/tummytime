@@ -2,6 +2,7 @@
 
 from fastapi.testclient import TestClient
 
+from tests.helpers import create_invite
 from tummytime.main import create_app
 
 
@@ -44,7 +45,8 @@ def test_registration_open_then_closed_and_invite_still_works(
         },
     )
     assert first.status_code == 200, first.text
-    assert first.json()["role"] == "admin"
+    assert first.json()["role"] == "parent"
+    assert first.json()["is_app_admin"] is True
 
     status_after = client.get("/api/auth/registration-open")
     assert status_after.status_code == 200
@@ -62,7 +64,7 @@ def test_registration_open_then_closed_and_invite_still_works(
     assert blocked.status_code == 403
     assert "invite" in blocked.json()["detail"].lower()
 
-    invite = client.post("/api/family/invites", json={}).json()
+    invite = create_invite(client)
     token = invite["token"]
     client.post("/api/auth/logout")
     client.cookies.clear()

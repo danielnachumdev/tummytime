@@ -23,7 +23,7 @@ def _ensure_rbac(db: Session) -> None:
     """Seed RBAC if catalog is missing (covers TestClient without lifespan)."""
     if (
         db.scalar(select(Role.id).limit(1)) is None
-        or db.scalar(select(Role.id).where(Role.name == "admin").limit(1)) is None
+        or db.scalar(select(Role.id).where(Role.name == "parent").limit(1)) is None
     ):
         rbac_seeder.seed(db)
 
@@ -41,10 +41,14 @@ def _user_from_session(request: Request, db: Session) -> User | None:
     token = request.cookies.get("tummytime_session")
     if not token:
         return None
-    user_id = session_codec.load(token)
-    if user_id is None:
+    claims = session_codec.load(token)
+    if claims is None:
         return None
-    return db.get(User, user_id)
+    user_id, epoch = claims
+    user = db.get(User, user_id)
+    if user is None or user.session_epoch != epoch:
+        return None
+    return user
 
 
 def _principal_from_bearer(request: Request, db: Session) -> Principal | None:
@@ -63,7 +67,7 @@ def _principal_from_bearer(request: Request, db: Session) -> Principal | None:
     if token is None:
         return None
     user = db.get(User, token.user_id)
-    if user is None:
+    if user is None or user.disabled_at is not None:
         return None
     token.last_used_at = datetime.now(UTC)
     db.commit()
@@ -78,7 +82,7 @@ def resolve_principal(request: Request, db: Session) -> Principal | None:
     if bearer is not None:
         return bearer
     user = _user_from_session(request, db)
-    if user is None:
+    if user is None or user.disabled_at is not None:
         return None
     return Principal(user=user, token=None)
 
@@ -131,6 +135,22 @@ def require_perm(permission: str):
         return ctx
 
     return _dep
+
+
+def require_app_admin(request: Request, db: Session = Depends(get_db)) -> User:
+    """Signed-in app administrator. API tokens never grant app-admin access."""
+    principal = resolve_principal(request, db)
+    if principal is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    if principal.token is not None:
+        raise HTTPException(
+            status_code=403,
+            detail="App admin actions require a signed-in session, not an API token",
+        )
+    if not principal.user.is_app_admin:
+        raise HTTPException(status_code=403, detail="App admin only")
+    _ensure_rbac(db)
+    return principal.user
 
 
 def require_baby(baby_id: int, ctx: AuthContext, db: Session) -> Baby:

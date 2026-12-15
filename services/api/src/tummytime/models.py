@@ -27,6 +27,12 @@ class User(Base):
     display_name: Mapped[str] = mapped_column(String(200), nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     preferences_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    is_app_admin: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    disabled_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # Bumped to invalidate every signed session cookie issued for this user.
+    session_epoch: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -59,6 +65,7 @@ class FamilyMembership(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     family_id: Mapped[int] = mapped_column(ForeignKey("families.id"), nullable=False)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    # Name of a membership-scoped Role (system ``parent`` or a custom role).
     role: Mapped[str] = mapped_column(String(32), nullable=False, default="parent")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -75,6 +82,7 @@ class FamilyInvite(Base):
     family_id: Mapped[int] = mapped_column(ForeignKey("families.id"), nullable=False)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     email: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    role: Mapped[str] = mapped_column(String(32), nullable=False, default="parent")
     created_by_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
