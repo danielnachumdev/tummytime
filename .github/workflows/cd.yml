@@ -103,18 +103,29 @@ jobs:
           SHA: ${{ needs.changes.outputs.sha }}
         run: |
           set -euo pipefail
+          # Human Settings version = release semver. Build identity stays in
+          # TUMMYTIME_BUILD_ID (git SHA). Never bake a SHA as TUMMYTIME_VERSION —
+          # noBump / skipped semver-cd leaves version empty; keep last vX.Y.Z.
           if [[ -n "${SEMVER_VERSION}" ]]; then
             VER="${SEMVER_VERSION}"
           elif [[ -n "${SEMVER_TAG}" ]]; then
             VER="${SEMVER_TAG#v}"
           else
             TAG="$(git tag --points-at "${SHA}" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
-            if [[ -n "${TAG}" ]]; then
-              VER="${TAG#v}"
-            else
-              VER="$(printf '%s' "${SHA}" | cut -c1-7)"
+            if [[ -z "${TAG}" ]]; then
+              TAG="$(git tag -l 'v*.*.*' --sort=-v:refname | head -1 || true)"
             fi
+            if [[ -z "${TAG}" ]]; then
+              echo "FAIL: no semver from semver-cd and no vX.Y.Z tag to bake" >&2
+              exit 1
+            fi
+            VER="${TAG#v}"
           fi
+          if [[ ! "${VER}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "FAIL: refused non-semver TUMMYTIME_VERSION=${VER}" >&2
+            exit 1
+          fi
+          echo "Baking TUMMYTIME_VERSION=${VER} (build id SHA remains separate)"
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
 
       - name: Push API image

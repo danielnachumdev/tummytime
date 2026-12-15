@@ -21,6 +21,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 FROM python:3.12.10-slim-bookworm AS runtime
 WORKDIR /app
 
+# Release semver for Settings / GET /api/version (never a git SHA).
 ARG TUMMYTIME_VERSION=
 # Same CD SHA stamped into tummytime-web (Vite bundle + deploy combine check).
 ARG TUMMYTIME_BUILD_ID=
@@ -33,8 +34,9 @@ RUN groupadd --system --gid 1000 tummytime \
 COPY --from=build --chown=tummytime:tummytime /app /app
 COPY --chown=tummytime:tummytime entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh \
+    && printf '%s' "${TUMMYTIME_VERSION}" >/app/TUMMYTIME_VERSION \
     && printf '%s' "${TUMMYTIME_BUILD_ID}" >/app/TUMMYTIME_BUILD_ID \
-    && chown tummytime:tummytime /app/TUMMYTIME_BUILD_ID
+    && chown tummytime:tummytime /app/TUMMYTIME_VERSION /app/TUMMYTIME_BUILD_ID
 
 ENV PATH="/app/.venv/bin:$PATH" \
     DATABASE_URL=sqlite:////data/tummytime.db \
