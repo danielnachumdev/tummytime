@@ -1,16 +1,12 @@
-/* ---------- Admin access ---------- */
+/* ---------- Admin console ---------- */
 
-.admin-member-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.25rem;
+.admin-tabs {
+  padding-block: 0.5rem;
 }
 
-.admin-role .input {
-  width: auto;
-  min-width: 7.5rem;
-  min-height: 40px;
-  padding-block: 0.35rem;
+.admin-subheading {
+  margin: 1.25rem 0 0.35rem;
+  color: var(--ink-2);
+  font-size: 0.95rem;
+  font-weight: 700;
 }

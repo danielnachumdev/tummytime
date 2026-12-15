@@ -1,0 +1,13 @@
+/* ---------- Admin console: families ---------- */
+
+.admin-family-panel {
+  margin-block: 0.5rem 1rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.admin-family-danger {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+}

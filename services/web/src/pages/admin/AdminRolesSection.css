@@ -1,0 +1,85 @@
+/* ---------- Admin console: roles ---------- */
+
+.admin-role-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.admin-perm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-perm-chips li {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-family: var(--font-numeric);
+  font-size: 0.75rem;
+}
+
+.admin-role-form {
+  margin-block: 0.5rem 1rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.admin-perm-picker {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-perm-picker legend {
+  margin-bottom: 0.35rem;
+}
+
+@media (min-width: 720px) {
+  .admin-perm-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-perm-picker legend {
+    grid-column: 1 / -1;
+  }
+}
+
+.admin-perm-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.4rem 0;
+  cursor: pointer;
+}
+
+.admin-perm-option input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.15rem;
+  accent-color: var(--brand);
+}
+
+.admin-perm-text {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  font-size: 0.92rem;
+}
+
+.admin-perm-text code {
+  justify-self: start;
+  color: var(--muted);
+  font-size: 0.75rem;
+}

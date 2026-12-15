@@ -5,7 +5,6 @@ from tummytime.models import Permission, Role, RolePermission
 
 PERMISSIONS: list[tuple[str, str]] = [
     ("family:read", "Read family profile and preferences"),
-    ("family:invite", "Create co-parent invite links"),
     ("babies:read", "List and view babies"),
     ("babies:write", "Create and update babies and avatars"),
     ("care:read", "Read care events and stats"),
@@ -19,12 +18,11 @@ PERMISSIONS: list[tuple[str, str]] = [
     ("reminders:manage", "Manage reminder rules and notifications"),
     ("push:manage", "Manage Web Push subscriptions"),
     ("tokens:manage", "Create and revoke API tokens"),
-    ("users:admin", "Manage family members, roles, and access"),
 ]
 
 _ALL_CODES = [code for code, _ in PERMISSIONS]
 
-_PARENT_CODES = [code for code in _ALL_CODES if code != "users:admin"]
+_PARENT_CODES = list(_ALL_CODES)
 
 _AGENT_CORE = [
     "family:read",
@@ -57,16 +55,12 @@ _AGENT_CARE = [
 ]
 
 ROLES: dict[str, tuple[str, list[str]]] = {
-    "admin": (
-        "Full access including managing family members, roles, and access",
-        _ALL_CODES,
-    ),
     "parent": (
-        "Full care access (babies, care, growth, milestones, music, invites, reminders, push, tokens) without member administration",
+        "Full family access (babies, care, growth, milestones, music, reminders, push, tokens)",
         _PARENT_CODES,
     ),
     "agent_worker": (
-        "Read/write babies, care, growth, milestones, and music; no invites, reminders, push, or tokens",
+        "Read/write babies, care, growth, milestones, and music; no reminders, push, or tokens",
         _AGENT_CORE,
     ),
     "agent_readonly": (
@@ -79,14 +73,36 @@ ROLES: dict[str, tuple[str, list[str]]] = {
     ),
 }
 
+# System roles that only downscope API tokens; never assignable to memberships.
+TOKEN_ROLE_NAMES = frozenset({"agent_worker", "agent_readonly", "agent_care"})
+
+DEFAULT_MEMBERSHIP_ROLE = "parent"
+
+
+def is_token_role(name: str) -> bool:
+    return name in TOKEN_ROLE_NAMES
+
 
 class RbacSeeder:
     """Idempotent system RBAC seed."""
 
     def seed(self, session: Session) -> None:
         perm_by_code = self._ensure_permissions(session)
+        self._drop_obsolete_permissions(session)
         self._ensure_roles(session, perm_by_code)
         session.commit()
+
+    def _drop_obsolete_permissions(self, session: Session) -> None:
+        wanted = set(_ALL_CODES)
+        for perm in session.scalars(select(Permission)).all():
+            if perm.code in wanted:
+                continue
+            for link in session.scalars(
+                select(RolePermission).where(RolePermission.permission_id == perm.id)
+            ).all():
+                session.delete(link)
+            session.delete(perm)
+        session.flush()
 
     def _ensure_permissions(self, session: Session) -> dict[str, Permission]:
         perm_by_code: dict[str, Permission] = {}

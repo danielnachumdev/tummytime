@@ -1,0 +1,160 @@
+import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { api, type AdminInvite } from '../../api'
+import { Badge } from '../../components/Badge'
+import { Button } from '../../components/Button'
+import { CopyField } from '../../components/CopyField'
+import { FieldRow, SelectField, TextField } from '../../components/Field'
+import { EmptyState } from '../../components/Feedback'
+import { List, ListRow } from '../../components/List'
+import { Section } from '../../components/Section'
+import { formatDate, parseApiDate } from '../../lib/format'
+import { membershipRoles, roleLabel } from './adminLabels'
+import type { AdminSectionProps } from './useAdminConsole'
+
+const STATUS_TONE: Record<AdminInvite['status'], string | undefined> = {
+  pending: 'brand',
+  accepted: 'success',
+  expired: undefined,
+}
+
+type Props = AdminSectionProps & { defaultFamilyId: number | null }
+
+export function AdminInvitesSection({ data, busy, run, defaultFamilyId }: Props) {
+  const { t, i18n } = useTranslation()
+  const [familyId, setFamilyId] = useState(
+    String(defaultFamilyId ?? data.families[0]?.id ?? ''),
+  )
+  const [role, setRole] = useState('parent')
+  const [email, setEmail] = useState('')
+  const [link, setLink] = useState('')
+  const roles = membershipRoles(data.roles)
+
+  function create(e: FormEvent) {
+    e.preventDefault()
+    if (!familyId) return
+    void run(
+      'invite-new',
+      async () => {
+        const created = await api.admin.createInvite({
+          family_id: Number(familyId),
+          role,
+          email: email.trim() ? email.trim() : null,
+        })
+        setLink(`${window.location.origin}${created.accept_path}`)
+        setEmail('')
+      },
+      t('adminInviteCreated'),
+    )
+  }
+
+  function revoke(invite: AdminInvite) {
+    if (!window.confirm(t('adminRevokeInviteBody'))) return
+    void run(
+      `invite-${invite.id}`,
+      async () => {
+        await api.admin.revokeInvite(invite.id)
+      },
+      t('adminInviteRevoked'),
+    )
+  }
+
+  const when = (iso: string) => formatDate(parseApiDate(iso), i18n.language)
+
+  return (
+    <Section
+      title={t('adminInvitesTitle')}
+      icon="userPlus"
+      id="admin-invites"
+      description={t('adminInvitesHint')}
+    >
+      <form className="form" onSubmit={create}>
+        <FieldRow>
+          <SelectField
+            label={t('adminFamily')}
+            value={familyId}
+            onChange={(e) => setFamilyId(e.target.value)}
+            required
+          >
+            {data.families.map((family) => (
+              <option key={family.id} value={family.id}>
+                {family.name}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField label={t('adminRole')} value={role} onChange={(e) => setRole(e.target.value)}>
+            {roles.map((r) => (
+              <option key={r.id} value={r.name}>
+                {roleLabel(t, r.name)}
+              </option>
+            ))}
+          </SelectField>
+        </FieldRow>
+        <TextField
+          label={t('inviteEmailOptional')}
+          type="email"
+          inputMode="email"
+          autoComplete="off"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          hint={t('inviteEmailOptionalHint')}
+          placeholder="partner@example.com"
+          maxLength={320}
+        />
+        <Button
+          variant={link ? 'secondary' : 'primary'}
+          type="submit"
+          icon="link"
+          disabled={!familyId}
+          busy={busy === 'invite-new'}
+        >
+          {t('createInviteLink')}
+        </Button>
+      </form>
+      {link && (
+        <CopyField value={link} label={t('inviteLink')} copiedMessage={t('copyInvite')} />
+      )}
+
+      <h3 className="admin-subheading">{t('adminInvitesListTitle')}</h3>
+      {data.invites.length === 0 ? (
+        <EmptyState icon="link" title={t('adminInvitesEmpty')} />
+      ) : (
+        <List label={t('adminInvitesListTitle')}>
+          {data.invites.map((invite) => (
+            <ListRow
+              key={invite.id}
+              icon="link"
+              tone={invite.status === 'pending' ? 'brand' : undefined}
+              title={invite.email ? <bdi>{invite.email}</bdi> : t('adminInviteOpenLink')}
+              meta={[
+                invite.family_name ?? t('adminNoFamily'),
+                roleLabel(t, invite.role),
+                invite.status === 'accepted' && invite.accepted_at
+                  ? t('adminInviteAccepted', { when: when(invite.accepted_at) })
+                  : t('adminInviteExpires', { when: when(invite.expires_at) }),
+              ].join(' · ')}
+              trailing={
+                invite.status === 'pending' ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    busy={busy === `invite-${invite.id}`}
+                    onClick={() => revoke(invite)}
+                  >
+                    {t('revoke')}
+                  </Button>
+                ) : undefined
+              }
+            >
+              <span>
+                <Badge variant="tag" tone={STATUS_TONE[invite.status]}>
+                  {t(`adminInviteStatus_${invite.status}`)}
+                </Badge>
+              </span>
+            </ListRow>
+          ))}
+        </List>
+      )}
+    </Section>
+  )
+}

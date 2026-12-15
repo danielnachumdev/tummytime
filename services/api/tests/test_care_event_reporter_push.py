@@ -6,6 +6,7 @@ from datetime import date
 
 from fastapi.testclient import TestClient
 
+from tests.helpers import create_invite
 from tummytime.main import create_app
 from tummytime.models import Notification, PushSubscription
 
@@ -54,7 +55,7 @@ def _prepare(tmp_path, monkeypatch):
     )
     assert baby.status_code == 200, baby.text
 
-    invite = client.post("/api/family/invites", json={}).json()
+    invite = create_invite(client)
     partner_client = TestClient(create_app())
     accept = partner_client.post(
         "/api/auth/accept-invite",

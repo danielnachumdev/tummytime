@@ -29,3 +29,11 @@ html [data-tone='milestone'] {
 html [data-tone='brand'] {
   --tone: var(--tone-brand);
 }
+
+html [data-tone='danger'] {
+  --tone: var(--danger);
+}
+
+html [data-tone='success'] {
+  --tone: var(--success);
+}

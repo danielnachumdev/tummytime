@@ -35,10 +35,11 @@ class SessionCodec:
             salt=self._salt,
         )
 
-    def dump(self, user_id: int) -> str:
-        return self._serializer().dumps({"uid": user_id})
+    def dump(self, user_id: int, epoch: int = 0) -> str:
+        return self._serializer().dumps({"uid": user_id, "ep": epoch})
 
-    def load(self, token: str) -> int | None:
+    def load(self, token: str) -> tuple[int, int] | None:
+        """Return ``(user_id, session_epoch)``; cookies without ``ep`` are epoch 0."""
         settings = get_settings()
         try:
             data = self._serializer().loads(
@@ -47,7 +48,10 @@ class SessionCodec:
         except (BadSignature, SignatureExpired):
             return None
         uid = data.get("uid")
-        return int(uid) if isinstance(uid, int) else None
+        epoch = data.get("ep", 0)
+        if not isinstance(uid, int) or not isinstance(epoch, int):
+            return None
+        return uid, epoch
 
 
 session_codec = SessionCodec()

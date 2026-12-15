@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from tests.helpers import create_invite
 from tummytime.main import create_app
 from tummytime.models import FamilyInvite
 from tummytime.security import api_token_hasher
@@ -46,18 +47,12 @@ def _prepare(tmp_path, monkeypatch):
 def test_create_invite_with_and_without_email(tmp_path, monkeypatch) -> None:
     client = _prepare(tmp_path, monkeypatch)
 
-    open_invite = client.post("/api/family/invites", json={})
-    assert open_invite.status_code == 200, open_invite.text
-    open_body = open_invite.json()
+    open_body = create_invite(client)
     assert open_body["token"]
     assert open_body["email"] is None
     assert open_body["accept_path"].startswith("/invite/")
 
-    bound = client.post(
-        "/api/family/invites", json={"email": "partner@example.com"}
-    )
-    assert bound.status_code == 200, bound.text
-    bound_body = bound.json()
+    bound_body = create_invite(client, email="partner@example.com")
     assert bound_body["email"] == "partner@example.com"
     assert bound_body["token"] != open_body["token"]
 
@@ -80,9 +75,7 @@ def test_preview_prefills_and_accept_enforces_bound_email(
 ) -> None:
     client = _prepare(tmp_path, monkeypatch)
 
-    invite = client.post(
-        "/api/family/invites", json={"email": "partner@example.com"}
-    ).json()
+    invite = create_invite(client, email="partner@example.com")
     token = invite["token"]
 
     preview = client.get(f"/api/auth/invites/{token}")
@@ -135,7 +128,7 @@ def test_preview_prefills_and_accept_enforces_bound_email(
 
 def test_open_invite_allows_any_email(tmp_path, monkeypatch) -> None:
     client = _prepare(tmp_path, monkeypatch)
-    invite = client.post("/api/family/invites", json={}).json()
+    invite = create_invite(client)
     token = invite["token"]
 
     preview = client.get(f"/api/auth/invites/{token}")
@@ -162,7 +155,7 @@ def test_invalid_and_expired_invite(tmp_path, monkeypatch) -> None:
     missing = client.get("/api/auth/invites/not-a-real-token-value")
     assert missing.status_code == 404
 
-    created = client.post("/api/family/invites", json={}).json()
+    created = create_invite(client)
     token = created["token"]
 
     from tummytime.db import database
