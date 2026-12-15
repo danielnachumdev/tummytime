@@ -17,14 +17,12 @@ permissions:
   pull-requests: read
 
 # Path filtering is opt-in via `paths` on reusable lanes (empty = always run).
-# Pin lanes that pass `paths` to the actions commit that added the feature until
-# danielnachumdev/actions#57 merges and CD moves @latest; then switch pins back
-# to @latest.
+# Lanes that pass `paths` use danielnachumdev/actions@latest (path-filter from #57).
 
 jobs:
   python:
     name: Python
-    uses: danielnachumdev/actions/.github/workflows/python.yml@72879be6baa1e1bf6da0b28c816bf1d80257ed8a
+    uses: danielnachumdev/actions/.github/workflows/python.yml@latest
     with:
       working-directory: services/api
       python-versions: '["3.12","3.13"]'
@@ -35,7 +33,7 @@ jobs:
 
   node:
     name: Node
-    uses: danielnachumdev/actions/.github/workflows/node.yml@72879be6baa1e1bf6da0b28c816bf1d80257ed8a
+    uses: danielnachumdev/actions/.github/workflows/node.yml@latest
     with:
       working-directory: services/web
       node-versions: '["20","22"]'
@@ -44,14 +42,14 @@ jobs:
 
   github-yaml:
     name: GitHub YAML
-    uses: danielnachumdev/actions/.github/workflows/github-yaml.yml@72879be6baa1e1bf6da0b28c816bf1d80257ed8a
+    uses: danielnachumdev/actions/.github/workflows/github-yaml.yml@latest
     with:
       paths: |
         .github/**
 
   rebase-guard:
     name: Rebase guard
-    uses: danielnachumdev/actions/.github/workflows/rebase-guard.yml@72879be6baa1e1bf6da0b28c816bf1d80257ed8a
+    uses: danielnachumdev/actions/.github/workflows/rebase-guard.yml@latest
     with:
       alembic-root: services/api/alembic
       base-ref: origin/main
