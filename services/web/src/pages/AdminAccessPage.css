@@ -1,11 +1,7 @@
 /* ---------- Admin console ---------- */
 
 .admin-tabs {
-  position: sticky;
-  top: 0;
-  z-index: 2;
   padding-block: 0.5rem;
-  background: var(--bg);
 }
 
 .admin-subheading {
