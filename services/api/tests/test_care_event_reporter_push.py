@@ -9,7 +9,6 @@ from fastapi.testclient import TestClient
 from tummytime.main import create_app
 from tummytime.models import Notification, PushSubscription
 
-
 OWNER_PASSWORD = "password1234"
 PARTNER_PASSWORD = "password1234"
 
