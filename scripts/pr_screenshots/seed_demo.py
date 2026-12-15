@@ -41,6 +41,10 @@ INVITEE_PASSWORD = os.environ.get(
     "TUMMYTIME_DEMO_INVITEE_PASSWORD", "password1234"
 )
 INVITEE_NAME = os.environ.get("TUMMYTIME_DEMO_INVITEE_NAME", "Demo Partner")
+ADMIN_DEMO_FAMILY = "Sample Household"
+ADMIN_DEMO_ROLE = "sitter"
+ADMIN_DEMO_SITTER_EMAIL = "sitter@example.com"
+ADMIN_DEMO_PENDING_EMAIL = "grandparent@example.com"
 STATE_PATH = Path(
     os.environ.get("TUMMYTIME_DEMO_STATE", "/tmp/tummytime-pr-demo/state.json")
 )
@@ -229,7 +233,10 @@ def ensure_invitee(owner_client: ApiClient) -> dict[str, Any]:
     except SystemExit:
         pass
 
-    invite = owner_client.request("POST", "/api/family/invites", {})
+    owner = owner_client.request("GET", "/api/auth/me")
+    invite = owner_client.request(
+        "POST", "/api/admin/invites", {"family_id": owner["family_id"]}
+    )
     token = invite["token"]
     register_client = ApiClient(API)
     user = register_client.request(
@@ -351,6 +358,58 @@ def ensure_track(client: ApiClient) -> int | None:
     return int(t["id"])
 
 
+def ensure_admin_extras(client: ApiClient) -> None:
+    """Second family, custom role, and pending invite for admin console shots."""
+    roles = client.request("GET", "/api/admin/roles")
+    if not any(r["name"] == ADMIN_DEMO_ROLE for r in roles):
+        client.request(
+            "POST",
+            "/api/admin/roles",
+            {
+                "name": ADMIN_DEMO_ROLE,
+                "description": "Fictional demo role: logs care, reads babies.",
+                "permissions": ["babies:read", "care:read", "care:write"],
+            },
+        )
+        print(f"created custom role {ADMIN_DEMO_ROLE}")
+
+    families = client.request("GET", "/api/admin/families")
+    other = next((f for f in families if f["name"] == ADMIN_DEMO_FAMILY), None)
+    if other is None:
+        other = client.request(
+            "POST", "/api/admin/families", {"name": ADMIN_DEMO_FAMILY}
+        )
+        print(f"created family {ADMIN_DEMO_FAMILY}")
+
+    users = client.request("GET", "/api/admin/users")
+    if not any(u["email"] == ADMIN_DEMO_SITTER_EMAIL for u in users):
+        invite = client.request(
+            "POST",
+            "/api/admin/invites",
+            {"family_id": other["id"], "role": ADMIN_DEMO_ROLE},
+        )
+        ApiClient(API).request(
+            "POST",
+            "/api/auth/accept-invite",
+            {
+                "token": invite["token"],
+                "email": ADMIN_DEMO_SITTER_EMAIL,
+                "display_name": "Demo Sitter",
+                "password": INVITEE_PASSWORD,
+            },
+        )
+        print(f"registered {ADMIN_DEMO_SITTER_EMAIL}")
+
+    invites = client.request("GET", "/api/admin/invites")
+    if not any(i["email"] == ADMIN_DEMO_PENDING_EMAIL for i in invites):
+        client.request(
+            "POST",
+            "/api/admin/invites",
+            {"family_id": other["id"], "email": ADMIN_DEMO_PENDING_EMAIL},
+        )
+        print(f"created pending invite for {ADMIN_DEMO_PENDING_EMAIL}")
+
+
 def ensure_prefs_en_light(client: ApiClient) -> None:
     """Prefer English + light for predictable PR Proof screenshots."""
     client.request(
@@ -390,6 +449,8 @@ def main() -> None:
     ensure_measurements(client, primary_id)
     milestone_id = ensure_milestone(client, primary_id)
     track_id = ensure_track(client)
+    if owner.get("is_app_admin"):
+        ensure_admin_extras(client)
 
     state = {
         "api_url": API,
