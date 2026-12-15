@@ -396,8 +396,11 @@ export const api = {
       body: JSON.stringify(body),
     }),
   uploadMilestoneMedia: async (babyId: number, milestoneId: number, file: File) => {
-    const form = new FormData()
-    form.append('file', file)
+    const ready =
+      file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name)
+        ? await compressImageIfTooLarge(file)
+        : file
+    const form = await formDataWithFile('file', ready)
     const res = await fetch(`/api/babies/${babyId}/milestones/${milestoneId}/media`, {
       method: 'POST',
       credentials: 'include',

@@ -226,6 +226,7 @@ function MilestoneMediaGallery({
         >
           {t('attachMilestoneMedia')}
         </Button>
+        <p className="field-hint">{t('milestoneMediaHint')}</p>
       </div>
       {preview && mediaKind(preview.content_type) === 'image' && (
         <div
