@@ -22,9 +22,12 @@ from tummytime.api.tokens import token_routes
 from tummytime.build_middleware import BuildIdMiddleware, build_id_from_settings
 from tummytime.config import get_settings
 from tummytime.db import database
+from tummytime.logging_config import configure_logging
 from tummytime.reminder_engine import evaluate_reminders
 from tummytime.seed import rbac_seeder
 from tummytime.tips_seed import seed_tips
+from tummytime.trace import TraceContext
+from tummytime.trace_middleware import TraceContextMiddleware
 
 logger = logging.getLogger(__name__)
 
@@ -32,16 +35,17 @@ logger = logging.getLogger(__name__)
 async def _reminder_loop(stop: asyncio.Event) -> None:
     settings = get_settings()
     while not stop.is_set():
-        try:
-            db = database.session()
+        with TraceContext():
             try:
-                fired = evaluate_reminders(db)
-                if fired:
-                    logger.info("Reminder tick fired %s rule(s)", fired)
-            finally:
-                db.close()
-        except Exception:
-            logger.exception("Reminder tick failed")
+                db = database.session()
+                try:
+                    fired = evaluate_reminders(db)
+                    if fired:
+                        logger.info("Reminder tick fired %s rule(s)", fired)
+                finally:
+                    db.close()
+            except Exception:
+                logger.exception("Reminder tick failed")
         try:
             await asyncio.wait_for(stop.wait(), timeout=settings.reminder_tick_seconds)
         except TimeoutError:
@@ -50,6 +54,7 @@ async def _reminder_loop(stop: asyncio.Event) -> None:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    configure_logging()
     settings = get_settings()
     if settings.database_url.startswith("sqlite"):
         Path(settings.database_url.removeprefix("sqlite:///")).parent.mkdir(
@@ -70,6 +75,7 @@ async def lifespan(_app: FastAPI):
 
 
 def create_app() -> FastAPI:
+    configure_logging()
     settings = get_settings()
     build_id = build_id_from_settings(settings)
     app = FastAPI(
@@ -77,7 +83,8 @@ def create_app() -> FastAPI:
         version=settings.running_version,
         lifespan=lifespan,
     )
-    # Outermost: stamp every HTTP response so the SPA can detect a stale bundle.
+    # Outermost first added = innermost at runtime for Starlette; add Trace last
+    # so it wraps the full stack (one tid for the whole request).
     app.add_middleware(BuildIdMiddleware, build_id=build_id)
     app.add_middleware(
         CORSMiddleware,
@@ -85,8 +92,9 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["X-Tummytime-Build"],
+        expose_headers=["X-Tummytime-Build", "X-Request-ID"],
     )
+    app.add_middleware(TraceContextMiddleware)
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
@@ -118,11 +126,14 @@ def main() -> None:
 
     import uvicorn
 
+    configure_logging()
     host = os.getenv("HOST", "127.0.0.1")
     reload = os.getenv("RELOAD", "1") not in {"0", "false", "False"}
-    uvicorn.run(
-        "tummytime.main:app",
-        host=host,
-        port=int(os.getenv("PORT", "8000")),
-        reload=reload,
-    )
+    with TraceContext():
+        logger.info("starting tummytime api host=%s reload=%s", host, reload)
+        uvicorn.run(
+            "tummytime.main:app",
+            host=host,
+            port=int(os.getenv("PORT", "8000")),
+            reload=reload,
+        )
