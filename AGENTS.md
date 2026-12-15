@@ -68,4 +68,4 @@ Adapted from **raft** (`src/spa/vite.config.ts` `raftBuildId`, `src/spa/src/shar
 - Each service owns its Dockerfile under `services/<name>/`
 - Raft / host / TLS / live env live only in **tummytime-deploy**
 - UI: `en` + `he` locales; Hebrew mirrors English keys
-- **UI PR screenshots:** seed dummy data + capture **only the changed surfaces** with [`scripts/pr_screenshots/AGENTS.md`](scripts/pr_screenshots/AGENTS.md) (`seed_demo.py` → `screenshots.sh --shots …` → `attach_to_pr.sh` into the PR **body** via `gh pr edit --attach`). Example.com emails only; never prod.
+- **UI PR screenshots (required):** every PR that changes UI must include **before and after** screenshots of the affected surfaces in the PR **body**, so reviewers can approve visually. Capture with [`scripts/pr_screenshots/AGENTS.md`](scripts/pr_screenshots/AGENTS.md) (`seed_demo.py` → `screenshots.sh --shots …` → `attach_to_pr.sh` via `gh pr edit --attach`). Label clearly as Before vs After. Seed dummy data only (`@example.com`, fictional names); never prod. Omit screenshots only for pure non-UI changes (API-only, CI, docs with no SPA impact).
