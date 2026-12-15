@@ -116,6 +116,14 @@ export function SettingsPage() {
     })
   }
 
+  const activityUpdatesEnabled = user?.preferences?.activity_updates !== false
+
+  function setActivityUpdates(enabled: boolean) {
+    void run('activity_updates', async () => {
+      setUser(await api.patchPreferences({ activity_updates: enabled }))
+    })
+  }
+
   function updateRule(rule: ReminderRule, body: Partial<ReminderRule>) {
     void run(`rule-${rule.id}`, async () => {
       const updated = await api.updateReminder(rule.id, body)
@@ -258,6 +266,18 @@ export function SettingsPage() {
             </Button>
           </div>
         )}
+        <div className="setting-row">
+          <div className="setting-text">
+            <span className="setting-title">{t('activityUpdates')}</span>
+            <span className="setting-hint">{t('activityUpdatesHint')}</span>
+          </div>
+          <Switch
+            checked={activityUpdatesEnabled}
+            onChange={setActivityUpdates}
+            label={t('activityUpdates')}
+            disabled={busy === 'activity_updates'}
+          />
+        </div>
       </Section>
 
       <Section title={t('reminders')} icon="clock" id="reminders">

@@ -200,6 +200,8 @@ def patch_preferences(
         prefs["theme"] = body.theme
     if body.locale is not None:
         prefs["locale"] = body.locale
+    if body.activity_updates is not None:
+        prefs["activity_updates"] = body.activity_updates
     user.preferences_json = json.dumps(prefs)
     db.commit()
     return _user_out(db, user)

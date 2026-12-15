@@ -78,6 +78,7 @@ class FamilyInviteAdminOut(BaseModel):
 class PreferencesPatch(BaseModel):
     theme: str | None = None
     locale: str | None = None
+    activity_updates: bool | None = None
 
 
 class InviteCreateBody(BaseModel):
@@ -139,6 +140,13 @@ class CareEventCreate(BaseModel):
     notes: str | None = None
 
 
+class CareEventUpdate(BaseModel):
+    kind: Literal["poop", "pee", "feed_left", "feed_right", "feed_bottle"] | None = None
+    recorded_at: datetime | None = None
+    duration_seconds: int | None = None
+    notes: str | None = None
+
+
 class CareEventOut(BaseModel):
     id: int
     baby_id: int
@@ -146,7 +154,8 @@ class CareEventOut(BaseModel):
     recorded_at: datetime
     duration_seconds: int | None
     notes: str | None
-    created_by_user_id: int
+    reporter_user_id: int
+    reporter_display_name: str
 
 
 class CareEventImportResult(BaseModel):

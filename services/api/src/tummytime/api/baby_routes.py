@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 from tummytime.config import get_settings
 from tummytime.deps import AuthContext, baby_age_days, get_db, require_baby, require_perm
 from tummytime.measurement_time import noon_utc_on
-from tummytime.models import Baby, CareEvent, Measurement
+from tummytime.models import Baby, CareEvent, Measurement, User
+from tummytime.push import notify_care_event_activity
 from tummytime.schemas import (
     BabyCreate,
     BabyOut,
@@ -21,6 +22,7 @@ from tummytime.schemas import (
     CareEventCreate,
     CareEventImportResult,
     CareEventOut,
+    CareEventUpdate,
     CareStatsOut,
 )
 
@@ -64,7 +66,12 @@ def _clear_avatar_file(baby: Baby) -> None:
 
 
 
-def _event_out(event: CareEvent) -> CareEventOut:
+def _reporter_display_name(db: Session, user_id: int) -> str:
+    user = db.get(User, user_id)
+    return user.display_name if user is not None else ""
+
+
+def _event_out(db: Session, event: CareEvent) -> CareEventOut:
     return CareEventOut(
         id=event.id,
         baby_id=event.baby_id,
@@ -72,7 +79,8 @@ def _event_out(event: CareEvent) -> CareEventOut:
         recorded_at=event.recorded_at,
         duration_seconds=event.duration_seconds,
         notes=event.notes,
-        created_by_user_id=event.created_by_user_id,
+        reporter_user_id=event.reporter_user_id,
+        reporter_display_name=_reporter_display_name(db, event.reporter_user_id),
     )
 
 
@@ -283,7 +291,7 @@ def create_event(
     ctx: AuthContext = Depends(require_perm("care:write")),
     db: Session = Depends(get_db),
 ) -> CareEventOut:
-    require_baby(baby_id, ctx, db)
+    baby = require_baby(baby_id, ctx, db)
     recorded = body.recorded_at or datetime.now(UTC)
     event = CareEvent(
         baby_id=baby_id,
@@ -291,12 +299,46 @@ def create_event(
         recorded_at=recorded,
         duration_seconds=body.duration_seconds,
         notes=body.notes,
-        created_by_user_id=ctx.user.id,
+        reporter_user_id=ctx.user.id,
     )
     db.add(event)
+    db.flush()
+    notify_care_event_activity(
+        db, baby=baby, event=event, reporter=ctx.user, action="logged"
+    )
     db.commit()
     db.refresh(event)
-    return _event_out(event)
+    return _event_out(db, event)
+
+
+@router.patch("/babies/{baby_id}/events/{event_id}", response_model=CareEventOut)
+def update_event(
+    baby_id: int,
+    event_id: int,
+    body: CareEventUpdate,
+    ctx: AuthContext = Depends(require_perm("care:write")),
+    db: Session = Depends(get_db),
+) -> CareEventOut:
+    baby = require_baby(baby_id, ctx, db)
+    event = db.get(CareEvent, event_id)
+    if event is None or event.baby_id != baby_id:
+        raise HTTPException(status_code=404, detail="Event not found")
+    data = body.model_dump(exclude_unset=True)
+    if "kind" in data and data["kind"] is not None:
+        event.kind = data["kind"]
+    if "recorded_at" in data and data["recorded_at"] is not None:
+        event.recorded_at = data["recorded_at"]
+    if "duration_seconds" in data:
+        event.duration_seconds = data["duration_seconds"]
+    if "notes" in data:
+        event.notes = data["notes"]
+    event.reporter_user_id = ctx.user.id
+    notify_care_event_activity(
+        db, baby=baby, event=event, reporter=ctx.user, action="updated"
+    )
+    db.commit()
+    db.refresh(event)
+    return _event_out(db, event)
 
 
 @router.get("/babies/{baby_id}/events", response_model=list[CareEventOut])
@@ -315,7 +357,7 @@ def list_events(
         .limit(limit)
         .all()
     )
-    return [_event_out(e) for e in events]
+    return [_event_out(db, e) for e in events]
 
 
 @router.get("/babies/{baby_id}/events/export.csv")
@@ -457,6 +499,7 @@ async def import_events_csv(
             existing.recorded_at = recorded_at
             existing.duration_seconds = duration_seconds
             existing.notes = notes
+            existing.reporter_user_id = ctx.user.id
             skipped += 1
             continue
 
@@ -466,7 +509,7 @@ async def import_events_csv(
             recorded_at=recorded_at,
             duration_seconds=duration_seconds,
             notes=notes,
-            created_by_user_id=ctx.user.id,
+            reporter_user_id=ctx.user.id,
         )
         db.add(event)
         created += 1
