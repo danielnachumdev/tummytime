@@ -16,6 +16,9 @@ permissions:
   contents: read
   pull-requests: read
 
+# Path filtering is opt-in via `paths` on reusable lanes (empty = always run).
+# Lanes that pass `paths` use danielnachumdev/actions@latest (path-filter from #57).
+
 jobs:
   python:
     name: Python
@@ -25,6 +28,8 @@ jobs:
       python-versions: '["3.12","3.13"]'
       sync-args: "--group dev"
       pytest-command: "sh -c 'ruff check src tests && pytest -q'"
+      paths: |
+        services/api/**
 
   node:
     name: Node
@@ -32,10 +37,15 @@ jobs:
     with:
       working-directory: services/web
       node-versions: '["20","22"]'
+      paths: |
+        services/web/**
 
   github-yaml:
     name: GitHub YAML
     uses: danielnachumdev/actions/.github/workflows/github-yaml.yml@latest
+    with:
+      paths: |
+        .github/**
 
   rebase-guard:
     name: Rebase guard
@@ -43,6 +53,8 @@ jobs:
     with:
       alembic-root: services/api/alembic
       base-ref: origin/main
+      paths: |
+        services/api/alembic/**
 
   semver:
     name: Semver
