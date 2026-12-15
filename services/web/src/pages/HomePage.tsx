@@ -15,6 +15,7 @@ import { Section } from '../components/Section'
 import { TipCard } from '../components/TipCard'
 import { formatAge } from '../lib/format'
 import { useQuickLog } from '../lib/useQuickLog'
+import { useQuickLogShortcut } from '../lib/useQuickLogShortcut'
 
 function greetingKey(): string {
   const hour = new Date().getHours()
@@ -49,6 +50,7 @@ export function HomePage() {
   }, [babyId, i18n.language, loadStats])
 
   const { busyKind, log } = useQuickLog(babyId, loadStats)
+  useQuickLogShortcut(babyId, !loading, log)
 
   const greeting = t(greetingKey(), { name: user?.display_name ?? '' })
 
