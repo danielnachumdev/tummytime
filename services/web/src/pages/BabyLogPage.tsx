@@ -249,7 +249,13 @@ export function BabyLogPage() {
                       icon={meta?.icon ?? 'clock'}
                       tone={meta?.tone}
                       title={meta ? t(meta.labelKey) : event.kind}
-                      meta={formatTime(event.at, i18n.language)}
+                      meta={
+                        event.reporter_display_name
+                          ? `${formatTime(event.at, i18n.language)} · ${t('reportedBy', {
+                              name: event.reporter_display_name,
+                            })}`
+                          : formatTime(event.at, i18n.language)
+                      }
                       trailing={
                         <Button
                           variant="ghost"

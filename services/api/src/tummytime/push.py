@@ -12,9 +12,24 @@ from pywebpush import WebPushException, webpush
 from sqlalchemy.orm import Session
 
 from tummytime.config import ROOT, get_settings
-from tummytime.models import Notification, PushSubscription
+from tummytime.models import (
+    Baby,
+    CareEvent,
+    FamilyMembership,
+    Notification,
+    PushSubscription,
+    User,
+)
 
 logger = logging.getLogger(__name__)
+
+_CARE_KIND_LABELS = {
+    "poop": "Poop",
+    "pee": "Pee",
+    "feed_left": "Left feed",
+    "feed_right": "Right feed",
+    "feed_bottle": "Bottle feed",
+}
 
 
 class VapidKeyStore:
@@ -116,6 +131,58 @@ def notify_user(
     db.flush()
     _send_web_push(db, user_id=user_id, note=note)
     return note
+
+
+def _activity_updates_enabled(user: User) -> bool:
+    try:
+        prefs = json.loads(user.preferences_json or "{}")
+    except json.JSONDecodeError:
+        return True
+    if not isinstance(prefs, dict):
+        return True
+    value = prefs.get("activity_updates")
+    if value is None:
+        return True
+    return bool(value)
+
+
+def notify_care_event_activity(
+    db: Session,
+    *,
+    baby: Baby,
+    event: CareEvent,
+    reporter: User,
+    action: str = "logged",
+) -> int:
+    """Push co-parent activity updates; never notify the reporter. Returns recipient count."""
+    kind_label = _CARE_KIND_LABELS.get(event.kind, event.kind)
+    verb = "updated" if action == "updated" else "logged"
+    title = f"{baby.name} · {kind_label}"
+    body = f"{reporter.display_name} {verb} a {kind_label.lower()}."
+    url = f"/babies/{baby.id}/log"
+
+    members = (
+        db.query(FamilyMembership, User)
+        .join(User, User.id == FamilyMembership.user_id)
+        .filter(FamilyMembership.family_id == baby.family_id)
+        .all()
+    )
+    notified = 0
+    for membership, user in members:
+        if membership.user_id == reporter.id:
+            continue
+        if not _activity_updates_enabled(user):
+            continue
+        notify_user(
+            db,
+            user_id=user.id,
+            kind="care_event_update",
+            title=title,
+            body=body,
+            url=url,
+        )
+        notified += 1
+    return notified
 
 
 def _send_web_push(db: Session, *, user_id: int, note: Notification) -> None:

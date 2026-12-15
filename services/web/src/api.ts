@@ -5,7 +5,7 @@ export type User = {
   family_id: number | null
   family_name: string | null
   role: string | null
-  preferences: Record<string, string>
+  preferences: Record<string, string | boolean>
   permissions: string[]
 }
 
@@ -89,7 +89,8 @@ export type CareEvent = {
   recorded_at: string
   duration_seconds: number | null
   notes: string | null
-  created_by_user_id: number
+  reporter_user_id: number
+  reporter_display_name: string
 }
 
 export type CareStats = {
@@ -230,8 +231,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email: body.email?.trim() ? body.email.trim() : null }),
     }),
-  patchPreferences: (body: { theme?: string; locale?: string }) =>
-    request<User>('/api/me/preferences', { method: 'PATCH', body: JSON.stringify(body) }),
+  patchPreferences: (body: {
+    theme?: string
+    locale?: string
+    activity_updates?: boolean
+  }) => request<User>('/api/me/preferences', { method: 'PATCH', body: JSON.stringify(body) }),
 
   listAdminMembers: () => request<FamilyMember[]>('/api/admin/members'),
   updateAdminMemberRole: (membershipId: number, role: 'admin' | 'parent') =>
@@ -272,6 +276,20 @@ export const api = {
   ) =>
     request<CareEvent>(`/api/babies/${babyId}/events`, {
       method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updateEvent: (
+    babyId: number,
+    eventId: number,
+    body: {
+      kind?: string
+      recorded_at?: string
+      duration_seconds?: number | null
+      notes?: string | null
+    },
+  ) =>
+    request<CareEvent>(`/api/babies/${babyId}/events/${eventId}`, {
+      method: 'PATCH',
       body: JSON.stringify(body),
     }),
   listEvents: (babyId: number, limit = 500) =>
