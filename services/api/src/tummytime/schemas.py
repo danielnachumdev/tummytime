@@ -357,3 +357,11 @@ class ApiTokenOut(BaseModel):
 
 class ApiTokenCreatedOut(ApiTokenOut):
     token: str
+
+
+class VersionStatusOut(BaseModel):
+    version: str
+    latest_version: str | None = None
+    update_available: bool = False
+    release_url: str | None = None
+
