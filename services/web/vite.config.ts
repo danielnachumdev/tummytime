@@ -1,9 +1,39 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+const SAFE_BUILD_ID = /^[0-9A-Za-z._-]{1,64}$/
+
+/**
+ * One id per production build: baked into the bundle and written to
+ * ``build.json``. Prefer CD ``TUMMYTIME_BUILD_ID`` (same SHA stamped into the
+ * API image → ``X-Tummytime-Build``); otherwise a local build-time id.
+ * Dev builds define nothing so refresh stays inert.
+ *
+ * Pattern adapted from raft ``src/spa/vite.config.ts`` (``raftBuildId``).
+ */
+function tummytimeBuildId(): Plugin {
+  const fromEnv = (process.env.TUMMYTIME_BUILD_ID || '').trim()
+  const buildId = SAFE_BUILD_ID.test(fromEnv) ? fromEnv : Date.now().toString(36)
+  return {
+    name: 'tummytime-build-id',
+    config(_config, { command }) {
+      if (command !== 'build') return
+      return { define: { __TUMMYTIME_BUILD_ID__: JSON.stringify(buildId) } }
+    },
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'build.json',
+        source: `${JSON.stringify({ buildId })}\n`,
+      })
+    },
+  }
+}
 
 export default defineConfig({
   plugins: [
+    tummytimeBuildId(),
     react(),
     VitePWA({
       strategies: 'injectManifest',
@@ -78,6 +108,7 @@ export default defineConfig({
         ],
       },
       injectManifest: {
+        // Do not precache build.json — clients must see the live deploy id.
         globPatterns: ['**/*.{js,css,html,ico,svg,png,webmanifest}'],
       },
     }),

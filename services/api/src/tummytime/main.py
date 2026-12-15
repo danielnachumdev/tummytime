@@ -18,6 +18,7 @@ from tummytime.api import (
     reminder_routes,
 )
 from tummytime.api.tokens import token_routes
+from tummytime.build_middleware import BuildIdMiddleware, build_id_from_settings
 from tummytime.config import get_settings
 from tummytime.db import database
 from tummytime.reminder_engine import evaluate_reminders
@@ -69,22 +70,32 @@ async def lifespan(_app: FastAPI):
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    build_id = build_id_from_settings(settings)
     app = FastAPI(
         title=settings.app_name,
         version=settings.running_version,
         lifespan=lifespan,
     )
+    # Outermost: stamp every HTTP response so the SPA can detect a stale bundle.
+    app.add_middleware(BuildIdMiddleware, build_id=build_id)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["X-Tummytime-Build"],
     )
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
-        return {"status": "ok", "version": get_settings().running_version}
+        body: dict[str, str] = {
+            "status": "ok",
+            "version": get_settings().running_version,
+        }
+        if build_id:
+            body["build_id"] = build_id
+        return body
 
     app.include_router(auth_routes.router)
     app.include_router(admin_routes.router)

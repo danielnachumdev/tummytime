@@ -22,6 +22,7 @@ FROM python:3.12.10-slim-bookworm AS runtime
 WORKDIR /app
 
 ARG TUMMYTIME_VERSION=
+# Same CD SHA stamped into tummytime-web (Vite bundle + deploy combine check).
 ARG TUMMYTIME_BUILD_ID=
 
 RUN groupadd --system --gid 1000 tummytime \
