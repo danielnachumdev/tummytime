@@ -21,9 +21,11 @@ import { CARE_KINDS } from '../lib/careKinds'
 import {
   datetimeLocalToIso,
   formatAge,
-  formatHoursAgo,
+  formatDate,
+  formatTime,
   toDatetimeLocalValue,
 } from '../lib/format'
+import { Icon } from '../components/Icon'
 import { useQuickLog } from '../lib/useQuickLog'
 import './BabyLogPage.css'
 
@@ -126,6 +128,16 @@ export function BabyLogPage() {
     (stats?.counts.feed_right ?? 0) +
     (stats?.counts.feed_bottle ?? 0)
   const diapers = (stats?.counts.pee ?? 0) + (stats?.counts.poop ?? 0)
+  const customAt = useCustomTime && customTime ? new Date(customTime) : null
+  const customAtLabel =
+    customAt && !Number.isNaN(customAt.getTime())
+      ? `${formatDate(customAt, i18n.language)} · ${formatTime(customAt, i18n.language)}`
+      : null
+
+  function resetCustomTime() {
+    setCustomTime('')
+    setUseCustomTime(false)
+  }
 
   return (
     <>
@@ -133,9 +145,23 @@ export function BabyLogPage() {
       {error && <Notice tone="error">{error}</Notice>}
 
       <Section title={t('quickLog')} description={t('quickLogHint')}>
+        {customAtLabel && (
+          <div className="custom-time-banner" role="status">
+            <Icon name="clock" size={18} />
+            <div className="custom-time-banner-body">
+              <p>
+                {t('customTimeActiveHint')} <strong>{customAtLabel}</strong>
+              </p>
+              <Button variant="ghost" size="sm" onClick={resetCustomTime}>
+                {t('useCurrentTime')}
+              </Button>
+            </div>
+          </div>
+        )}
         <QuickLogButtons
           stats={stats}
           busyKind={busyKind}
+          showCounts={statsWindow === 'today'}
           onLog={(kind) => {
             const recordedAt =
               useCustomTime && customTime ? datetimeLocalToIso(customTime) : undefined
@@ -155,20 +181,8 @@ export function BabyLogPage() {
               setCustomTime(e.target.value)
               setUseCustomTime(Boolean(e.target.value))
             }}
-            hint={useCustomTime ? t('customTimeActiveHint') : t('customTimeHint')}
+            hint={t('customTimeHint')}
           />
-          {useCustomTime && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setCustomTime('')
-                setUseCustomTime(false)
-              }}
-            >
-              {t('useCurrentTime')}
-            </Button>
-          )}
         </Disclosure>
       </Section>
 
@@ -188,26 +202,24 @@ export function BabyLogPage() {
         }
       >
         <StatGrid>
-          <StatTile label={t('feeds')} value={feeds} icon="breastLeft" tone="feed-left" />
-          <StatTile label={t('diapers')} value={diapers} icon="poop" tone="poop" />
+          <StatTile label={t('feeds')} value={feeds} icon="breastLeft" tone="feed-left" emphasis />
+          <StatTile label={t('diapers')} value={diapers} icon="poop" tone="poop" emphasis />
+        </StatGrid>
+        <StatGrid compact>
           {CARE_KINDS.map((k) => (
             <StatTile
               key={k.kind}
               label={t(k.labelKey)}
               value={stats?.counts[k.kind] ?? 0}
+              icon={k.icon}
               tone={k.tone}
-              meta={
-                stats?.hours_since[k.kind] != null
-                  ? formatHoursAgo(stats.hours_since[k.kind] as number, i18n.language)
-                  : t('notYet')
-              }
             />
           ))}
         </StatGrid>
         <div className="care-visuals">
-          <h3 className="care-visuals-heading">{t('activityChart')}</h3>
+          <h3 className="subheading">{t('activityChart')}</h3>
           <CareActivityChart events={events} window={statsWindow} />
-          <h3 className="care-visuals-heading">{t('activityTimeline')}</h3>
+          <h3 className="subheading">{t('activityTimeline')}</h3>
           <CareDayTimeline events={events} window={statsWindow} />
         </div>
       </Section>
@@ -217,8 +229,10 @@ export function BabyLogPage() {
       </Section>
 
       <Section title={t('csvBackup')} icon="download" description={t('csvBackupHint')}>
-        <p className="csv-schema">{t('csvSchema')}</p>
-        <p className="setting-hint">{t('csvIdempotencyHint')}</p>
+        <div className="csv-notes">
+          <p className="csv-schema">{t('csvSchema')}</p>
+          <p>{t('csvIdempotencyHint')}</p>
+        </div>
         <div className="csv-actions">
           <Button
             variant="secondary"

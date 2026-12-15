@@ -8,8 +8,22 @@
 
 @media (min-width: 620px) {
   .stat-grid {
-    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
   }
+}
+
+/* Breakdown rows: denser tiles, more per line. */
+.stat-grid-compact {
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: 0.5rem;
+}
+
+.stat-grid-compact .stat {
+  padding: 0.6rem 0.75rem;
+}
+
+.stat-grid-compact .stat-value {
+  font-size: 1.35rem;
 }
 
 .stat {
@@ -42,6 +56,10 @@
   line-height: 1.1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums lining-nums;
+}
+
+.stat-emphasis .stat-value {
+  font-size: 2.1rem;
 }
 
 .stat-meta {

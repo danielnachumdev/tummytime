@@ -4,6 +4,7 @@ import { api, type CareStats, type Tip } from '../api'
 import { useAuth } from '../auth'
 import { useBabies } from '../babies'
 import { AddBabyForm } from '../components/AddBabyForm'
+import { Badge } from '../components/Badge'
 import { BabyAvatar } from '../components/BabyAvatar'
 import { ButtonLink } from '../components/Button'
 import { Disclosure } from '../components/Disclosure'
@@ -107,7 +108,7 @@ export function HomePage() {
       <Section
         title={t('babies')}
         icon="baby"
-        action={<span className="section-count">{babies.length}</span>}
+        action={<Badge>{babies.length}</Badge>}
       >
         <List>
           {babies.map((b) => (

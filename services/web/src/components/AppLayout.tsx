@@ -5,6 +5,7 @@ import { useAuth } from '../auth'
 import { useBabies } from '../babies'
 import { applyTheme, type ThemePreference } from '../lib/theme'
 import { BabySwitcher } from './BabySwitcher'
+import { Brand } from './Brand'
 import { Icon, type IconName } from './Icon'
 import { ToastProvider } from './Toast'
 import './AppLayout.css'
@@ -15,10 +16,6 @@ type NavItem = {
   label: string
   icon: IconName
   active: boolean
-}
-
-export function Logo() {
-  return <img className="logo" src="/favicon.svg" alt="" width={32} height={32} draggable={false} />
 }
 
 function useNavItems(): NavItem[] {
@@ -96,13 +93,15 @@ function useSyncedPreferences() {
 export function AppLayout() {
   const { t } = useTranslation()
   const { user } = useAuth()
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   const items = useNavItems()
   useSyncedPreferences()
 
   useEffect(() => {
-    window.scrollTo({ top: 0 })
-  }, [pathname])
+    const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null
+    if (target) target.scrollIntoView({ block: 'start' })
+    else window.scrollTo({ top: 0 })
+  }, [pathname, hash])
 
   return (
     <ToastProvider>
@@ -113,10 +112,7 @@ export function AppLayout() {
 
         <aside className="sidebar">
           <div className="sidebar-inner">
-            <Link to="/" className="brand">
-              <Logo />
-              <span className="brand-name">{t('brand')}</span>
-            </Link>
+            <Brand />
             <BabySwitcher />
             <nav className="sidebar-nav" aria-label={t('mainNav')}>
               <NavLinks items={items} />
@@ -136,10 +132,7 @@ export function AppLayout() {
         </aside>
 
         <header className="topbar">
-          <Link to="/" className="brand">
-            <Logo />
-            <span className="brand-name">{t('brand')}</span>
-          </Link>
+          <Brand />
           <BabySwitcher compact />
         </header>
 

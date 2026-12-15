@@ -10,15 +10,6 @@
   gap: 0.4rem;
 }
 
-.diary-jump-label {
-  margin: 0;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
 .diary-jump-row {
   display: flex;
   gap: 0.4rem;
@@ -34,10 +25,11 @@
   align-items: center;
   gap: 0.35rem;
   flex: none;
-  min-height: 2.25rem;
-  padding: 0.3rem 0.7rem;
+  min-height: 2.5rem;
+  padding-block: 0.3rem;
+  padding-inline: 0.75rem 0.45rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: var(--surface-solid);
   color: var(--ink-2);
   font-size: 0.88rem;
@@ -53,21 +45,6 @@
   border-color: var(--line-strong);
   color: var(--ink);
   background: var(--surface-hover);
-}
-
-.diary-jump-chip-count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.35rem;
-  height: 1.35rem;
-  padding: 0 0.3rem;
-  border-radius: var(--radius-pill);
-  background: var(--surface-2);
-  color: var(--muted);
-  font-family: var(--font-numeric);
-  font-size: 0.75rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .timeline-day {

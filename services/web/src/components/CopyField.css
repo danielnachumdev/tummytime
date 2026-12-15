@@ -1,0 +1,25 @@
+/* ---------- Copy field ---------- */
+
+.copy-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.copy-field-input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: max(0.95rem, 16px);
+  text-overflow: ellipsis;
+}
+
+.copy-field-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.copy-field-actions .btn {
+  min-height: var(--control-h);
+}

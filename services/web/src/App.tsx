@@ -17,11 +17,7 @@ import { TokensPage } from './pages/TokensPage'
 function Protected({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
   if (loading) {
-    return (
-      <div className="boot">
-        <LoadingState />
-      </div>
-    )
+    return <LoadingState fullscreen />
   }
   if (!user) return <Navigate to="/login" replace />
   return <BabiesProvider key={user.id}>{children}</BabiesProvider>

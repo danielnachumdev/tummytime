@@ -1,33 +1,5 @@
 /* ---------- Settings ---------- */
 
-.setting-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.setting-row:first-of-type {
-  border-top: 1px solid var(--line);
-}
-
-.setting-text {
-  display: grid;
-  gap: 0.1rem;
-}
-
-.setting-title {
-  font-weight: 600;
-}
-
-.setting-hint {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
 .inline-number {
   display: flex;
   align-items: center;
@@ -41,17 +13,6 @@
   width: 6rem;
   min-height: 40px;
   padding: 0.35rem 0.6rem;
-}
-
-.copy-field {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.copy-field .input {
-  flex: 1;
-  min-width: 0;
-  direction: ltr;
 }
 
 .account-details {
@@ -74,13 +35,4 @@
   margin: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-
-.section > .btn,
-.section > .copy-field {
-  justify-self: start;
-}
-
-.section > .copy-field {
-  justify-self: stretch;
 }

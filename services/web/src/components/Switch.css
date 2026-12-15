@@ -18,6 +18,18 @@
 
 .switch:disabled {
   opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.switch-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--tap);
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .switch-thumb {

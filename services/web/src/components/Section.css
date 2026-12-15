@@ -4,6 +4,13 @@
   display: grid;
   gap: 1rem;
   min-width: 0;
+  scroll-margin-top: calc(var(--topbar-h) + var(--safe-top) + 1rem);
+}
+
+@media (min-width: 900px) {
+  .section {
+    scroll-margin-top: 1.5rem;
+  }
 }
 
 .section-raised {
@@ -14,6 +21,11 @@
   box-shadow: var(--shadow);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+}
+
+/* Lone CTAs and links shouldn't stretch across the section grid. */
+.section > .btn {
+  justify-self: start;
 }
 
 .section-header {
@@ -45,29 +57,28 @@
 }
 
 .section-description {
+  max-width: 40rem;
   color: var(--muted);
   font-size: 0.95rem;
 }
 
-.section-count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.6rem;
-  height: 1.6rem;
-  padding: 0 0.45rem;
-  border-radius: var(--radius-pill);
-  background: var(--surface-2);
-  color: var(--muted);
-  font-family: var(--font-numeric);
-  font-size: 0.8rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums lining-nums;
+.section-action {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .subheading {
+  margin: 0;
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+/* Hebrew has no case; tracking only hurts legibility. */
+html[lang='he'] .subheading {
+  font-size: 0.88rem;
+  letter-spacing: 0;
 }

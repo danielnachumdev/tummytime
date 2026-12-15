@@ -9,12 +9,13 @@ import {
 } from '../api'
 import { useAuth } from '../auth'
 import { Button, ButtonLink } from '../components/Button'
-import { EmptyState, errorMessage, Notice } from '../components/Feedback'
+import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { List, ListRow } from '../components/List'
 import { PageHeader } from '../components/PageHeader'
 import { Section } from '../components/Section'
 import { useToast } from '../components/Toast'
 import { formatDate, parseApiDate } from '../lib/format'
+import '../components/Field.css'
 import './AdminAccessPage.css'
 
 function hasAdmin(user: { permissions?: string[] } | null): boolean {
@@ -108,7 +109,7 @@ export function AdminAccessPage() {
 
       <Section title={t('adminMembersTitle')} icon="user" id="admin-members" description={t('adminMembersHint')}>
         {members == null ? (
-          <p className="setting-hint">{t('loading')}</p>
+          <LoadingState />
         ) : members.length === 0 ? (
           <EmptyState icon="user" title={t('adminMembersEmpty')} />
         ) : (
@@ -130,10 +131,10 @@ export function AdminAccessPage() {
                   ].join(' · ')}
                   trailing={
                     <div className="admin-member-actions">
-                      <label className="field" style={{ margin: 0 }}>
+                      <label className="admin-role">
                         <span className="visually-hidden">{t('adminChangeRole')}</span>
                         <select
-                          className="input"
+                          className="input select"
                           value={member.role === 'owner' ? 'admin' : member.role}
                           disabled={busy}
                           onChange={(e) =>
@@ -185,7 +186,7 @@ export function AdminAccessPage() {
         }
       >
         {invites == null ? (
-          <p className="setting-hint">{t('loading')}</p>
+          <LoadingState />
         ) : pendingInvites.length === 0 ? (
           <EmptyState icon="link" title={t('adminInvitesEmpty')} body={t('adminInvitesEmptyHint')} />
         ) : (

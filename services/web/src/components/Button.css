@@ -8,7 +8,7 @@
   min-height: var(--tap);
   padding: 0.55rem 1.1rem;
   border: 1px solid transparent;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius);
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
@@ -52,7 +52,8 @@
 }
 
 .btn-secondary:hover:not(:disabled) {
-  border-color: var(--brand);
+  border-color: color-mix(in srgb, var(--brand) 55%, var(--line-strong));
+  background: var(--surface-solid);
   color: var(--ink);
 }
 
@@ -77,8 +78,9 @@
 }
 
 .btn-sm {
-  min-height: 36px;
+  min-height: 38px;
   padding: 0.35rem 0.8rem;
+  border-radius: var(--radius-sm);
   font-size: 0.9rem;
 }
 
@@ -93,11 +95,13 @@
 }
 
 .btn-icon {
+  flex: none;
   width: var(--tap);
   padding: 0;
 }
 
+/* Row actions stay visually compact but keep a full 44px hit target. */
 .btn-icon.btn-sm {
-  width: 40px;
-  min-height: 40px;
+  width: var(--tap);
+  min-height: var(--tap);
 }

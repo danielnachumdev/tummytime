@@ -20,6 +20,7 @@ import {
   type Tip,
 } from '../api'
 import { useBabies, useRouteBaby } from '../babies'
+import { Badge } from '../components/Badge'
 import { BabyAvatar } from '../components/BabyAvatar'
 import { BabyAvatarField } from '../components/BabyAvatarField'
 import { Button, ButtonLink } from '../components/Button'
@@ -344,8 +345,7 @@ export function BabyDetailPage() {
       resetMeasureForm()
       await load()
     } catch (err) {
-      setError(errorMessage(err, t('genericError')))
-      toast({ message: errorMessage(err, t('genericError')) })
+      toast({ tone: 'error', message: errorMessage(err, t('genericError')) })
     } finally {
       setSaving(false)
     }
@@ -360,8 +360,7 @@ export function BabyDetailPage() {
       await load()
       toast({ message: t('measurementDeleted') })
     } catch (err) {
-      setError(errorMessage(err, t('genericError')))
-      toast({ message: errorMessage(err, t('genericError')) })
+      toast({ tone: 'error', message: errorMessage(err, t('genericError')) })
     }
   }
 
@@ -549,7 +548,7 @@ export function BabyDetailPage() {
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
-          <div className="chip-row">
+          <div className="form-actions">
             <Button
               variant="primary"
               type="submit"
@@ -581,17 +580,7 @@ export function BabyDetailPage() {
                   .join(' · ')}
                 meta={[formatDate(m.recorded_at, lang), m.notes].filter(Boolean).join(' · ')}
                 trailing={
-                  <span className="chip-row">
-                    {m.weight_percentile != null && (
-                      <span className="chip">
-                        {t('weightShort')} {t('percentileShort', { value: Math.round(m.weight_percentile) })}
-                      </span>
-                    )}
-                    {m.height_percentile != null && (
-                      <span className="chip">
-                        {t('heightShort')} {t('percentileShort', { value: Math.round(m.height_percentile) })}
-                      </span>
-                    )}
+                  <>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -610,9 +599,24 @@ export function BabyDetailPage() {
                       title={t('delete')}
                       onClick={() => void removeMeasurement(m)}
                     />
-                  </span>
+                  </>
                 }
-              />
+              >
+                {(m.weight_percentile != null || m.height_percentile != null) && (
+                  <span className="measure-badges">
+                    {m.weight_percentile != null && (
+                      <Badge variant="tag" tone="brand">
+                        {t('weightShort')} {t('percentileShort', { value: Math.round(m.weight_percentile) })}
+                      </Badge>
+                    )}
+                    {m.height_percentile != null && (
+                      <Badge variant="tag" tone="brand">
+                        {t('heightShort')} {t('percentileShort', { value: Math.round(m.height_percentile) })}
+                      </Badge>
+                    )}
+                  </span>
+                )}
+              </ListRow>
             ))}
           </List>
         )}

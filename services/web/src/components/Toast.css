@@ -18,8 +18,9 @@
   max-width: 28rem;
   width: 100%;
   min-height: 3.25rem;
-  padding: 0.5rem 0.5rem 0.5rem 1rem;
-  border-radius: var(--radius-lg);
+  padding-block: 0.5rem;
+  padding-inline: 1rem 0.5rem;
+  border-radius: var(--radius);
   background: var(--ink);
   color: var(--bg);
   box-shadow: var(--shadow-lg);
@@ -27,12 +28,13 @@
   animation: rise 0.2s ease-out;
 }
 
-[dir='rtl'] .toast {
-  padding: 0.5rem 1rem 0.5rem 0.5rem;
+.toast > .icon {
+  flex: none;
 }
 
-.toast-error .icon {
-  color: var(--danger);
+/* Toast sits on inverted ink, so lift the danger hue toward the page tone for contrast. */
+.toast-error > .icon {
+  color: color-mix(in srgb, var(--danger) 60%, var(--bg));
 }
 
 .toast-message {
@@ -44,7 +46,7 @@
   min-height: 40px;
   padding: 0.3rem 0.9rem;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--bg) 16%, transparent);
   color: var(--bg);
   font-weight: 700;

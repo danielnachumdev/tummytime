@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { api, type Track } from '../api'
+import { Badge } from '../components/Badge'
 import { Button } from '../components/Button'
 import { TextField } from '../components/Field'
 import { EmptyState, errorMessage, Notice } from '../components/Feedback'
@@ -277,7 +278,7 @@ export function MusicPage() {
         {youtubeEmbedHint && <p className="now-playing-hint">{youtubeEmbedHint}</p>}
       </div>
 
-      <Section title={t('library')} icon="music" action={<span className="section-count">{tracks.length}</span>}>
+      <Section title={t('library')} icon="music" action={<Badge>{tracks.length}</Badge>}>
         {loaded && tracks.length === 0 ? (
           <EmptyState icon="music" title={t('musicEmpty')} body={t('musicEmptyHint')} />
         ) : (
