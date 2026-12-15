@@ -16,7 +16,7 @@
   "uploadPhoto": "Upload photo",
   "changePhoto": "Change photo",
   "removePhoto": "Remove photo",
-  "photoHint": "JPEG, PNG, or WebP up to 5MB.",
+  "photoHint": "JPEG, PNG, or WebP. Larger photos are compressed to fit under 5MB.",
   "photoUpdated": "Profile photo updated",
   "photoRemoved": "Profile photo removed",
   "birthDate": "Birth date",

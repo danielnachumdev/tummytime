@@ -16,7 +16,7 @@
   "uploadPhoto": "העלאת תמונה",
   "changePhoto": "החלפת תמונה",
   "removePhoto": "הסרת תמונה",
-  "photoHint": "JPEG, PNG או WebP עד 5MB.",
+  "photoHint": "JPEG, PNG או WebP. תמונות גדולות יותר נדחסות כדי להתאים ל־5MB.",
   "photoUpdated": "תמונת הפרופיל עודכנה",
   "photoRemoved": "תמונת הפרופיל הוסרה",
   "birthDate": "תאריך לידה",

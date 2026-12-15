@@ -1,4 +1,5 @@
 import { refreshIfStaleBuild } from './lib/buildRefresh'
+import { compressImageIfTooLarge } from './lib/compressImage'
 
 export type User = {
   id: number
@@ -286,7 +287,8 @@ export const api = {
   updateBaby: (id: number, body: Partial<Baby>) =>
     request<Baby>(`/api/babies/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   uploadBabyAvatar: async (id: number, file: File) => {
-    const form = await formDataWithFile('file', file)
+    const ready = await compressImageIfTooLarge(file)
+    const form = await formDataWithFile('file', ready)
     // POST (not PUT): matches other media uploads and avoids Safari FormData+PUT quirks.
     return request<Baby>(`/api/babies/${id}/avatar`, { method: 'POST', body: form })
   },
