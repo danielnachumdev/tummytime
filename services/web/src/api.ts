@@ -203,6 +203,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>
 }
 
+/** Copy disk-backed File into memory so Safari+service-worker uploads don't send an empty body. */
+async function formDataWithFile(field: string, file: File): Promise<FormData> {
+  const buffer = await file.arrayBuffer()
+  const type = file.type || undefined
+  const blob = new Blob([buffer], type ? { type } : undefined)
+  const form = new FormData()
+  form.append(field, blob, file.name || 'upload')
+  return form
+}
+
 export const api = {
   me: () => request<User | null>('/api/auth/me'),
   registrationOpen: () =>
@@ -263,9 +273,9 @@ export const api = {
   updateBaby: (id: number, body: Partial<Baby>) =>
     request<Baby>(`/api/babies/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   uploadBabyAvatar: async (id: number, file: File) => {
-    const form = new FormData()
-    form.append('file', file)
-    return request<Baby>(`/api/babies/${id}/avatar`, { method: 'PUT', body: form })
+    const form = await formDataWithFile('file', file)
+    // POST (not PUT): matches other media uploads and avoids Safari FormData+PUT quirks.
+    return request<Baby>(`/api/babies/${id}/avatar`, { method: 'POST', body: form })
   },
   deleteBabyAvatar: (id: number) =>
     request<Baby>(`/api/babies/${id}/avatar`, { method: 'DELETE' }),

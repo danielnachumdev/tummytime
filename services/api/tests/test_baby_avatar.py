@@ -78,12 +78,14 @@ def test_baby_avatar_upload_get_replace_delete(tmp_path, monkeypatch) -> None:
     )
     assert upload.status_code == 200, upload.text
     body = upload.json()
-    assert body["avatar_url"] == f"/api/babies/{baby_id}/avatar"
+    assert body["avatar_url"].startswith(f"/api/babies/{baby_id}/avatar?v=")
 
     content = client.get(body["avatar_url"])
     assert content.status_code == 200
     assert content.content == _PNG
     assert "image/png" in content.headers.get("content-type", "")
+    disposition = content.headers.get("content-disposition", "")
+    assert disposition.startswith("inline")
 
     rejected = client.put(
         f"/api/babies/{baby_id}/avatar",
@@ -91,6 +93,13 @@ def test_baby_avatar_upload_get_replace_delete(tmp_path, monkeypatch) -> None:
     )
     assert rejected.status_code == 400
     assert "JPEG" in rejected.json()["detail"]
+
+    empty = client.post(
+        f"/api/babies/{baby_id}/avatar",
+        files={"file": ("empty.png", BytesIO(b""), "image/png")},
+    )
+    assert empty.status_code == 400
+    assert "Empty" in empty.json()["detail"]
 
     too_big = client.put(
         f"/api/babies/{baby_id}/avatar",
@@ -109,7 +118,7 @@ def test_baby_avatar_upload_get_replace_delete(tmp_path, monkeypatch) -> None:
         files={"file": ("avatar2.png", BytesIO(_PNG), "image/png")},
     )
     assert replace.status_code == 200, replace.text
-    assert replace.json()["avatar_url"] == f"/api/babies/{baby_id}/avatar"
+    assert replace.json()["avatar_url"].startswith(f"/api/babies/{baby_id}/avatar?v=")
 
     deleted = client.delete(f"/api/babies/{baby_id}/avatar")
     assert deleted.status_code == 200
@@ -117,3 +126,25 @@ def test_baby_avatar_upload_get_replace_delete(tmp_path, monkeypatch) -> None:
 
     missing = client.get(f"/api/babies/{baby_id}/avatar")
     assert missing.status_code == 404
+
+
+def test_baby_avatar_accepts_jpg_alias_and_sniffs_missing_type(tmp_path, monkeypatch) -> None:
+    client = _client(tmp_path, monkeypatch)
+    baby_id = _register_and_baby(client)
+
+    jpg_alias = client.post(
+        f"/api/babies/{baby_id}/avatar",
+        files={"file": ("avatar.jpg", BytesIO(_PNG), "image/jpg")},
+    )
+    assert jpg_alias.status_code == 200, jpg_alias.text
+    assert jpg_alias.json()["avatar_url"].startswith(f"/api/babies/{baby_id}/avatar?v=")
+
+    sniffed = client.post(
+        f"/api/babies/{baby_id}/avatar",
+        files={"file": ("avatar.png", BytesIO(_PNG), "")},
+    )
+    assert sniffed.status_code == 200, sniffed.text
+    content = client.get(sniffed.json()["avatar_url"])
+    assert content.status_code == 200
+    assert content.content == _PNG
+    assert "image/png" in content.headers.get("content-type", "")
