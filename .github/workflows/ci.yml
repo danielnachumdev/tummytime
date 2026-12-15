@@ -16,33 +16,51 @@ permissions:
   contents: read
   pull-requests: read
 
+# Path filtering is opt-in via `paths` on reusable lanes (empty = always run).
+# Pin lanes that pass `paths` to the actions commit that added the feature until
+# danielnachumdev/actions#57 merges and CD moves @latest; then switch pins back
+# to @latest and drop paths-filter-ref (defaults to latest).
+
 jobs:
   python:
     name: Python
-    uses: danielnachumdev/actions/.github/workflows/python.yml@latest
+    uses: danielnachumdev/actions/.github/workflows/python.yml@4b75eac1fa83e0e8e6b1337e83738c816f48edfb
     with:
       working-directory: services/api
       python-versions: '["3.12","3.13"]'
       sync-args: "--group dev"
       pytest-command: "sh -c 'ruff check src tests && pytest -q'"
+      paths: |
+        services/api/**
+      paths-filter-ref: 4b75eac1fa83e0e8e6b1337e83738c816f48edfb
 
   node:
     name: Node
-    uses: danielnachumdev/actions/.github/workflows/node.yml@latest
+    uses: danielnachumdev/actions/.github/workflows/node.yml@4b75eac1fa83e0e8e6b1337e83738c816f48edfb
     with:
       working-directory: services/web
       node-versions: '["20","22"]'
+      paths: |
+        services/web/**
+      paths-filter-ref: 4b75eac1fa83e0e8e6b1337e83738c816f48edfb
 
   github-yaml:
     name: GitHub YAML
-    uses: danielnachumdev/actions/.github/workflows/github-yaml.yml@latest
+    uses: danielnachumdev/actions/.github/workflows/github-yaml.yml@4b75eac1fa83e0e8e6b1337e83738c816f48edfb
+    with:
+      paths: |
+        .github/**
+      paths-filter-ref: 4b75eac1fa83e0e8e6b1337e83738c816f48edfb
 
   rebase-guard:
     name: Rebase guard
-    uses: danielnachumdev/actions/.github/workflows/rebase-guard.yml@latest
+    uses: danielnachumdev/actions/.github/workflows/rebase-guard.yml@4b75eac1fa83e0e8e6b1337e83738c816f48edfb
     with:
       alembic-root: services/api/alembic
       base-ref: origin/main
+      paths: |
+        services/api/alembic/**
+      paths-filter-ref: 4b75eac1fa83e0e8e6b1337e83738c816f48edfb
 
   semver:
     name: Semver
