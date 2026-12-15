@@ -18,11 +18,12 @@ PERMISSIONS: list[tuple[str, str]] = [
     ("reminders:manage", "Manage reminder rules and notifications"),
     ("push:manage", "Manage Web Push subscriptions"),
     ("tokens:manage", "Create and revoke API tokens"),
+    ("app:admin", "Manage users, roles, families, and invites across the app"),
 ]
 
 _ALL_CODES = [code for code, _ in PERMISSIONS]
 
-_PARENT_CODES = list(_ALL_CODES)
+_PARENT_CODES = [code for code in _ALL_CODES if not code.startswith("app:")]
 
 _AGENT_CORE = [
     "family:read",
@@ -54,6 +55,9 @@ _AGENT_CARE = [
     "care:write",
 ]
 
+APP_ADMIN_ROLE = "app_admin"
+APP_ADMIN_PERMISSION = "app:admin"
+
 ROLES: dict[str, tuple[str, list[str]]] = {
     "parent": (
         "Full family access (babies, care, growth, milestones, music, reminders, push, tokens)",
@@ -71,16 +75,30 @@ ROLES: dict[str, tuple[str, list[str]]] = {
         "Read family/babies and read/write care events only",
         _AGENT_CARE,
     ),
+    APP_ADMIN_ROLE: (
+        "App-wide administrator (users, roles, families, invites)",
+        [APP_ADMIN_PERMISSION],
+    ),
 }
 
 # System roles that only downscope API tokens; never assignable to memberships.
 TOKEN_ROLE_NAMES = frozenset({"agent_worker", "agent_readonly", "agent_care"})
+
+# System roles assigned on the user (not a family membership).
+APP_ROLE_NAMES = frozenset({APP_ADMIN_ROLE})
+
+# Permissions that only apply to signed-in sessions (never via API tokens).
+APP_PERMISSION_CODES = frozenset({APP_ADMIN_PERMISSION})
 
 DEFAULT_MEMBERSHIP_ROLE = "parent"
 
 
 def is_token_role(name: str) -> bool:
     return name in TOKEN_ROLE_NAMES
+
+
+def is_app_role(name: str) -> bool:
+    return name in APP_ROLE_NAMES
 
 
 class RbacSeeder:

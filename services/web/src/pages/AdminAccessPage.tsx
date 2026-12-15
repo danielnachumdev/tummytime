@@ -23,7 +23,7 @@ function asTab(value: string | null): Tab {
 export function AdminAccessPage() {
   const { user } = useAuth()
   // Same outcome as an unknown route: non-admins get no hint the console exists.
-  if (!user?.is_app_admin) return <Navigate to="/" replace />
+  if (!user?.permissions?.includes('app:admin')) return <Navigate to="/" replace />
   return <AdminConsole user={user} />
 }
 

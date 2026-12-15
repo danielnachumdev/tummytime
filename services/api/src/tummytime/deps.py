@@ -139,6 +139,8 @@ def require_perm(permission: str):
 
 def require_app_admin(request: Request, db: Session = Depends(get_db)) -> User:
     """Signed-in app administrator. API tokens never grant app-admin access."""
+    from tummytime.seed.rbac_seeder import APP_ADMIN_PERMISSION
+
     principal = resolve_principal(request, db)
     if principal is None:
         raise HTTPException(status_code=401, detail="Not authenticated")
@@ -147,9 +149,9 @@ def require_app_admin(request: Request, db: Session = Depends(get_db)) -> User:
             status_code=403,
             detail="App admin actions require a signed-in session, not an API token",
         )
-    if not principal.user.is_app_admin:
-        raise HTTPException(status_code=403, detail="App admin only")
     _ensure_rbac(db)
+    if not RbacService(db).principal_has_permission(principal, APP_ADMIN_PERMISSION):
+        raise HTTPException(status_code=403, detail="App admin only")
     return principal.user
 
 

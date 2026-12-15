@@ -1,4 +1,4 @@
-"""0009 upgrade on a pre-app-admin database (fictional demo rows only)."""
+"""0009+0010 upgrade on a pre-app-admin database (fictional demo rows only)."""
 
 import sqlalchemy as sa
 from alembic.config import Config
@@ -66,8 +66,15 @@ def test_upgrade_promotes_earliest_user_and_drops_family_admin(
     command.upgrade(cfg, "head")
 
     with engine.connect() as conn:
+        cols = {
+            row[1]
+            for row in conn.exec_driver_sql("PRAGMA table_info(users)").fetchall()
+        }
+        assert "is_app_admin" not in cols
         admins = conn.exec_driver_sql(
-            "SELECT id FROM users WHERE is_app_admin = 1"
+            "SELECT ur.user_id FROM user_roles ur "
+            "JOIN roles r ON r.id = ur.role_id "
+            "WHERE r.name = 'app_admin' ORDER BY ur.user_id"
         ).scalars().all()
         assert admins == [1]
         assert conn.exec_driver_sql(
@@ -79,13 +86,13 @@ def test_upgrade_promotes_earliest_user_and_drops_family_admin(
         assert roles == ["parent"]
         assert conn.exec_driver_sql(
             "SELECT name FROM roles ORDER BY name"
-        ).scalars().all() == ["parent"]
-        assert conn.exec_driver_sql(
-            "SELECT code FROM permissions"
-        ).scalars().all() == ["care:read"]
+        ).scalars().all() == ["app_admin", "parent"]
+        assert set(
+            conn.exec_driver_sql("SELECT code FROM permissions").scalars().all()
+        ) == {"app:admin", "care:read"}
         assert conn.exec_driver_sql(
             "SELECT COUNT(*) FROM role_permissions"
-        ).scalar() == 1
+        ).scalar() == 2
         tokens = dict(
             conn.exec_driver_sql("SELECT id, role_id FROM api_tokens").tuples().all()
         )

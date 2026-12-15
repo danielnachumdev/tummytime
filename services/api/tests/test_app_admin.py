@@ -135,11 +135,13 @@ def test_first_registered_user_is_app_admin_and_invitee_is_not(
 
     assert admin_user["is_app_admin"] is True
     assert admin_user["role"] == "parent"
+    assert "app:admin" in admin_user["permissions"]
     assert admin.get("/api/auth/me").json()["is_app_admin"] is True
 
     assert parent_user["is_app_admin"] is False
     assert parent.get("/api/auth/me").json()["is_app_admin"] is False
     perms = set(parent_user["permissions"])
+    assert "app:admin" not in perms
     assert "family:invite" not in perms
     assert "users:admin" not in perms
     assert {"care:write", "tokens:manage"} <= perms
@@ -404,12 +406,16 @@ def test_roles_listing_marks_system_and_token_roles(tmp_path, monkeypatch) -> No
     assert roles["parent"]["is_system"] is True
     assert roles["parent"]["scope"] == "membership"
     assert roles["parent"]["member_count"] == 1
+    assert roles["app_admin"]["scope"] == "app"
+    assert roles["app_admin"]["permissions"] == ["app:admin"]
+    assert roles["app_admin"]["member_count"] == 1
     for name in ("agent_worker", "agent_readonly", "agent_care"):
         assert roles[name]["scope"] == "token"
     codes = {p["code"] for p in admin.get("/api/admin/permissions").json()}
+    assert "app:admin" in codes
     assert "family:invite" not in codes
     assert "users:admin" not in codes
-    assert set(roles["parent"]["permissions"]) == codes
+    assert set(roles["parent"]["permissions"]) == codes - {"app:admin"}
 
     # Token downscope roles still mint for the admin's own tokens.
     token_roles = {r["name"] for r in admin.get("/api/tokens/roles").json()}
@@ -432,10 +438,17 @@ def test_custom_role_crud_and_system_immutability(tmp_path, monkeypatch) -> None
         "/api/admin/roles", json={"name": "admin", "permissions": []}
     ).status_code == 400
     assert admin.post(
+        "/api/admin/roles", json={"name": "app_admin", "permissions": []}
+    ).status_code == 400
+    assert admin.post(
         "/api/admin/roles", json={"name": "parent", "permissions": []}
     ).status_code == 409
     assert admin.post(
         "/api/admin/roles", json={"name": "viewer", "permissions": ["nope:read"]}
+    ).status_code == 400
+    assert admin.post(
+        "/api/admin/roles",
+        json={"name": "sneaky", "permissions": ["app:admin"]},
     ).status_code == 400
 
     created = admin.post(

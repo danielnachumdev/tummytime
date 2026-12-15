@@ -38,11 +38,11 @@ Public GitHub must never contain real family data. Apply to **code, fixtures, sc
 
 ## Auth model
 
-- Register creates a **family** + `parent` membership; the **first** registered user becomes **app admin** (`users.is_app_admin`, exposed on `GET /api/auth/me`)
-- One family per user; every membership holds a membership role (`parent` system role or an admin-defined custom role)
-- **App admin** (Settings → Admin console, `/api/admin/*`): users + role assignment, app-admin promote/demote (never the last enabled admin), custom roles (system roles read-only; custom deletable only when unassigned), families (create / rename / move users / delete with all data + media), disable accounts (blocks login, revokes sessions, tokens, push)
+- Register creates a **family** + `parent` membership; the **first** registered user gets the system RBAC role `app_admin` (`user_roles` → permission `app:admin`, exposed on `GET /api/auth/me` as `permissions` / derived `is_app_admin`)
+- One family per user; every membership holds a membership role (`parent` system role or an admin-defined custom role). App-scoped roles (`app_admin`) are assigned via `user_roles`, not a users table flag
+- **App admin** (Settings → Admin console, `/api/admin/*`): gated by `app:admin`; users + membership role assignment, app-admin promote/demote via RBAC (never the last enabled admin), custom roles (system roles read-only; custom deletable only when unassigned), families (create / rename / move users / delete with all data + media), disable accounts (blocks login, revokes sessions, tokens, push)
 - **Invites are app-admin only** (`/api/admin/invites`: family + role + optional email); parents cannot invite. Existing-account emails are rejected — move the user instead
-- Admin endpoints require a **session cookie**; API tokens never grant app admin (403)
+- Admin endpoints require a **session cookie**; API tokens never receive `app:admin` (403)
 - Multiple **babies** per family; all parents share full access
 - Session cookie auth (`tummytime_session`) for the SPA; cookie carries `users.session_epoch` so disabling an account invalidates live sessions
 - **API tokens** (Settings → API tokens): mint Bearer tokens for AI agents

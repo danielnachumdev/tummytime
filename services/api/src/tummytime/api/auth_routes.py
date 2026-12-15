@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from tummytime.admin.account_access import set_user_app_admin
 from tummytime.auth.principal import Principal
 from tummytime.auth.rbac.rbac_gateway import RbacGateway
 from tummytime.auth.rbac.rbac_service import RbacService
@@ -25,7 +26,7 @@ from tummytime.schemas import (
 )
 from tummytime.security import api_token_hasher, hash_password, session_codec, verify_password
 from tummytime.seed import rbac_seeder
-from tummytime.seed.rbac_seeder import DEFAULT_MEMBERSHIP_ROLE
+from tummytime.seed.rbac_seeder import APP_ADMIN_PERMISSION, DEFAULT_MEMBERSHIP_ROLE
 
 router = APIRouter(prefix="/api")
 
@@ -89,7 +90,7 @@ def _user_out(
         role=membership.role if membership else None,
         preferences=_prefs(user),
         permissions=permissions,
-        is_app_admin=user.is_app_admin and auth_principal.token is None,
+        is_app_admin=APP_ADMIN_PERMISSION in permissions,
     )
 
 
@@ -135,7 +136,6 @@ def register(body: RegisterBody, response: Response, db: Session = Depends(get_d
         display_name=body.display_name.strip(),
         password_hash=hash_password(body.password),
         preferences_json='{"locale":"he","theme":"light"}',
-        is_app_admin=True,
     )
     db.add(user)
     db.flush()
@@ -147,6 +147,8 @@ def register(body: RegisterBody, response: Response, db: Session = Depends(get_d
             family_id=family.id, user_id=user.id, role=DEFAULT_MEMBERSHIP_ROLE
         )
     )
+    _ensure_rbac(db)
+    set_user_app_admin(db, user.id, enabled=True)
     db.commit()
     ensure_default_rules(db, family.id)
     _set_session(response, user)

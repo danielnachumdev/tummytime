@@ -13,6 +13,8 @@ from tummytime.admin.account_access import (
     disable_user,
     enabled_app_admin_count,
     revoke_api_tokens,
+    set_user_app_admin,
+    user_is_app_admin,
 )
 from tummytime.admin.family_purge import purge_family
 from tummytime.auth.rbac.rbac_gateway import RbacGateway
@@ -25,6 +27,7 @@ from tummytime.models import (
     Permission,
     Role,
     User,
+    UserRole,
 )
 from tummytime.reminder_engine import ensure_default_rules
 from tummytime.schemas import (
@@ -45,7 +48,7 @@ from tummytime.schemas import (
     PermissionOut,
 )
 from tummytime.security import api_token_hasher
-from tummytime.seed.rbac_seeder import DEFAULT_MEMBERSHIP_ROLE
+from tummytime.seed.rbac_seeder import APP_ADMIN_ROLE, DEFAULT_MEMBERSHIP_ROLE
 
 AppAdmin = Annotated[User, Depends(require_app_admin)]
 
@@ -92,14 +95,16 @@ def _user_out(db: Session, user: User) -> AdminUserOut:
         family_id=family.id if family else None,
         family_name=family.name if family else None,
         role=membership.role if membership else None,
-        is_app_admin=user.is_app_admin,
+        is_app_admin=user_is_app_admin(db, user.id),
         disabled_at=user.disabled_at,
         created_at=user.created_at,
     )
 
 
 def _guard_last_admin(db: Session, user: User, action: str) -> None:
-    if user.is_app_admin and enabled_app_admin_count(db, excluding_user_id=user.id) == 0:
+    if user_is_app_admin(db, user.id) and enabled_app_admin_count(
+        db, excluding_user_id=user.id
+    ) == 0:
         raise HTTPException(status_code=409, detail=f"Cannot {action} the last app admin")
 
 
@@ -219,7 +224,7 @@ def set_app_admin(
         raise HTTPException(status_code=409, detail="Enable the account first")
     if not body.is_app_admin:
         _guard_last_admin(db, user, "demote")
-    user.is_app_admin = body.is_app_admin
+    set_user_app_admin(db, user.id, enabled=body.is_app_admin)
     db.commit()
     return _user_out(db, user)
 
@@ -327,7 +332,12 @@ def delete_family(
     admin_member = db.scalar(
         select(User.id)
         .join(FamilyMembership, FamilyMembership.user_id == User.id)
-        .where(FamilyMembership.family_id == family.id, User.is_app_admin.is_(True))
+        .join(UserRole, UserRole.user_id == User.id)
+        .join(Role, Role.id == UserRole.role_id)
+        .where(
+            FamilyMembership.family_id == family.id,
+            Role.name == APP_ADMIN_ROLE,
+        )
         .limit(1)
     )
     if admin_member is not None:
