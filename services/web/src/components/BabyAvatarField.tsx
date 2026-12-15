@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BabyAvatar } from './BabyAvatar'
 import { Button } from './Button'
+import './BabyAvatarField.css'
 
 const ACCEPT = 'image/jpeg,image/png,image/webp'
 

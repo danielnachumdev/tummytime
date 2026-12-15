@@ -16,6 +16,7 @@ import {
   type StatsWindow,
 } from '../lib/careActivitySeries'
 import { EmptyState } from './Feedback'
+import './CareActivityChart.css'
 
 const CHART_HEIGHT = 200
 

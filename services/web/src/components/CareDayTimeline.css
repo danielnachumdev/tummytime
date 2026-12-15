@@ -1,0 +1,186 @@
+/* ---------- Care day timeline ---------- */
+
+.care-day-timeline {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.care-day-timeline-hours {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: end;
+  padding-inline-end: 0.25rem;
+}
+
+.care-day-timeline-hours-spacer {
+  display: block;
+}
+
+.care-day-timeline-hours-track {
+  position: relative;
+  height: 1rem;
+}
+
+.care-day-timeline-hour {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+html[dir='rtl'] .care-day-timeline-hour {
+  transform: translateX(50%);
+}
+
+.care-day-strip {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.care-day-strip-label {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.care-day-strip-day {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-2);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.care-day-strip-count {
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.care-day-strip-lanes {
+  position: relative;
+  display: grid;
+  gap: 0.28rem;
+  padding: 0.35rem 0.4rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.care-day-lane {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: 0.35rem;
+  align-items: center;
+  min-height: 1.35rem;
+}
+
+.care-day-lane-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.care-day-lane-track {
+  position: relative;
+  height: 1.1rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface-solid) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 80%, transparent);
+}
+
+.care-day-marker {
+  position: absolute;
+  top: 50%;
+  width: 0.72rem;
+  height: 0.72rem;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--surface-solid);
+  border-radius: 999px;
+  background: var(--tone, var(--brand));
+  transform: translate(-50%, -50%);
+  box-shadow: var(--shadow-sm);
+}
+
+html[dir='rtl'] .care-day-marker {
+  transform: translate(50%, -50%);
+}
+
+.care-day-now {
+  position: absolute;
+  top: 0.2rem;
+  bottom: 0.2rem;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--accent);
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0.85;
+  z-index: 1;
+}
+
+html[dir='rtl'] .care-day-now {
+  transform: translateX(50%);
+}
+
+.care-day-timeline-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.9rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.care-day-timeline-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.care-day-lane-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--brand);
+}
+
+.care-day-lane-dot[data-lane='feed'] {
+  background: var(--tone-feed-left);
+}
+
+.care-day-lane-dot[data-lane='diaper'] {
+  background: var(--tone-pee);
+}
+
+@media (max-width: 420px) {
+  .care-day-timeline-hours,
+  .care-day-strip {
+    grid-template-columns: 3.6rem minmax(0, 1fr);
+  }
+
+  .care-day-lane {
+    grid-template-columns: 2.6rem minmax(0, 1fr);
+  }
+
+  .care-day-lane-label {
+    font-size: 0.62rem;
+  }
+}

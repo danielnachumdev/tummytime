@@ -12,6 +12,7 @@ import {
 } from '../lib/careActivitySeries'
 import { dayKey, formatDayHeading, formatTime } from '../lib/format'
 import { EmptyState } from './Feedback'
+import './CareDayTimeline.css'
 
 type Props = {
   events: CareEvent[]

@@ -15,6 +15,7 @@ import { PageHeader } from '../components/PageHeader'
 import { Section } from '../components/Section'
 import { useToast } from '../components/Toast'
 import { formatDate, parseApiDate } from '../lib/format'
+import './AdminAccessPage.css'
 
 function hasAdmin(user: { permissions?: string[] } | null): boolean {
   return Boolean(user?.permissions?.includes('users:admin'))

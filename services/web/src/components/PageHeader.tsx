@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { usePageTitle } from '../lib/usePageTitle'
 import { ButtonLink } from './Button'
+import './PageHeader.css'
 
 type Props = {
   title: string

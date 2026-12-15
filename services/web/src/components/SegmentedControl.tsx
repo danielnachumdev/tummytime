@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
+import './SegmentedControl.css'
 
 export type SegmentOption<T extends string> = {
   value: T

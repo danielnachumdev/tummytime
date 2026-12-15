@@ -1,0 +1,29 @@
+/* ---------- Tones (care kinds etc.) — keep last so they override component defaults ---------- */
+
+[data-tone='feed-left'] {
+  --tone: var(--tone-feed-left);
+}
+
+[data-tone='feed-right'] {
+  --tone: var(--tone-feed-right);
+}
+
+[data-tone='feed-bottle'] {
+  --tone: var(--tone-feed-bottle);
+}
+
+[data-tone='pee'] {
+  --tone: var(--tone-pee);
+}
+
+[data-tone='poop'] {
+  --tone: var(--tone-poop);
+}
+
+[data-tone='milestone'] {
+  --tone: var(--tone-milestone);
+}
+
+[data-tone='brand'] {
+  --tone: var(--tone-brand);
+}

@@ -43,6 +43,7 @@ import {
   toTimeInputValue,
   toUtcDateInputValue,
 } from '../lib/format'
+import './BabyDetailPage.css'
 
 type MilestoneView = 'catalog' | 'timeline'
 

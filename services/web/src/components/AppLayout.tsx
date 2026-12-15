@@ -7,6 +7,7 @@ import { applyTheme, type ThemePreference } from '../lib/theme'
 import { BabySwitcher } from './BabySwitcher'
 import { Icon, type IconName } from './Icon'
 import { ToastProvider } from './Toast'
+import './AppLayout.css'
 
 type NavItem = {
   key: string

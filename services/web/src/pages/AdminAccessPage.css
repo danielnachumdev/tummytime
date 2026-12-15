@@ -1,0 +1,14 @@
+/* ---------- Admin access ---------- */
+
+.admin-member-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.admin-member-actions .input {
+  min-width: 7.5rem;
+  width: auto;
+}

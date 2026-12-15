@@ -1,0 +1,68 @@
+/* ---------- Baby switcher ---------- */
+
+.baby-switcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--tap);
+  padding: 0.25rem 0.85rem 0.25rem 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+[dir='rtl'] .baby-switcher {
+  padding: 0.25rem 0.3rem 0.25rem 0.85rem;
+}
+
+.baby-switcher.has-select:hover {
+  border-color: var(--brand);
+}
+
+.baby-switcher-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.baby-switcher select {
+  appearance: none;
+  min-width: 0;
+  max-width: 11rem;
+  padding: 0;
+  padding-inline-end: 1.25rem;
+  border: 0;
+  background: transparent;
+  font-weight: 600;
+  font-size: max(1rem, 16px);
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.baby-switcher select:focus {
+  outline: none;
+}
+
+.baby-switcher:focus-within {
+  box-shadow: var(--ring);
+}
+
+.baby-switcher-chevron {
+  position: absolute;
+  inset-inline-end: 0.75rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.sidebar .baby-switcher {
+  width: 100%;
+}
+
+.sidebar .baby-switcher select {
+  flex: 1;
+  max-width: none;
+}

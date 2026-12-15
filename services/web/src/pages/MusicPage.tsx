@@ -17,6 +17,7 @@ import {
   resolveMusicEmbed,
   type MusicEmbed,
 } from '../musicEmbed'
+import './MusicPage.css'
 
 type AddMode = 'link' | 'upload'
 type PlayMode = 'upload' | 'embed' | null

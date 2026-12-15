@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Icon } from './Icon'
+import './Button.css'
 
 /** Compact switch between the two supported languages (no server sync). */
 export function LanguageToggle() {

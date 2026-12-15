@@ -1,0 +1,299 @@
+/* ---------- Chips ---------- */
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.3rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-family: var(--font-numeric);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Growth & milestones ---------- */
+
+.inline-form {
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+@media (min-width: 620px) {
+  .inline-form {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+  }
+
+  .inline-form > .btn {
+    min-height: var(--control-h);
+  }
+}
+
+.catalog {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.catalog-band {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.5rem;
+}
+
+.catalog-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.6rem;
+  row-gap: 0.15rem;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px dashed color-mix(in srgb, var(--tone-milestone) 45%, transparent);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+
+.catalog-item:hover {
+  border-style: solid;
+  background: color-mix(in srgb, var(--tone-milestone) 8%, transparent);
+}
+
+.catalog-item .icon {
+  grid-row: span 2;
+  color: var(--tone-milestone);
+}
+
+.catalog-title {
+  font-weight: 600;
+}
+
+.catalog-meta {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.list-row:has(.milestone-media) {
+  align-items: flex-start;
+}
+
+.list-row:has(.milestone-media) .list-main {
+  align-items: flex-start;
+}
+
+.list-row:has(.milestone-media) .list-icon {
+  margin-top: 0.65rem;
+}
+
+.milestone-media {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.55rem;
+  width: 100%;
+}
+
+.milestone-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: 0.45rem;
+}
+
+.milestone-media-item {
+  position: relative;
+  min-width: 0;
+}
+
+.milestone-media-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  cursor: zoom-in;
+}
+
+.milestone-media-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.milestone-media-player,
+.milestone-media-audio {
+  width: 100%;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.milestone-media-player {
+  aspect-ratio: 16 / 10;
+  max-height: 10rem;
+}
+
+.milestone-media-file {
+  display: block;
+  padding: 0.55rem;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 0.82rem;
+  word-break: break-word;
+}
+
+.milestone-media-remove {
+  position: absolute;
+  top: 0.25rem;
+  inset-inline-end: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 72%, transparent);
+  color: #fff;
+  cursor: pointer;
+}
+
+.milestone-media-remove:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.milestone-media-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.milestone-media-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: color-mix(in srgb, #000 72%, transparent);
+}
+
+.milestone-media-lightbox img {
+  max-width: min(100%, 42rem);
+  max-height: min(78vh, 42rem);
+  border-radius: var(--radius);
+  object-fit: contain;
+}
+
+.milestone-timeline {
+  list-style: none;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+
+.milestone-timeline-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.1rem 1fr;
+  column-gap: 0.75rem;
+  padding-bottom: 1rem;
+}
+
+.milestone-timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.milestone-timeline-item::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0.4rem;
+  top: 0.85rem;
+  bottom: 0;
+  width: 2px;
+  background: color-mix(in srgb, var(--tone-milestone) 35%, transparent);
+}
+
+.milestone-timeline-item:last-child::before {
+  display: none;
+}
+
+.milestone-timeline-marker {
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-top: 0.45rem;
+  border-radius: 50%;
+  background: var(--tone-milestone);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-milestone) 18%, transparent);
+  z-index: 1;
+}
+
+.milestone-timeline-card {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--tone-milestone) 7%, var(--surface-2));
+}
+
+.milestone-timeline-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+}
+
+.milestone-timeline-title {
+  font-weight: 650;
+}
+
+.milestone-timeline-date {
+  color: var(--muted);
+  font-family: var(--font-numeric);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.milestone-timeline-meta,
+.milestone-timeline-notes {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.milestone-timeline-notes {
+  color: var(--ink);
+}
+
+.milestone-timeline-card .milestone-media {
+  margin-top: 0.4rem;
+}

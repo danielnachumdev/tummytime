@@ -1,0 +1,45 @@
+/* ---------- Care activity chart ---------- */
+
+.care-activity-chart {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.care-activity-chart-plot {
+  width: 100%;
+  min-width: 0;
+  min-height: 200px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface-solid) 70%, transparent);
+  padding: 0.35rem 0.15rem 0.15rem;
+}
+
+.care-activity-chart-plot .recharts-responsive-container {
+  min-width: 0 !important;
+}
+
+.care-activity-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.care-activity-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.care-activity-swatch {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}

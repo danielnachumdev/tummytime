@@ -1,0 +1,58 @@
+/* ---------- Toast ---------- */
+
+.toast-region {
+  position: fixed;
+  inset-inline: 0;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 0.75rem);
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  padding: 0 1rem;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 28rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+  animation: rise 0.2s ease-out;
+}
+
+[dir='rtl'] .toast {
+  padding: 0.5rem 1rem 0.5rem 0.5rem;
+}
+
+.toast-error .icon {
+  color: var(--danger);
+}
+
+.toast-message {
+  flex: 1;
+  font-weight: 600;
+}
+
+.toast-action {
+  min-height: 40px;
+  padding: 0.3rem 0.9rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--bg) 16%, transparent);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+@media (min-width: 900px) {
+  .toast-region {
+    bottom: 1.5rem;
+    padding-inline-start: var(--sidebar-w);
+  }
+}

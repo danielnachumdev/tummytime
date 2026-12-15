@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Tip } from '../api'
 import { Icon } from './Icon'
+import './TipCard.css'
 
 export function TipCard({ tip, label }: { tip: Tip; label?: ReactNode }) {
   return (

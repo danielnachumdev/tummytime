@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon, type IconName } from './Icon'
+import './List.css'
 
 export function List({ children, label }: { children: ReactNode; label?: string }) {
   return (
