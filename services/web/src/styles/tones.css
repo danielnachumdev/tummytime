@@ -1,29 +1,31 @@
-/* ---------- Tones (care kinds etc.) — keep last so they override component defaults ---------- */
+/* ---------- Tones (care kinds etc.) ---------- */
+/* Must beat colocated component defaults (`.quick-tile { --tone: … }`, `.list-icon`, `.stat`).
+   Attribute alone ties class specificity; prefix with `html` so kind colors win after CSS colocation. */
 
-[data-tone='feed-left'] {
+html [data-tone='feed-left'] {
   --tone: var(--tone-feed-left);
 }
 
-[data-tone='feed-right'] {
+html [data-tone='feed-right'] {
   --tone: var(--tone-feed-right);
 }
 
-[data-tone='feed-bottle'] {
+html [data-tone='feed-bottle'] {
   --tone: var(--tone-feed-bottle);
 }
 
-[data-tone='pee'] {
+html [data-tone='pee'] {
   --tone: var(--tone-pee);
 }
 
-[data-tone='poop'] {
+html [data-tone='poop'] {
   --tone: var(--tone-poop);
 }
 
-[data-tone='milestone'] {
+html [data-tone='milestone'] {
   --tone: var(--tone-milestone);
 }
 
-[data-tone='brand'] {
+html [data-tone='brand'] {
   --tone: var(--tone-brand);
 }
