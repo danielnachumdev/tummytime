@@ -715,9 +715,14 @@ export function BabyDetailPage() {
         id="milestones"
         description={t('milestonesMediaHint')}
         action={
-          <ButtonLink to={`/babies/${id}/album`} variant="secondary" size="sm" icon="book">
-            {t('openAlbum')}
-          </ButtonLink>
+          <>
+            <ButtonLink to={`/babies/${id}/firsts`} variant="secondary" size="sm" icon="star">
+              {t('openFirsts')}
+            </ButtonLink>
+            <ButtonLink to={`/babies/${id}/album`} variant="secondary" size="sm" icon="book">
+              {t('openAlbum')}
+            </ButtonLink>
+          </>
         }
       >
         <SegmentedControl

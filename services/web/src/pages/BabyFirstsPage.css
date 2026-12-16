@@ -1,0 +1,84 @@
+.firsts-stage {
+  position: relative;
+  min-height: 28rem;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background:
+    radial-gradient(100% 70% at 100% 0%, color-mix(in srgb, var(--tone-milestone) 28%, transparent), transparent 50%),
+    linear-gradient(160deg, var(--bg-deep), var(--bg));
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+  padding-block-end: 4.5rem;
+}
+
+.firsts-slide {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-width: 28rem;
+}
+
+.firsts-photo {
+  width: min(100%, 22rem);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface-solid);
+}
+
+.firsts-photo.is-empty {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.firsts-kicker {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--brand);
+}
+
+.firsts-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 6vw, 2.5rem);
+  line-height: 1.15;
+}
+
+.firsts-body {
+  margin: 0;
+  color: var(--muted);
+}
+
+.firsts-controls {
+  position: absolute;
+  inset-inline: 1.25rem;
+  bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.firsts-progress {
+  display: flex;
+  flex: 1;
+  gap: 0.35rem;
+}
+
+.firsts-progress > span {
+  flex: 1;
+  height: 0.28rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.firsts-progress > span.is-done {
+  background: var(--brand);
+}
+
+.firsts-progress > span.is-current {
+  background: color-mix(in srgb, var(--brand) 55%, transparent);
+}

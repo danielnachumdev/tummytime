@@ -510,5 +510,14 @@
   "growthStoryHeightBody": "Length you logged — a gentle arc from first to latest.",
   "growthStoryPercentileSoft": "Soft WHO percentile labels: about {{from}} → {{to}}.",
   "growthStorySinceKicker": "Since last measurement",
-  "growthStorySinceBody": "Days since the latest growth log — a reminder to measure when you’re ready, not a deadline."
+  "growthStorySinceBody": "Days since the latest growth log — a reminder to measure when you’re ready, not a deadline.",
+  "openFirsts": "Open firsts",
+  "firstsEyebrow": "Firsts",
+  "firstsTitle": "Firsts reel",
+  "firstsEmptyTitle": "No firsts yet",
+  "firstsEmptyBody": "Mark a milestone as achieved on the baby page — it will show up here.",
+  "firstsStoryLabel": "Firsts story",
+  "firstsSlideMeta": "{{index}} of {{total}}",
+  "firstsPrev": "Previous first",
+  "firstsNext": "Next first"
 }

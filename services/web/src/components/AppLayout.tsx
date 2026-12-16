@@ -24,7 +24,7 @@ function useNavItems(): NavItem[] {
   const { selected } = useBabies()
   const babyBase = selected ? `/babies/${selected.id}` : null
   const onLog = /^\/babies\/\d+\/log\/?$/.test(pathname)
-  const onBaby = /^\/babies\/\d+(\/(album|wrapped|growth-story))?\/?$/.test(pathname)
+  const onBaby = /^\/babies\/\d+(\/(album|wrapped|growth-story|firsts))?\/?$/.test(pathname)
 
   return [
     { key: 'home', to: '/', label: t('home'), icon: 'home', active: pathname === '/' },

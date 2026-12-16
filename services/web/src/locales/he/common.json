@@ -510,5 +510,14 @@
   "growthStoryHeightBody": "אורך שרשמתם — קשת עדינה מהראשונה לאחרונה.",
   "growthStoryPercentileSoft": "תוויות אחוזון WHO רכות: בערך {{from}} → {{to}}.",
   "growthStorySinceKicker": "מאז המדידה האחרונה",
-  "growthStorySinceBody": "ימים מאז רישום הצמיחה האחרון — תזכורת למדוד כשתהיו מוכנים, לא דדליין."
+  "growthStorySinceBody": "ימים מאז רישום הצמיחה האחרון — תזכורת למדוד כשתהיו מוכנים, לא דדליין.",
+  "openFirsts": "פתיחת ראשונים",
+  "firstsEyebrow": "ראשונים",
+  "firstsTitle": "סרט ראשונים",
+  "firstsEmptyTitle": "עדיין אין ראשונים",
+  "firstsEmptyBody": "סמנו אבן דרך כהושגה בעמוד התינוק — היא תופיע כאן.",
+  "firstsStoryLabel": "סיפור ראשונים",
+  "firstsSlideMeta": "{{index}} מתוך {{total}}",
+  "firstsPrev": "ראשון קודם",
+  "firstsNext": "ראשון הבא"
 }
