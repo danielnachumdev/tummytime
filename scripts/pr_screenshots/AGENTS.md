@@ -22,16 +22,23 @@ cd services/web && npm run dev               # :5173
 python3 scripts/pr_screenshots/seed_demo.py
 # → writes /tmp/tummytime-pr-demo/state.json (primary_baby_id, family_id, etc.)
 
-# 3) Capture ONLY the shots this PR needs (light + dark by default)
+# 3) See available shot names (optional)
+scripts/pr_screenshots/screenshots.sh --list-shots
+
+# 4) Capture ONLY the shots this PR needs (light + dark by default)
 scripts/pr_screenshots/screenshots.sh /tmp/tummytime-pr-shots --shots log
 # Compose UI:
 # TUMMYTIME_WEB_URL=http://127.0.0.1:8088 \
 #   scripts/pr_screenshots/screenshots.sh /tmp/tummytime-pr-shots --shots home,settings
-# New route not in the catalog yet:
+# Baby-scoped surfaces (album, week, firsts, …):
+# TUMMYTIME_WEB_URL=http://127.0.0.1:8088 \
+#   scripts/pr_screenshots/screenshots.sh /tmp/tummytime-pr-shots \
+#   --shots album,growth-story,firsts,week
+# Route not in the catalog yet (pre-merge feature PR):
 # scripts/pr_screenshots/screenshots.sh /tmp/tummytime-pr-shots \
 #   --shots my-page --extra my-page:/my-page
 
-# 4) Attach those files into the PR body Proof (not comments)
+# 5) Attach those files into the PR body Proof (not comments)
 scripts/pr_screenshots/attach_to_pr.sh <PR_NUMBER> \
   /tmp/tummytime-pr-shots/log-light.png#Log\ light \
   /tmp/tummytime-pr-shots/log-dark.png#Log\ dark
@@ -39,11 +46,43 @@ scripts/pr_screenshots/attach_to_pr.sh <PR_NUMBER> \
 
 ## Built-in `--shots` names
 
-`login` · `register` · `home` · `babies` (alias of home) · `log` · `growth` · `baby-detail` (alias of growth) · `wrapped` · `music` · `settings`
+Print the live table anytime:
 
-`log` / `growth` / `baby-detail` / `wrapped` need seed `primary_baby_id` or `TUMMYTIME_DEMO_BABY_ID`.
+```bash
+scripts/pr_screenshots/screenshots.sh --list-shots
+```
 
-Add permanent catalog entries in `screenshots.sh` when a page ships on `main`. Until then use `--extra name:/path` (or `TUMMYTIME_EXTRA_SHOTS`).
+| Name | Path | Notes |
+| ---- | ---- | ----- |
+| `login` | `/login` | Logged-out; theme-neutral, once |
+| `register` | `/register` | Logged-out; theme-neutral, once |
+| `home` | `/` | Babies list |
+| `babies` | `/` | Alias of `home` |
+| `log` | `/babies/<id>/log` | Needs seed `primary_baby_id` |
+| `growth` | `/babies/<id>` | Baby detail / growth |
+| `baby-detail` | `/babies/<id>` | Alias of `growth` |
+| `week` | `/babies/<id>/week` | Printable week sheet |
+| `album` | `/babies/<id>/album` | Milestone photo album (+ Lupa export UI) |
+| `firsts` | `/babies/<id>/firsts` | Firsts timeline reel |
+| `growth-story` | `/babies/<id>/growth-story` | Growth story view |
+| `wrapped` | `/babies/<id>/wrapped` | Year-in-review story |
+| `music` | `/music` | |
+| `settings` | `/settings` | Care-nudge toggles, theme, Lupa connect, links to tokens/admin |
+| `tokens` | `/tokens` | API tokens |
+| `admin` | `/admin` | App admin console (seed owner is first user → admin) |
+
+Baby-scoped shots (`log`, `growth`, `baby-detail`, `week`, `album`, `firsts`, `growth-story`, `wrapped`) need seed `primary_baby_id` or `TUMMYTIME_DEMO_BABY_ID`.
+
+### Intentional omissions
+
+| Surface | Why omitted |
+| ------- | ----------- |
+| `/invite/:token` | Needs a live invite token; use `--extra invite:/invite/<token>` from admin invites |
+| Lupa OAuth redirect | External browser flow, not an in-app SPA page |
+
+### Adding shots for new feature PRs
+
+When a PR adds a new SPA route on `main`, add a permanent `--shots` name in `screenshots.sh` in that same PR (or a follow-up `noBump` docs PR). Until merge, use `--extra name:/path`. Do not wait for a separate catalog PR if the route ships with the feature.
 
 ## PII rules
 
