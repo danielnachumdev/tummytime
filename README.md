@@ -2,8 +2,6 @@
 
 Family baby-tracking PWA: care events, growth vs WHO percentiles, milestones, development tips, music, and customizable Web Push reminders.
 
-**Deploy / Raft / secrets:** private [`tummytime-deploy`](https://github.com/danielnachumdev/tummytime-deploy) (not this repo).
-
 ## Stack
 
 | Piece | Role |
