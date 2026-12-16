@@ -560,7 +560,16 @@ export function BabyDetailPage() {
         />
       </Section>
 
-      <Section title={t('growth')} icon="sprout" id="growth">
+      <Section
+        title={t('growth')}
+        icon="sprout"
+        id="growth"
+        action={
+          <ButtonLink to={`/babies/${id}/growth-story`} variant="secondary" size="sm" icon="sprout">
+            {t('openGrowthStory')}
+          </ButtonLink>
+        }
+      >
         <StatGrid>
           <StatTile
             icon="scale"

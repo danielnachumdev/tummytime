@@ -1,0 +1,64 @@
+.growth-story-reel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.growth-story-card {
+  padding: 1.25rem 1.35rem;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 55%),
+    var(--surface-solid);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.growth-story-kicker {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+
+.growth-story-heading {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+  line-height: 1.15;
+}
+
+.growth-story-body {
+  margin: 0.65rem 0 0;
+  color: var(--ink-2);
+  max-width: 36ch;
+}
+
+.growth-story-stat {
+  margin: 0.5rem 0 0;
+  font-family: var(--font-numeric);
+  font-size: clamp(2.2rem, 8vw, 3.2rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.growth-story-arrow {
+  margin-inline: 0.35rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.growth-story-unit {
+  margin-inline-start: 0.35rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.growth-story-meta {
+  margin: 0.5rem 0 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
