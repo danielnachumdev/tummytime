@@ -52,6 +52,8 @@ addopts = [
 # deprecates that alias. Keep until the FastAPI/Starlette stack picks up the fix.
 filterwarnings = [
     "ignore:The anyio.abc.BlockingPortal alias is deprecated.*:DeprecationWarning:starlette\\.testclient",
+    # xdist + NullPool can still race a late GC of sqlite3 connections.
+    "ignore:unclosed database in:ResourceWarning",
 ]
 markers = [
     "unit: fast mocked unit tests",
@@ -87,6 +89,8 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "httpx>=0.29.0",
+    # Starlette TestClient prefers httpx2 (silences StarletteDeprecationWarning).
+    "httpx2>=2.18.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.9.0",

@@ -4,13 +4,12 @@ from tests.unit.base import ApiTestCase
 
 
 class TestBirthStatsAndRecordedAt(ApiTestCase):
-    def boot_registered(self, tmp_path, monkeypatch):
-        client = self.boot_client(tmp_path, monkeypatch)
-        self.register_parent(client, password="password123")
+    def _setup_registered(self, tmp_path, monkeypatch):
+        client, _user = self.boot_registered(tmp_path, monkeypatch, password="password123")
         return client
 
     def test_create_baby_with_birth_stats_seeds_measurement(self, tmp_path, monkeypatch) -> None:
-        self.boot_registered(tmp_path, monkeypatch)
+        self._setup_registered(tmp_path, monkeypatch)
         birth = date(2026, 1, 15)
         payload = self.http.post(
             "/api/babies",
@@ -36,7 +35,7 @@ class TestBirthStatsAndRecordedAt(ApiTestCase):
         assert recorded.astimezone(UTC) == datetime(2026, 1, 15, 12, 0, 0, tzinfo=UTC)
 
     def test_create_baby_without_birth_stats_skips_measurement(self, tmp_path, monkeypatch) -> None:
-        self.boot_registered(tmp_path, monkeypatch)
+        self._setup_registered(tmp_path, monkeypatch)
         baby = self.http.post(
             "/api/babies", json={"name": "Demo Baby", "birth_date": date.today().isoformat()}
         ).json()
@@ -46,7 +45,7 @@ class TestBirthStatsAndRecordedAt(ApiTestCase):
         assert measurements == []
 
     def test_measurement_and_event_accept_explicit_recorded_at(self, tmp_path, monkeypatch) -> None:
-        self.boot_registered(tmp_path, monkeypatch)
+        self._setup_registered(tmp_path, monkeypatch)
         baby_id = self.http.post(
             "/api/babies", json={"name": "Demo Baby", "birth_date": date.today().isoformat()}
         ).json()["id"]

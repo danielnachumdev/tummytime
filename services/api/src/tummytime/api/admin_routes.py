@@ -353,7 +353,7 @@ def delete_family(
 
 @router.get("/invites", response_model=list[AdminInviteOut])
 def list_invites(_admin: AppAdmin, db: Session = Depends(get_db)) -> list[AdminInviteOut]:
-    names = dict(db.execute(select(Family.id, Family.name)).tuples().all())
+    names = dict(db.execute(select(Family.id, Family.name)).all())
     invites = db.scalars(
         select(FamilyInvite).order_by(FamilyInvite.created_at.desc(), FamilyInvite.id.desc())
     )

@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from tests.shared.http import HttpClient
+from tests.shared.media import PNG_1X1
 from tests.unit.base import AppAdminFixture, InviteCreator
 from tummytime.models import (
     ApiToken,
@@ -22,12 +23,6 @@ from tummytime.models import (
     ReminderRule,
     Track,
     User,
-)
-
-_PNG = (
-    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
-    b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\x0f"
-    b"\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
 )
 
 ADMIN_ENDPOINTS = [
@@ -59,37 +54,61 @@ class TestAppAdmin:
     def setup_method(self) -> None:
         self.fx = AppAdminFixture()
 
+    def teardown_method(self) -> None:
+        self.admin = None
+        self.parent = None
+        self.admin_http = None
+        self.parent_http = None
+
     def _http(self, client: TestClient) -> HttpClient:
         return self.fx.http_for(client)
+
+    def _prepare(self, tmp_path, monkeypatch):
+        """Boot admin + co-parent; stash clients/http on self."""
+        admin, admin_user, parent, parent_user = self.fx.prepare_with_parent(
+            tmp_path, monkeypatch
+        )
+        self.admin = admin
+        self.admin_user = admin_user
+        self.parent = parent
+        self.parent_user = parent_user
+        self.admin_http = self._http(admin)
+        self.parent_http = self._http(parent)
+        return admin, admin_user, parent, parent_user
+
+    def _boot_admin(self, tmp_path, monkeypatch):
+        admin, admin_user = self.fx.boot_admin(tmp_path, monkeypatch)
+        self.admin = admin
+        self.admin_user = admin_user
+        self.admin_http = self._http(admin)
+        return admin, admin_user
 
     def test_first_registered_user_is_app_admin_and_invitee_is_not(
         self, tmp_path, monkeypatch
     ) -> None:
-        admin, admin_user, parent, parent_user = self.fx.prepare_with_parent(tmp_path, monkeypatch)
-        assert admin_user["is_app_admin"] is True
-        assert admin_user["role"] == "parent"
-        assert "app:admin" in admin_user["permissions"]
-        assert self._http(admin).get("/api/auth/me").json()["is_app_admin"] is True
-        assert parent_user["is_app_admin"] is False
-        assert self._http(parent).get("/api/auth/me").json()["is_app_admin"] is False
-        perms = set(parent_user["permissions"])
+        self._prepare(tmp_path, monkeypatch)
+        assert self.admin_user["is_app_admin"] is True
+        assert self.admin_user["role"] == "parent"
+        assert "app:admin" in self.admin_user["permissions"]
+        assert self.admin_http.get("/api/auth/me").json()["is_app_admin"] is True
+        assert self.parent_user["is_app_admin"] is False
+        assert self.parent_http.get("/api/auth/me").json()["is_app_admin"] is False
+        perms = set(self.parent_user["permissions"])
         assert "app:admin" not in perms
         assert "family:invite" not in perms
         assert "users:admin" not in perms
         assert {"care:write", "tokens:manage"} <= perms
 
     def test_admin_endpoints_forbid_non_admin(self, tmp_path, monkeypatch) -> None:
-        _admin, _admin_user, parent, _parent_user = self.fx.prepare_with_parent(
-            tmp_path, monkeypatch
-        )
-        parent_http = self._http(parent)
+        self._prepare(tmp_path, monkeypatch)
+        parent_http = self.parent_http
         for method, path, body in ADMIN_ENDPOINTS:
             res = parent_http.request(method, path, json=body, expect_status=403)
             assert res.json()["detail"] == "App admin only"
 
     def test_admin_endpoints_reject_app_admin_api_token(self, tmp_path, monkeypatch) -> None:
-        admin, _admin_user = self.fx.boot_admin(tmp_path, monkeypatch)
-        token = self.fx.mint_token(admin)
+        self._boot_admin(tmp_path, monkeypatch)
+        token = self.fx.mint_token(self.admin)
         bearer = self._http(self.fx.fresh_client())
         headers = {"Authorization": f"Bearer {token}"}
         for method, path, body in ADMIN_ENDPOINTS:
@@ -99,31 +118,27 @@ class TestAppAdmin:
     def test_token_me_hides_app_admin_and_unauthenticated_is_401(
         self, tmp_path, monkeypatch
     ) -> None:
-        admin, _admin_user = self.fx.boot_admin(tmp_path, monkeypatch)
-        token = self.fx.mint_token(admin)
+        self._boot_admin(tmp_path, monkeypatch)
+        token = self.fx.mint_token(self.admin)
         bearer = self._http(self.fx.fresh_client())
         me = bearer.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
         assert me.json()["is_app_admin"] is False
         self._http(self.fx.fresh_client()).get("/api/admin/users", expect_status=401)
 
     def test_parents_cannot_create_invites_anywhere(self, tmp_path, monkeypatch) -> None:
-        _admin, _admin_user, parent, parent_user = self.fx.prepare_with_parent(
-            tmp_path, monkeypatch
-        )
-        parent_http = self._http(parent)
+        self._prepare(tmp_path, monkeypatch)
+        parent_http = self.parent_http
         legacy = parent_http.post("/api/family/invites", json={}, expect_status=None)
         assert legacy.status in {404, 405}
         parent_http.post(
             "/api/admin/invites",
-            json={"family_id": parent_user["family_id"]},
+            json={"family_id": self.parent_user["family_id"]},
             expect_status=403,
         )
 
     def test_list_users_and_change_role(self, tmp_path, monkeypatch) -> None:
-        admin, _admin_user, _parent, parent_user = self.fx.prepare_with_parent(
-            tmp_path, monkeypatch
-        )
-        admin_http = self._http(admin)
+        self._prepare(tmp_path, monkeypatch)
+        admin_http = self.admin_http
         rows = admin_http.get("/api/admin/users").json()
         assert [r["email"] for r in rows] == ["admin@example.com", "parent@example.com"]
         assert rows[0]["is_app_admin"] is True
@@ -133,26 +148,26 @@ class TestAppAdmin:
             json={"name": "viewer", "permissions": ["babies:read", "care:read"]},
             expect_status=201,
         )
-        changed = admin_http.patch(
-            f"/api/admin/users/{parent_user['id']}/role", json={"role": "viewer"}
-        )
+        uid = self.parent_user["id"]
+        changed = admin_http.patch(f"/api/admin/users/{uid}/role", json={"role": "viewer"})
         assert changed.json()["role"] == "viewer"
         admin_http.patch(
-            f"/api/admin/users/{parent_user['id']}/role",
+            f"/api/admin/users/{uid}/role",
             json={"role": "agent_care"},
             expect_status=400,
         )
         admin_http.patch(
-            f"/api/admin/users/{parent_user['id']}/role",
+            f"/api/admin/users/{uid}/role",
             json={"role": "nope"},
             expect_status=400,
         )
 
     def test_last_app_admin_cannot_be_demoted_or_disabled(self, tmp_path, monkeypatch) -> None:
-        admin, admin_user, parent, parent_user = self.fx.prepare_with_parent(tmp_path, monkeypatch)
-        admin_http = self._http(admin)
-        parent_http = self._http(parent)
-        me = admin_user["id"]
+        self._prepare(tmp_path, monkeypatch)
+        admin_http = self.admin_http
+        parent_http = self.parent_http
+        me = self.admin_user["id"]
+        parent_id = self.parent_user["id"]
         admin_http.patch(
             f"/api/admin/users/{me}/app-admin",
             json={"is_app_admin": False},
@@ -161,7 +176,7 @@ class TestAppAdmin:
         admin_http.post(f"/api/admin/users/{me}/disable", expect_status=409)
         admin_http.delete(f"/api/admin/users/{me}/membership", expect_status=409)
         admin_http.patch(
-            f"/api/admin/users/{parent_user['id']}/app-admin", json={"is_app_admin": True}
+            f"/api/admin/users/{parent_id}/app-admin", json={"is_app_admin": True}
         )
         assert parent_http.get("/api/auth/me").json()["is_app_admin"] is True
         admin_http.patch(
@@ -170,7 +185,7 @@ class TestAppAdmin:
         )
         admin_http.get("/api/admin/users", expect_status=403)
         parent_http.patch(
-            f"/api/admin/users/{parent_user['id']}/app-admin",
+            f"/api/admin/users/{parent_id}/app-admin",
             json={"is_app_admin": False},
             expect_status=409,
         )
@@ -178,22 +193,21 @@ class TestAppAdmin:
     def test_disable_blocks_login_and_revokes_sessions_and_tokens(
         self, tmp_path, monkeypatch
     ) -> None:
-        admin, _admin_user, parent, parent_user = self.fx.prepare_with_parent(tmp_path, monkeypatch)
-        token = self.fx.mint_token(parent)
+        self._prepare(tmp_path, monkeypatch)
+        token = self.fx.mint_token(self.parent)
         bearer_headers = {"Authorization": f"Bearer {token}"}
-        self._http(parent).get("/api/babies", headers=bearer_headers)
-        admin_http = self._http(admin)
-        disabled = admin_http.post(f"/api/admin/users/{parent_user['id']}/disable")
+        self.parent_http.get("/api/babies", headers=bearer_headers)
+        disabled = self.admin_http.post(f"/api/admin/users/{self.parent_user['id']}/disable")
         assert disabled.json()["disabled_at"] is not None
-        self._assert_disabled_session_and_token(parent, bearer_headers)
-        self._assert_reenable_keeps_old_cookie_dead(admin, parent, parent_user, bearer_headers)
+        self._assert_disabled_session_and_token(self.parent, bearer_headers)
+        self._assert_reenable_keeps_old_cookie_dead(
+            self.admin, self.parent, self.parent_user, bearer_headers
+        )
 
     def test_remove_from_family_disables_until_moved(self, tmp_path, monkeypatch) -> None:
-        admin, _admin_user, _parent, parent_user = self.fx.prepare_with_parent(
-            tmp_path, monkeypatch
-        )
-        admin_http = self._http(admin)
-        uid = parent_user["id"]
+        self._prepare(tmp_path, monkeypatch)
+        admin_http = self.admin_http
+        uid = self.parent_user["id"]
         removed = admin_http.delete(f"/api/admin/users/{uid}/membership")
         assert removed.json()["family_id"] is None
         assert removed.json()["disabled_at"] is not None
@@ -205,27 +219,26 @@ class TestAppAdmin:
         admin_http.post(f"/api/admin/users/{uid}/enable")
 
     def test_move_user_changes_family_and_revokes_tokens(self, tmp_path, monkeypatch) -> None:
-        admin, _admin_user, parent, parent_user = self.fx.prepare_with_parent(tmp_path, monkeypatch)
-        admin_http = self._http(admin)
-        parent_http = self._http(parent)
-        token = self.fx.mint_token(parent)
+        self._prepare(tmp_path, monkeypatch)
+        admin_http = self.admin_http
+        parent_http = self.parent_http
+        token = self.fx.mint_token(self.parent)
         other = self.fx.create_family(admin_http, "Second Family")
-        admin_http.post(
-            f"/api/admin/users/{parent_user['id']}/move", json={"family_id": other["id"]}
-        )
+        uid = self.parent_user["id"]
+        admin_http.post(f"/api/admin/users/{uid}/move", json={"family_id": other["id"]})
         assert parent_http.get("/api/auth/me").json()["family_id"] == other["id"]
         self._http(self.fx.fresh_client()).get(
             "/api/babies", headers={"Authorization": f"Bearer {token}"}, expect_status=401
         )
         admin_http.post(
-            f"/api/admin/users/{parent_user['id']}/move",
+            f"/api/admin/users/{uid}/move",
             json={"family_id": 9999},
             expect_status=404,
         )
 
     def test_invite_with_custom_role_into_other_family(self, tmp_path, monkeypatch) -> None:
-        admin, _admin_user = self.fx.boot_admin(tmp_path, monkeypatch)
-        admin_http = self._http(admin)
+        self._boot_admin(tmp_path, monkeypatch)
+        admin_http = self.admin_http
         other = self.fx.create_family(admin_http, "Second Family")
         admin_http.post(
             "/api/admin/roles",
@@ -257,11 +270,9 @@ class TestAppAdmin:
         admin_http.delete(f"/api/admin/invites/{body['id']}", expect_status=409)
 
     def test_invite_validation_and_revoke(self, tmp_path, monkeypatch) -> None:
-        admin, admin_user, _parent, _parent_user = self.fx.prepare_with_parent(
-            tmp_path, monkeypatch
-        )
-        admin_http = self._http(admin)
-        fid = admin_user["family_id"]
+        self._prepare(tmp_path, monkeypatch)
+        admin_http = self.admin_http
+        fid = self.admin_user["family_id"]
         existing = admin_http.post(
             "/api/admin/invites",
             json={"family_id": fid, "email": "Parent@Example.com"},
@@ -280,8 +291,8 @@ class TestAppAdmin:
         admin_http.get(f"/api/auth/invites/{pending['token']}", expect_status=404)
 
     def test_roles_listing_marks_system_and_token_roles(self, tmp_path, monkeypatch) -> None:
-        admin, _admin_user = self.fx.boot_admin(tmp_path, monkeypatch)
-        admin_http = self._http(admin)
+        self._boot_admin(tmp_path, monkeypatch)
+        admin_http = self.admin_http
         roles = {r["name"]: r for r in admin_http.get("/api/admin/roles").json()}
         assert "admin" not in roles
         assert roles["parent"]["is_system"] is True
@@ -301,24 +312,24 @@ class TestAppAdmin:
         assert {"parent", "agent_worker", "agent_readonly", "agent_care"} <= token_roles
 
     def test_custom_role_crud_and_system_immutability(self, tmp_path, monkeypatch) -> None:
-        admin, _admin_user, parent, parent_user = self.fx.prepare_with_parent(tmp_path, monkeypatch)
-        admin_http = self._http(admin)
+        self._prepare(tmp_path, monkeypatch)
+        admin_http = self.admin_http
         roles = {r["name"]: r for r in admin_http.get("/api/admin/roles").json()}
         self._assert_system_roles_immutable(admin_http, roles)
         self._assert_custom_role_validation(admin_http)
         role = self._create_viewer_role(admin_http)
-        self._assert_rename_propagates(admin_http, parent, parent_user, role)
-        self._assert_delete_blocked_until_unused(admin_http, parent_user, role)
+        self._assert_rename_propagates(admin_http, self.parent, self.parent_user, role)
+        self._assert_delete_blocked_until_unused(admin_http, self.parent_user, role)
 
     def test_deleting_custom_role_revokes_downscoped_tokens(self, tmp_path, monkeypatch) -> None:
-        admin, _admin_user = self.fx.boot_admin(tmp_path, monkeypatch)
-        admin_http = self._http(admin)
+        self._boot_admin(tmp_path, monkeypatch)
+        admin_http = self.admin_http
         role = admin_http.post(
             "/api/admin/roles",
             json={"name": "reader", "permissions": ["babies:read"]},
             expect_status=201,
         ).json()
-        token = self.fx.mint_token(admin, role_id=role["id"])
+        token = self.fx.mint_token(self.admin, role_id=role["id"])
         headers = {"Authorization": f"Bearer {token}"}
         bearer = self._http(self.fx.fresh_client())
         bearer.get("/api/babies", headers=headers)
@@ -326,10 +337,8 @@ class TestAppAdmin:
         bearer.get("/api/babies", headers=headers, expect_status=401)
 
     def test_family_create_rename_and_list_counts(self, tmp_path, monkeypatch) -> None:
-        admin, _admin_user, _parent, _parent_user = self.fx.prepare_with_parent(
-            tmp_path, monkeypatch
-        )
-        admin_http = self._http(admin)
+        self._prepare(tmp_path, monkeypatch)
+        admin_http = self.admin_http
         admin_http.post(
             "/api/babies", json={"name": "Demo Baby", "birth_date": date.today().isoformat()}
         )
@@ -353,9 +362,10 @@ class TestAppAdmin:
         assert rows["Renamed Family"]["baby_count"] == 0
 
     def test_delete_family_guards(self, tmp_path, monkeypatch) -> None:
-        admin, admin_user, _parent, parent_user = self.fx.prepare_with_parent(tmp_path, monkeypatch)
-        admin_http = self._http(admin)
-        own = admin_user["family_id"]
+        self._prepare(tmp_path, monkeypatch)
+        admin_http = self.admin_http
+        own = self.admin_user["family_id"]
+        parent_id = self.parent_user["id"]
         admin_http.request(
             "DELETE",
             f"/api/admin/families/{own}",
@@ -370,10 +380,10 @@ class TestAppAdmin:
             expect_status=400,
         )
         admin_http.post(
-            f"/api/admin/users/{parent_user['id']}/move", json={"family_id": other["id"]}
+            f"/api/admin/users/{parent_id}/move", json={"family_id": other["id"]}
         )
         admin_http.patch(
-            f"/api/admin/users/{parent_user['id']}/app-admin", json={"is_app_admin": True}
+            f"/api/admin/users/{parent_id}/app-admin", json={"is_app_admin": True}
         )
         admin_http.request(
             "DELETE",
@@ -385,8 +395,8 @@ class TestAppAdmin:
     def test_delete_family_purges_data_media_and_disables_members(
         self, tmp_path, monkeypatch
     ) -> None:
-        admin, admin_user = self.fx.boot_admin(tmp_path, monkeypatch)
-        admin_http = self._http(admin)
+        self._boot_admin(tmp_path, monkeypatch)
+        admin_http = self.admin_http
         other = self.fx.create_family(admin_http, "Second Family")
         member, member_user = self.fx.join_invite(
             InviteCreator().create(admin_http, family_id=other["id"])["token"],
@@ -413,7 +423,7 @@ class TestAppAdmin:
             pending["id"],
             member_user["id"],
             own_baby,
-            admin_user["family_id"],
+            self.admin_user["family_id"],
         )
         self._http(member).get("/api/babies", expect_status=401)
         self._http(self.fx.fresh_client()).get(
@@ -526,7 +536,7 @@ class TestAppAdmin:
         bid = baby["id"]
         member_http.post(
             f"/api/babies/{bid}/avatar",
-            files={"file": ("avatar.png", BytesIO(_PNG), "image/png")},
+            files={"file": ("avatar.png", BytesIO(PNG_1X1), "image/png")},
         )
         member_http.post(f"/api/babies/{bid}/events", json={"kind": "pee"})
         member_http.post(f"/api/babies/{bid}/measurements", json={"weight_kg": 4.2})
@@ -535,7 +545,7 @@ class TestAppAdmin:
         ).json()
         member_http.post(
             f"/api/babies/{bid}/milestones/{milestone['id']}/media",
-            files={"file": ("demo.png", BytesIO(_PNG), "image/png")},
+            files={"file": ("demo.png", BytesIO(PNG_1X1), "image/png")},
         )
         member_http.post(
             "/api/tracks/upload",
