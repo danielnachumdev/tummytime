@@ -58,10 +58,30 @@ export function BabyAlbumPage() {
   const [pageIndex, setPageIndex] = useState(() => Math.max(0, Number(searchParams.get('page') || 1) - 1))
   const [turn, setTurn] = useState<Turn | null>(null)
   const [viewing, setViewing] = useState<{ slot: AlbumMediaSlot; title: string } | null>(null)
+  const [exportBusy, setExportBusy] = useState(false)
+  const [exportError, setExportError] = useState('')
   const bookRef = useRef<HTMLDivElement>(null)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const rtl = i18n.dir(i18n.language) === 'rtl'
   const closeViewer = useCallback(() => setViewing(null), [])
+
+  async function exportLupa() {
+    setExportBusy(true)
+    setExportError('')
+    try {
+      const { blob, filename } = await api.exportAlbumEpb(id)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setExportError(errorMessage(err, t('albumExportError')))
+    } finally {
+      setExportBusy(false)
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -174,8 +194,21 @@ export function BabyAlbumPage() {
         eyebrow={t('albumEyebrow')}
         title={t('albumTitle', { name: baby.name })}
         backTo={`/babies/${id}`}
+        actions={
+          <Button
+            variant="secondary"
+            icon="download"
+            busy={exportBusy}
+            disabled={total <= 0}
+            onClick={() => void exportLupa()}
+          >
+            {t('albumExportLupa')}
+          </Button>
+        }
       />
       {error && <Notice tone="error">{error}</Notice>}
+      {exportError && <Notice tone="error">{exportError}</Notice>}
+      <p className="album-export-hint">{t('albumExportLupaHint')}</p>
 
       <div className="album" role="region" aria-label={t('albumBookLabel')}>
         <div

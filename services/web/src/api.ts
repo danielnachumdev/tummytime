@@ -483,6 +483,24 @@ export const api = {
     return request<WrappedReport>(`/api/babies/${babyId}/wrapped?${q}`)
   },
 
+  exportAlbumEpb: async (babyId: number) => {
+    const res = await fetch(`/api/babies/${babyId}/album/export.epb`, { credentials: 'include' })
+    if (!res.ok) {
+      let detail = res.statusText
+      try {
+        const body = await res.json()
+        detail = body.detail || detail
+      } catch {
+        /* ignore */
+      }
+      throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail))
+    }
+    const blob = await res.blob()
+    const disposition = res.headers.get('Content-Disposition') || ''
+    const match = /filename="([^"]+)"/.exec(disposition)
+    const filename = match?.[1] ?? `tummytime-album-baby-${babyId}.epb`
+    return { blob, filename }
+  },
   exportEventsCsv: async (babyId: number) => {
     const res = await fetch(`/api/babies/${babyId}/events/export.csv`, { credentials: 'include' })
     if (!res.ok) {
