@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api, type Baby, type CareEvent, type CareEventImportResult, type CareStats } from '../api'
 import { useRouteBaby } from '../babies'
-import { Button } from '../components/Button'
+import { Button, ButtonLink } from '../components/Button'
 import { CareActivityChart } from '../components/CareActivityChart'
 import { CareDayTimeline } from '../components/CareDayTimeline'
 import { DiaryTimeline } from '../components/DiaryTimeline'
@@ -142,7 +142,16 @@ export function BabyLogPage() {
 
   return (
     <>
-      <PageHeader eyebrow={baby.name} title={t('navLog')} subtitle={formatAge(baby.age_days, t)} />
+      <PageHeader
+        eyebrow={baby.name}
+        title={t('navLog')}
+        subtitle={formatAge(baby.age_days, t)}
+        actions={
+          <ButtonLink to={`/babies/${id}/week`} variant="secondary" size="sm" icon="download">
+            {t('openWeekSheet')}
+          </ButtonLink>
+        }
+      />
       {error && <Notice tone="error">{error}</Notice>}
 
       <Section title={t('quickLog')} description={t('quickLogHint')}>

@@ -519,5 +519,19 @@
   "firstsStoryLabel": "Firsts story",
   "firstsSlideMeta": "{{index}} of {{total}}",
   "firstsPrev": "Previous first",
-  "firstsNext": "Next first"
+  "firstsNext": "Next first",
+  "openWeekSheet": "Print week",
+  "weekSheetEyebrow": "Week sheet",
+  "weekSheetTitle": "Last 7 days",
+  "weekSheetPrint": "Print",
+  "weekSheetDocTitle": "{{name}} — week sheet",
+  "weekSheetDocRange": "{{from}} – {{to}}",
+  "weekSheetEmptyTitle": "Nothing logged this week",
+  "weekSheetEmptyBody": "Care events from the last seven local days will show here for printing.",
+  "weekSheetNoEvents": "No events this day",
+  "weekSheetColTime": "Time",
+  "weekSheetColKind": "Kind",
+  "weekSheetColDuration": "Duration",
+  "weekSheetColBy": "By",
+  "weekSheetGenerated": "Generated {{when}}"
 }
