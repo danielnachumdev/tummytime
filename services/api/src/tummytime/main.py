@@ -13,6 +13,7 @@ from tummytime.api import (
     auth_routes,
     baby_routes,
     growth_routes,
+    lupa_routes,
     music_routes,
     push_routes,
     reminder_routes,
@@ -114,6 +115,7 @@ def create_app() -> FastAPI:
     app.include_router(admin_routes.router)
     app.include_router(baby_routes.router)
     app.include_router(growth_routes.router)
+    app.include_router(lupa_routes.router)
     app.include_router(reminder_routes.router)
     app.include_router(push_routes.router)
     app.include_router(music_routes.router)

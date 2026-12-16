@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     db_pool_max_overflow: int = 30
     db_pool_timeout_seconds: float = 5.0
     db_pool_recycle_seconds: int = 1800
+    # Official Lupa remote MCP (app/online albums). Empty redirect → first CORS origin.
+    lupa_mcp_url: str = "https://mcp.lupa.co.il/mcp"
+    lupa_oauth_redirect_uri: str = ""
 
 
     @property
