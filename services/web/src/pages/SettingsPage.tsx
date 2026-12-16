@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api, type ReminderRule } from '../api'
 import { useAuth } from '../auth'
@@ -48,10 +49,14 @@ export function SettingsPage() {
   const [customBody, setCustomBody] = useState('')
   const [fireAt, setFireAt] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
+  const [lupaConnected, setLupaConnected] = useState(false)
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const load = useCallback(async () => {
     try {
-      setRules(await api.listReminders())
+      const [reminderRows, lupa] = await Promise.all([api.listReminders(), api.lupaStatus()])
+      setRules(reminderRows)
+      setLupaConnected(Boolean(lupa.connected))
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     }
@@ -60,6 +65,22 @@ export function SettingsPage() {
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    const flag = searchParams.get('lupa')
+    if (!flag) return
+    if (flag === 'connected') {
+      toast({ message: t('lupaConnectedToast') })
+      void load()
+    } else if (flag === 'error') {
+      const detail = searchParams.get('detail')
+      setError(detail ? `${t('lupaConnectError')}: ${detail}` : t('lupaConnectError'))
+    }
+    const next = new URLSearchParams(searchParams)
+    next.delete('lupa')
+    next.delete('detail')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams, t, toast, load])
 
   async function run(key: string, action: () => Promise<void>) {
     setError('')
@@ -402,6 +423,46 @@ export function SettingsPage() {
             </Button>
           </form>
         </Disclosure>
+      </Section>
+
+      <Section title={t('lupa')} icon="link" id="lupa" description={t('lupaHint')}>
+        <SettingList>
+          <SettingRow
+            title={t('lupaConnection')}
+            hint={lupaConnected ? t('lupaConnected') : t('lupaNotConnected')}
+          >
+            {lupaConnected ? (
+              <Button
+                variant="secondary"
+                icon="logout"
+                busy={busy === 'lupa-disconnect'}
+                onClick={() =>
+                  void run('lupa-disconnect', async () => {
+                    await api.lupaOAuthDisconnect()
+                    setLupaConnected(false)
+                    toast({ message: t('lupaDisconnectedToast') })
+                  })
+                }
+              >
+                {t('lupaDisconnect')}
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                icon="external"
+                busy={busy === 'lupa-connect'}
+                onClick={() =>
+                  void run('lupa-connect', async () => {
+                    const { authorize_url } = await api.lupaOAuthStart()
+                    window.location.assign(authorize_url)
+                  })
+                }
+              >
+                {t('lupaConnect')}
+              </Button>
+            )}
+          </SettingRow>
+        </SettingList>
       </Section>
 
       <Section title={t('account')} icon="user" id="account">

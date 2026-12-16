@@ -522,6 +522,33 @@ export const api = {
     const filename = match?.[1] ?? `tummytime-album-baby-${babyId}.epb`
     return { blob, filename }
   },
+  lupaStatus: () =>
+    request<{
+      connected: boolean
+      connected_at?: string | null
+      updated_at?: string | null
+      expires_at?: string | null
+    }>('/api/lupa/status'),
+  lupaOAuthStart: () =>
+    request<{ authorize_url: string; redirect_uri: string }>('/api/lupa/oauth/start', {
+      method: 'POST',
+    }),
+  lupaOAuthDisconnect: () =>
+    request<{ status: string }>('/api/lupa/oauth/disconnect', { method: 'POST' }),
+  lupaAlbumExport: (babyId: number) =>
+    request<{
+      ok: boolean
+      album_id: string
+      baby_name: string
+      uploaded: number
+      unique_photos: number
+      skipped: number
+      open_url?: string | null
+      closed?: boolean
+      album_status?: string | null
+      hint: string
+    }>(`/api/lupa/babies/${babyId}/album/export`, { method: 'POST' }),
+
   exportEventsCsv: async (babyId: number) => {
     const res = await fetch(`/api/babies/${babyId}/events/export.csv`, { credentials: 'include' })
     if (!res.ok) {

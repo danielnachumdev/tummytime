@@ -2,9 +2,9 @@
 
 PII-safe local seed + `agent-browser` SPA screenshots for **UI PR Proof**. Dummy data only (`*@example.com`, fake baby names like “Demo Baby”). Never point these helpers at prod, a live family DB, or real birth dates / photos / audio.
 
-## Agent rule (required)
+## Agent rule (required — hard gate)
 
-**Before + after for every UI PR.** Any pull request that changes the SPA appearance or interaction must attach **before** and **after** screenshots of the changed surfaces into the PR **body** (Proof section). Label files/captions clearly (`Before — …`, `After — …`). Capture “before” from `main` (or the merge-base) and “after” from the PR branch; same viewport/theme when comparing.
+**Before + after for every UI PR.** Any pull request that changes the SPA appearance or interaction is **incomplete** until **before** and **after** screenshots of the changed surfaces are attached to the PR **body** (Proof section). Opening the PR, marking it ready, or asking for review without those shots is wrong — capture and attach first (or in the same turn as the PR). Label files/captions clearly (`Before — …`, `After — …`). Capture “before” from `main` (or the merge-base) and “after” from the PR branch; same viewport/theme when comparing.
 
 **Do not capture or attach every demo route.** Choose only the SPA surfaces this PR changes (or that prove the bugfix). A new page → `--shots that-page` (and `--extra` if it is not in the built-in catalog yet). A small UI tweak on Log → `--shots log`, not the whole app.
 
