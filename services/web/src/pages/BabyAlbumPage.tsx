@@ -63,11 +63,6 @@ export function BabyAlbumPage() {
   const [lupaConnected, setLupaConnected] = useState(false)
   const [mcpBusy, setMcpBusy] = useState(false)
   const [mcpError, setMcpError] = useState('')
-  const [mcpSession, setMcpSession] = useState<{
-    albumId: string
-    uploadUrl: string | null
-    babyName: string
-  } | null>(null)
   const bookRef = useRef<HTMLDivElement>(null)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const rtl = i18n.dir(i18n.language) === 'rtl'
@@ -91,41 +86,17 @@ export function BabyAlbumPage() {
     }
   }
 
-  async function startLupaOnline() {
+  async function exportLupaOnline() {
+    if (!window.confirm(t('albumLupaOnlineConfirm'))) return
     setMcpBusy(true)
     setMcpError('')
     try {
-      const started = await api.lupaAlbumStart(id)
-      const albumId = started.album_id?.trim()
-      if (!albumId) {
-        throw new Error(t('albumLupaOnlineMissingId'))
-      }
-      setMcpSession({
-        albumId,
-        uploadUrl: started.upload_url?.trim() || null,
-        babyName: started.baby_name || baby?.name || 'Album',
-      })
-    } catch (err) {
-      setMcpError(errorMessage(err, t('albumLupaOnlineError')))
-    } finally {
-      setMcpBusy(false)
-    }
-  }
-
-  async function finishLupaOnline() {
-    if (!mcpSession) return
-    if (!window.confirm(t('albumLupaOnlineFinishConfirm'))) return
-    setMcpBusy(true)
-    setMcpError('')
-    try {
-      await api.lupaAlbumFinish(id, {
-        album_id: mcpSession.albumId,
-        name: mcpSession.babyName.slice(0, 28),
-        confirmed: true,
-        format_hint: 'classic',
-      })
-      setMcpSession(null)
-      window.alert(t('albumLupaOnlineFinished'))
+      const result = await api.lupaAlbumExport(id)
+      const paddedNote =
+        result.padded > 0 ? ` ${t('albumLupaOnlinePadded', { count: result.padded })}` : ''
+      window.alert(
+        `${t('albumLupaOnlineFinished')} (${t('albumLupaOnlineUploaded', { count: result.uploaded })}).${paddedNote}`,
+      )
     } catch (err) {
       setMcpError(errorMessage(err, t('albumLupaOnlineError')))
     } finally {
@@ -259,10 +230,10 @@ export function BabyAlbumPage() {
             {lupaConnected ? (
               <Button
                 variant="secondary"
-                icon="external"
+                icon="upload"
                 busy={mcpBusy}
-                disabled={total <= 0 || mcpSession != null}
-                onClick={() => void startLupaOnline()}
+                disabled={total <= 0}
+                onClick={() => void exportLupaOnline()}
               >
                 {t('albumLupaOnline')}
               </Button>
@@ -279,23 +250,6 @@ export function BabyAlbumPage() {
       {mcpError && <Notice tone="error">{mcpError}</Notice>}
       <p className="album-export-hint">{t('albumExportLupaHint')}</p>
       <p className="album-export-hint">{t('albumLupaOnlineHint')}</p>
-      {mcpSession && (
-        <div className="album-lupa-online">
-          <p>{t('albumLupaOnlineUploadHint')}</p>
-          {mcpSession.uploadUrl ? (
-            <p>
-              <a href={mcpSession.uploadUrl} target="_blank" rel="noreferrer">
-                {t('albumLupaOnlineOpenUpload')}
-              </a>
-            </p>
-          ) : (
-            <Notice tone="info">{t('albumLupaOnlineNoLink')}</Notice>
-          )}
-          <Button variant="primary" icon="check" busy={mcpBusy} onClick={() => void finishLupaOnline()}>
-            {t('albumLupaOnlineFinish')}
-          </Button>
-        </div>
-      )}
 
       <div className="album" role="region" aria-label={t('albumBookLabel')}>
         <div

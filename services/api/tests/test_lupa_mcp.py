@@ -138,7 +138,7 @@ def test_oauth_start_and_callback(tmp_path, monkeypatch) -> None:
     assert client.get("/api/lupa/status").json()["connected"] is False
 
 
-def test_album_start_requires_connection(tmp_path, monkeypatch) -> None:
+def test_album_export_requires_connection(tmp_path, monkeypatch) -> None:
     client = _boot(tmp_path, monkeypatch)
     _register(client)
     baby = client.post(
@@ -147,12 +147,12 @@ def test_album_start_requires_connection(tmp_path, monkeypatch) -> None:
     )
     assert baby.status_code == 200
     baby_id = baby.json()["id"]
-    res = client.post(f"/api/lupa/babies/{baby_id}/album/start")
+    res = client.post(f"/api/lupa/babies/{baby_id}/album/export")
     assert res.status_code == 400
     assert "not connected" in res.json()["detail"].lower()
 
 
-def test_album_start_and_finish_mocked(tmp_path, monkeypatch) -> None:
+def test_album_export_uploads_and_finishes(tmp_path, monkeypatch) -> None:
     client = _boot(tmp_path, monkeypatch)
     _register(client)
     baby = client.post(
@@ -160,9 +160,29 @@ def test_album_start_and_finish_mocked(tmp_path, monkeypatch) -> None:
         json={"name": "Demo Baby", "birth_date": "2026-01-01", "sex": "female"},
     )
     baby_id = baby.json()["id"]
+    milestone = client.post(
+        f"/api/babies/{baby_id}/milestones",
+        json={
+            "catalog_key": "social_smile",
+            "title": "Social smile",
+            "achieved_at": "2026-02-01",
+        },
+    )
+    assert milestone.status_code == 200, milestone.text
+    mid = milestone.json()["id"]
+    jpeg = (
+        b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+        b"\xff\xd9"
+    )
+    media = client.post(
+        f"/api/babies/{baby_id}/milestones/{mid}/media",
+        files={"file": ("demo.jpg", jpeg, "image/jpeg")},
+    )
+    assert media.status_code == 200, media.text
 
     from tummytime.config import get_settings
     from tummytime.db import database
+    from tummytime.lupa_mcp.upload import UploadStats
 
     get_settings.cache_clear()
     db = database.session()
@@ -181,36 +201,50 @@ def test_album_start_and_finish_mocked(tmp_path, monkeypatch) -> None:
         db.close()
 
     def fake_call_tool(self: Any, name: str, arguments: dict | None = None) -> Any:
+        args = arguments or {}
         if name == "start_album":
             return {
                 "content": [
                     {
                         "type": "text",
                         "text": (
-                            '{"album":"alb-1",'
-                            '"upload_url":"https://example.com/upload/alb-1"}'
+                            '{"album":"alb-1","upload_ticket":"tick-1",'
+                            '"book_rules":{"photos_min":24,"photos_max":864}}'
                         ),
                     }
                 ]
             }
         if name == "wait_for_upload":
+            assert args.get("album") == "alb-1"
             return {"content": [{"type": "text", "text": '{"ok":true}'}]}
         if name == "list_formats":
             return {
                 "content": [
                     {
                         "type": "text",
-                        "text": '[{"id":"classic-plus","name":"Classic Plus"}]',
+                        "text": (
+                            '[{"cover_id":"c1","direction":"RTL","density":"d1",'
+                            '"name":"Classic Plus"}]'
+                        ),
                     }
                 ]
             }
         if name == "list_themes":
+            assert args.get("cover_id") == "c1"
             return {"content": [{"type": "text", "text": '[{"id":"theme-1"}]'}]}
         if name == "finish_album":
+            assert args.get("album") == "alb-1"
+            assert args.get("name") == "Demo Baby"
             return {"content": [{"type": "text", "text": '{"status":"generating"}'}]}
         if name == "get_album_status":
             return {"content": [{"type": "text", "text": '{"status":"ready"}'}]}
         raise AssertionError(f"unexpected tool {name}")
+
+    def fake_upload(**kwargs: Any) -> tuple[str, UploadStats]:
+        assert kwargs["album"] == "alb-1"
+        assert kwargs["upload_ticket"] == "tick-1"
+        assert len(kwargs["images"]) >= 1
+        return "tick-1", UploadStats(uploaded=24, padded=23)
 
     with (
         patch("tummytime.lupa_mcp.client.LupaMcpClient.initialize", return_value={}),
@@ -219,31 +253,15 @@ def test_album_start_and_finish_mocked(tmp_path, monkeypatch) -> None:
             autospec=True,
             side_effect=fake_call_tool,
         ),
+        patch("tummytime.lupa_mcp.upload.upload_images", side_effect=fake_upload),
     ):
-        start = client.post(f"/api/lupa/babies/{baby_id}/album/start")
-        assert start.status_code == 200, start.text
-        data = start.json()
+        res = client.post(f"/api/lupa/babies/{baby_id}/album/export")
+        assert res.status_code == 200, res.text
+        data = res.json()
         assert data["ok"] is True
         assert data["album_id"] == "alb-1"
-        assert data["upload_url"] == "https://example.com/upload/alb-1"
-
-        finish = client.post(
-            f"/api/lupa/babies/{baby_id}/album/finish",
-            json={
-                "album_id": "alb-1",
-                "name": "Demo Baby",
-                "confirmed": True,
-                "format_hint": "classic",
-            },
-        )
-        assert finish.status_code == 200, finish.text
-        assert finish.json()["ok"] is True
-
-        denied = client.post(
-            f"/api/lupa/babies/{baby_id}/album/finish",
-            json={"album_id": "alb-1", "name": "Demo Baby", "confirmed": False},
-        )
-        assert denied.status_code == 400
+        assert data["uploaded"] == 24
+        assert data["padded"] == 23
 
 
 def test_service_begin_oauth_persists_pending(tmp_path, monkeypatch) -> None:

@@ -7,7 +7,7 @@ from urllib.parse import quote
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from sqlalchemy.orm import Session, joinedload
 
 from tummytime.deps import AuthContext, auth_ctx, get_db, require_baby, require_perm
@@ -28,13 +28,6 @@ class LupaStatusOut(BaseModel):
 class LupaAuthorizeOut(BaseModel):
     authorize_url: str
     redirect_uri: str
-
-
-class LupaFinishIn(BaseModel):
-    album_id: str = Field(min_length=1)
-    name: str = Field(min_length=2, max_length=28)
-    confirmed: bool = False
-    format_hint: str = "classic"
 
 
 @router.get("/status", response_model=LupaStatusOut)
@@ -105,42 +98,23 @@ def lupa_list_tools(
     return {"tools": names}
 
 
-@router.post("/babies/{baby_id}/album/start")
-def lupa_album_start(
+@router.post("/babies/{baby_id}/album/export")
+def lupa_album_export(
     baby_id: int,
     ctx: AuthContext = Depends(require_perm("milestones:read")),
     db: Session = Depends(get_db),
 ) -> dict:
+    """Start Lupa album, upload milestone photos via ticket API, and finish."""
     baby = require_baby(baby_id, ctx, db)
     try:
-        return LupaMcpService(db).start_album_export(ctx.user.id, baby_name=baby.name)
-    except LupaMcpError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except (httpx.HTTPError, RuntimeError, OSError) as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
-
-
-@router.post("/babies/{baby_id}/album/finish")
-def lupa_album_finish(
-    baby_id: int,
-    body: LupaFinishIn,
-    ctx: AuthContext = Depends(require_perm("milestones:read")),
-    db: Session = Depends(get_db),
-) -> dict:
-    require_baby(baby_id, ctx, db)
-    try:
-        return LupaMcpService(db).finish_album_export(
+        return LupaMcpService(db).export_album_online(
             ctx.user.id,
-            album_id=body.album_id,
-            name=body.name,
-            confirmed=body.confirmed,
-            format_hint=body.format_hint,
+            baby_id=baby.id,
+            baby_name=baby.name,
         )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except LupaMcpError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except (httpx.HTTPError, RuntimeError, OSError) as exc:
+    except (httpx.HTTPError, RuntimeError, OSError, ValueError) as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 

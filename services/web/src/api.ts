@@ -535,28 +535,17 @@ export const api = {
     }),
   lupaOAuthDisconnect: () =>
     request<{ status: string }>('/api/lupa/oauth/disconnect', { method: 'POST' }),
-  lupaAlbumStart: (babyId: number) =>
+  lupaAlbumExport: (babyId: number) =>
     request<{
       ok: boolean
+      album_id: string
       baby_name: string
-      album_id?: string | null
-      upload_url?: string | null
-      mcp: unknown
+      uploaded: number
+      unique_photos: number
+      padded: number
+      skipped: number
       hint: string
-    }>(`/api/lupa/babies/${babyId}/album/start`, { method: 'POST' }),
-  lupaAlbumFinish: (
-    babyId: number,
-    body: { album_id: string; name: string; confirmed: boolean; format_hint?: string },
-  ) =>
-    request<{
-      ok: boolean
-      finish: unknown
-      status: unknown
-      finish_args_used: Record<string, unknown>
-    }>(`/api/lupa/babies/${babyId}/album/finish`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+    }>(`/api/lupa/babies/${babyId}/album/export`, { method: 'POST' }),
 
   exportEventsCsv: async (babyId: number) => {
     const res = await fetch(`/api/babies/${babyId}/events/export.csv`, { credentials: 'include' })

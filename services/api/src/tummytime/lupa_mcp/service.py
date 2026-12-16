@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import httpx
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
-from tummytime.lupa_mcp import crypto, oauth
+from tummytime.config import get_settings
+from tummytime.lupa_mcp import crypto, oauth, upload
 from tummytime.lupa_mcp.client import LupaMcpClient, LupaMcpError
-from tummytime.models import LupaOAuthConnection, LupaOAuthPending
+from tummytime.lupa_mcp.upload import LocalImage
+from tummytime.models import LupaOAuthConnection, LupaOAuthPending, Milestone
 
 
 class LupaMcpService:
@@ -169,88 +172,177 @@ class LupaMcpService:
                 names.append(tool["name"])
         return names
 
-    def start_album_export(self, user_id: int, *, baby_name: str) -> dict[str, Any]:
-        """Create a Lupa app album and return the upload link for milestone photos.
-
-        Upload HTTP for tickets is not publicly documented — tummytime returns the
-        official upload link so the parent finishes photos in Lupa, then can call
-        ``finish_album_export`` after confirming.
-        """
-        client = self.mcp_client(user_id)
-        result = client.call_tool("start_album", {})
-        parsed = _unwrap_tool_result(result)
-        # Live start_album returns {"album": "<id>", "upload_url": "...", ...}.
-        album_id = _dig_str(parsed, ("album_id", "album", "id", "albumId"))
-        upload_url = _dig_str(
-            parsed,
-            ("upload_url", "upload_link", "url", "link", "photo_upload_url"),
-        )
-        return {
-            "ok": True,
-            "baby_name": baby_name[:28] or "Album",
-            "album_id": album_id,
-            "upload_url": upload_url,
-            "mcp": parsed,
-            "hint": (
-                "Open the upload link while signed into Lupa, add milestone photos, "
-                "then confirm Finish in tummytime. Ordering stays in the Lupa app."
-            ),
-        }
-
-    def finish_album_export(
+    def export_album_online(
         self,
         user_id: int,
         *,
-        album_id: str,
-        name: str,
-        confirmed: bool,
+        baby_id: int,
+        baby_name: str,
         format_hint: str = "classic",
     ) -> dict[str, Any]:
-        if not confirmed:
-            raise ValueError("Finish requires explicit confirmation")
-        name = name.strip()[:28]
-        if len(name) < 2:
-            raise ValueError("Album name must be 2–28 characters")
+        """Create a Lupa online album, upload milestone photos via ticket API, finish.
+
+        Uses the upload HTTP documented in ``start_album``'s ``upload_api`` payload
+        (``POST …/upload/{album}/files`` + ``X-Upload-Ticket``). Ordering stays in Lupa.
+        """
+        # Fail fast on missing OAuth before touching media / remote MCP.
         client = self.mcp_client(user_id)
-        # Best-effort wait; ignore failures if photos already present.
+
+        images = self._milestone_images(baby_id)
+        if not images:
+            raise LupaMcpError("No milestone photos to upload — add images first")
+
+        name = (baby_name or "Album").strip()[:28] or "Album"
+        if len(name) < 2:
+            name = "Album"
+
+        started = _unwrap_tool_result(client.call_tool("start_album", {}))
+        album = _dig_str(started, ("album", "album_id", "id"))
+        ticket = _dig_str(started, ("upload_ticket", "ticket"))
+        if not album or not ticket:
+            raise LupaMcpError("Lupa start_album did not return album/upload_ticket")
+
+        book_rules = started.get("book_rules") if isinstance(started, dict) else None
+        photos_min = None
+        if isinstance(book_rules, dict) and isinstance(book_rules.get("photos_min"), int):
+            photos_min = book_rules["photos_min"]
+
+        def refresh_ticket() -> str:
+            refreshed = _unwrap_tool_result(
+                client.call_tool("get_upload_link", {"album": album})
+            )
+            new_ticket = _dig_str(refreshed, ("upload_ticket", "ticket"))
+            if not new_ticket:
+                raise LupaMcpError("get_upload_link did not return a ticket")
+            return new_ticket
+
+        _, stats = upload.upload_images(
+            album=album,
+            upload_ticket=ticket,
+            images=images,
+            folder_name=name,
+            photos_min=photos_min,
+            refresh_ticket=refresh_ticket,
+        )
+        if stats.uploaded < 1:
+            raise LupaMcpError(
+                "Could not upload any photos to Lupa"
+                + (f": {stats.errors[0]}" if stats.errors else "")
+            )
+
         try:
-            client.call_tool("wait_for_upload", {"album_id": album_id})
+            client.call_tool("wait_for_upload", {"album": album})
         except LupaMcpError:
             pass
-        formats = _unwrap_tool_result(
-            client.call_tool("list_formats", {"album_id": album_id})
+
+        finish_result = self._finish_album(
+            client,
+            album=album,
+            name=name,
+            format_hint=format_hint,
+            started=started if isinstance(started, dict) else {},
         )
-        themes = None
-        try:
-            themes = _unwrap_tool_result(
-                client.call_tool("list_themes", {"album_id": album_id})
-            )
-        except LupaMcpError:
-            themes = None
-        finish_args: dict[str, Any] = {
-            "album_id": album_id,
-            "name": name,
+        return {
+            "ok": True,
+            "album_id": album,
+            "baby_name": name,
+            "uploaded": stats.uploaded,
+            "unique_photos": len(images),
+            "padded": stats.padded,
+            "skipped": stats.skipped,
+            "upload_errors": stats.errors or [],
+            "finish": finish_result.get("finish"),
+            "status": finish_result.get("status"),
+            "finish_args_used": finish_result.get("finish_args_used"),
+            "hint": (
+                "Photos uploaded and the online album was finished. "
+                "Open it in the Lupa app to review and order."
+            ),
         }
-        # Soft-map Classic Plus / RTL when list payloads expose obvious strings.
+
+    def _milestone_images(self, baby_id: int) -> list[LocalImage]:
+        root = Path(get_settings().media_local_root)
+        rows = (
+            self.db.query(Milestone)
+            .options(joinedload(Milestone.media))
+            .filter(Milestone.baby_id == baby_id, Milestone.achieved_at.is_not(None))
+            .order_by(Milestone.achieved_at.asc(), Milestone.id.asc())
+            .all()
+        )
+        images: list[LocalImage] = []
+        for milestone in rows:
+            media_rows = sorted(milestone.media, key=lambda m: (m.created_at, m.id))
+            for media in media_rows:
+                if not media.content_type.startswith("image/"):
+                    continue
+                path = root / media.storage_key
+                if not path.is_file():
+                    continue
+                filename = media.original_filename or f"milestone-{media.id}.jpg"
+                images.append(
+                    LocalImage(
+                        path=path,
+                        content_type=media.content_type,
+                        filename=filename,
+                    )
+                )
+        return images
+
+    def _finish_album(
+        self,
+        client: LupaMcpClient,
+        *,
+        album: str,
+        name: str,
+        format_hint: str,
+        started: dict[str, Any],
+    ) -> dict[str, Any]:
+        formats = _unwrap_tool_result(client.call_tool("list_formats", {"album": album}))
         picked = _pick_format(formats, format_hint=format_hint)
-        if picked:
-            finish_args.update(picked)
+        # list_themes requires cover_id + direction from list_formats.
+        themes = None
+        if picked.get("cover_id") and picked.get("direction"):
+            theme_args: dict[str, Any] = {
+                "album": album,
+                "cover_id": picked["cover_id"],
+                "direction": picked["direction"],
+            }
+            if picked.get("density") is not None:
+                theme_args["density"] = picked["density"]
+            try:
+                themes = _unwrap_tool_result(client.call_tool("list_themes", theme_args))
+            except LupaMcpError:
+                themes = None
+        finish_args: dict[str, Any] = {"album": album, "name": name}
+        for key in ("cover_id", "direction", "density"):
+            if key in picked and picked[key] is not None:
+                finish_args[key] = picked[key]
         theme = _pick_theme(themes)
         if theme:
             finish_args.update(theme)
+        # Prefer fixed values from start_album book_rules when present.
+        fixed = {}
+        rules = started.get("book_rules")
+        if isinstance(rules, dict) and isinstance(rules.get("fixed"), dict):
+            fixed = rules["fixed"]
+        for key in ("cover_id", "direction", "density", "theme"):
+            if key in fixed and fixed[key] is not None and key not in finish_args:
+                finish_args[key] = fixed[key]
+
         finished = _unwrap_tool_result(client.call_tool("finish_album", finish_args))
         status = None
         try:
             status = _unwrap_tool_result(
-                client.call_tool("get_album_status", {"album_id": album_id})
+                client.call_tool("get_album_status", {"album": album})
             )
         except LupaMcpError:
             status = None
         return {
-            "ok": True,
             "finish": finished,
             "status": status,
-            "finish_args_used": {k: v for k, v in finish_args.items() if k != "album_id"},
+            "finish_args_used": {
+                k: v for k, v in finish_args.items() if k != "album"
+            },
         }
 
 
@@ -305,25 +397,25 @@ def _pick_theme(themes: Any) -> dict[str, Any]:
     item = items[0]
     if isinstance(item, dict):
         for key in ("theme", "theme_id", "id", "name"):
-            if key in item:
+            if key in item and item[key] is not None:
                 return {"theme": item[key]}
     return {}
 
 
 def _format_fields(item: Any) -> dict[str, Any]:
+    """Map list_formats row → finish_album / list_themes fields."""
     if not isinstance(item, dict):
-        return {"format": item}
+        return {}
     out: dict[str, Any] = {}
     for src, dest in (
-        ("format", "format"),
-        ("format_id", "format"),
-        ("id", "format"),
+        ("cover_id", "cover_id"),
+        ("cover", "cover_id"),
         ("density", "density"),
+        ("density_id", "density"),
         ("direction", "direction"),
         ("reading_direction", "direction"),
-        ("cover", "cover"),
     ):
-        if src in item and dest not in out:
+        if src in item and item[src] is not None and dest not in out:
             out[dest] = item[src]
     return out
 
