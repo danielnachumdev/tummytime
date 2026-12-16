@@ -8,7 +8,7 @@ export type User = {
   family_id: number | null
   family_name: string | null
   role: string | null
-  preferences: Record<string, string | boolean>
+  preferences: Record<string, string | boolean | number | null>
   permissions: string[]
   is_app_admin: boolean
 }
@@ -150,6 +150,20 @@ export type BabyBrief = {
   hours_since: Record<string, number | null>
   recent_events: CareEvent[]
   reminders: BabyBriefReminder[] | null
+}
+
+export type CareNudge = {
+  key: string
+  kind: string
+  baby_id: number
+  baby_name: string
+  title: string
+  body: string
+  url: string
+}
+
+export type CareNudgesResponse = {
+  nudges: CareNudge[]
 }
 
 export type WrappedReporter = {
@@ -357,7 +371,14 @@ export const api = {
     theme?: string
     locale?: string
     activity_updates?: boolean
+    nudges_enabled?: boolean
+    nudges_push?: boolean
+    nudges_in_app?: boolean
+    nudge_feed_gap?: boolean
+    nudge_diaper_gap?: boolean
+    nudge_measurement_gap?: boolean
   }) => request<User>('/api/me/preferences', { method: 'PATCH', body: JSON.stringify(body) }),
+  listNudges: () => request<CareNudgesResponse>('/api/me/nudges'),
 
   admin: {
     listUsers: () => request<AdminUser[]>('/api/admin/users'),

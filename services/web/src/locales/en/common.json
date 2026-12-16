@@ -533,5 +533,21 @@
   "weekSheetColKind": "Kind",
   "weekSheetColDuration": "Duration",
   "weekSheetColBy": "By",
-  "weekSheetGenerated": "Generated {{when}}"
+  "weekSheetGenerated": "Generated {{when}}",
+  "careNudges": "Care nudges",
+  "careNudgesHint": "Gentle reminders when logging gaps get long. Soft wording only — never a scoreboard.",
+  "careNudgesHomeHint": "Based on what you have logged recently.",
+  "careNudgeOpen": "Open",
+  "nudgesEnabled": "Enable care nudges",
+  "nudgesEnabledHint": "Master switch for in-app cards and optional push.",
+  "nudgesInApp": "Show on Home",
+  "nudgesInAppHint": "Dismissible cards when a gap is longer than usual.",
+  "nudgesPush": "Push care nudges",
+  "nudgesPushHint": "Uses your quiet hours from feed reminders. Requires push on this device.",
+  "nudgeFeedGap": "Feed log gaps",
+  "nudgeFeedGapHint": "When no feed has been logged for a while.",
+  "nudgeDiaperGap": "Diaper log gaps",
+  "nudgeDiaperGapHint": "When no diaper has been logged for a while.",
+  "nudgeMeasurementGap": "Measurement gaps",
+  "nudgeMeasurementGapHint": "When growth has not been logged for many days."
 }
