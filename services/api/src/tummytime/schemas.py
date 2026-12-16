@@ -233,6 +233,27 @@ class CareStatsOut(BaseModel):
     hours_since: dict[str, float | None]
 
 
+class BabyBriefReminderOut(BaseModel):
+    id: int
+    kind: str
+    enabled: bool
+    baby_id: int | None
+    threshold_hours: float | None
+    cadence_days: int | None
+    last_fired_at: datetime | None
+
+
+class BabyBriefOut(BaseModel):
+    baby_id: int
+    baby_name: str
+    age_days: int
+    as_of: datetime
+    last_by_kind: dict[str, datetime | None]
+    hours_since: dict[str, float | None]
+    recent_events: list[CareEventOut]
+    reminders: list[BabyBriefReminderOut] | None = None
+
+
 class WrappedReporterOut(BaseModel):
     user_id: int
     display_name: str

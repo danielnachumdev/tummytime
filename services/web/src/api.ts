@@ -131,6 +131,27 @@ export type CareStats = {
   hours_since: Record<string, number | null>
 }
 
+export type BabyBriefReminder = {
+  id: number
+  kind: string
+  enabled: boolean
+  baby_id: number | null
+  threshold_hours: number | null
+  cadence_days: number | null
+  last_fired_at: string | null
+}
+
+export type BabyBrief = {
+  baby_id: number
+  baby_name: string
+  age_days: number
+  as_of: string
+  last_by_kind: Record<string, string | null>
+  hours_since: Record<string, number | null>
+  recent_events: CareEvent[]
+  reminders: BabyBriefReminder[] | null
+}
+
 export type WrappedReporter = {
   user_id: number
   display_name: string
@@ -450,6 +471,10 @@ export const api = {
     request<{ status: string }>(`/api/babies/${babyId}/events/${eventId}`, { method: 'DELETE' }),
   stats: (babyId: number, window = 'today') =>
     request<CareStats>(`/api/babies/${babyId}/stats?window=${window}`),
+  brief: (babyId: number, recentLimit = 10) =>
+    request<BabyBrief>(
+      `/api/babies/${babyId}/brief?recent_limit=${Math.min(50, Math.max(1, recentLimit))}`,
+    ),
   wrapped: (babyId: number, year?: number, tzOffsetMinutes = new Date().getTimezoneOffset()) => {
     const params = new URLSearchParams()
     if (year != null) params.set('year', String(year))
