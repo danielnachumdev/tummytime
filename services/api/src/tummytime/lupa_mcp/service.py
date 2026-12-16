@@ -40,7 +40,7 @@ class LupaMcpService:
 
     def begin_oauth(self, user_id: int) -> dict[str, str]:
         redirect_uri = oauth.default_redirect_uri()
-        client_id = oauth.register_public_client(redirect_uri)
+        client_id = oauth.resolve_client_id(redirect_uri)
         verifier, challenge = oauth.make_pkce()
         state = oauth.make_state()
         # Drop stale pendings for this user.

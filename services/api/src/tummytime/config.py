@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     # Official Lupa remote MCP (app/online albums). Empty redirect → first CORS origin.
     lupa_mcp_url: str = "https://mcp.lupa.co.il/mcp"
     lupa_oauth_redirect_uri: str = ""
+    # Optional pre-registered / CIMD client id override (HTTPS URL or mcp-… id).
+    lupa_oauth_client_id: str = ""
 
 
     @property

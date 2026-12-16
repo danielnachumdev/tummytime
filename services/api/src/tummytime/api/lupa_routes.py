@@ -18,6 +18,7 @@ from tummytime.album_export import (
 )
 from tummytime.config import get_settings
 from tummytime.deps import AuthContext, auth_ctx, get_db, require_baby, require_perm
+from tummytime.lupa_mcp import oauth as lupa_oauth
 from tummytime.lupa_mcp.client import LupaMcpError
 from tummytime.lupa_mcp.service import LupaMcpService
 from tummytime.models import Milestone
@@ -43,6 +44,15 @@ def lupa_status(
     db: Session = Depends(get_db),
 ) -> LupaStatusOut:
     return LupaStatusOut(**LupaMcpService(db).connection_status(ctx.user.id))
+
+
+@router.get("/oauth/client-metadata")
+def lupa_oauth_client_metadata() -> dict:
+    """Public Client ID Metadata Document (CIMD) for Lupa's authorization server.
+
+    No auth — the AS fetches this URL when ``client_id`` is the document URL.
+    """
+    return lupa_oauth.client_metadata_document()
 
 
 @router.post("/oauth/start", response_model=LupaAuthorizeOut)
