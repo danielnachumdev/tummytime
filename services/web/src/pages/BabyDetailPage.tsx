@@ -543,6 +543,9 @@ export function BabyDetailPage() {
             <ButtonLink to={`/babies/${id}/wrapped`} variant="secondary" size="sm" icon="star">
               {t('openWrapped')}
             </ButtonLink>
+            <ButtonLink to={`/babies/${id}/routine`} variant="secondary" size="sm" icon="calendar">
+              {t('openRoutine')}
+            </ButtonLink>
             <ButtonLink to={`/babies/${id}/log`} variant="primary" icon="clock">
               {t('quickLog')}
             </ButtonLink>
@@ -875,7 +878,17 @@ export function BabyDetailPage() {
       </Section>
 
       {shownTips.length > 0 && (
-        <Section title={t('tips')} icon="bulb" id="tips" description={t('tipsHint')}>
+        <Section
+          title={t('tips')}
+          icon="bulb"
+          id="tips"
+          description={t('tipsHint')}
+          action={
+            <ButtonLink to={`/babies/${id}/routine`} variant="secondary" size="sm" icon="calendar">
+              {t('openRoutine')}
+            </ButtonLink>
+          }
+        >
           <div className="tip-list">
             {shownTips.map((tip) => (
               <TipCard key={tip.id} tip={tip} />
