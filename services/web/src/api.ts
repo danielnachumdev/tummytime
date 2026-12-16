@@ -544,6 +544,9 @@ export const api = {
       unique_photos: number
       padded: number
       skipped: number
+      open_url?: string | null
+      closed?: boolean
+      album_status?: string | null
       hint: string
     }>(`/api/lupa/babies/${babyId}/album/export`, { method: 'POST' }),
 

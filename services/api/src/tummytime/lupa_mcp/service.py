@@ -240,8 +240,14 @@ class LupaMcpService:
             album=album,
             name=name,
             format_hint=format_hint,
+            photo_count=stats.uploaded,
             started=started if isinstance(started, dict) else {},
         )
+        open_url = self._album_open_url(client, album=album)
+        if not open_url and isinstance(started, dict):
+            open_url = _dig_str(started, ("upload_url", "link", "url"))
+        album_status = finish_result.get("album_status") or finish_result.get("status")
+        closed = _album_is_closed(album_status, finish_result.get("album"))
         return {
             "ok": True,
             "album_id": album,
@@ -251,12 +257,19 @@ class LupaMcpService:
             "padded": stats.padded,
             "skipped": stats.skipped,
             "upload_errors": stats.errors or [],
+            "open_url": open_url,
+            "album_status": album_status,
+            "closed": closed,
             "finish": finish_result.get("finish"),
             "status": finish_result.get("status"),
             "finish_args_used": finish_result.get("finish_args_used"),
             "hint": (
-                "Photos uploaded and the online album was finished. "
-                "Open it in the Lupa app to review and order."
+                "Online album is ready — open it in Lupa to review and order."
+                if closed
+                else (
+                    "Photos were uploaded. Open the album in Lupa to finish layout "
+                    "and order (finish may still be processing)."
+                )
             ),
         }
 
@@ -288,6 +301,13 @@ class LupaMcpService:
                 )
         return images
 
+    def _album_open_url(self, client: LupaMcpClient, *, album: str) -> str | None:
+        try:
+            data = _unwrap_tool_result(client.call_tool("get_album", {"album": album}))
+        except LupaMcpError:
+            return None
+        return _dig_str(data, ("link", "url", "upload_url", "open_url"))
+
     def _finish_album(
         self,
         client: LupaMcpClient,
@@ -295,11 +315,16 @@ class LupaMcpService:
         album: str,
         name: str,
         format_hint: str,
+        photo_count: int,
         started: dict[str, Any],
     ) -> dict[str, Any]:
         formats = _unwrap_tool_result(client.call_tool("list_formats", {"album": album}))
-        picked = _pick_format(formats, format_hint=format_hint)
-        # list_themes requires cover_id + direction from list_formats.
+        picked = _pick_format(
+            formats, format_hint=format_hint, photo_count=photo_count
+        )
+        # Default RTL for Hebrew-leaning Classic Plus when direction missing.
+        if "direction" not in picked:
+            picked["direction"] = "RTL"
         themes = None
         if picked.get("cover_id") and picked.get("direction"):
             theme_args: dict[str, Any] = {
@@ -320,7 +345,6 @@ class LupaMcpService:
         theme = _pick_theme(themes)
         if theme:
             finish_args.update(theme)
-        # Prefer fixed values from start_album book_rules when present.
         fixed = {}
         rules = started.get("book_rules")
         if isinstance(rules, dict) and isinstance(rules.get("fixed"), dict):
@@ -331,15 +355,26 @@ class LupaMcpService:
 
         finished = _unwrap_tool_result(client.call_tool("finish_album", finish_args))
         status = None
+        album_row = None
         try:
             status = _unwrap_tool_result(
                 client.call_tool("get_album_status", {"album": album})
             )
         except LupaMcpError:
             status = None
+        try:
+            album_row = _unwrap_tool_result(
+                client.call_tool("get_album", {"album": album})
+            )
+        except LupaMcpError:
+            album_row = None
         return {
             "finish": finished,
             "status": status,
+            "album": album_row,
+            "album_status": (
+                album_row.get("status") if isinstance(album_row, dict) else None
+            ),
             "finish_args_used": {
                 k: v for k, v in finish_args.items() if k != "album"
             },
@@ -376,18 +411,89 @@ def _unwrap_tool_result(result: Any) -> Any:
     return result
 
 
-def _pick_format(formats: Any, *, format_hint: str) -> dict[str, Any]:
-    """Heuristic: prefer Classic Plus / קלאסי when present in list_formats payload."""
-    items = _as_list(formats)
+def _pick_format(
+    formats: Any, *, format_hint: str, photo_count: int
+) -> dict[str, Any]:
+    """Prefer Classic Plus cover/density whose imageMin..imageMax fits photo_count."""
+    candidates = _format_candidates(formats)
     hint = format_hint.lower()
-    classic_keys = ("classic", "קלאסי", "plus", "22.5", "29")
-    for item in items:
-        blob = str(item).lower()
-        if hint == "classic" and any(k in blob for k in classic_keys):
-            return _format_fields(item)
-    if items:
-        return _format_fields(items[0])
-    return {}
+    classic_keys = ("classic", "קלאסי", "plus")
+
+    def score(row: dict[str, Any]) -> tuple[int, int, int]:
+        blob = f"{row.get('format', '')} {row.get('cover_id', '')}".lower()
+        classic = 0 if (hint == "classic" and any(k in blob for k in classic_keys)) else 1
+        dens = str(row.get("density") or "")
+        # Prefer single-page density for milestone albums.
+        dens_rank = 0 if dens == "single" else 1 if dens == "magazine" else 2
+        return (classic, dens_rank, row.get("image_min") or 0)
+
+    fitting = [
+        c
+        for c in candidates
+        if (c.get("image_min") or 0) <= photo_count <= (c.get("image_max") or 10**9)
+    ]
+    pool = fitting or candidates
+    if not pool:
+        return {}
+    best = min(pool, key=score)
+    out: dict[str, Any] = {
+        "cover_id": best["cover_id"],
+        "density": best["density"],
+        "direction": best.get("direction") or "RTL",
+    }
+    return out
+
+
+def _format_candidates(formats: Any) -> list[dict[str, Any]]:
+    """Flatten list_formats nested format→covers→densities into finish_album rows."""
+    out: list[dict[str, Any]] = []
+    root = formats
+    format_rows = _as_list(root)
+    if isinstance(root, dict) and "formats" in root:
+        format_rows = root["formats"] if isinstance(root["formats"], list) else []
+    for fmt in format_rows:
+        if not isinstance(fmt, dict):
+            continue
+        format_name = str(fmt.get("format") or "")
+        covers = fmt.get("covers") if isinstance(fmt.get("covers"), list) else []
+        if not covers and ("cover_id" in fmt or "density" in fmt):
+            # Already flat.
+            out.append(
+                {
+                    "format": format_name,
+                    "cover_id": fmt.get("cover_id") or fmt.get("cover"),
+                    "density": fmt.get("density") or fmt.get("density_id"),
+                    "direction": fmt.get("direction") or fmt.get("reading_direction"),
+                    "image_min": fmt.get("imageMin") or fmt.get("image_min") or 0,
+                    "image_max": fmt.get("imageMax") or fmt.get("image_max") or 10**9,
+                }
+            )
+            continue
+        for cover in covers:
+            if not isinstance(cover, dict):
+                continue
+            cover_id = cover.get("cover_id") or cover.get("cover")
+            densities = (
+                cover.get("densities") if isinstance(cover.get("densities"), list) else []
+            )
+            for dens in densities:
+                if not isinstance(dens, dict):
+                    continue
+                out.append(
+                    {
+                        "format": format_name,
+                        "cover_id": cover_id,
+                        "density": dens.get("density") or dens.get("density_id"),
+                        "direction": dens.get("direction")
+                        or cover.get("direction")
+                        or "RTL",
+                        "image_min": dens.get("imageMin") or dens.get("image_min") or 0,
+                        "image_max": dens.get("imageMax")
+                        or dens.get("image_max")
+                        or 10**9,
+                    }
+                )
+    return [c for c in out if c.get("cover_id") and c.get("density")]
 
 
 def _pick_theme(themes: Any) -> dict[str, Any]:
@@ -402,33 +508,27 @@ def _pick_theme(themes: Any) -> dict[str, Any]:
     return {}
 
 
-def _format_fields(item: Any) -> dict[str, Any]:
-    """Map list_formats row → finish_album / list_themes fields."""
-    if not isinstance(item, dict):
-        return {}
-    out: dict[str, Any] = {}
-    for src, dest in (
-        ("cover_id", "cover_id"),
-        ("cover", "cover_id"),
-        ("density", "density"),
-        ("density_id", "density"),
-        ("direction", "direction"),
-        ("reading_direction", "direction"),
-    ):
-        if src in item and item[src] is not None and dest not in out:
-            out[dest] = item[src]
-    return out
-
-
 def _as_list(payload: Any) -> list[Any]:
     if isinstance(payload, list):
         return payload
     if isinstance(payload, dict):
-        for key in ("formats", "themes", "items", "options", "data"):
+        for key in ("formats", "themes", "items", "options", "data", "albums"):
             val = payload.get(key)
             if isinstance(val, list):
                 return val
     return []
+
+
+def _album_is_closed(album_status: Any, album_row: Any) -> bool:
+    status = album_status
+    if isinstance(album_row, dict) and album_row.get("status"):
+        status = album_row.get("status")
+    if isinstance(status, dict):
+        status = status.get("status") or status.get("text")
+    if isinstance(status, str):
+        upper = status.upper()
+        return "CLOSED" in upper or "READY" in upper or "GENERAT" in upper
+    return False
 
 
 def _dig_str(payload: Any, keys: tuple[str, ...]) -> str | None:
@@ -440,6 +540,8 @@ def _dig_str(payload: Any, keys: tuple[str, ...]) -> str | None:
                 return val.strip()
         for nested_key in ("album", "data", "result"):
             nested = payload.get(nested_key)
+            if isinstance(nested, str) and nested_key in keys and nested.strip():
+                return nested.strip()
             found = _dig_str(nested, keys)
             if found:
                 return found

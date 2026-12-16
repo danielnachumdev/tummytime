@@ -237,7 +237,19 @@ def test_album_export_uploads_and_finishes(tmp_path, monkeypatch) -> None:
             assert args.get("name") == "Demo Baby"
             return {"content": [{"type": "text", "text": '{"status":"generating"}'}]}
         if name == "get_album_status":
-            return {"content": [{"type": "text", "text": '{"status":"ready"}'}]}
+            return {"content": [{"type": "text", "text": '{"status":"CLOSED"}'}]}
+        if name == "get_album":
+            return {
+                "content": [
+                    {
+                        "type": "text",
+                        "text": (
+                            '{"album":"alb-1","status":"CLOSED",'
+                            '"link":"https://online-v3.lupa.co.il/photo-stack/alb-1"}'
+                        ),
+                    }
+                ]
+            }
         raise AssertionError(f"unexpected tool {name}")
 
     def fake_upload(**kwargs: Any) -> tuple[str, UploadStats]:
@@ -262,6 +274,8 @@ def test_album_export_uploads_and_finishes(tmp_path, monkeypatch) -> None:
         assert data["album_id"] == "alb-1"
         assert data["uploaded"] == 24
         assert data["padded"] == 23
+        assert data["open_url"] == "https://online-v3.lupa.co.il/photo-stack/alb-1"
+        assert data["closed"] is True
 
 
 def test_service_begin_oauth_persists_pending(tmp_path, monkeypatch) -> None:
