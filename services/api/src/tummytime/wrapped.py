@@ -6,6 +6,7 @@ Pure functions so tests can feed fictional events without a DB. Copy tone is
 
 from __future__ import annotations
 
+import itertools
 from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -14,7 +15,7 @@ from typing import Literal
 FEED_KINDS = frozenset({"feed_left", "feed_right", "feed_bottle"})
 DIAPER_KINDS = frozenset({"pee", "poop"})
 CARE_KINDS = frozenset({"poop", "pee", "feed_left", "feed_right", "feed_bottle", "sleep"})
-NIGHT_HOURS = frozenset(range(0, 6))  # local 00:00–05:59
+NIGHT_HOURS = frozenset(range(6))  # local 00:00–05:59
 MIN_EVENTS_FOR_WRAPPED = 5
 YEAR_FALLBACK_THRESHOLD = 10
 MAX_MILESTONE_HIGHLIGHTS = 3
@@ -149,8 +150,7 @@ def resolve_period(
 
     start, end = year_bounds(year)
     # Cap end at now so "year so far" does not claim future days.
-    if end > now:
-        end = now
+    end = min(end, now)
     if start > now:
         start = datetime(now.year, 1, 1, tzinfo=UTC)
 
@@ -169,7 +169,7 @@ def _longest_feed_streak(local_dates: list[date]) -> int:
     unique = sorted(set(local_dates))
     best = 1
     run = 1
-    for prev, cur in zip(unique, unique[1:]):
+    for prev, cur in itertools.pairwise(unique):
         if (cur - prev).days == 1:
             run += 1
             best = max(best, run)
