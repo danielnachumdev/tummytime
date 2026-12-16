@@ -28,6 +28,7 @@ dependencies = [
 tummytime = "tummytime.main:main"
 
 [tool.pytest.ini_options]
+# Raft-style layout: tests/unit/<domain>/ + tests/shared/ helpers.
 testpaths = ["tests"]
 pythonpath = ["src", "."]
 python_files = ["test_*.py"]
