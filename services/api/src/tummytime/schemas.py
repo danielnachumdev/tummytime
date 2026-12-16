@@ -215,18 +215,46 @@ class BabyOut(BaseModel):
     avatar_url: str | None = None
 
 
+CareEventKind = Literal[
+    "poop",
+    "pee",
+    "feed_left",
+    "feed_right",
+    "feed_bottle",
+    "sleep",
+    "wakeup",
+    "tummytime",
+]
+
+
 class CareEventCreate(BaseModel):
-    kind: Literal["poop", "pee", "feed_left", "feed_right", "feed_bottle", "sleep"]
+    kind: CareEventKind
     recorded_at: datetime | None = None
     duration_seconds: int | None = None
     notes: str | None = None
 
 
 class CareEventUpdate(BaseModel):
-    kind: Literal["poop", "pee", "feed_left", "feed_right", "feed_bottle", "sleep"] | None = None
+    kind: CareEventKind | None = None
     recorded_at: datetime | None = None
     duration_seconds: int | None = None
     notes: str | None = None
+
+
+class TummytimeTimerOut(BaseModel):
+    baby_id: int
+    started_at: datetime
+    started_by_user_id: int
+    started_by_display_name: str
+    notes: str | None = None
+
+
+class TummytimeTimerStart(BaseModel):
+    notes: str | None = None
+
+
+class TummytimeTimerStatusOut(BaseModel):
+    timer: TummytimeTimerOut | None
 
 
 class CareEventOut(BaseModel):

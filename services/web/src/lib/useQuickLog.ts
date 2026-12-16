@@ -5,8 +5,12 @@ import { useToast } from '../components/Toast'
 import { errorMessage } from '../components/Feedback'
 import { careKindMeta, type CareKind } from './careKinds'
 
-/** Logs a care event, then offers an undo toast. */
-export function useQuickLog(babyId: number | null | undefined, onChange: () => Promise<void> | void) {
+/** Logs a care event, then offers an undo toast. Tummytime starts the shared timer. */
+export function useQuickLog(
+  babyId: number | null | undefined,
+  onChange: () => Promise<void> | void,
+  onStartTummytimeTimer?: () => Promise<void> | void,
+) {
   const { t } = useTranslation()
   const toast = useToast()
   const [busyKind, setBusyKind] = useState<CareKind | null>(null)
@@ -14,6 +18,16 @@ export function useQuickLog(babyId: number | null | undefined, onChange: () => P
   const log = useCallback(
     async (kind: CareKind, recordedAtIso?: string) => {
       if (!babyId) return
+      const meta = careKindMeta(kind)
+      if (meta?.startsTimer) {
+        setBusyKind(kind)
+        try {
+          await onStartTummytimeTimer?.()
+        } finally {
+          setBusyKind(null)
+        }
+        return
+      }
       setBusyKind(kind)
       try {
         const event = await api.createEvent(babyId, {
@@ -21,7 +35,6 @@ export function useQuickLog(babyId: number | null | undefined, onChange: () => P
           ...(recordedAtIso ? { recorded_at: recordedAtIso } : {}),
         })
         await onChange()
-        const meta = careKindMeta(kind)
         toast({
           message: t('loggedKind', { kind: meta ? t(meta.labelKey) : kind }),
           actionLabel: t('undo'),
@@ -38,7 +51,7 @@ export function useQuickLog(babyId: number | null | undefined, onChange: () => P
         setBusyKind(null)
       }
     },
-    [babyId, onChange, t, toast],
+    [babyId, onChange, onStartTummytimeTimer, t, toast],
   )
 
   return { busyKind, log }

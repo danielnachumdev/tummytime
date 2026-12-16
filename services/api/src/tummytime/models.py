@@ -129,6 +129,22 @@ class CareEvent(Base):
     )
 
 
+class TummytimeTimer(Base):
+    """One active shared tummy-time timer per baby (family-visible)."""
+
+    __tablename__ = "tummytime_timers"
+    __table_args__ = (UniqueConstraint("baby_id", name="uq_tummytime_timers_baby_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    baby_id: Mapped[int] = mapped_column(ForeignKey("babies.id"), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    started_by_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
 class Measurement(Base):
     __tablename__ = "measurements"
 

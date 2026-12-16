@@ -28,6 +28,8 @@
   --tone-pee: #c99512;
   --tone-poop: #8c5f3c;
   --tone-sleep: #5a6f9a;
+  --tone-wakeup: #c47a2c;
+  --tone-tummytime: #3d8a6e;
   --tone-milestone: #b07d12;
   --tone-brand: var(--brand);
 
@@ -101,6 +103,8 @@ html[data-theme='dark'] {
   --tone-pee: #e8c25a;
   --tone-poop: #cfa07a;
   --tone-sleep: #9aafd4;
+  --tone-wakeup: #e0a05a;
+  --tone-tummytime: #6bb89a;
   --tone-milestone: #e8c25a;
 
   --avatar-bg-female: #e09a7a;

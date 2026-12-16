@@ -15,9 +15,11 @@ import { PageHeader } from '../components/PageHeader'
 import { QuickLogButtons } from '../components/QuickLogButtons'
 import { Section } from '../components/Section'
 import { TipCard } from '../components/TipCard'
+import { TummytimeTimerBanner } from '../components/TummytimeTimerBanner'
 import { formatAge } from '../lib/format'
 import { useQuickLog } from '../lib/useQuickLog'
 import { useQuickLogShortcut } from '../lib/useQuickLogShortcut'
+import { useTummytimeTimer } from '../lib/useTummytimeTimer'
 
 const NUDGE_DISMISS_KEY = 'tummytime.nudgeDismiss'
 
@@ -93,7 +95,8 @@ export function HomePage() {
 
   const visibleNudges = nudges.filter((n) => !dismissed.has(n.key))
 
-  const { busyKind, log } = useQuickLog(babyId, loadStats)
+  const tummyTimer = useTummytimeTimer(babyId, loadStats)
+  const { busyKind, log } = useQuickLog(babyId, loadStats, tummyTimer.start)
   useQuickLogShortcut(babyId, !loading, log)
 
   const greeting = t(greetingKey(), { name: user?.display_name ?? '' })
@@ -139,7 +142,20 @@ export function HomePage() {
       />
 
       <Section title={t('quickLog')} description={t('quickLogHint')}>
-        <QuickLogButtons stats={stats} busyKind={busyKind} onLog={(kind) => void log(kind)} />
+        {tummyTimer.timer && (
+          <TummytimeTimerBanner
+            timer={tummyTimer.timer}
+            elapsedSeconds={tummyTimer.elapsedSeconds}
+            busy={tummyTimer.busy}
+            onStop={() => void tummyTimer.stop()}
+          />
+        )}
+        <QuickLogButtons
+          stats={stats}
+          busyKind={busyKind}
+          tummytimeElapsedSeconds={tummyTimer.timer ? tummyTimer.elapsedSeconds : null}
+          onLog={(kind) => void log(kind)}
+        />
       </Section>
 
       {visibleNudges.length > 0 && (
