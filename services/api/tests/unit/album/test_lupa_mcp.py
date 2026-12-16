@@ -3,12 +3,16 @@
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlparse
+
+import httpx
 
 from tests.shared.http import HttpClient as _HttpClient
 from tests.unit.base import ApiTestCase
 from tummytime.lupa_mcp import crypto
+from tummytime.lupa_mcp import oauth as lupa_oauth
 from tummytime.lupa_mcp.service import LupaMcpService, _dig_str, _unwrap_tool_result
-from tummytime.models import LupaOAuthConnection, User
+from tummytime.models import LupaOAuthConnection, LupaOAuthPending, User
 
 
 class TestLupaMcp(ApiTestCase):
@@ -93,8 +97,6 @@ class TestLupaMcp(ApiTestCase):
             assert "client_id=client-demo" in body["authorize_url"]
             assert "resource=https%3A%2F%2Fmcp.lupa.co.il%2Fmcp" in body["authorize_url"]
             assert body["redirect_uri"].endswith("/api/lupa/oauth/callback")
-            from tummytime.models import LupaOAuthPending
-
             db = self.open_db()
             try:
                 pending = db.query(LupaOAuthPending).one()
@@ -114,6 +116,54 @@ class TestLupaMcp(ApiTestCase):
         self.http.post("/api/lupa/oauth/disconnect")
         assert self.http.get("/api/lupa/status").json()["connected"] is False
 
+    def test_oauth_start_public_https_falls_back_to_cimd_when_dcr_rejects_redirect(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        """Prod shape: HTTPS SPA origin. Lupa DCR returns 400 ``invalid_redirect_uri``
+        ("A redirect URI is not allowed.") for non-loopback callbacks, which made
+        ``POST /api/lupa/oauth/start`` return 502. Fall back to CIMD client_id URL.
+        """
+        self.boot_registered(
+            tmp_path,
+            monkeypatch,
+            password="password123",
+            token_pepper="test-pepper-lupa-mcp",
+            extra_env={"CORS_ORIGINS": "https://app.example.com"},
+        )
+        dcr_response = httpx.Response(
+            400,
+            text='{"error":"invalid_redirect_uri","error_description":"A redirect URI is not allowed."}',
+            request=httpx.Request("POST", "https://api.lupa.co.il/oauth/register"),
+        )
+
+        def _dcr_rejected(_redirect_uri: str, **_kwargs: Any) -> str:
+            raise httpx.HTTPStatusError(
+                "Lupa DCR failed (400)",
+                request=dcr_response.request,
+                response=dcr_response,
+            )
+
+        with patch(
+            "tummytime.lupa_mcp.oauth.register_public_client",
+            side_effect=_dcr_rejected,
+        ):
+            body = self.http.post("/api/lupa/oauth/start").json()
+        assert body["redirect_uri"] == "https://app.example.com/api/lupa/oauth/callback"
+        meta_url = "https://app.example.com/api/lupa/oauth/client-metadata"
+        query = parse_qs(urlparse(body["authorize_url"]).query)
+        assert query.get("client_id") == [meta_url]
+        assert query.get("resource") == ["https://mcp.lupa.co.il/mcp"]
+        db = self.open_db()
+        try:
+            pending = db.query(LupaOAuthPending).one()
+            assert pending.client_id == meta_url
+            assert pending.redirect_uri == body["redirect_uri"]
+        finally:
+            db.close()
+        meta = self.http.get("/api/lupa/oauth/client-metadata").json()
+        assert meta["client_id"] == meta_url
+        assert meta["redirect_uris"] == [body["redirect_uri"]]
+        assert meta["token_endpoint_auth_method"] == "none"
     def test_album_export_requires_connection(self, tmp_path, monkeypatch) -> None:
         _client, baby_id = self._setup_registered_with_baby(tmp_path, monkeypatch)
         res = self.http.post(f"/api/lupa/babies/{baby_id}/album/export", expect_status=400)
@@ -248,3 +298,44 @@ class TestLupaMcp(ApiTestCase):
             assert out["redirect_uri"].endswith("/api/lupa/oauth/callback")
         finally:
             db.close()
+
+    def test_resolve_client_id_loopback_uses_dcr(self) -> None:
+        with patch(
+            "tummytime.lupa_mcp.oauth.register_public_client", return_value="mcp-loopback"
+        ) as reg:
+            cid = lupa_oauth.resolve_client_id(
+                "http://127.0.0.1:8088/api/lupa/oauth/callback"
+            )
+        assert cid == "mcp-loopback"
+        reg.assert_called_once()
+
+    def test_resolve_client_id_public_https_falls_back_to_cimd(self) -> None:
+        dcr_response = httpx.Response(
+            400,
+            text='{"error":"invalid_redirect_uri","error_description":"A redirect URI is not allowed."}',
+            request=httpx.Request("POST", "https://api.lupa.co.il/oauth/register"),
+        )
+
+        with patch(
+            "tummytime.lupa_mcp.oauth.register_public_client",
+            side_effect=httpx.HTTPStatusError(
+                "Lupa DCR failed (400)",
+                request=dcr_response.request,
+                response=dcr_response,
+            ),
+        ):
+            cid = lupa_oauth.resolve_client_id(
+                "https://app.example.com/api/lupa/oauth/callback"
+            )
+        assert cid == "https://app.example.com/api/lupa/oauth/client-metadata"
+
+    def test_resolve_client_id_public_https_uses_dcr_when_allowlisted(self) -> None:
+        with patch(
+            "tummytime.lupa_mcp.oauth.register_public_client",
+            return_value="mcp-allowlisted",
+        ) as reg:
+            cid = lupa_oauth.resolve_client_id(
+                "https://app.example.com/api/lupa/oauth/callback"
+            )
+        assert cid == "mcp-allowlisted"
+        reg.assert_called_once()
