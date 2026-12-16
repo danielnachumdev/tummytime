@@ -1,7 +1,9 @@
 """Lupa `.epb` album export — Open-path ZipCrypto pack."""
 
+import re
 from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from tests.helpers import ApiTestCase
@@ -43,8 +45,6 @@ class TestLupaExport(ApiTestCase):
             project = zf.read("project.dat", pwd=DEFAULT_PASSWORD)
         assert b"productstr=tummytime\r\n" in project
         assert b"data={home}\\" in project
-        import re
-
         stems = re.findall(b"data=\\{home\\}\\\\([0-9a-f]+)", project)
         assert stems
         for stem in stems:
@@ -55,23 +55,14 @@ class TestLupaExport(ApiTestCase):
         assert b"896c8911c485ae463a58d77641792362" not in project
 
     def test_export_album_epb_endpoint(self, tmp_path, monkeypatch) -> None:
-        client = self.boot_client(tmp_path, monkeypatch)
-        reg = client.post(
-            "/api/auth/register",
-            json={
-                "email": "lupa-parent@example.com",
-                "password": "password1234",
-                "display_name": "Lupa Parent",
-                "family_name": "Lupa Family",
-            },
+        client, _user, baby_id = self.boot_registered_with_baby(
+            tmp_path,
+            monkeypatch,
+            email="lupa-parent@example.com",
+            display_name="Lupa Parent",
+            family_name="Lupa Family",
+            sex="other",
         )
-        assert reg.status_code == 200, reg.text
-        baby = client.post(
-            "/api/babies",
-            json={"name": "Demo Baby", "birth_date": date.today().isoformat(), "sex": "other"},
-        )
-        assert baby.status_code == 200, baby.text
-        baby_id = baby.json()["id"]
         created = client.post(
             f"/api/babies/{baby_id}/milestones",
             json={
@@ -81,9 +72,17 @@ class TestLupaExport(ApiTestCase):
             },
         )
         assert created.status_code == 200, created.text
-        res = client.get(f"/api/babies/{baby_id}/album/export.epb")
+
+        def _fake_build(album: AlbumExportInput, out_path: Path | str) -> Path:
+            path = Path(out_path)
+            assert album.baby_name == "Demo Baby"
+            assert len(album.milestones) == 1
+            assert album.milestones[0].title == "Social smile"
+            path.write_bytes(b"EPB-FAKE-PACK")
+            return path
+
+        with patch("tummytime.api.growth_routes.build_album_epb", side_effect=_fake_build):
+            res = client.get(f"/api/babies/{baby_id}/album/export.epb")
         assert res.status_code == 200, res.text
         assert "epb" in (res.headers.get("content-disposition") or "").lower()
-        out = tmp_path / "api-export.epb"
-        out.write_bytes(res.content)
-        verify_epb(out)
+        assert res.content == b"EPB-FAKE-PACK"

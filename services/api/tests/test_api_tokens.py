@@ -9,8 +9,7 @@ from tummytime.security import api_token_hasher
 
 class TestApiTokens(ApiTestCase):
     def test_token_mint_list_revoke_and_bearer_auth(self, tmp_path, monkeypatch) -> None:
-        client = self.boot_client(tmp_path, monkeypatch)
-        self.register_parent(client)
+        client, _user = self.boot_registered(tmp_path, monkeypatch)
         roles = client.get("/api/tokens/roles")
         assert roles.status_code == 200
         role_names = {row["name"] for row in roles.json()}
@@ -28,6 +27,40 @@ class TestApiTokens(ApiTestCase):
         assert body["role_name"] == "agent_worker"
         assert body["revoked_at"] is None
         token_id = body["id"]
+        self._assert_token_hashed(token_id, raw)
+        listed = client.get("/api/tokens")
+        assert listed.status_code == 200
+        rows = listed.json()
+        assert len(rows) == 1
+        assert "token" not in rows[0]
+        assert rows[0]["id"] == token_id
+        self._assert_bearer_can_log_care(client, raw)
+        revoked = client.post(f"/api/tokens/{token_id}/revoke")
+        assert revoked.status_code == 200
+        assert revoked.json()["revoked_at"] is not None
+        self._assert_revoked_token_dead(client, raw)
+
+    def test_token_rejects_unassignable_role_and_requires_auth(self, tmp_path, monkeypatch) -> None:
+        client, _user = self.boot_registered(tmp_path, monkeypatch)
+        unauth = self.fresh_client()
+        assert unauth.get("/api/tokens").status_code == 401
+        bogus = client.post("/api/tokens", json={"name": "x", "role_id": 999999})
+        assert bogus.status_code == 400
+        assert "Unknown role_id" in bogus.json()["detail"]
+        plain = client.post("/api/tokens", json={"name": "full"})
+        assert plain.status_code == 201
+        assert plain.json()["role_id"] is None
+        raw = plain.json()["token"]
+        listed = client.get("/api/tokens", headers={"Authorization": f"Bearer {raw}"})
+        assert listed.status_code == 200
+        assert len(listed.json()) >= 1
+
+    def test_revoke_unknown_token_is_404(self, tmp_path, monkeypatch) -> None:
+        client, _user = self.boot_registered(tmp_path, monkeypatch)
+        missing = client.post("/api/tokens/999/revoke")
+        assert missing.status_code == 404
+
+    def _assert_token_hashed(self, token_id: int, raw: str) -> None:
         from tummytime.db import database
 
         session = database.session()
@@ -38,12 +71,8 @@ class TestApiTokens(ApiTestCase):
             assert stored.token_hash != raw
         finally:
             session.close()
-        listed = client.get("/api/tokens")
-        assert listed.status_code == 200
-        rows = listed.json()
-        assert len(rows) == 1
-        assert "token" not in rows[0]
-        assert rows[0]["id"] == token_id
+
+    def _assert_bearer_can_log_care(self, client: TestClient, raw: str) -> None:
         me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {raw}"})
         assert me.status_code == 200
         assert me.json()["email"] == "parent@example.com"
@@ -64,9 +93,8 @@ class TestApiTokens(ApiTestCase):
         assert event.status_code == 200, event.text
         reminders = client.get("/api/reminders", headers={"Authorization": f"Bearer {raw}"})
         assert reminders.status_code == 403
-        revoked = client.post(f"/api/tokens/{token_id}/revoke")
-        assert revoked.status_code == 200
-        assert revoked.json()["revoked_at"] is not None
+
+    def _assert_revoked_token_dead(self, client: TestClient, raw: str) -> None:
         bare = TestClient(client.app)
         dead_me = bare.get("/api/auth/me", headers={"Authorization": f"Bearer {raw}"})
         assert dead_me.status_code == 200
@@ -74,7 +102,8 @@ class TestApiTokens(ApiTestCase):
         dead = bare.get("/api/babies", headers={"Authorization": f"Bearer {raw}"})
         assert dead.status_code == 401
         login = client.post(
-            "/api/auth/login", json={"email": "parent@example.com", "password": "password1234"}
+            "/api/auth/login",
+            json={"email": "parent@example.com", "password": self.default_password},
         )
         assert login.status_code == 200
         active = client.get("/api/tokens")
@@ -82,25 +111,3 @@ class TestApiTokens(ApiTestCase):
         with_revoked = client.get("/api/tokens?include_revoked=true")
         assert len(with_revoked.json()) == 1
         assert with_revoked.json()[0]["revoked_at"] is not None
-
-    def test_token_rejects_unassignable_role_and_requires_auth(self, tmp_path, monkeypatch) -> None:
-        client = self.boot_client(tmp_path, monkeypatch)
-        self.register_parent(client)
-        unauth = self.fresh_client()
-        assert unauth.get("/api/tokens").status_code == 401
-        bogus = client.post("/api/tokens", json={"name": "x", "role_id": 999999})
-        assert bogus.status_code == 400
-        assert "Unknown role_id" in bogus.json()["detail"]
-        plain = client.post("/api/tokens", json={"name": "full"})
-        assert plain.status_code == 201
-        assert plain.json()["role_id"] is None
-        raw = plain.json()["token"]
-        listed = client.get("/api/tokens", headers={"Authorization": f"Bearer {raw}"})
-        assert listed.status_code == 200
-        assert len(listed.json()) >= 1
-
-    def test_revoke_unknown_token_is_404(self, tmp_path, monkeypatch) -> None:
-        client = self.boot_client(tmp_path, monkeypatch)
-        self.register_parent(client)
-        missing = client.post("/api/tokens/999/revoke")
-        assert missing.status_code == 404

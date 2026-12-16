@@ -5,11 +5,10 @@ from tests.helpers import ApiTestCase
 
 class TestFamilyFlow(ApiTestCase):
     def test_register_baby_and_log_events(self, tmp_path, monkeypatch) -> None:
-        client = self.boot_client(tmp_path, monkeypatch)
-        res = self.register_parent(client, password="password123")
+        client, res, baby_id = self.boot_registered_with_baby(
+            tmp_path, monkeypatch, password="password123"
+        )
         assert res["family_name"] == "Example Family"
-
-        baby_id = self.create_baby(client)
         event = client.post(f"/api/babies/{baby_id}/events", json={"kind": "feed_left"})
         assert event.status_code == 200, event.text
         bottle = client.post(f"/api/babies/{baby_id}/events", json={"kind": "feed_bottle"})

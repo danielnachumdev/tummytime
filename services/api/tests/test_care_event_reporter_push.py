@@ -2,27 +2,11 @@
 
 from fastapi.testclient import TestClient
 
-from tests.helpers import ApiTestCase, InviteCreator
+from tests.helpers import ApiTestCase
 from tummytime.models import Notification, PushSubscription
-
-OWNER_PASSWORD = "password1234"
-PARTNER_PASSWORD = "password1234"
 
 
 class TestCareEventReporterPush(ApiTestCase):
-    def prepare_owner_and_partner(self, tmp_path, monkeypatch):
-        client = self.boot_client(tmp_path, monkeypatch)
-        owner = self.register_parent(client, password=OWNER_PASSWORD)
-        baby_id = self.create_baby(client)
-        invite = InviteCreator().create(client)
-        partner_client, partner = self.accept_invite(
-            token=invite["token"],
-            email="partner@example.com",
-            password=PARTNER_PASSWORD,
-            display_name="Parent Two",
-        )
-        return client, partner_client, owner, partner, baby_id
-
     def _subscribe(self, client: TestClient, *, endpoint: str) -> None:
         res = client.post(
             "/api/me/push/subscriptions",
