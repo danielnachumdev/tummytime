@@ -93,7 +93,7 @@ def test_upgrade_promotes_earliest_user_and_drops_family_admin(tmp_path, monkeyp
             "care:read",
         }
         assert conn.exec_driver_sql("SELECT COUNT(*) FROM role_permissions").scalar() == 2
-        tokens = dict(conn.exec_driver_sql("SELECT id, role_id FROM api_tokens").tuples().all())
+        tokens = dict(conn.exec_driver_sql("SELECT id, role_id FROM api_tokens").all())
         assert tokens == {1: None, 2: 2}
         assert conn.exec_driver_sql("SELECT role FROM family_invites").scalars().all() == ["parent"]
 

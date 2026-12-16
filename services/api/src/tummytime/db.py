@@ -3,6 +3,7 @@ from collections.abc import Generator
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from tummytime.config import get_settings
 
@@ -42,17 +43,23 @@ class Database:
     def _make_engine(self) -> Engine:
         settings = get_settings()
         connect_args = {}
+        engine_kwargs: dict = {"future": True}
         if settings.database_url.startswith("sqlite"):
+            # NullPool avoids held sqlite3 connections across dispose/rebind (tests + CLI).
             connect_args["check_same_thread"] = False
+            engine_kwargs["poolclass"] = NullPool
+        else:
+            engine_kwargs.update(
+                pool_size=settings.db_pool_size,
+                max_overflow=settings.db_pool_max_overflow,
+                pool_timeout=settings.db_pool_timeout_seconds,
+                pool_recycle=settings.db_pool_recycle_seconds,
+                pool_pre_ping=True,
+            )
         engine = create_engine(
             settings.database_url,
             connect_args=connect_args,
-            future=True,
-            pool_size=settings.db_pool_size,
-            max_overflow=settings.db_pool_max_overflow,
-            pool_timeout=settings.db_pool_timeout_seconds,
-            pool_recycle=settings.db_pool_recycle_seconds,
-            pool_pre_ping=True,
+            **engine_kwargs,
         )
         if settings.database_url.startswith("sqlite"):
 

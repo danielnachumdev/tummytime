@@ -1,5 +1,6 @@
 """Process-local empty SQLite schema cloned for each API test boot."""
 
+import logging
 import os
 import tempfile
 from pathlib import Path
@@ -41,6 +42,7 @@ class MigratedSqliteTemplate:
         from tummytime.config import get_settings
         from tummytime.db import database
 
+        logging.getLogger("alembic").setLevel(logging.WARNING)
         os.environ["DATABASE_URL"] = f"sqlite:///{db_path}"
         os.environ["MEDIA_LOCAL_ROOT"] = str(media_root)
         os.environ.setdefault("TOKEN_PEPPER", "template-pepper")
