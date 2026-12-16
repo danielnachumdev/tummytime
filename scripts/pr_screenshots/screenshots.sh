@@ -15,6 +15,7 @@
 #   log            /babies/<id>/log  (needs seed primary_baby_id)
 #   growth         /babies/<id>      (baby detail / growth; needs seed id)
 #   baby-detail    /babies/<id>      (alias of growth)
+#   wrapped        /babies/<id>/wrapped  (year-in-review story; needs seed id)
 #   music          /music
 #   settings       /settings
 #
@@ -80,7 +81,7 @@ done
 SHOTS_CSV=${SHOTS_CSV// /}
 if [[ -z "$SHOTS_CSV" ]]; then
   echo "No shots selected. Pass --shots name,name or set TUMMYTIME_SHOTS." >&2
-  echo "Built-ins: login register home babies log growth baby-detail music settings" >&2
+  echo "Built-ins: login register home babies log growth baby-detail wrapped music settings" >&2
   echo "Agents: choose only surfaces changed by this PR (e.g. --shots log)." >&2
   exit 1
 fi
@@ -130,6 +131,7 @@ if [[ -n "$BABY_ID" ]]; then
   BUILTIN_PATHS[log]="/babies/$BABY_ID/log"
   BUILTIN_PATHS[growth]="/babies/$BABY_ID"
   BUILTIN_PATHS[baby-detail]="/babies/$BABY_ID"
+  BUILTIN_PATHS[wrapped]="/babies/$BABY_ID/wrapped"
 fi
 
 declare -A EXTRA_PATHS=()
@@ -175,13 +177,13 @@ for name in "${SHOT_NAMES[@]}"; do
     NEED_REGISTER_PAGE=1
     continue
   fi
-  if [[ "$name" == "log" || "$name" == "growth" || "$name" == "baby-detail" ]] && [[ -z "$BABY_ID" ]]; then
+  if [[ "$name" == "log" || "$name" == "growth" || "$name" == "baby-detail" || "$name" == "wrapped" ]] && [[ -z "$BABY_ID" ]]; then
     echo "shot $name needs TUMMYTIME_DEMO_BABY_ID or seed state primary_baby_id" >&2
     exit 1
   fi
   path=$(path_for_shot "$name") || {
     echo "unknown shot: $name" >&2
-    echo "Built-ins: login register home babies log growth baby-detail music settings" >&2
+    echo "Built-ins: login register home babies log growth baby-detail wrapped music settings" >&2
     echo "Or pass --extra name:/path" >&2
     exit 1
   }

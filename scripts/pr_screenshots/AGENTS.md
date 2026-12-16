@@ -39,9 +39,9 @@ scripts/pr_screenshots/attach_to_pr.sh <PR_NUMBER> \
 
 ## Built-in `--shots` names
 
-`login` · `register` · `home` · `babies` (alias of home) · `log` · `growth` · `baby-detail` (alias of growth) · `music` · `settings`
+`login` · `register` · `home` · `babies` (alias of home) · `log` · `growth` · `baby-detail` (alias of growth) · `wrapped` · `music` · `settings`
 
-`log` / `growth` / `baby-detail` need seed `primary_baby_id` or `TUMMYTIME_DEMO_BABY_ID`.
+`log` / `growth` / `baby-detail` / `wrapped` need seed `primary_baby_id` or `TUMMYTIME_DEMO_BABY_ID`.
 
 Add permanent catalog entries in `screenshots.sh` when a page ships on `main`. Until then use `--extra name:/path` (or `TUMMYTIME_EXTRA_SHOTS`).
 

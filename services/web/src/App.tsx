@@ -8,6 +8,7 @@ import { AuthPage } from './pages/AuthPage'
 import { BabyAlbumPage } from './pages/BabyAlbumPage'
 import { BabyDetailPage } from './pages/BabyDetailPage'
 import { BabyLogPage } from './pages/BabyLogPage'
+import { BabyWrappedPage } from './pages/BabyWrappedPage'
 import { HomePage } from './pages/HomePage'
 import { InvitePage } from './pages/InvitePage'
 import { MusicPage } from './pages/MusicPage'
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="/babies/:babyId" element={<BabyDetailPage />} />
         <Route path="/babies/:babyId/log" element={<BabyLogPage />} />
         <Route path="/babies/:babyId/album" element={<BabyAlbumPage />} />
+        <Route path="/babies/:babyId/wrapped" element={<BabyWrappedPage />} />
         <Route path="/music" element={<MusicPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/admin" element={<AdminAccessPage />} />
