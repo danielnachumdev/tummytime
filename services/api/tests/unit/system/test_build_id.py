@@ -44,22 +44,28 @@ def test_read_build_id_file(tmp_path: Path) -> None:
     assert read_build_id_file(path) == "abc123"
 
 
-def test_health_carries_build_header(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("TUMMYTIME_BUILD_ID", "deadbeefcafebabe")
-    get_settings.cache_clear()
-    http = HttpClient(TestClient(create_app()))
-    res = http.get("/api/health")
-    assert res.headers["X-Tummytime-Build"] == "deadbeefcafebabe"
-    assert res.json()["build_id"] == "deadbeefcafebabe"
+class TestBuildIdHttpHeader:
+    """HTTP header / health payload behavior for build id."""
 
+    def _http(self, monkeypatch: pytest.MonkeyPatch, *, build_id: str | None) -> HttpClient:
+        if build_id is None:
+            monkeypatch.delenv("TUMMYTIME_BUILD_ID", raising=False)
+        else:
+            monkeypatch.setenv("TUMMYTIME_BUILD_ID", build_id)
+        get_settings.cache_clear()
+        return HttpClient(TestClient(create_app()))
 
-def test_no_header_without_build_id(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("TUMMYTIME_BUILD_ID", raising=False)
-    get_settings.cache_clear()
-    http = HttpClient(TestClient(create_app()))
-    res = http.get("/api/health")
-    assert "X-Tummytime-Build" not in res.headers
-    assert "build_id" not in res.json()
+    def test_health_carries_build_header(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        http = self._http(monkeypatch, build_id="deadbeefcafebabe")
+        res = http.get("/api/health")
+        assert res.headers["X-Tummytime-Build"] == "deadbeefcafebabe"
+        assert res.json()["build_id"] == "deadbeefcafebabe"
+
+    def test_no_header_without_build_id(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        http = self._http(monkeypatch, build_id=None)
+        res = http.get("/api/health")
+        assert "X-Tummytime-Build" not in res.headers
+        assert "build_id" not in res.json()
 
 
 def test_non_http_scope_passthrough() -> None:

@@ -250,6 +250,16 @@ class ApiTestCase:
         )
         return client, res.json()
 
+    def logout(self, client: TestClient | None = None) -> None:
+        target = client or self.client
+        self.http_for(target).post("/api/auth/logout")
+        target.cookies.clear()
+
+    def open_db(self):
+        from tummytime.db import database
+
+        return database.SessionLocal()
+
     def _attach_client(self, client: TestClient) -> TestClient:
         self.client = client
         self.http = HttpClient(client)

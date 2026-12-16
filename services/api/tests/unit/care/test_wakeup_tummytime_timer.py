@@ -3,24 +3,25 @@
 from datetime import UTC, datetime, timedelta
 
 from tests.unit.base import ApiTestCase, InviteCreator
-from tummytime.db import database
 from tummytime.models import TummytimeTimer
 
 
 class TestWakeupTummytimeTimer(ApiTestCase):
-    def register_timer_owner(self, client) -> int:
+    def _setup_owner(self, tmp_path, monkeypatch) -> int:
+        """Boot DB + register timer owner with baby; returns baby_id."""
+        self.boot_client(tmp_path, monkeypatch)
         _, baby_id = self.register_parent_with_baby(
-            client,
+            self.client,
             email="owner@example.com",
             password="password123",
             display_name="Owner Parent",
             family_name="Timer Demo Family",
         )
+        self.baby_id = baby_id
         return baby_id
 
     def test_wakeup_and_tummytime_crud(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        baby_id = self.register_timer_owner(self.client)
+        baby_id = self._setup_owner(tmp_path, monkeypatch)
 
         wakeup = self.http.post(f"/api/babies/{baby_id}/events", json={"kind": "wakeup"}).json()
         wakeup_id = wakeup["id"]
@@ -49,8 +50,7 @@ class TestWakeupTummytimeTimer(ApiTestCase):
         self.http.delete(f"/api/babies/{baby_id}/events/{tummy_id}")
 
     def test_tummytime_timer_start_stop_and_shared(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        baby_id = self.register_timer_owner(self.client)
+        baby_id = self._setup_owner(tmp_path, monkeypatch)
 
         assert self.http.get(f"/api/babies/{baby_id}/tummytime-timer").json()["timer"] is None
 
@@ -74,7 +74,7 @@ class TestWakeupTummytimeTimer(ApiTestCase):
         assert timer is not None
         assert timer["started_by_user_id"] == started["started_by_user_id"]
 
-        db = database.SessionLocal()
+        db = self.open_db()
         try:
             row = db.query(TummytimeTimer).filter(TummytimeTimer.baby_id == baby_id).one()
             row.started_at = datetime.now(UTC) - timedelta(seconds=95)
@@ -99,8 +99,7 @@ class TestWakeupTummytimeTimer(ApiTestCase):
         self.http.delete(f"/api/babies/{baby_id}/events/{event_id}")
 
     def test_wakeup_csv_import(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        baby_id = self.register_timer_owner(self.client)
+        baby_id = self._setup_owner(tmp_path, monkeypatch)
         csv_body = (
             "recorded_at,kind,duration_seconds,notes\n"
             "2026-03-01T08:00:00Z,wakeup,,morning\n"

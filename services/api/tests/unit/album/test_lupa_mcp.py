@@ -4,8 +4,6 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
-
 from tests.shared.http import HttpClient as _HttpClient
 from tests.unit.base import ApiTestCase
 from tummytime.lupa_mcp import crypto
@@ -13,38 +11,40 @@ from tummytime.lupa_mcp.service import LupaMcpService, _dig_str, _unwrap_tool_re
 from tummytime.models import LupaOAuthConnection, User
 
 
-def _connect_lupa(client: TestClient) -> None:
-    from tummytime.config import get_settings
-    from tummytime.db import database
-
-    get_settings.cache_clear()
-    db = database.SessionLocal()
-    try:
-        user = db.query(User).filter(User.email == "parent@example.com").one()
-        row = LupaOAuthConnection(
-            user_id=user.id,
-            client_id="client-demo",
-            access_token_enc=crypto.seal("access-token"),
-            refresh_token_enc=crypto.seal("refresh-token"),
-            expires_at=datetime.now(UTC) + timedelta(hours=2),
-        )
-        db.add(row)
-        db.commit()
-    finally:
-        db.close()
-
-
 class TestLupaMcp(ApiTestCase):
-    def boot_lupa_client(self, tmp_path, monkeypatch):
-        return self.boot_client(
+    def _setup_registered(self, tmp_path, monkeypatch):
+        """Boot DB + register default parent; sets self.client / self.http."""
+        return self.boot_registered(
             tmp_path,
             monkeypatch,
+            password="password123",
             token_pepper="test-pepper-lupa-mcp",
             extra_env={"CORS_ORIGINS": "http://127.0.0.1:8088"},
-        )
+        )[0]
 
-    def register_lupa_parent(self, client) -> None:
-        self.register_parent(client, password="password123")
+    def _setup_registered_with_baby(self, tmp_path, monkeypatch, *, birth_date=date(2026, 1, 1)):
+        client = self._setup_registered(tmp_path, monkeypatch)
+        baby_id = self.create_baby(client, birth_date=birth_date)
+        return client, baby_id
+
+    def _connect_lupa(self) -> None:
+        from tummytime.config import get_settings
+
+        get_settings.cache_clear()
+        db = self.open_db()
+        try:
+            user = db.query(User).filter(User.email == "parent@example.com").one()
+            row = LupaOAuthConnection(
+                user_id=user.id,
+                client_id="client-demo",
+                access_token_enc=crypto.seal("access-token"),
+                refresh_token_enc=crypto.seal("refresh-token"),
+                expires_at=datetime.now(UTC) + timedelta(hours=2),
+            )
+            db.add(row)
+            db.commit()
+        finally:
+            db.close()
 
     def test_crypto_round_trip(self, tmp_path, monkeypatch) -> None:
         monkeypatch.setenv("TOKEN_PEPPER", "pepper-a")
@@ -71,14 +71,12 @@ class TestLupaMcp(ApiTestCase):
         assert _dig_str(live, ("upload_url", "upload_link")) == live["upload_url"]
 
     def test_lupa_status_disconnected(self, tmp_path, monkeypatch) -> None:
-        client = self.boot_lupa_client(tmp_path, monkeypatch)
-        self.register_lupa_parent(client)
+        self._setup_registered(tmp_path, monkeypatch)
         res = self.http.get("/api/lupa/status")
         assert res.json()["connected"] is False
 
     def test_oauth_start_and_callback(self, tmp_path, monkeypatch) -> None:
-        client = self.boot_lupa_client(tmp_path, monkeypatch)
-        self.register_lupa_parent(client)
+        self._setup_registered(tmp_path, monkeypatch)
         with (
             patch("tummytime.lupa_mcp.oauth.register_public_client", return_value="client-demo"),
             patch("tummytime.lupa_mcp.oauth.exchange_code") as exchange,
@@ -95,10 +93,9 @@ class TestLupaMcp(ApiTestCase):
             assert "client_id=client-demo" in body["authorize_url"]
             assert "resource=https%3A%2F%2Fmcp.lupa.co.il%2Fmcp" in body["authorize_url"]
             assert body["redirect_uri"].endswith("/api/lupa/oauth/callback")
-            from tummytime.db import database
             from tummytime.models import LupaOAuthPending
 
-            db = database.SessionLocal()
+            db = self.open_db()
             try:
                 pending = db.query(LupaOAuthPending).one()
                 state = pending.state
@@ -118,16 +115,12 @@ class TestLupaMcp(ApiTestCase):
         assert self.http.get("/api/lupa/status").json()["connected"] is False
 
     def test_album_export_requires_connection(self, tmp_path, monkeypatch) -> None:
-        client = self.boot_lupa_client(tmp_path, monkeypatch)
-        self.register_lupa_parent(client)
-        baby_id = self.create_baby(client, birth_date=date(2026, 1, 1))
+        _client, baby_id = self._setup_registered_with_baby(tmp_path, monkeypatch)
         res = self.http.post(f"/api/lupa/babies/{baby_id}/album/export", expect_status=400)
         assert "not connected" in res.json()["detail"].lower()
 
     def test_album_export_rejects_below_photos_min(self, tmp_path, monkeypatch) -> None:
-        client = self.boot_lupa_client(tmp_path, monkeypatch)
-        self.register_lupa_parent(client)
-        baby_id = self.create_baby(client, birth_date=date(2026, 1, 1))
+        _client, baby_id = self._setup_registered_with_baby(tmp_path, monkeypatch)
         mid = self.http.post(
             f"/api/babies/{baby_id}/milestones",
             json={
@@ -141,7 +134,7 @@ class TestLupaMcp(ApiTestCase):
             f"/api/babies/{baby_id}/milestones/{mid}/media",
             files={"file": ("demo.jpg", jpeg, "image/jpeg")},
         )
-        _connect_lupa(client)
+        self._connect_lupa()
         with (
             patch("tummytime.lupa_mcp.client.LupaMcpClient.initialize", return_value={}),
             patch(
@@ -159,10 +152,8 @@ class TestLupaMcp(ApiTestCase):
         assert "images" in detail
 
     def test_album_export_uploads_and_finishes(self, tmp_path, monkeypatch) -> None:
-        client = self.boot_lupa_client(tmp_path, monkeypatch)
-        self.register_lupa_parent(client)
-        baby_id = self.create_baby(client, birth_date=date(2026, 1, 1))
-        _connect_lupa(client)
+        _client, baby_id = self._setup_registered_with_baby(tmp_path, monkeypatch)
+        self._connect_lupa()
         from pathlib import Path
 
         from tummytime.lupa_mcp.upload import LocalImage, UploadStats
@@ -247,11 +238,8 @@ class TestLupaMcp(ApiTestCase):
             assert data["closed"] is True
 
     def test_service_begin_oauth_persists_pending(self, tmp_path, monkeypatch) -> None:
-        client = self.boot_lupa_client(tmp_path, monkeypatch)
-        self.register_lupa_parent(client)
-        from tummytime.db import database
-
-        db = database.SessionLocal()
+        self._setup_registered(tmp_path, monkeypatch)
+        db = self.open_db()
         try:
             user = db.query(User).filter(User.email == "parent@example.com").one()
             with patch("tummytime.lupa_mcp.oauth.register_public_client", return_value="cid"):

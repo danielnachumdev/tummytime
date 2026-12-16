@@ -1,22 +1,25 @@
 from datetime import date
 from io import BytesIO
 
+from tests.shared.media import PNG_1X1
 from tests.unit.base import ApiTestCase
-
-_PNG = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
 
 
 class TestMilestoneMedia(ApiTestCase):
-    def test_milestone_media_upload_get_delete(self, tmp_path, monkeypatch) -> None:
-        client = self.boot_client(tmp_path, monkeypatch)
-        self.register_parent(
-            client,
+    def _setup_with_baby(self, tmp_path, monkeypatch) -> int:
+        _client, _user, baby_id = self.boot_registered_with_baby(
+            tmp_path,
+            monkeypatch,
             email="media-parent@example.com",
             password="password123",
             display_name="Media Parent",
             family_name="Media Family",
+            baby_name="Demo Infant",
         )
-        baby_id = self.create_baby(client, name="Demo Infant")
+        return baby_id
+
+    def test_milestone_media_upload_get_delete(self, tmp_path, monkeypatch) -> None:
+        baby_id = self._setup_with_baby(tmp_path, monkeypatch)
         body = self.http.post(
             f"/api/babies/{baby_id}/milestones",
             json={"title": "First smile", "achieved_at": date.today().isoformat()},
@@ -25,7 +28,7 @@ class TestMilestoneMedia(ApiTestCase):
         milestone_id = body["id"]
         media = self.http.post(
             f"/api/babies/{baby_id}/milestones/{milestone_id}/media",
-            files={"file": ("first-smile.png", BytesIO(_PNG), "image/png")},
+            files={"file": ("first-smile.png", BytesIO(PNG_1X1), "image/png")},
         ).json()
         assert media["content_type"] == "image/png"
         assert media["original_filename"] == "first-smile.png"
@@ -35,7 +38,7 @@ class TestMilestoneMedia(ApiTestCase):
         assert len(rows[0]["media"]) == 1
         assert rows[0]["media"][0]["id"] == media["id"]
         content = self.http.get(media["content_url"])
-        assert content.raw.content == _PNG
+        assert content.raw.content == PNG_1X1
         assert "image/png" in content.headers.get("content-type", "")
         rejected = self.http.post(
             f"/api/babies/{baby_id}/milestones/{milestone_id}/media",

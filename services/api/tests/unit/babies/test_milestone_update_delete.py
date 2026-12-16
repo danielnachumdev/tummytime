@@ -1,16 +1,24 @@
 from io import BytesIO
 from pathlib import Path
 
-from tests.unit.base import AdditionalFamilySeeder, ApiTestCase, SessionLogin
-
-_PNG = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
+from tests.shared.media import PNG_1X1
+from tests.unit.base import AdditionalFamilySeeder, ApiTestCase
 
 
 class TestMilestoneUpdateDelete(ApiTestCase):
+    def _setup_with_baby(self, tmp_path, monkeypatch, **register_kwargs) -> int:
+        _client, _user, baby_id = self.boot_registered_with_baby(
+            tmp_path,
+            monkeypatch,
+            email=register_kwargs.get("email"),
+            family_name=register_kwargs.get("family_name"),
+            display_name=register_kwargs.get("display_name"),
+            baby_name=register_kwargs.get("baby_name"),
+        )
+        return baby_id
+
     def test_update_and_delete_milestone(self, tmp_path, monkeypatch) -> None:
-        client = self.boot_client(tmp_path, monkeypatch)
-        self.register_parent(client, email="parent@example.com", family_name="Example Family")
-        baby_id = self.create_baby(client)
+        baby_id = self._setup_with_baby(tmp_path, monkeypatch)
         mid = self.http.post(
             f"/api/babies/{baby_id}/milestones",
             json={"title": "First smile", "achieved_at": "2026-03-01", "notes": "at home"},
@@ -37,9 +45,7 @@ class TestMilestoneUpdateDelete(ApiTestCase):
         self.http.delete(f"/api/babies/{baby_id}/milestones/{mid}", expect_status=404)
 
     def test_update_milestone_rejects_blank_title(self, tmp_path, monkeypatch) -> None:
-        client = self.boot_client(tmp_path, monkeypatch)
-        self.register_parent(client, email="parent@example.com", family_name="Example Family")
-        baby_id = self.create_baby(client)
+        baby_id = self._setup_with_baby(tmp_path, monkeypatch)
         mid = self.http.post(
             f"/api/babies/{baby_id}/milestones",
             json={"title": "Rolls over", "achieved_at": "2026-04-01"},
@@ -50,17 +56,15 @@ class TestMilestoneUpdateDelete(ApiTestCase):
         assert "Title" in bad.json()["detail"]
 
     def test_delete_milestone_removes_media_files(self, tmp_path, monkeypatch) -> None:
-        client = self.boot_client(tmp_path, monkeypatch)
+        baby_id = self._setup_with_baby(tmp_path, monkeypatch)
         media_root = Path(tmp_path / "media")
-        self.register_parent(client, email="parent@example.com", family_name="Example Family")
-        baby_id = self.create_baby(client)
         mid = self.http.post(
             f"/api/babies/{baby_id}/milestones",
             json={"title": "First steps", "achieved_at": "2026-05-01"},
         ).json()["id"]
         media = self.http.post(
             f"/api/babies/{baby_id}/milestones/{mid}/media",
-            files={"file": ("steps.png", BytesIO(_PNG), "image/png")},
+            files={"file": ("steps.png", BytesIO(PNG_1X1), "image/png")},
         ).json()
         content_url = media["content_url"]
         listed = self.http.get(f"/api/babies/{baby_id}/milestones").json()
@@ -74,25 +78,27 @@ class TestMilestoneUpdateDelete(ApiTestCase):
         assert not any(p.is_file() for p in media_root.rglob("*"))
 
     def test_milestone_update_delete_cross_family_isolation(self, tmp_path, monkeypatch) -> None:
-        client = self.boot_client(tmp_path, monkeypatch)
-        self.register_parent(
-            client, email="a@example.com", family_name="Family A", display_name="Parent A"
+        baby_a = self._setup_with_baby(
+            tmp_path,
+            monkeypatch,
+            email="a@example.com",
+            family_name="Family A",
+            display_name="Parent A",
+            baby_name="Baby A",
         )
-        baby_a = self.create_baby(client, name="Baby A")
         mid = self.http.post(
             f"/api/babies/{baby_a}/milestones",
             json={"title": "Sits up", "achieved_at": "2026-06-01"},
         ).json()["id"]
-        self.http.post("/api/auth/logout")
-        client.cookies.clear()
+        self.logout()
         AdditionalFamilySeeder().seed(
             email="b@example.com",
-            password="password1234",
+            password=self.default_password,
             display_name="Parent B",
             family_name="Family B",
         )
-        SessionLogin().login(client, email="b@example.com", password="password1234")
-        baby_b = self.create_baby(client, name="Baby B")
+        self.login(self.client, email="b@example.com")
+        baby_b = self.create_baby(self.client, name="Baby B")
         self.http.patch(
             f"/api/babies/{baby_b}/milestones/{mid}", json={"title": "Hijacked"}, expect_status=404
         )
@@ -100,9 +106,8 @@ class TestMilestoneUpdateDelete(ApiTestCase):
             f"/api/babies/{baby_a}/milestones/{mid}", json={"title": "Hijacked"}, expect_status=404
         )
         self.http.delete(f"/api/babies/{baby_a}/milestones/{mid}", expect_status=404)
-        self.http.post("/api/auth/logout")
-        client.cookies.clear()
-        SessionLogin().login(client, email="a@example.com", password="password1234")
+        self.logout()
+        self.login(self.client, email="a@example.com")
         listed = self.http.get(f"/api/babies/{baby_a}/milestones").json()
         assert len(listed) == 1
         assert listed[0]["title"] == "Sits up"
