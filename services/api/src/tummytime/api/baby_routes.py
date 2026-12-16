@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, date, datetime
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
@@ -14,7 +14,15 @@ from sqlalchemy.orm import Session, joinedload
 from tummytime.config import get_settings
 from tummytime.deps import AuthContext, baby_age_days, get_db, require_baby, require_perm
 from tummytime.measurement_time import noon_utc_on
-from tummytime.models import Baby, CareEvent, Measurement, Milestone, ReminderRule, User
+from tummytime.models import (
+    Baby,
+    CareEvent,
+    Measurement,
+    Milestone,
+    ReminderRule,
+    TummytimeTimer,
+    User,
+)
 from tummytime.push import notify_care_event_activity
 from tummytime.schemas import (
     BabyBriefOut,
@@ -27,6 +35,9 @@ from tummytime.schemas import (
     CareEventOut,
     CareEventUpdate,
     CareStatsOut,
+    TummytimeTimerOut,
+    TummytimeTimerStart,
+    TummytimeTimerStatusOut,
     WrappedGrowthOut,
     WrappedMilestoneOut,
     WrappedReporterOut,
@@ -52,7 +63,17 @@ def birth_measurement_recorded_at(birth_date: date) -> datetime:
 
 router = APIRouter(prefix="/api")
 
-CARE_EVENT_KINDS = frozenset({"poop", "pee", "feed_left", "feed_right", "feed_bottle", "sleep"})
+CARE_EVENT_KIND_ORDER = (
+    "poop",
+    "pee",
+    "feed_left",
+    "feed_right",
+    "feed_bottle",
+    "sleep",
+    "wakeup",
+    "tummytime",
+)
+CARE_EVENT_KINDS = frozenset(CARE_EVENT_KIND_ORDER)
 CSV_COLUMNS = ("id", "recorded_at", "kind", "duration_seconds", "notes")
 AVATAR_MAX_BYTES = 5 * 1024 * 1024
 AVATAR_CONTENT_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
@@ -111,6 +132,20 @@ def _clear_avatar_file(baby: Baby) -> None:
 def _reporter_display_name(db: Session, user_id: int) -> str:
     user = db.get(User, user_id)
     return user.display_name if user is not None else ""
+
+
+def _timer_out(db: Session, timer: TummytimeTimer) -> TummytimeTimerOut:
+    return TummytimeTimerOut(
+        baby_id=timer.baby_id,
+        started_at=timer.started_at,
+        started_by_user_id=timer.started_by_user_id,
+        started_by_display_name=_reporter_display_name(db, timer.started_by_user_id),
+        notes=timer.notes,
+    )
+
+
+def _active_timer(db: Session, baby_id: int) -> TummytimeTimer | None:
+    return db.query(TummytimeTimer).filter(TummytimeTimer.baby_id == baby_id).one_or_none()
 
 
 def _event_out(db: Session, event: CareEvent) -> CareEventOut:
@@ -583,6 +618,75 @@ def delete_event(
     return {"status": "ok"}
 
 
+@router.get("/babies/{baby_id}/tummytime-timer", response_model=TummytimeTimerStatusOut)
+def get_tummytime_timer(
+    baby_id: int,
+    ctx: AuthContext = Depends(require_perm("care:read")),
+    db: Session = Depends(get_db),
+) -> TummytimeTimerStatusOut:
+    require_baby(baby_id, ctx, db)
+    timer = _active_timer(db, baby_id)
+    return TummytimeTimerStatusOut(timer=_timer_out(db, timer) if timer else None)
+
+
+@router.post("/babies/{baby_id}/tummytime-timer/start", response_model=TummytimeTimerOut)
+def start_tummytime_timer(
+    baby_id: int,
+    body: TummytimeTimerStart = Body(default_factory=TummytimeTimerStart),
+    ctx: AuthContext = Depends(require_perm("care:write")),
+    db: Session = Depends(get_db),
+) -> TummytimeTimerOut:
+    require_baby(baby_id, ctx, db)
+    existing = _active_timer(db, baby_id)
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="Tummy time timer already running")
+    timer = TummytimeTimer(
+        baby_id=baby_id,
+        started_at=datetime.now(UTC),
+        started_by_user_id=ctx.user.id,
+        notes=body.notes,
+    )
+    db.add(timer)
+    db.commit()
+    db.refresh(timer)
+    return _timer_out(db, timer)
+
+
+@router.post("/babies/{baby_id}/tummytime-timer/stop", response_model=CareEventOut)
+def stop_tummytime_timer(
+    baby_id: int,
+    ctx: AuthContext = Depends(require_perm("care:write")),
+    db: Session = Depends(get_db),
+) -> CareEventOut:
+    baby = require_baby(baby_id, ctx, db)
+    timer = _active_timer(db, baby_id)
+    if timer is None:
+        raise HTTPException(status_code=404, detail="No tummy time timer running")
+
+    started = timer.started_at
+    if started.tzinfo is None:
+        started = started.replace(tzinfo=UTC)
+    now = datetime.now(UTC)
+    duration_seconds = max(0, int((now - started).total_seconds()))
+    event = CareEvent(
+        baby_id=baby_id,
+        kind="tummytime",
+        recorded_at=now,
+        duration_seconds=duration_seconds,
+        notes=timer.notes,
+        reporter_user_id=ctx.user.id,
+    )
+    db.add(event)
+    db.delete(timer)
+    db.flush()
+    notify_care_event_activity(
+        db, baby=baby, event=event, reporter=ctx.user, action="logged"
+    )
+    db.commit()
+    db.refresh(event)
+    return _event_out(db, event)
+
+
 @router.get("/babies/{baby_id}/stats", response_model=CareStatsOut)
 def care_stats(
     baby_id: int,
@@ -607,7 +711,7 @@ def care_stats(
         .order_by(CareEvent.recorded_at.desc())
         .all()
     )
-    kinds = ("poop", "pee", "feed_left", "feed_right", "feed_bottle", "sleep")
+    kinds = CARE_EVENT_KIND_ORDER
     counts = {k: 0 for k in kinds}
     last_by_kind: dict[str, datetime | None] = {k: None for k in kinds}
     for e in events:
@@ -644,7 +748,7 @@ def baby_brief(
     """Agent-friendly snapshot: last-by-kind, recent events, optional reminders."""
     baby = require_baby(baby_id, ctx, db)
     now = datetime.now(UTC)
-    kinds = ("poop", "pee", "feed_left", "feed_right", "feed_bottle", "sleep")
+    kinds = CARE_EVENT_KIND_ORDER
 
     events = (
         db.query(CareEvent)

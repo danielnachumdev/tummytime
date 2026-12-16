@@ -16,8 +16,9 @@ import { Section } from '../components/Section'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { StatGrid, StatTile } from '../components/StatTile'
 import { useToast } from '../components/Toast'
+import { TummytimeTimerBanner } from '../components/TummytimeTimerBanner'
 import type { StatsWindow } from '../lib/careActivitySeries'
-import { CARE_KINDS } from '../lib/careKinds'
+import { CARE_KINDS, type CareKind } from '../lib/careKinds'
 import {
   datetimeLocalToIso,
   formatAge,
@@ -27,6 +28,7 @@ import {
 } from '../lib/format'
 import { Icon } from '../components/Icon'
 import { useQuickLog } from '../lib/useQuickLog'
+import { useTummytimeTimer } from '../lib/useTummytimeTimer'
 import './BabyLogPage.css'
 
 export function BabyLogPage() {
@@ -66,7 +68,8 @@ export function BabyLogPage() {
     void load()
   }, [load])
 
-  const { busyKind, log } = useQuickLog(id, load)
+  const tummyTimer = useTummytimeTimer(id, load)
+  const { busyKind, log } = useQuickLog(id, load, tummyTimer.start)
 
   async function removeEvent(event: CareEvent) {
     if (!window.confirm(t('confirmDeleteEvent'))) return
@@ -75,6 +78,25 @@ export function BabyLogPage() {
       await load()
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
+    }
+  }
+
+  async function saveEvent(
+    event: CareEvent,
+    patch: {
+      kind: CareKind
+      recorded_at: string
+      duration_seconds: number | null
+      notes: string | null
+    },
+  ) {
+    try {
+      await api.updateEvent(id, event.id, patch)
+      await load()
+      toast({ message: t('eventUpdated') })
+    } catch (err) {
+      setError(errorMessage(err, t('genericError')))
+      throw err
     }
   }
 
@@ -155,6 +177,14 @@ export function BabyLogPage() {
       {error && <Notice tone="error">{error}</Notice>}
 
       <Section title={t('quickLog')} description={t('quickLogHint')}>
+        {tummyTimer.timer && (
+          <TummytimeTimerBanner
+            timer={tummyTimer.timer}
+            elapsedSeconds={tummyTimer.elapsedSeconds}
+            busy={tummyTimer.busy}
+            onStop={() => void tummyTimer.stop()}
+          />
+        )}
         {customAtLabel && (
           <div className="custom-time-banner" role="status">
             <Icon name="clock" size={18} />
@@ -172,6 +202,7 @@ export function BabyLogPage() {
           stats={stats}
           busyKind={busyKind}
           showCounts={statsWindow === 'today'}
+          tummytimeElapsedSeconds={tummyTimer.timer ? tummyTimer.elapsedSeconds : null}
           onLog={(kind) => {
             const recordedAt =
               useCustomTime && customTime ? datetimeLocalToIso(customTime) : undefined
@@ -236,7 +267,11 @@ export function BabyLogPage() {
       </Section>
 
       <Section title={t('timeline')} icon="clock" description={t('timelineRecordsHint')}>
-        <DiaryTimeline events={events} onDelete={(event) => void removeEvent(event)} />
+        <DiaryTimeline
+          events={events}
+          onDelete={(event) => void removeEvent(event)}
+          onSave={saveEvent}
+        />
       </Section>
 
       <Section title={t('csvBackup')} icon="download" description={t('csvBackupHint')}>

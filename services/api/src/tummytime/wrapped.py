@@ -14,7 +14,18 @@ from typing import Literal
 
 FEED_KINDS = frozenset({"feed_left", "feed_right", "feed_bottle"})
 DIAPER_KINDS = frozenset({"pee", "poop"})
-CARE_KINDS = frozenset({"poop", "pee", "feed_left", "feed_right", "feed_bottle", "sleep"})
+CARE_KINDS = frozenset(
+    {
+        "poop",
+        "pee",
+        "feed_left",
+        "feed_right",
+        "feed_bottle",
+        "sleep",
+        "wakeup",
+        "tummytime",
+    }
+)
 NIGHT_HOURS = frozenset(range(6))  # local 00:00–05:59
 MIN_EVENTS_FOR_WRAPPED = 5
 YEAR_FALLBACK_THRESHOLD = 10

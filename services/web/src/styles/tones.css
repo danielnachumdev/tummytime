@@ -26,6 +26,14 @@ html [data-tone='sleep'] {
   --tone: var(--tone-sleep);
 }
 
+html [data-tone='wakeup'] {
+  --tone: var(--tone-wakeup);
+}
+
+html [data-tone='tummytime'] {
+  --tone: var(--tone-tummytime);
+}
+
 html [data-tone='milestone'] {
   --tone: var(--tone-milestone);
 }

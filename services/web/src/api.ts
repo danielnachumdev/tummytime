@@ -131,6 +131,18 @@ export type CareStats = {
   hours_since: Record<string, number | null>
 }
 
+export type TummytimeTimer = {
+  baby_id: number
+  started_at: string
+  started_by_user_id: number
+  started_by_display_name: string
+  notes: string | null
+}
+
+export type TummytimeTimerStatus = {
+  timer: TummytimeTimer | null
+}
+
 export type BabyBriefReminder = {
   id: number
   kind: string
@@ -490,6 +502,15 @@ export const api = {
     request<CareEvent[]>(`/api/babies/${babyId}/events?limit=${Math.min(500, Math.max(1, limit))}`),
   deleteEvent: (babyId: number, eventId: number) =>
     request<{ status: string }>(`/api/babies/${babyId}/events/${eventId}`, { method: 'DELETE' }),
+  getTummytimeTimer: (babyId: number) =>
+    request<TummytimeTimerStatus>(`/api/babies/${babyId}/tummytime-timer`),
+  startTummytimeTimer: (babyId: number, notes?: string) =>
+    request<TummytimeTimer>(`/api/babies/${babyId}/tummytime-timer/start`, {
+      method: 'POST',
+      body: JSON.stringify(notes != null ? { notes } : {}),
+    }),
+  stopTummytimeTimer: (babyId: number) =>
+    request<CareEvent>(`/api/babies/${babyId}/tummytime-timer/stop`, { method: 'POST' }),
   stats: (babyId: number, window = 'today') =>
     request<CareStats>(`/api/babies/${babyId}/stats?window=${window}`),
   brief: (babyId: number, recentLimit = 10) =>

@@ -30,6 +30,8 @@ _CARE_KIND_LABELS = {
     "feed_right": "Right feed",
     "feed_bottle": "Bottle feed",
     "sleep": "Sleep",
+    "wakeup": "Wakeup",
+    "tummytime": "Tummy time",
 }
 
 

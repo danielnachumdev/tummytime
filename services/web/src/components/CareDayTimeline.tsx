@@ -8,6 +8,7 @@ import {
   isDiaperKind,
   isFeedKind,
   isSleepKind,
+  isTummytimeKind,
   type StatsWindow,
   type TimedCareEvent,
 } from '../lib/careActivitySeries'
@@ -62,6 +63,7 @@ export function CareDayTimeline({ events, window }: Props) {
         const feeds = strip.events.filter((e) => isFeedKind(e.kind))
         const diapers = strip.events.filter((e) => isDiaperKind(e.kind))
         const sleeps = strip.events.filter((e) => isSleepKind(e.kind))
+        const tummy = strip.events.filter((e) => isTummytimeKind(e.kind))
         return (
           <div key={strip.key} className="care-day-strip" role="listitem">
             <div className="care-day-strip-label">
@@ -98,6 +100,15 @@ export function CareDayTimeline({ events, window }: Props) {
                   return meta ? t(meta.labelKey) : e.kind
                 }}
               />
+              <Lane
+                label={t('tummytime')}
+                events={tummy}
+                language={i18n.language}
+                kindLabel={(e) => {
+                  const meta = careKindMeta(e.kind)
+                  return meta ? t(meta.labelKey) : e.kind
+                }}
+              />
               {isToday && (
                 <span
                   className="care-day-now"
@@ -123,6 +134,10 @@ export function CareDayTimeline({ events, window }: Props) {
         <li>
           <span className="care-day-lane-dot" data-lane="sleep" />
           {t('sleeps')}
+        </li>
+        <li>
+          <span className="care-day-lane-dot" data-lane="tummytime" />
+          {t('tummytime')}
         </li>
       </ul>
     </div>
