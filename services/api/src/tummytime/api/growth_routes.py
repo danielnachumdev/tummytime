@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-import os
-import re
-import tempfile
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -10,11 +7,11 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session, joinedload
+from starlette.background import BackgroundTask
 
+from tummytime.album_export import AlbumExportCatalog, AlbumExportRequest, FileAlbumExport
 from tummytime.config import get_settings
 from tummytime.deps import AuthContext, baby_age_days, get_db, require_baby, require_perm
-from tummytime.lupa import build_album_epb
-from tummytime.lupa.export import AlbumExportInput, AlbumExportMilestone
 from tummytime.models import Measurement, Milestone, MilestoneMedia
 from tummytime.schemas import (
     CatalogMilestoneOut,
@@ -366,11 +363,6 @@ def delete_milestone_media(
     return {"status": "ok"}
 
 
-def _safe_filename(name: str) -> str:
-    cleaned = re.sub(r"[^\w\-]+", "-", name.strip(), flags=re.UNICODE).strip("-")
-    return (cleaned or "album")[:60]
-
-
 @router.get("/babies/{baby_id}/album/export.epb")
 def export_album_epb(
     baby_id: int,
@@ -379,62 +371,24 @@ def export_album_epb(
 ):
     """Download a Lupa Classic Plus `.epb` (backup-shaped; open via File → Open)."""
     baby = require_baby(baby_id, ctx, db)
-    rows = (
-        db.query(Milestone)
-        .options(joinedload(Milestone.media))
-        .filter(Milestone.baby_id == baby_id, Milestone.achieved_at.is_not(None))
-        .order_by(Milestone.achieved_at.asc(), Milestone.id.asc())
-        .all()
+    strategy = AlbumExportCatalog.default().get("epb")
+    outcome = strategy.export(
+        AlbumExportRequest(
+            db=db,
+            user_id=ctx.user.id,
+            baby_id=baby.id,
+            baby_name=baby.name,
+            media_root=_media_root(),
+            avatar_storage_key=baby.avatar_storage_key,
+        )
     )
-    media_root = _media_root()
-    export_milestones: list[AlbumExportMilestone] = []
-    for m in rows:
-        photos: list[Path] = []
-        for media in sorted(m.media, key=lambda row: (row.created_at, row.id)):
-            if not media.content_type.startswith("image/"):
-                continue
-            path = media_root / media.storage_key
-            if path.is_file():
-                photos.append(path)
-        export_milestones.append(
-            AlbumExportMilestone(
-                title=m.title,
-                achieved_at=m.achieved_at,
-                photo_paths=photos,
-                photo_bytes=[],
-            )
-        )
-
-    avatar_path = None
-    if baby.avatar_storage_key:
-        candidate = media_root / baby.avatar_storage_key
-        if candidate.is_file():
-            avatar_path = candidate
-
-    from starlette.background import BackgroundTask
-
-    fd, tmp_name = tempfile.mkstemp(prefix="tummytime-album-", suffix=".epb")
-    os.close(fd)
-    tmp_path = Path(tmp_name)
-    try:
-        build_album_epb(
-            AlbumExportInput(
-                baby_name=baby.name,
-                milestones=export_milestones,
-                avatar_path=avatar_path,
-            ),
-            tmp_path,
-        )
-    except Exception:
-        tmp_path.unlink(missing_ok=True)
-        raise
-
-    filename = f"{_safe_filename(baby.name)}-album.epb"
+    if not isinstance(outcome, FileAlbumExport):
+        raise HTTPException(status_code=500, detail="Unexpected export outcome")
     return FileResponse(
-        tmp_path,
-        media_type="application/octet-stream",
-        filename=filename,
-        background=BackgroundTask(tmp_path.unlink, missing_ok=True),
+        outcome.path,
+        media_type=outcome.media_type,
+        filename=outcome.filename,
+        background=BackgroundTask(outcome.path.unlink, missing_ok=True),
     )
 
 

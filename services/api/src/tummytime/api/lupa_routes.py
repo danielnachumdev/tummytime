@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from urllib.parse import quote
 
 import httpx
@@ -10,6 +11,12 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session, joinedload
 
+from tummytime.album_export import (
+    AlbumExportCatalog,
+    AlbumExportRequest,
+    OnlineAlbumExport,
+)
+from tummytime.config import get_settings
 from tummytime.deps import AuthContext, auth_ctx, get_db, require_baby, require_perm
 from tummytime.lupa_mcp.client import LupaMcpError
 from tummytime.lupa_mcp.service import LupaMcpService
@@ -106,16 +113,25 @@ def lupa_album_export(
 ) -> dict:
     """Start Lupa album, upload milestone photos via ticket API, and finish."""
     baby = require_baby(baby_id, ctx, db)
+    strategy = AlbumExportCatalog.default().get("lupa_mcp")
     try:
-        return LupaMcpService(db).export_album_online(
-            ctx.user.id,
-            baby_id=baby.id,
-            baby_name=baby.name,
+        outcome = strategy.export(
+            AlbumExportRequest(
+                db=db,
+                user_id=ctx.user.id,
+                baby_id=baby.id,
+                baby_name=baby.name,
+                media_root=Path(get_settings().media_local_root),
+                avatar_storage_key=baby.avatar_storage_key,
+            )
         )
     except LupaMcpError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except (httpx.HTTPError, RuntimeError, OSError, ValueError) as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+    if not isinstance(outcome, OnlineAlbumExport):
+        raise HTTPException(status_code=500, detail="Unexpected export outcome")
+    return outcome.payload
 
 
 @router.get("/babies/{baby_id}/album/photo-summary")
