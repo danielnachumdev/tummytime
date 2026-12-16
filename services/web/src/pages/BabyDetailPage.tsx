@@ -537,6 +537,9 @@ export function BabyDetailPage() {
         }
         actions={
           <>
+            <ButtonLink to={`/babies/${id}/album`} variant="secondary" size="sm" icon="book">
+              {t('openAlbum')}
+            </ButtonLink>
             <ButtonLink to={`/babies/${id}/wrapped`} variant="secondary" size="sm" icon="star">
               {t('openWrapped')}
             </ButtonLink>

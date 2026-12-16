@@ -59,13 +59,26 @@ def test_build_album_epb_round_trip(tmp_path: Path) -> None:
     verify_epb(out)
 
     with ZipFile(out, "r") as zf:
-        names = zf.namelist()
+        names = set(zf.namelist())
         assert "project.dat" in names
         assert any(n.endswith(".image") for n in names)
         assert any(n.endswith(".cac") for n in names)
         project = zf.read("project.dat", pwd=DEFAULT_PASSWORD)
-    assert b"productstr=tummytime" in project
+    assert b"productstr=tummytime\r\n" in project
     assert b"data={home}\\" in project
+    # Every home-media stem referenced in INI must exist as .image/.cac/.flt
+    # (dangling refs break Lupa File → Open).
+    import re
+
+    stems = re.findall(rb"data=\{home\}\\([0-9a-f]+)", project)
+    assert stems
+    for stem in stems:
+        s = stem.decode("ascii")
+        assert f"{s}.image" in names
+        assert f"{s}.cac" in names
+        assert f"{s}.flt" in names
+    # Template lab stem must not linger after cover replace.
+    assert b"896c8911c485ae463a58d77641792362" not in project
 
 
 def test_export_album_epb_endpoint(tmp_path, monkeypatch) -> None:

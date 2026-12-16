@@ -37,17 +37,17 @@ class AlbumExportInput:
 
 
 def _set_common_field(project: bytes, key: str, value: str) -> bytes:
-    pattern = re.compile(rf"(?m)^{re.escape(key)}=.*$".encode())
-    replacement = f"{key}={value}".encode()
+    """Set a key in the INI, preserving CRLF line endings Lupa expects."""
+    pattern = re.compile(rf"(?m)^{re.escape(key)}=.*?\r?\n".encode())
+    replacement = f"{key}={value}\r\n".encode()
     if pattern.search(project):
         return pattern.sub(replacement, project, count=1)
-    # Insert after [common] block start.
     marker = b"[common]\r\n"
     idx = project.find(marker)
     if idx < 0:
-        return project + b"\r\n" + replacement + b"\r\n"
+        return project + b"\r\n" + replacement
     at = idx + len(marker)
-    return project[:at] + replacement + b"\r\n" + project[at:]
+    return project[:at] + replacement + project[at:]
 
 
 def _patch_img_section(
@@ -59,26 +59,24 @@ def _patch_img_section(
     cachehash: str,
     source_name: str,
 ) -> bytes:
-    """Attach media refs to the first suitable img object on ``page_id``."""
+    """Attach media refs to a suitable img object on ``page_id``.
+
+    Prefer an existing ``data={home}\\…`` slot (cover sample) so we replace the
+    template photo instead of filling a decorative empty frame and leaving a
+    dangling home-media reference that breaks File → Open.
+    """
     text = project.decode("utf-8", errors="surrogateescape")
     section_re = re.compile(
         rf"\[{page_id};img;([0-9a-f]+)\](.*?)(?=\r?\n\[|\Z)",
         re.DOTALL,
     )
-    target = None
-    for match in section_re.finditer(text):
-        body = match.group(2)
-        # Prefer an existing home-data slot (cover), else first empty image frame.
-        if "data={home}\\" in body or "data={home}\\" in body:
-            target = match
-            break
-        if "data=" not in body:
-            target = match
-            break
+    matches = list(section_re.finditer(text))
+    target = next((m for m in matches if "data={home}\\" in m.group(2)), None)
+    if target is None:
+        target = next((m for m in matches if "data=" not in m.group(2)), None)
     if target is None:
         raise ValueError(f"no image slot on Lupa page {page_id}")
 
-    old_stem = target.group(1)
     body = target.group(2)
     # Drop prior media keys so we can rewrite cleanly.
     body = re.sub(r"\r?\ndata=\{home\}\\[0-9a-f]+", "", body)
@@ -93,13 +91,8 @@ def _patch_img_section(
         f"\r\ncache={cache}\r\n"
     )
     new_header = f"[{page_id};img;{stem}]"
-    old_block = target.group(0)
-    # Keep object id as stem so section name matches data path (lab does this).
     new_block = new_header + body
-    if old_stem != stem:
-        text = text.replace(old_block, new_block, 1)
-    else:
-        text = text.replace(old_block, new_block, 1)
+    text = text.replace(target.group(0), new_block, 1)
     return text.encode("utf-8", errors="surrogateescape")
 
 
