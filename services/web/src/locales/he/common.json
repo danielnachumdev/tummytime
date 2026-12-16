@@ -533,5 +533,21 @@
   "weekSheetColKind": "סוג",
   "weekSheetColDuration": "משך",
   "weekSheetColBy": "על ידי",
-  "weekSheetGenerated": "נוצר {{when}}"
+  "weekSheetGenerated": "נוצר {{when}}",
+  "careNudges": "תזכורות טיפול עדינות",
+  "careNudgesHint": "תזכורות עדינות כשפערי הרישום מתארכים. ניסוח רך בלבד — לא לוח תוצאות.",
+  "careNudgesHomeHint": "על סמך מה שרשמתם לאחרונה.",
+  "careNudgeOpen": "פתיחה",
+  "nudgesEnabled": "הפעלת תזכורות טיפול",
+  "nudgesEnabledHint": "מתג ראשי לכרטיסים במסך הבית ולדחיפה אופציונלית.",
+  "nudgesInApp": "הצגה במסך הבית",
+  "nudgesInAppHint": "כרטיסים שניתן לסגור כשפער הרישום ארוך מהרגיל.",
+  "nudgesPush": "דחיפת תזכורות טיפול",
+  "nudgesPushHint": "משתמש בשעות השקט מתזכורות ההאכלה. דורש דחיפה במכשיר זה.",
+  "nudgeFeedGap": "פערי רישום האכלה",
+  "nudgeFeedGapHint": "כשלא נרשמה האכלה זמן מה.",
+  "nudgeDiaperGap": "פערי רישום חיתול",
+  "nudgeDiaperGapHint": "כשלא נרשם חיתול זמן מה.",
+  "nudgeMeasurementGap": "פערי מדידה",
+  "nudgeMeasurementGapHint": "כשלא נרשמה צמיחה במשך ימים רבים."
 }

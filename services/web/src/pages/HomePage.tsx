@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type CareStats, type Tip } from '../api'
+import { Link } from 'react-router-dom'
+import { api, type CareNudge, type CareStats, type Tip } from '../api'
 import { useAuth } from '../auth'
 import { useBabies } from '../babies'
 import { AddBabyForm } from '../components/AddBabyForm'
 import { Badge } from '../components/Badge'
 import { BabyAvatar } from '../components/BabyAvatar'
-import { ButtonLink } from '../components/Button'
+import { Button, ButtonLink } from '../components/Button'
 import { Disclosure } from '../components/Disclosure'
-import { EmptyState, LoadingState } from '../components/Feedback'
+import { EmptyState, LoadingState, Notice } from '../components/Feedback'
 import { List, ListRow } from '../components/List'
 import { PageHeader } from '../components/PageHeader'
 import { QuickLogButtons } from '../components/QuickLogButtons'
@@ -17,6 +18,8 @@ import { TipCard } from '../components/TipCard'
 import { formatAge } from '../lib/format'
 import { useQuickLog } from '../lib/useQuickLog'
 import { useQuickLogShortcut } from '../lib/useQuickLogShortcut'
+
+const NUDGE_DISMISS_KEY = 'tummytime.nudgeDismiss'
 
 function greetingKey(): string {
   const hour = new Date().getHours()
@@ -32,6 +35,16 @@ export function HomePage() {
   const { babies, loading, selected, select, refresh } = useBabies()
   const [stats, setStats] = useState<CareStats | null>(null)
   const [tip, setTip] = useState<Tip | null>(null)
+  const [nudges, setNudges] = useState<CareNudge[]>([])
+  const [dismissed, setDismissed] = useState<Set<string>>(() => {
+    try {
+      const raw = sessionStorage.getItem(NUDGE_DISMISS_KEY)
+      const parsed = raw ? (JSON.parse(raw) as string[]) : []
+      return new Set(Array.isArray(parsed) ? parsed : [])
+    } catch {
+      return new Set()
+    }
+  })
   const babyId = selected?.id
 
   const loadStats = useCallback(async () => {
@@ -49,6 +62,36 @@ export function HomePage() {
       .then(setTip)
       .catch(() => setTip(null))
   }, [babyId, i18n.language, loadStats])
+
+  useEffect(() => {
+    let cancelled = false
+    void api
+      .listNudges()
+      .then((res) => {
+        if (!cancelled) setNudges(res.nudges)
+      })
+      .catch(() => {
+        if (!cancelled) setNudges([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [babyId, user?.preferences?.nudges_enabled, user?.preferences?.nudges_in_app])
+
+  function dismissNudge(key: string) {
+    setDismissed((prev) => {
+      const next = new Set(prev)
+      next.add(key)
+      try {
+        sessionStorage.setItem(NUDGE_DISMISS_KEY, JSON.stringify([...next]))
+      } catch {
+        /* ignore */
+      }
+      return next
+    })
+  }
+
+  const visibleNudges = nudges.filter((n) => !dismissed.has(n.key))
 
   const { busyKind, log } = useQuickLog(babyId, loadStats)
   useQuickLogShortcut(babyId, !loading, log)
@@ -98,6 +141,22 @@ export function HomePage() {
       <Section title={t('quickLog')} description={t('quickLogHint')}>
         <QuickLogButtons stats={stats} busyKind={busyKind} onLog={(kind) => void log(kind)} />
       </Section>
+
+      {visibleNudges.length > 0 && (
+        <Section title={t('careNudges')} icon="bell" description={t('careNudgesHomeHint')}>
+          {visibleNudges.map((nudge) => (
+            <Notice key={nudge.key} tone="info" title={nudge.title}>
+              <p>{nudge.body}</p>
+              <p className="form-actions">
+                <Link to={nudge.url}>{t('careNudgeOpen')}</Link>
+                <Button variant="ghost" size="sm" onClick={() => dismissNudge(nudge.key)}>
+                  {t('dismiss')}
+                </Button>
+              </p>
+            </Notice>
+          ))}
+        </Section>
+      )}
 
       {tip && (
         <Section title={t('todayTip')} icon="bulb">

@@ -11,12 +11,15 @@ from tummytime.admin.account_access import set_user_app_admin
 from tummytime.auth.principal import Principal
 from tummytime.auth.rbac.rbac_gateway import RbacGateway
 from tummytime.auth.rbac.rbac_service import RbacService
+from tummytime.care_nudges import collect_active_nudges, nudge_prefs
 from tummytime.config import get_settings
 from tummytime.deps import current_user, get_db, resolve_principal
 from tummytime.models import Family, FamilyInvite, FamilyMembership, Role, User
 from tummytime.reminder_engine import ensure_default_rules
 from tummytime.schemas import (
     AcceptInviteBody,
+    CareNudgeOut,
+    CareNudgesOut,
     InvitePreviewOut,
     LoginBody,
     PreferencesPatch,
@@ -194,9 +197,50 @@ def patch_preferences(
         prefs["locale"] = body.locale
     if body.activity_updates is not None:
         prefs["activity_updates"] = body.activity_updates
+    for key in (
+        "nudges_enabled",
+        "nudges_push",
+        "nudges_in_app",
+        "nudge_feed_gap",
+        "nudge_diaper_gap",
+        "nudge_measurement_gap",
+    ):
+        value = getattr(body, key)
+        if value is not None:
+            prefs[key] = value
     user.preferences_json = json.dumps(prefs)
     db.commit()
     return _user_out(db, user)
+
+
+@router.get("/me/nudges", response_model=CareNudgesOut)
+def list_my_nudges(
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> CareNudgesOut:
+    prefs = nudge_prefs(user)
+    if not prefs["nudges_enabled"] or not prefs["nudges_in_app"]:
+        return CareNudgesOut(nudges=[])
+    membership = (
+        db.query(FamilyMembership).filter(FamilyMembership.user_id == user.id).one_or_none()
+    )
+    if membership is None:
+        return CareNudgesOut(nudges=[])
+    active = collect_active_nudges(db, family_id=membership.family_id, prefs=prefs)
+    return CareNudgesOut(
+        nudges=[
+            CareNudgeOut(
+                key=n.key,
+                kind=n.kind,
+                baby_id=n.baby_id,
+                baby_name=n.baby_name,
+                title=n.title,
+                body=n.body,
+                url=n.url,
+            )
+            for n in active
+        ]
+    )
 
 
 @router.get("/auth/invites/{token}", response_model=InvitePreviewOut)

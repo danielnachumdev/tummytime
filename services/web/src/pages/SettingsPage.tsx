@@ -100,12 +100,33 @@ export function SettingsPage() {
   }
 
   const activityUpdatesEnabled = user?.preferences?.activity_updates !== false
+  const nudgesEnabled = user?.preferences?.nudges_enabled === true
+  const nudgesPush = user?.preferences?.nudges_push !== false
+  const nudgesInApp = user?.preferences?.nudges_in_app !== false
+  const nudgeFeedGap = user?.preferences?.nudge_feed_gap !== false
+  const nudgeDiaperGap = user?.preferences?.nudge_diaper_gap !== false
+  const nudgeMeasurementGap = user?.preferences?.nudge_measurement_gap !== false
   const canAdmin = Boolean(user?.permissions?.includes('app:admin'))
   const canTokens = Boolean(user?.permissions?.includes('tokens:manage'))
 
   function setActivityUpdates(enabled: boolean) {
     void run('activity_updates', async () => {
       setUser(await api.patchPreferences({ activity_updates: enabled }))
+    })
+  }
+
+  function setNudgePref(
+    key:
+      | 'nudges_enabled'
+      | 'nudges_push'
+      | 'nudges_in_app'
+      | 'nudge_feed_gap'
+      | 'nudge_diaper_gap'
+      | 'nudge_measurement_gap',
+    enabled: boolean,
+  ) {
+    void run(key, async () => {
+      setUser(await api.patchPreferences({ [key]: enabled }))
     })
   }
 
@@ -242,6 +263,59 @@ export function SettingsPage() {
               onChange={setActivityUpdates}
               label={t('activityUpdates')}
               disabled={busy === 'activity_updates'}
+            />
+          </SettingRow>
+        </SettingList>
+      </Section>
+
+      <Section title={t('careNudges')} icon="bell" id="care-nudges" description={t('careNudgesHint')}>
+        <SettingList>
+          <SettingRow title={t('nudgesEnabled')} hint={t('nudgesEnabledHint')}>
+            <Switch
+              checked={nudgesEnabled}
+              onChange={(v) => setNudgePref('nudges_enabled', v)}
+              label={t('nudgesEnabled')}
+              disabled={busy === 'nudges_enabled'}
+            />
+          </SettingRow>
+          <SettingRow title={t('nudgesInApp')} hint={t('nudgesInAppHint')}>
+            <Switch
+              checked={nudgesInApp}
+              onChange={(v) => setNudgePref('nudges_in_app', v)}
+              label={t('nudgesInApp')}
+              disabled={!nudgesEnabled || busy === 'nudges_in_app'}
+            />
+          </SettingRow>
+          <SettingRow title={t('nudgesPush')} hint={t('nudgesPushHint')}>
+            <Switch
+              checked={nudgesPush}
+              onChange={(v) => setNudgePref('nudges_push', v)}
+              label={t('nudgesPush')}
+              disabled={!nudgesEnabled || busy === 'nudges_push'}
+            />
+          </SettingRow>
+          <SettingRow title={t('nudgeFeedGap')} hint={t('nudgeFeedGapHint')}>
+            <Switch
+              checked={nudgeFeedGap}
+              onChange={(v) => setNudgePref('nudge_feed_gap', v)}
+              label={t('nudgeFeedGap')}
+              disabled={!nudgesEnabled || busy === 'nudge_feed_gap'}
+            />
+          </SettingRow>
+          <SettingRow title={t('nudgeDiaperGap')} hint={t('nudgeDiaperGapHint')}>
+            <Switch
+              checked={nudgeDiaperGap}
+              onChange={(v) => setNudgePref('nudge_diaper_gap', v)}
+              label={t('nudgeDiaperGap')}
+              disabled={!nudgesEnabled || busy === 'nudge_diaper_gap'}
+            />
+          </SettingRow>
+          <SettingRow title={t('nudgeMeasurementGap')} hint={t('nudgeMeasurementGapHint')}>
+            <Switch
+              checked={nudgeMeasurementGap}
+              onChange={(v) => setNudgePref('nudge_measurement_gap', v)}
+              label={t('nudgeMeasurementGap')}
+              disabled={!nudgesEnabled || busy === 'nudge_measurement_gap'}
             />
           </SettingRow>
         </SettingList>

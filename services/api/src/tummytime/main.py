@@ -20,6 +20,7 @@ from tummytime.api import (
 )
 from tummytime.api.tokens import token_routes
 from tummytime.build_middleware import BuildIdMiddleware, build_id_from_settings
+from tummytime.care_nudges import evaluate_care_nudges
 from tummytime.config import get_settings
 from tummytime.db import database
 from tummytime.logging_config import configure_logging
@@ -42,6 +43,9 @@ async def _reminder_loop(stop: asyncio.Event) -> None:
                     fired = evaluate_reminders(db)
                     if fired:
                         logger.info("Reminder tick fired %s rule(s)", fired)
+                    nudged = evaluate_care_nudges(db)
+                    if nudged:
+                        logger.info("Care nudge tick fired %s notification(s)", nudged)
                 finally:
                     db.close()
             except Exception:

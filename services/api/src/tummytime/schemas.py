@@ -152,6 +152,26 @@ class PreferencesPatch(BaseModel):
     theme: str | None = None
     locale: str | None = None
     activity_updates: bool | None = None
+    nudges_enabled: bool | None = None
+    nudges_push: bool | None = None
+    nudges_in_app: bool | None = None
+    nudge_feed_gap: bool | None = None
+    nudge_diaper_gap: bool | None = None
+    nudge_measurement_gap: bool | None = None
+
+
+class CareNudgeOut(BaseModel):
+    key: str
+    kind: str
+    baby_id: int
+    baby_name: str
+    title: str
+    body: str
+    url: str
+
+
+class CareNudgesOut(BaseModel):
+    nudges: list[CareNudgeOut]
 
 
 class InvitePreviewOut(BaseModel):
