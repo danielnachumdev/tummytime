@@ -131,6 +131,60 @@ export type CareStats = {
   hours_since: Record<string, number | null>
 }
 
+export type WrappedReporter = {
+  user_id: number
+  display_name: string
+  event_count: number
+  share: number
+}
+
+export type WrappedMilestoneHighlight = {
+  id: number
+  title: string
+  achieved_at: string | null
+  image_url: string | null
+}
+
+export type WrappedGrowth = {
+  start_weight_kg: number | null
+  end_weight_kg: number | null
+  start_height_cm: number | null
+  end_height_cm: number | null
+  start_at: string | null
+  end_at: string | null
+}
+
+export type WrappedReport = {
+  baby_id: number
+  baby_name: string
+  avatar_url: string | null
+  period_kind: 'year' | 'all_time'
+  year: number | null
+  range_start: string
+  range_end: string
+  total_events: number
+  counts_by_kind: Record<string, number>
+  feeds_total: number
+  diapers_total: number
+  sleep_total: number
+  sleep_duration_seconds: number
+  feed_left: number
+  feed_right: number
+  feed_bottle: number
+  busiest_day: string | null
+  busiest_day_count: number
+  busiest_hour: number | null
+  night_events: number
+  night_share: number | null
+  feed_streak_days: number
+  reporters: WrappedReporter[]
+  milestones: WrappedMilestoneHighlight[]
+  milestone_count: number
+  media_count: number
+  growth: WrappedGrowth | null
+  enough_data: boolean
+}
+
 export type CareEventImportResult = {
   created: number
   skipped: number
@@ -396,6 +450,13 @@ export const api = {
     request<{ status: string }>(`/api/babies/${babyId}/events/${eventId}`, { method: 'DELETE' }),
   stats: (babyId: number, window = 'today') =>
     request<CareStats>(`/api/babies/${babyId}/stats?window=${window}`),
+  wrapped: (babyId: number, year?: number, tzOffsetMinutes = new Date().getTimezoneOffset()) => {
+    const params = new URLSearchParams()
+    if (year != null) params.set('year', String(year))
+    params.set('tz_offset_minutes', String(tzOffsetMinutes))
+    const q = params.toString()
+    return request<WrappedReport>(`/api/babies/${babyId}/wrapped?${q}`)
+  },
 
   exportEventsCsv: async (babyId: number) => {
     const res = await fetch(`/api/babies/${babyId}/events/export.csv`, { credentials: 'include' })

@@ -536,9 +536,14 @@ export function BabyDetailPage() {
           <BabyAvatar name={baby.name} sex={baby.sex} avatarUrl={baby.avatar_url} size="lg" />
         }
         actions={
-          <ButtonLink to={`/babies/${id}/log`} variant="primary" icon="clock">
-            {t('quickLog')}
-          </ButtonLink>
+          <>
+            <ButtonLink to={`/babies/${id}/wrapped`} variant="secondary" size="sm" icon="star">
+              {t('openWrapped')}
+            </ButtonLink>
+            <ButtonLink to={`/babies/${id}/log`} variant="primary" icon="clock">
+              {t('quickLog')}
+            </ButtonLink>
+          </>
         }
       />
       {error && <Notice tone="error">{error}</Notice>}

@@ -8,12 +8,12 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from tummytime.config import get_settings
 from tummytime.deps import AuthContext, baby_age_days, get_db, require_baby, require_perm
 from tummytime.measurement_time import noon_utc_on
-from tummytime.models import Baby, CareEvent, Measurement, User
+from tummytime.models import Baby, CareEvent, Measurement, Milestone, User
 from tummytime.push import notify_care_event_activity
 from tummytime.schemas import (
     BabyCreate,
@@ -24,6 +24,16 @@ from tummytime.schemas import (
     CareEventOut,
     CareEventUpdate,
     CareStatsOut,
+    WrappedGrowthOut,
+    WrappedMilestoneOut,
+    WrappedReporterOut,
+    WrappedReportOut,
+)
+from tummytime.wrapped import (
+    CareEventRow,
+    MeasurementRow,
+    MilestoneRow,
+    build_wrapped_report,
 )
 
 
@@ -618,4 +628,139 @@ def care_stats(
         counts=counts,
         last_by_kind=last_by_kind,
         hours_since=hours_since,
+    )
+
+
+@router.get("/babies/{baby_id}/wrapped", response_model=WrappedReportOut)
+def baby_wrapped(
+    baby_id: int,
+    year: int | None = Query(default=None, ge=2000, le=2100),
+    tz_offset_minutes: int = Query(default=0, ge=-840, le=840),
+    ctx: AuthContext = Depends(require_perm("care:read")),
+    db: Session = Depends(get_db),
+) -> WrappedReportOut:
+    """Calendar-year (or all-time fallback) story stats for one baby."""
+    baby = require_baby(baby_id, ctx, db)
+
+    events = (
+        db.query(CareEvent)
+        .filter(CareEvent.baby_id == baby_id)
+        .order_by(CareEvent.recorded_at.asc())
+        .all()
+    )
+    event_rows = [
+        CareEventRow(
+            kind=e.kind,
+            recorded_at=e.recorded_at,
+            duration_seconds=e.duration_seconds,
+            reporter_user_id=e.reporter_user_id,
+            reporter_display_name=_reporter_display_name(db, e.reporter_user_id),
+        )
+        for e in events
+    ]
+
+    milestone_orm = (
+        db.query(Milestone)
+        .options(joinedload(Milestone.media))
+        .filter(Milestone.baby_id == baby_id)
+        .order_by(Milestone.id.asc())
+        .all()
+    )
+    milestone_rows: list[MilestoneRow] = []
+    for m in milestone_orm:
+        image_urls: list[str] = []
+        for media in sorted(m.media, key=lambda row: (row.created_at, row.id)):
+            if media.content_type.startswith("image/"):
+                image_urls.append(
+                    f"/api/babies/{baby_id}/milestones/{m.id}/media/{media.id}/content"
+                )
+        milestone_rows.append(
+            MilestoneRow(
+                id=m.id,
+                title=m.title,
+                achieved_at=m.achieved_at,
+                media_urls=tuple(image_urls),
+            )
+        )
+
+    measurements = (
+        db.query(Measurement)
+        .filter(Measurement.baby_id == baby_id)
+        .order_by(Measurement.recorded_at.asc())
+        .all()
+    )
+    measurement_rows = [
+        MeasurementRow(
+            recorded_at=row.recorded_at,
+            weight_kg=row.weight_kg,
+            height_cm=row.height_cm,
+        )
+        for row in measurements
+    ]
+
+    report = build_wrapped_report(
+        event_rows,
+        milestone_rows,
+        measurement_rows,
+        year=year,
+        tz_offset_minutes=tz_offset_minutes,
+    )
+
+    growth_out: WrappedGrowthOut | None = None
+    if report.growth is not None:
+        g = report.growth
+        growth_out = WrappedGrowthOut(
+            start_weight_kg=g.start_weight_kg,
+            end_weight_kg=g.end_weight_kg,
+            start_height_cm=g.start_height_cm,
+            end_height_cm=g.end_height_cm,
+            start_at=g.start_at,
+            end_at=g.end_at,
+        )
+
+    return WrappedReportOut(
+        baby_id=baby.id,
+        baby_name=baby.name,
+        avatar_url=_avatar_url(baby),
+        period_kind=report.period_kind,
+        year=report.year,
+        range_start=report.range_start,
+        range_end=report.range_end,
+        total_events=report.total_events,
+        counts_by_kind=report.counts_by_kind,
+        feeds_total=report.feeds_total,
+        diapers_total=report.diapers_total,
+        sleep_total=report.sleep_total,
+        sleep_duration_seconds=report.sleep_duration_seconds,
+        feed_left=report.feed_left,
+        feed_right=report.feed_right,
+        feed_bottle=report.feed_bottle,
+        busiest_day=report.busiest_day,
+        busiest_day_count=report.busiest_day_count,
+        busiest_hour=report.busiest_hour,
+        night_events=report.night_events,
+        night_share=report.night_share,
+        feed_streak_days=report.feed_streak_days,
+        reporters=[
+            WrappedReporterOut(
+                user_id=r.user_id,
+                display_name=r.display_name,
+                event_count=r.event_count,
+                share=r.share,
+            )
+            for r in report.reporters
+        ],
+        milestones=[
+            WrappedMilestoneOut(
+                id=m.id,
+                title=m.title,
+                achieved_at=m.achieved_at,
+                image_url=m.image_url,
+            )
+            for m in report.milestones
+        ],
+        milestone_count=report.milestone_count,
+        media_count=report.media_count,
+        growth=growth_out,
+        enough_data=report.enough_data,
     )

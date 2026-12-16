@@ -1,0 +1,316 @@
+/* ---------- Tummytime Wrapped (story reel) ---------- */
+
+.wrapped {
+  --wrapped-pad: clamp(1.25rem, 4vw, 2rem);
+  position: relative;
+  min-height: calc(100dvh - var(--topbar-h) - var(--tabbar-h) - 2rem);
+  margin-inline: calc(-1 * var(--page-pad-x, 1rem));
+  margin-block: -0.5rem 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.wrapped-stage {
+  position: relative;
+  flex: 1;
+  min-height: 28rem;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 10% 0%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 55%),
+    radial-gradient(100% 70% at 100% 100%, color-mix(in srgb, var(--brand) 35%, transparent), transparent 50%),
+    linear-gradient(160deg, var(--bg-deep), var(--bg));
+  box-shadow: var(--shadow);
+  touch-action: pan-y;
+}
+
+.wrapped-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1rem;
+  padding: var(--wrapped-pad);
+  padding-block-end: calc(var(--wrapped-pad) + 4.5rem);
+  color: var(--ink);
+  opacity: 0;
+  transform: translateX(8%);
+  pointer-events: none;
+  transition:
+    opacity 280ms ease,
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wrapped-slide.is-active {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.wrapped-slide.is-exit-back {
+  opacity: 0;
+  transform: translateX(-8%);
+}
+
+html[dir='rtl'] .wrapped-slide {
+  transform: translateX(-8%);
+}
+
+html[dir='rtl'] .wrapped-slide.is-active {
+  transform: translateX(0);
+}
+
+html[dir='rtl'] .wrapped-slide.is-exit-back {
+  transform: translateX(8%);
+}
+
+.wrapped-kicker {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+
+.wrapped-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 7vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  max-width: 16ch;
+}
+
+.wrapped-body {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+  max-width: 32ch;
+}
+
+.wrapped-stat {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-numeric);
+  font-size: clamp(3.5rem, 14vw, 5.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.wrapped-stat-unit {
+  display: block;
+  margin-top: 0.35rem;
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.wrapped-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  max-width: 28rem;
+}
+
+.wrapped-chip {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface-solid) 88%, transparent);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.wrapped-chip-value {
+  display: block;
+  font-family: var(--font-numeric);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.wrapped-chip-label {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.wrapped-chip[data-tone='feed-left'] .wrapped-chip-value {
+  color: var(--tone-feed-left);
+}
+.wrapped-chip[data-tone='feed-right'] .wrapped-chip-value {
+  color: var(--tone-feed-right);
+}
+.wrapped-chip[data-tone='feed-bottle'] .wrapped-chip-value {
+  color: var(--tone-feed-bottle);
+}
+.wrapped-chip[data-tone='poop'] .wrapped-chip-value {
+  color: var(--tone-poop);
+}
+.wrapped-chip[data-tone='pee'] .wrapped-chip-value {
+  color: var(--tone-pee);
+}
+.wrapped-chip[data-tone='sleep'] .wrapped-chip-value {
+  color: var(--tone-sleep);
+}
+.wrapped-chip[data-tone='brand'] .wrapped-chip-value {
+  color: var(--brand);
+}
+
+.wrapped-reporters {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-width: 22rem;
+  margin-top: 0.5rem;
+}
+
+.wrapped-reporter {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface-solid) 88%, transparent);
+  border: 1px solid var(--line);
+}
+
+.wrapped-reporter-name {
+  font-weight: 600;
+}
+
+.wrapped-reporter-count {
+  font-family: var(--font-numeric);
+  font-weight: 700;
+  color: var(--brand);
+}
+
+.wrapped-reporter-bar {
+  grid-column: 1 / -1;
+  height: 0.4rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.wrapped-reporter-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--brand);
+  border-radius: inherit;
+}
+
+.wrapped-milestones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  max-width: 28rem;
+}
+
+.wrapped-milestone {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.wrapped-milestone-photo {
+  aspect-ratio: 1;
+  border-radius: var(--radius);
+  object-fit: cover;
+  width: 100%;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.wrapped-milestone-photo.is-empty {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+  padding: 0.5rem;
+}
+
+.wrapped-milestone-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.wrapped-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 0.5rem;
+}
+
+.wrapped-controls {
+  position: absolute;
+  inset-inline: var(--wrapped-pad);
+  bottom: var(--wrapped-pad);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  z-index: 2;
+}
+
+.wrapped-progress {
+  display: flex;
+  flex: 1;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.wrapped-progress > span {
+  flex: 1;
+  height: 0.28rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.wrapped-progress > span.is-done {
+  background: var(--brand);
+}
+
+.wrapped-progress > span.is-current {
+  background: color-mix(in srgb, var(--brand) 55%, transparent);
+}
+
+.wrapped-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+.wrapped-empty {
+  padding: var(--wrapped-pad);
+}
+
+.wrapped-hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+@media (min-width: 900px) {
+  .wrapped {
+    margin-inline: 0;
+  }
+
+  .wrapped-stage {
+    min-height: 34rem;
+  }
+}

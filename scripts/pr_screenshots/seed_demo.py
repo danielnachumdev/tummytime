@@ -104,6 +104,36 @@ DEMO_EVENTS: list[dict[str, Any]] = [
     },
 ]
 
+# Extra historical logs so Wrapped year-in-review has enough data for screenshots.
+_WRAPPED_KINDS = (
+    "feed_left",
+    "feed_right",
+    "feed_bottle",
+    "pee",
+    "poop",
+    "sleep",
+    "feed_left",
+    "pee",
+    "poop",
+    "sleep",
+    "feed_bottle",
+    "feed_left",
+    "pee",
+    "poop",
+    "feed_right",
+)
+for _i, _kind in enumerate(_WRAPPED_KINDS):
+    _spec: dict[str, Any] = {
+        "kind": _kind,
+        "notes": f"demo:seed:wrapped:{_i}",
+        "hours_ago": 24 * (_i + 2) + (_i % 5),
+    }
+    if _kind == "sleep":
+        _spec["duration_seconds"] = 3600 + _i * 120
+    elif _kind.startswith("feed_"):
+        _spec["duration_seconds"] = 480 + _i * 30
+    DEMO_EVENTS.append(_spec)
+
 DEMO_MEASUREMENTS: list[dict[str, Any]] = [
     {
         "notes": "demo:seed:measurement-recent",
