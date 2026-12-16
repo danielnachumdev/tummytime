@@ -66,6 +66,12 @@ def test_unwrap_and_dig_helpers() -> None:
     nested = {"data": {"album": {"id": "x9", "upload_link": "https://example.com/u"}}}
     assert _dig_str(nested, ("album_id", "id")) == "x9"
     assert _dig_str(nested, ("upload_url", "upload_link", "url")) == "https://example.com/u"
+    live = {
+        "album": "f9823ed98d0044899e9e463a6be2a072",
+        "upload_url": "https://online-v3.lupa.co.il/photo-stack/f9823ed98d0044899e9e463a6be2a072",
+    }
+    assert _dig_str(live, ("album_id", "album", "id", "albumId")) == live["album"]
+    assert _dig_str(live, ("upload_url", "upload_link")) == live["upload_url"]
 
 
 def test_lupa_status_disconnected(tmp_path, monkeypatch) -> None:
@@ -181,8 +187,8 @@ def test_album_start_and_finish_mocked(tmp_path, monkeypatch) -> None:
                     {
                         "type": "text",
                         "text": (
-                            '{"album_id":"alb-1",'
-                            '"upload_link":"https://example.com/upload/alb-1"}'
+                            '{"album":"alb-1",'
+                            '"upload_url":"https://example.com/upload/alb-1"}'
                         ),
                     }
                 ]

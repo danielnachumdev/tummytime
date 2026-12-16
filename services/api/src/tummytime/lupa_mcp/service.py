@@ -179,7 +179,8 @@ class LupaMcpService:
         client = self.mcp_client(user_id)
         result = client.call_tool("start_album", {})
         parsed = _unwrap_tool_result(result)
-        album_id = _dig_str(parsed, ("album_id", "id", "albumId"))
+        # Live start_album returns {"album": "<id>", "upload_url": "...", ...}.
+        album_id = _dig_str(parsed, ("album_id", "album", "id", "albumId"))
         upload_url = _dig_str(
             parsed,
             ("upload_url", "upload_link", "url", "link", "photo_upload_url"),
