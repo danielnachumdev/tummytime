@@ -28,6 +28,9 @@ router = APIRouter(prefix="/api/lupa", tags=["lupa"])
 
 class LupaStatusOut(BaseModel):
     connected: bool
+    oauth_available: bool = True
+    availability: str = "available"
+    public_base_url: str | None = None
     connected_at: str | None = None
     updated_at: str | None = None
     expires_at: str | None = None
@@ -60,6 +63,11 @@ def lupa_oauth_start(
     ctx: AuthContext = Depends(auth_ctx),
     db: Session = Depends(get_db),
 ) -> LupaAuthorizeOut:
+    if not get_settings().lupa_oauth_is_available:
+        raise HTTPException(
+            status_code=503,
+            detail="Lupa OAuth is TBD for this deployment until the redirect URI is allowlisted",
+        )
     try:
         data = LupaMcpService(db).begin_oauth(ctx.user.id)
     except (httpx.HTTPError, RuntimeError, OSError) as exc:

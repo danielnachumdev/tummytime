@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { api, type ReminderRule } from '../api'
 import { useAuth } from '../auth'
 import { AppVersion, useAppVersion } from '../components/AppVersion'
+import { Badge } from '../components/Badge'
 import { Button } from '../components/Button'
 import { Disclosure } from '../components/Disclosure'
 import { TextAreaField, TextField } from '../components/Field'
@@ -52,6 +53,7 @@ export function SettingsPage() {
   const [fireAt, setFireAt] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [lupaConnected, setLupaConnected] = useState(false)
+  const [lupaOauthAvailable, setLupaOauthAvailable] = useState(true)
   const [searchParams, setSearchParams] = useSearchParams()
 
   const load = useCallback(async () => {
@@ -59,6 +61,7 @@ export function SettingsPage() {
       const [reminderRows, lupa] = await Promise.all([api.listReminders(), api.lupaStatus()])
       setRules(reminderRows)
       setLupaConnected(Boolean(lupa.connected))
+      setLupaOauthAvailable(lupa.oauth_available !== false && lupa.availability !== 'tbd')
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     }
@@ -436,13 +439,26 @@ export function SettingsPage() {
         </Disclosure>
       </Section>
 
-      <Section title={t('lupa')} icon="link" id="lupa" description={t('lupaHint')}>
+      <Section
+        title={t('lupa')}
+        icon="link"
+        id="lupa"
+        description={lupaOauthAvailable ? t('lupaHint') : t('lupaTbdHint')}
+      >
         <SettingList>
           <SettingRow
             title={t('lupaConnection')}
-            hint={lupaConnected ? t('lupaConnected') : t('lupaNotConnected')}
+            hint={
+              !lupaOauthAvailable
+                ? t('lupaTbd')
+                : lupaConnected
+                  ? t('lupaConnected')
+                  : t('lupaNotConnected')
+            }
           >
-            {lupaConnected ? (
+            {!lupaOauthAvailable ? (
+              <Badge variant="tag">{t('lupaTbd')}</Badge>
+            ) : lupaConnected ? (
               <Button
                 variant="secondary"
                 icon="logout"

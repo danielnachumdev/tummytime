@@ -24,14 +24,22 @@ class LupaMcpService:
         self.db = db
 
     def connection_status(self, user_id: int) -> dict[str, Any]:
+        settings = get_settings()
+        available = settings.lupa_oauth_is_available
         row = (
             self.db.query(LupaOAuthConnection)
             .filter(LupaOAuthConnection.user_id == user_id)
             .one_or_none()
         )
+        base = {
+            "oauth_available": available,
+            "availability": "available" if available else "tbd",
+            "public_base_url": settings.public_origin,
+        }
         if row is None:
-            return {"connected": False}
+            return {**base, "connected": False}
         return {
+            **base,
             "connected": True,
             "connected_at": row.created_at.isoformat() if row.created_at else None,
             "updated_at": row.updated_at.isoformat() if row.updated_at else None,
@@ -39,6 +47,11 @@ class LupaMcpService:
         }
 
     def begin_oauth(self, user_id: int) -> dict[str, str]:
+        if not get_settings().lupa_oauth_is_available:
+            raise RuntimeError(
+                "Lupa OAuth is TBD for this deployment host "
+                "(PUBLIC_BASE_URL is not loopback; set LUPA_OAUTH_ENABLED=true after allowlist)"
+            )
         redirect_uri = oauth.default_redirect_uri()
         client_id = oauth.resolve_client_id(redirect_uri)
         verifier, challenge = oauth.make_pkce()
