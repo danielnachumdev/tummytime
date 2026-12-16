@@ -8,14 +8,17 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
+from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from tummytime.config import get_settings
 from tummytime.deps import AuthContext, baby_age_days, get_db, require_baby, require_perm
 from tummytime.measurement_time import noon_utc_on
-from tummytime.models import Baby, CareEvent, Measurement, Milestone, User
+from tummytime.models import Baby, CareEvent, Measurement, Milestone, ReminderRule, User
 from tummytime.push import notify_care_event_activity
 from tummytime.schemas import (
+    BabyBriefOut,
+    BabyBriefReminderOut,
     BabyCreate,
     BabyOut,
     BabyUpdate,
@@ -628,6 +631,75 @@ def care_stats(
         counts=counts,
         last_by_kind=last_by_kind,
         hours_since=hours_since,
+    )
+
+
+@router.get("/babies/{baby_id}/brief", response_model=BabyBriefOut)
+def baby_brief(
+    baby_id: int,
+    recent_limit: int = Query(default=10, ge=1, le=50),
+    ctx: AuthContext = Depends(require_perm("care:read")),
+    db: Session = Depends(get_db),
+) -> BabyBriefOut:
+    """Agent-friendly snapshot: last-by-kind, recent events, optional reminders."""
+    baby = require_baby(baby_id, ctx, db)
+    now = datetime.now(UTC)
+    kinds = ("poop", "pee", "feed_left", "feed_right", "feed_bottle", "sleep")
+
+    events = (
+        db.query(CareEvent)
+        .filter(CareEvent.baby_id == baby_id)
+        .order_by(CareEvent.recorded_at.desc())
+        .all()
+    )
+    last_by_kind: dict[str, datetime | None] = {k: None for k in kinds}
+    for e in events:
+        recorded = e.recorded_at
+        if recorded.tzinfo is None:
+            recorded = recorded.replace(tzinfo=UTC)
+        if e.kind in last_by_kind and last_by_kind[e.kind] is None:
+            last_by_kind[e.kind] = recorded
+
+    hours_since: dict[str, float | None] = {}
+    for k, ts in last_by_kind.items():
+        if ts is None:
+            hours_since[k] = None
+        else:
+            hours_since[k] = round((now - ts).total_seconds() / 3600.0, 2)
+
+    recent = [_event_out(db, e) for e in events[:recent_limit]]
+
+    reminders: list[BabyBriefReminderOut] | None = None
+    if "reminders:manage" in ctx.permissions:
+        rows = (
+            db.query(ReminderRule)
+            .filter(ReminderRule.family_id == ctx.family_id)
+            .filter(or_(ReminderRule.baby_id.is_(None), ReminderRule.baby_id == baby_id))
+            .order_by(ReminderRule.id)
+            .all()
+        )
+        reminders = [
+            BabyBriefReminderOut(
+                id=r.id,
+                kind=r.kind,
+                enabled=r.enabled,
+                baby_id=r.baby_id,
+                threshold_hours=r.threshold_hours,
+                cadence_days=r.cadence_days,
+                last_fired_at=r.last_fired_at,
+            )
+            for r in rows
+        ]
+
+    return BabyBriefOut(
+        baby_id=baby.id,
+        baby_name=baby.name,
+        age_days=baby_age_days(baby.birth_date),
+        as_of=now,
+        last_by_kind=last_by_kind,
+        hours_since=hours_since,
+        recent_events=recent,
+        reminders=reminders,
     )
 
 
