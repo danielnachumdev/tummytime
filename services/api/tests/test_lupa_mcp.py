@@ -102,6 +102,7 @@ def test_oauth_start_and_callback(tmp_path, monkeypatch) -> None:
         body = start.json()
         assert "authorize_url" in body
         assert "client_id=client-demo" in body["authorize_url"]
+        assert "resource=https%3A%2F%2Fmcp.lupa.co.il%2Fmcp" in body["authorize_url"]
         assert body["redirect_uri"].endswith("/api/lupa/oauth/callback")
 
         from tummytime.db import database

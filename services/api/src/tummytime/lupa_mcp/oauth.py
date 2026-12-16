@@ -17,6 +17,8 @@ AUTHORIZE_URL = "https://api.lupa.co.il/oauth/authorize"
 TOKEN_URL = "https://api.lupa.co.il/oauth/token"
 REGISTER_URL = "https://api.lupa.co.il/oauth/register"
 REVOKE_URL = "https://api.lupa.co.il/oauth/revoke"
+# RFC 8707 resource indicator — required by Lupa AS (missing → invalid_target).
+DEFAULT_RESOURCE = "https://mcp.lupa.co.il/mcp"
 
 
 def default_redirect_uri() -> str:
@@ -76,12 +78,18 @@ def register_public_client(redirect_uri: str, *, client_name: str = "tummytime")
     return client_id
 
 
+def mcp_resource() -> str:
+    settings = get_settings()
+    return (settings.lupa_mcp_url or DEFAULT_RESOURCE).rstrip("/")
+
+
 def authorization_url(
     *,
     client_id: str,
     redirect_uri: str,
     state: str,
     code_challenge: str,
+    resource: str | None = None,
 ) -> str:
     query = urlencode(
         {
@@ -91,6 +99,7 @@ def authorization_url(
             "state": state,
             "code_challenge": code_challenge,
             "code_challenge_method": "S256",
+            "resource": resource or mcp_resource(),
         }
     )
     return f"{AUTHORIZE_URL}?{query}"
@@ -102,6 +111,7 @@ def exchange_code(
     redirect_uri: str,
     code: str,
     code_verifier: str,
+    resource: str | None = None,
 ) -> TokenBundle:
     data = {
         "grant_type": "authorization_code",
@@ -109,6 +119,7 @@ def exchange_code(
         "redirect_uri": redirect_uri,
         "client_id": client_id,
         "code_verifier": code_verifier,
+        "resource": resource or mcp_resource(),
     }
     with httpx.Client(timeout=30.0) as client:
         res = client.post(TOKEN_URL, data=data)
@@ -117,11 +128,17 @@ def exchange_code(
     return _parse_token_response(body)
 
 
-def refresh_access_token(*, client_id: str, refresh_token: str) -> TokenBundle:
+def refresh_access_token(
+    *,
+    client_id: str,
+    refresh_token: str,
+    resource: str | None = None,
+) -> TokenBundle:
     data = {
         "grant_type": "refresh_token",
         "refresh_token": refresh_token,
         "client_id": client_id,
+        "resource": resource or mcp_resource(),
     }
     with httpx.Client(timeout=30.0) as client:
         res = client.post(TOKEN_URL, data=data)
