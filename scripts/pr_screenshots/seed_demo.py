@@ -21,8 +21,10 @@ Env (all optional):
 
 from __future__ import annotations
 
+import io
 import json
 import os
+import uuid
 import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -156,6 +158,42 @@ DEMO_MILESTONE = {
     "achieved_days_ago": 40,
 }
 
+# Extra album pages with synthetic photos (PII-safe gradients, not real babies).
+DEMO_ALBUM_MILESTONES: list[dict[str, Any]] = [
+    {
+        "catalog_key": "smiles",
+        "title": "Social smile",
+        "notes": "demo:seed:milestone-smiles",
+        "achieved_days_ago": 40,
+        "photos": 1,
+        "tone": (244, 162, 97),
+    },
+    {
+        "catalog_key": "holds_head",
+        "title": "Holds head up",
+        "notes": "demo:seed:milestone-holds-head",
+        "achieved_days_ago": 55,
+        "photos": 2,
+        "tone": (42, 157, 143),
+    },
+    {
+        "catalog_key": "rolls",
+        "title": "Rolls over",
+        "notes": "demo:seed:milestone-rolls",
+        "achieved_days_ago": 70,
+        "photos": 1,
+        "tone": (231, 111, 81),
+    },
+    {
+        "catalog_key": "laughs",
+        "title": "First laugh",
+        "notes": "demo:seed:milestone-laughs",
+        "achieved_days_ago": 25,
+        "photos": 3,
+        "tone": (69, 123, 157),
+    },
+]
+
 DEMO_TRACK = {
     "title": "Demo lullaby playlist",
     "external_url": "https://example.com/demo-lullaby-playlist",
@@ -183,11 +221,45 @@ class ApiClient:
         if body is not None:
             data = json.dumps(body).encode("utf-8")
             headers["Content-Type"] = "application/json"
+        return self._open(method, path, data=data, headers=headers, ok=ok)
+
+    def upload(
+        self,
+        method: str,
+        path: str,
+        *,
+        field: str,
+        filename: str,
+        content: bytes,
+        content_type: str,
+        ok: tuple[int, ...] = (200, 201, 204),
+    ) -> Any:
+        boundary = f"----ttseed{uuid.uuid4().hex}"
+        body = (
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="{field}"; filename="{filename}"\r\n'
+            f"Content-Type: {content_type}\r\n\r\n"
+        ).encode("utf-8") + content + f"\r\n--{boundary}--\r\n".encode("utf-8")
+        headers = {
+            "Accept": "application/json",
+            "Content-Type": f"multipart/form-data; boundary={boundary}",
+        }
+        return self._open(method, path, data=body, headers=headers, ok=ok)
+
+    def _open(
+        self,
+        method: str,
+        path: str,
+        *,
+        data: bytes | None,
+        headers: dict[str, str],
+        ok: tuple[int, ...],
+    ) -> Any:
         req = urllib.request.Request(
             f"{self.base}{path}", data=data, headers=headers, method=method
         )
         try:
-            with self.opener.open(req, timeout=30) as resp:
+            with self.opener.open(req, timeout=120) as resp:
                 raw = resp.read()
                 code = resp.status
                 if code not in ok:
@@ -353,7 +425,42 @@ def ensure_measurements(client: ApiClient, baby_id: int) -> None:
         print(f"  + measurement {spec['notes']}")
 
 
+def _demo_jpeg(label: str, tone: tuple[int, int, int], variant: int = 0) -> bytes:
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except ImportError as exc:
+        raise SystemExit(
+            "Pillow is required to seed album photos (pip/uv install pillow)."
+        ) from exc
+
+    w, h = 960, 1200
+    im = Image.new("RGB", (w, h), tone)
+    draw = ImageDraw.Draw(im)
+    # Simple geometric deco so pages look distinct in the album.
+    inset = 40 + variant * 12
+    draw.rectangle((inset, inset, w - inset, h - inset), outline=(255, 255, 255), width=6)
+    draw.ellipse(
+        (w // 4, h // 3, 3 * w // 4, 2 * h // 3),
+        outline=(255, 255, 255),
+        width=4,
+    )
+    try:
+        font = ImageFont.truetype(
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 42
+        )
+    except OSError:
+        font = ImageFont.load_default()
+    text = f"{label} #{variant + 1}"
+    bbox = draw.textbbox((0, 0), text, font=font)
+    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    draw.text(((w - tw) / 2, h - th - 64), text, fill=(255, 255, 255), font=font)
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG", quality=88)
+    return buf.getvalue()
+
+
 def ensure_milestone(client: ApiClient, baby_id: int) -> int | None:
+    """Back-compat single milestone; prefer ensure_album_milestones for photos."""
     rows = client.request("GET", f"/api/babies/{baby_id}/milestones")
     for m in rows:
         if m.get("catalog_key") == DEMO_MILESTONE["catalog_key"] or m.get(
@@ -374,6 +481,48 @@ def ensure_milestone(client: ApiClient, baby_id: int) -> int | None:
     )
     print(f"created milestone → {m['id']}")
     return int(m["id"])
+
+
+def ensure_album_milestones(client: ApiClient, baby_id: int) -> list[int]:
+    """Create several milestones and attach synthetic JPEGs for album preview/export."""
+    rows = client.request("GET", f"/api/babies/{baby_id}/milestones")
+    by_notes = {m.get("notes"): m for m in rows}
+    ids: list[int] = []
+    for spec in DEMO_ALBUM_MILESTONES:
+        existing = by_notes.get(spec["notes"])
+        if existing:
+            mid = int(existing["id"])
+            print(f"album milestone exists → {mid} ({spec['title']})")
+        else:
+            achieved = TODAY - timedelta(days=int(spec["achieved_days_ago"]))
+            body: dict[str, Any] = {
+                "title": spec["title"],
+                "achieved_at": achieved.isoformat(),
+                "notes": spec["notes"],
+            }
+            if spec.get("catalog_key"):
+                body["catalog_key"] = spec["catalog_key"]
+            m = client.request("POST", f"/api/babies/{baby_id}/milestones", body)
+            mid = int(m["id"])
+            print(f"created album milestone → {mid} ({spec['title']})")
+            existing = m
+
+        media = existing.get("media") or []
+        have = len(media)
+        want = int(spec["photos"])
+        for i in range(have, want):
+            jpeg = _demo_jpeg(str(spec["title"]), tuple(spec["tone"]), variant=i)
+            client.upload(
+                "POST",
+                f"/api/babies/{baby_id}/milestones/{mid}/media",
+                field="file",
+                filename=f"demo-{mid}-{i + 1}.jpg",
+                content=jpeg,
+                content_type="image/jpeg",
+            )
+            print(f"  + photo {i + 1}/{want} for milestone {mid}")
+        ids.append(mid)
+    return ids
 
 
 def ensure_track(client: ApiClient) -> int | None:
@@ -483,7 +632,8 @@ def main() -> None:
     print(f"seeding care data for baby id={primary_id}")
     ensure_events(client, primary_id)
     ensure_measurements(client, primary_id)
-    milestone_id = ensure_milestone(client, primary_id)
+    album_ids = ensure_album_milestones(client, primary_id)
+    milestone_id = album_ids[0] if album_ids else ensure_milestone(client, primary_id)
     track_id = ensure_track(client)
     if owner.get("is_app_admin") or "app:admin" in (owner.get("permissions") or []):
         ensure_admin_extras(client)
