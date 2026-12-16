@@ -1,0 +1,86 @@
+"""Declarative app-admin console setup for API tests."""
+
+from pathlib import Path
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from tests.helpers.api_test_case import ApiTestCase
+from tests.helpers.invite_creator import InviteCreator
+
+
+class AppAdminFixture:
+    """Boot an app admin (and optional co-parent) against a temp database."""
+
+    admin_email = "admin@example.com"
+    admin_display_name = "Admin One"
+    admin_family_name = "Demo Family"
+    parent_email = "parent@example.com"
+    parent_display_name = "Demo Parent"
+
+    def __init__(self, api: ApiTestCase | None = None) -> None:
+        self._api = api or ApiTestCase()
+
+    def boot(self, tmp_path: Path, monkeypatch: Any) -> TestClient:
+        return self._api.boot_client(tmp_path, monkeypatch)
+
+    def register_admin(self, client: TestClient) -> dict:
+        return self._api.register_parent(
+            client,
+            email=self.admin_email,
+            display_name=self.admin_display_name,
+            family_name=self.admin_family_name,
+        )
+
+    def boot_admin(self, tmp_path: Path, monkeypatch: Any) -> tuple[TestClient, dict]:
+        client = self.boot(tmp_path, monkeypatch)
+        return client, self.register_admin(client)
+
+    def join_invite(
+        self,
+        token: str,
+        *,
+        email: str,
+        display_name: str | None = None,
+    ) -> tuple[TestClient, dict]:
+        return self._api.accept_invite(
+            token=token,
+            email=email,
+            display_name=display_name or self.parent_display_name,
+        )
+
+    def prepare_with_parent(
+        self, tmp_path: Path, monkeypatch: Any
+    ) -> tuple[TestClient, dict, TestClient, dict]:
+        admin, admin_user = self.boot_admin(tmp_path, monkeypatch)
+        parent, parent_user = self.join_invite(
+            InviteCreator().create(admin)["token"],
+            email=self.parent_email,
+        )
+        return admin, admin_user, parent, parent_user
+
+    def create_family(self, admin: TestClient, name: str) -> dict:
+        res = admin.post("/api/admin/families", json={"name": name})
+        assert res.status_code == 201, res.text
+        return res.json()
+
+    def mint_token(
+        self,
+        client: TestClient,
+        *,
+        name: str = "agent",
+        role_id: int | None = None,
+    ) -> str:
+        return self._api.mint_api_token(client, name=name, role_id=role_id)
+
+    def fresh_client(self) -> TestClient:
+        return self._api.fresh_client()
+
+    @property
+    def default_password(self) -> str:
+        return self._api.default_password
+
+    def open_db(self):
+        from tummytime.db import database
+
+        return database.SessionLocal()
