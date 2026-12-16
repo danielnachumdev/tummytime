@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
 import { api, type CareNudge, type CareStats, type Tip } from '../api'
 import { useAuth } from '../auth'
 import { useBabies } from '../babies'
@@ -135,7 +134,7 @@ export function HomePage() {
           />
         }
         actions={
-          <ButtonLink to={`/babies/${selected.id}/log`} variant="secondary" iconEnd="chevronRight">
+          <ButtonLink to={`/babies/${selected.id}/log`} variant="primary" icon="clock" iconEnd="chevronRight">
             {t('openLog')}
           </ButtonLink>
         }
@@ -164,7 +163,9 @@ export function HomePage() {
             <Notice key={nudge.key} tone="info" title={nudge.title}>
               <p>{nudge.body}</p>
               <p className="form-actions">
-                <Link to={nudge.url}>{t('careNudgeOpen')}</Link>
+                <ButtonLink to={nudge.url} variant="secondary" size="sm">
+                  {t('careNudgeOpen')}
+                </ButtonLink>
                 <Button variant="ghost" size="sm" onClick={() => dismissNudge(nudge.key)}>
                   {t('dismiss')}
                 </Button>

@@ -60,11 +60,7 @@ export function BabyGrowthStoryPage() {
         title={t('growthStoryTitle')}
         subtitle={baby.name}
         leading={<BabyAvatar name={baby.name} sex={baby.sex} avatarUrl={baby.avatar_url} size="lg" />}
-        actions={
-          <ButtonLink to={`/babies/${id}`} variant="secondary" size="sm" icon="arrowLeft">
-            {t('back')}
-          </ButtonLink>
-        }
+        backTo={`/babies/${id}`}
       />
 
       {!story.enough ? (

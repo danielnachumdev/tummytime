@@ -61,6 +61,7 @@
   .sidebar,
   .topbar,
   .tabbar,
+  .page-header,
   .week-sheet-print-btn {
     display: none !important;
   }

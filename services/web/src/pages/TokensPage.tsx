@@ -13,10 +13,12 @@ import { LabeledSwitch } from '../components/Switch'
 import { useToast } from '../components/Toast'
 import { formatDate, parseApiDate } from '../lib/format'
 import { tokenRoleDescription } from '../lib/tokenRoles'
+import { useConfirmDialog } from '../lib/useConfirmDialog'
 
 export function TokensPage() {
   const { t, i18n } = useTranslation()
   const toast = useToast()
+  const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const [tokens, setTokens] = useState<ApiToken[] | null>(null)
   const [roles, setRoles] = useState<TokenRole[]>([])
   const [name, setName] = useState('')
@@ -86,12 +88,20 @@ export function TokensPage() {
   }
 
   function onRevoke(token: ApiToken) {
-    if (!window.confirm(t('tokensRevokeBody', { name: token.name }))) return
-    void run(async () => {
-      await api.revokeToken(token.id)
-      await load()
-      toast({ message: t('tokensRevokedToast', { name: token.name }) })
-    })
+    void (async () => {
+      const ok = await confirm({
+        title: t('revoke'),
+        message: t('tokensRevokeBody', { name: token.name }),
+        confirmLabel: t('revoke'),
+        danger: true,
+      })
+      if (!ok) return
+      await run(async () => {
+        await api.revokeToken(token.id)
+        await load()
+        toast({ message: t('tokensRevokedToast', { name: token.name }) })
+      })
+    })()
   }
 
   function explanationForToken(token: ApiToken): string {
@@ -101,6 +111,7 @@ export function TokensPage() {
 
   return (
     <>
+      {confirmDialog}
       <PageHeader title={t('tokensTitle')} subtitle={t('tokensSubtitle')} backTo="/settings" />
 
       {error && <Notice tone="error">{error}</Notice>}

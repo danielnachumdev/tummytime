@@ -242,6 +242,8 @@
   "categoryFood": "אוכל",
   "categorySocial": "חברתי",
   "tipsHint": "מותאם לגיל הנוכחי.",
+  "tipsEmptyTitle": "אין טיפים כרגע",
+  "tipsEmptyBody": "בדקו את סדר היום לפעילויות לפי גיל, או חזרו כשהתינוק יגדל.",
   "sourceUpload": "קובץ שהועלה",
   "sourceLink": "קישור",
   "confirmDeleteTrack": "למחוק את „{{title}}”?",

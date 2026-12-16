@@ -11,6 +11,7 @@ import { List, ListRow } from '../components/List'
 import { PageHeader } from '../components/PageHeader'
 import { Section } from '../components/Section'
 import { SegmentedControl } from '../components/SegmentedControl'
+import { useConfirmDialog } from '../lib/useConfirmDialog'
 import {
   isLoopbackIpHost,
   isYouTubeHost,
@@ -46,6 +47,7 @@ function openExternal(url: string) {
 
 export function MusicPage() {
   const { t } = useTranslation()
+  const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const [tracks, setTracks] = useState<Track[]>([])
   const [loaded, setLoaded] = useState(false)
   const [mode, setMode] = useState<AddMode>('link')
@@ -169,7 +171,13 @@ export function MusicPage() {
   }
 
   async function remove(track: Track) {
-    if (!window.confirm(t('confirmDeleteTrack', { title: track.title }))) return
+    const ok = await confirm({
+      title: t('delete'),
+      message: t('confirmDeleteTrack', { title: track.title }),
+      confirmLabel: t('delete'),
+      danger: true,
+    })
+    if (!ok) return
     try {
       await api.deleteTrack(track.id)
       if (current?.id === track.id) clearPlayer()
@@ -191,6 +199,7 @@ export function MusicPage() {
 
   return (
     <>
+      {confirmDialog}
       <PageHeader title={t('music')} subtitle={t('musicSubtitle')} />
       {error && <Notice tone="error">{error}</Notice>}
       {youtubeLoopbackHint && (

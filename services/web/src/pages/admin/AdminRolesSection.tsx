@@ -6,12 +6,14 @@ import { Button } from '../../components/Button'
 import { TextField } from '../../components/Field'
 import { List, ListRow } from '../../components/List'
 import { Section } from '../../components/Section'
+import { useConfirmDialog } from '../../lib/useConfirmDialog'
 import { permissionLabel, roleDescription, roleLabel } from './adminLabels'
 import type { AdminSectionProps } from './useAdminConsole'
 import './AdminRolesSection.css'
 
 export function AdminRolesSection({ data, busy, run }: AdminSectionProps) {
   const { t, i18n } = useTranslation()
+  const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const [editing, setEditing] = useState<number | 'new' | null>(null)
   const familyRoles = data.roles.filter((role) => role.scope === 'membership')
   const appRoles = data.roles.filter((role) => role.scope === 'app')
@@ -30,14 +32,22 @@ export function AdminRolesSection({ data, busy, run }: AdminSectionProps) {
   }
 
   function remove(role: AdminRole) {
-    if (!window.confirm(t('adminRoleDeleteConfirm', { name: role.name }))) return
-    void run(
-      `role-${role.id}`,
-      async () => {
-        await api.admin.deleteRole(role.id)
-      },
-      t('adminRoleDeleted', { name: role.name }),
-    )
+    void (async () => {
+      const ok = await confirm({
+        title: t('delete'),
+        message: t('adminRoleDeleteConfirm', { name: role.name }),
+        confirmLabel: t('delete'),
+        danger: true,
+      })
+      if (!ok) return
+      await run(
+        `role-${role.id}`,
+        async () => {
+          await api.admin.deleteRole(role.id)
+        },
+        t('adminRoleDeleted', { name: role.name }),
+      )
+    })()
   }
 
   function renderRow(role: AdminRole) {
@@ -110,41 +120,44 @@ export function AdminRolesSection({ data, busy, run }: AdminSectionProps) {
   }
 
   return (
-    <Section
-      title={t('adminRolesTitle')}
-      icon="key"
-      id="admin-roles"
-      description={t('adminRolesHint')}
-      action={
-        editing !== 'new' && (
-          <Button variant="secondary" size="sm" icon="plus" onClick={() => setEditing('new')}>
-            {t('adminRoleNew')}
-          </Button>
-        )
-      }
-    >
-      {editing === 'new' && (
-        <RoleForm
-          role={null}
-          permissions={data.permissions}
-          busy={busy === 'role-new'}
-          onCancel={() => setEditing(null)}
-          onSubmit={(input) => void save(null, input)}
-        />
-      )}
-      <h3 className="admin-subheading">{t('adminFamilyRoles')}</h3>
-      <List label={t('adminFamilyRoles')}>{familyRoles.map(renderRow)}</List>
-      {appRoles.length > 0 && (
-        <>
-          <h3 className="admin-subheading">{t('adminAppRoles')}</h3>
-          <p className="field-hint">{t('adminAppRolesHint')}</p>
-          <List label={t('adminAppRoles')}>{appRoles.map(renderRow)}</List>
-        </>
-      )}
-      <h3 className="admin-subheading">{t('adminTokenRoles')}</h3>
-      <p className="field-hint">{t('adminTokenRolesHint')}</p>
-      <List label={t('adminTokenRoles')}>{tokenRoles.map(renderRow)}</List>
-    </Section>
+    <>
+      {confirmDialog}
+      <Section
+        title={t('adminRolesTitle')}
+        icon="key"
+        id="admin-roles"
+        description={t('adminRolesHint')}
+        action={
+          editing !== 'new' && (
+            <Button variant="secondary" size="sm" icon="plus" onClick={() => setEditing('new')}>
+              {t('adminRoleNew')}
+            </Button>
+          )
+        }
+      >
+        {editing === 'new' && (
+          <RoleForm
+            role={null}
+            permissions={data.permissions}
+            busy={busy === 'role-new'}
+            onCancel={() => setEditing(null)}
+            onSubmit={(input) => void save(null, input)}
+          />
+        )}
+        <h3 className="admin-subheading">{t('adminFamilyRoles')}</h3>
+        <List label={t('adminFamilyRoles')}>{familyRoles.map(renderRow)}</List>
+        {appRoles.length > 0 && (
+          <>
+            <h3 className="admin-subheading">{t('adminAppRoles')}</h3>
+            <p className="field-hint">{t('adminAppRolesHint')}</p>
+            <List label={t('adminAppRoles')}>{appRoles.map(renderRow)}</List>
+          </>
+        )}
+        <h3 className="admin-subheading">{t('adminTokenRoles')}</h3>
+        <p className="field-hint">{t('adminTokenRolesHint')}</p>
+        <List label={t('adminTokenRoles')}>{tokenRoles.map(renderRow)}</List>
+      </Section>
+    </>
   )
 }
 

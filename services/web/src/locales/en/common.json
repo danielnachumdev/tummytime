@@ -242,6 +242,8 @@
   "categoryFood": "Food",
   "categorySocial": "Social",
   "tipsHint": "Picked for this age.",
+  "tipsEmptyTitle": "No tips right now",
+  "tipsEmptyBody": "Check Daily routine for age-aligned activities, or come back as your baby grows.",
   "sourceUpload": "Uploaded audio",
   "sourceLink": "Link",
   "confirmDeleteTrack": "Delete “{{title}}”?",
