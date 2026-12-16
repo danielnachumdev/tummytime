@@ -519,5 +519,19 @@
   "firstsStoryLabel": "סיפור ראשונים",
   "firstsSlideMeta": "{{index}} מתוך {{total}}",
   "firstsPrev": "ראשון קודם",
-  "firstsNext": "ראשון הבא"
+  "firstsNext": "ראשון הבא",
+  "openWeekSheet": "הדפסת שבוע",
+  "weekSheetEyebrow": "דף שבוע",
+  "weekSheetTitle": "7 הימים האחרונים",
+  "weekSheetPrint": "הדפסה",
+  "weekSheetDocTitle": "{{name}} — דף שבוע",
+  "weekSheetDocRange": "{{from}} – {{to}}",
+  "weekSheetEmptyTitle": "לא נרשם כלום השבוע",
+  "weekSheetEmptyBody": "אירועי טיפול מ־7 הימים המקומיים האחרונים יופיעו כאן להדפסה.",
+  "weekSheetNoEvents": "אין אירועים ביום זה",
+  "weekSheetColTime": "שעה",
+  "weekSheetColKind": "סוג",
+  "weekSheetColDuration": "משך",
+  "weekSheetColBy": "על ידי",
+  "weekSheetGenerated": "נוצר {{when}}"
 }

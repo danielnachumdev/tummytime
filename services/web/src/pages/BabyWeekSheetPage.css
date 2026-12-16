@@ -1,0 +1,85 @@
+.week-sheet-doc {
+  background: var(--surface-solid);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.week-sheet-doc-header h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+}
+
+.week-sheet-doc-header p {
+  margin: 0.35rem 0 1rem;
+  color: var(--muted);
+}
+
+.week-sheet-day {
+  margin-block: 1rem;
+}
+
+.week-sheet-day h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  font-family: var(--font-display);
+}
+
+.week-sheet-empty-day {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.week-sheet-day table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.week-sheet-day th,
+.week-sheet-day td {
+  text-align: start;
+  padding: 0.35rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.week-sheet-day th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.week-sheet-footer {
+  margin-top: 1.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+@media print {
+  .sidebar,
+  .topbar,
+  .tabbar,
+  .week-sheet-print-btn {
+    display: none !important;
+  }
+
+  .week-sheet-doc {
+    box-shadow: none;
+    border: none;
+    padding: 0;
+    background: white;
+    color: black;
+  }
+
+  .week-sheet-day th,
+  .week-sheet-day td {
+    border-color: #ccc;
+    color: black;
+  }
+
+  body {
+    background: white !important;
+  }
+}
