@@ -11,6 +11,7 @@ import { BabyLogPage } from './pages/BabyLogPage'
 import { BabyFirstsPage } from './pages/BabyFirstsPage'
 import { BabyGrowthStoryPage } from './pages/BabyGrowthStoryPage'
 import { BabyWeekSheetPage } from './pages/BabyWeekSheetPage'
+import { BabyRoutinePage } from './pages/BabyRoutinePage'
 import { BabyWrappedPage } from './pages/BabyWrappedPage'
 import { HomePage } from './pages/HomePage'
 import { InvitePage } from './pages/InvitePage'
@@ -49,6 +50,7 @@ export default function App() {
         <Route path="/babies/:babyId/firsts" element={<BabyFirstsPage />} />
         <Route path="/babies/:babyId/growth-story" element={<BabyGrowthStoryPage />} />
         <Route path="/babies/:babyId/wrapped" element={<BabyWrappedPage />} />
+        <Route path="/babies/:babyId/routine" element={<BabyRoutinePage />} />
         <Route path="/music" element={<MusicPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/admin" element={<AdminAccessPage />} />

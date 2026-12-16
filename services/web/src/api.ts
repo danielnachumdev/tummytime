@@ -277,6 +277,32 @@ export type Tip = {
   body: string
 }
 
+export type RoutineMedia = {
+  type: 'image' | 'link' | 'video'
+  url: string
+  label: string
+}
+
+export type RoutineItem = {
+  key: string
+  category: string
+  title: string
+  body: string
+  checked: boolean
+  media: RoutineMedia[]
+}
+
+export type RoutineToday = {
+  baby_id: number
+  baby_name: string
+  age_days: number
+  age_band: string
+  local_date: string
+  checked_count: number
+  total_count: number
+  items: RoutineItem[]
+}
+
 export type ReminderRule = {
   id: number
   family_id: number
@@ -682,6 +708,14 @@ export const api = {
     request<Tip | null>(`/api/babies/${babyId}/tips/today?locale=${locale}`),
   listTips: (babyId: number, locale: string) =>
     request<Tip[]>(`/api/babies/${babyId}/tips?locale=${locale}`),
+
+  routineToday: (babyId: number, locale: string) =>
+    request<RoutineToday>(`/api/babies/${babyId}/routine/today?locale=${encodeURIComponent(locale)}`),
+  routineCheck: (babyId: number, itemKey: string, checked: boolean, locale: string) =>
+    request<RoutineItem>(
+      `/api/babies/${babyId}/routine/today/${encodeURIComponent(itemKey)}/check?locale=${encodeURIComponent(locale)}`,
+      { method: 'POST', body: JSON.stringify({ checked }) },
+    ),
 
   listReminders: () => request<ReminderRule[]>('/api/reminders'),
   createReminder: (body: Partial<ReminderRule> & { kind: string }) =>

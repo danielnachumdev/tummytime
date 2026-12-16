@@ -423,6 +423,37 @@ class TipOut(BaseModel):
     body: str
 
 
+class RoutineMediaOut(BaseModel):
+    type: Literal["image", "link", "video"]
+    url: str
+    label: str
+
+
+class RoutineItemOut(BaseModel):
+    key: str
+    category: str
+    title: str
+    body: str
+    checked: bool
+    media: list[RoutineMediaOut] = []
+
+
+class RoutineTodayOut(BaseModel):
+    baby_id: int
+    baby_name: str
+    age_days: int
+    age_band: str
+    local_date: date
+    checked_count: int
+    total_count: int
+    items: list[RoutineItemOut]
+    # Calendar day uses the API host's local date (same as baby_age_days / tips).
+
+
+class RoutineCheckBody(BaseModel):
+    checked: bool = True
+
+
 class ReminderRuleCreate(BaseModel):
     kind: Literal[
         "feed_gap",

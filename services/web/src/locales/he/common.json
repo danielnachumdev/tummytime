@@ -592,5 +592,18 @@
   "nudgeDiaperGap": "פערי רישום חיתול",
   "nudgeDiaperGapHint": "כשלא נרשם חיתול זמן מה.",
   "nudgeMeasurementGap": "פערי מדידה",
-  "nudgeMeasurementGapHint": "כשלא נרשמה צמיחה במשך ימים רבים."
+  "nudgeMeasurementGapHint": "כשלא נרשמה צמיחה במשך ימים רבים.",
+  "openRoutine": "סדר יום",
+  "routineEyebrow": "סדר יום",
+  "routineTitle": "סדר יום",
+  "routineAgeBand": "רעיונות ל{{band}}",
+  "routineProgress": "{{checked}} מתוך {{total}} הושלמו היום",
+  "routineDisclaimerTitle": "הכוונה עדינה",
+  "routineDisclaimer": "רעיונות כלליים מהנחיות בריאות ציבוריות — לא ייעוץ רפואי. דלגו על כל מה שלא מתאים ליום שלכם.",
+  "routineEmptyTitle": "עדיין אין פריטים לגיל הזה",
+  "routineEmptyBody": "בדקו שוב כשהתינוק גדל — סדר היום מתעדכן לפי הגיל.",
+  "routineShowDetail": "הצגת איך לעשות",
+  "routineHideDetail": "הסתרת איך לעשות",
+  "categorySensory": "חושי",
+  "categoryCare": "טיפול"
 }

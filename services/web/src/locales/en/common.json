@@ -592,5 +592,18 @@
   "nudgeDiaperGap": "Diaper log gaps",
   "nudgeDiaperGapHint": "When no diaper has been logged for a while.",
   "nudgeMeasurementGap": "Measurement gaps",
-  "nudgeMeasurementGapHint": "When growth has not been logged for many days."
+  "nudgeMeasurementGapHint": "When growth has not been logged for many days.",
+  "openRoutine": "Daily plan",
+  "routineEyebrow": "Daily plan",
+  "routineTitle": "Today’s plan",
+  "routineAgeBand": "Ideas for {{band}}",
+  "routineProgress": "{{checked}} of {{total}} done today",
+  "routineDisclaimerTitle": "Gentle guidance",
+  "routineDisclaimer": "General ideas from public health guidance — not medical advice. Skip anything that does not fit your day.",
+  "routineEmptyTitle": "No items for this age yet",
+  "routineEmptyBody": "Check back as your baby grows — the daily plan updates with age.",
+  "routineShowDetail": "Show how-to",
+  "routineHideDetail": "Hide how-to",
+  "categorySensory": "Sensory",
+  "categoryCare": "Care"
 }
