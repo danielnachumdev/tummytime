@@ -497,5 +497,18 @@
   "wrappedShareRange": "{{from}} – {{to}}",
   "wrappedShareDone": "Shared",
   "wrappedShareDownloaded": "Share card saved to your device",
-  "wrappedShareFailed": "Could not create the share card"
+  "wrappedShareFailed": "Could not create the share card",
+  "openGrowthStory": "Open growth story",
+  "growthStoryEyebrow": "Growth story",
+  "growthStoryTitle": "How you’ve grown",
+  "growthStoryCoverKicker": "A soft snapshot",
+  "growthStoryCoverTitle": "{{name}}’s growth",
+  "growthStoryCoverRange": "{{from}} – {{to}}",
+  "growthStoryEmptyTitle": "Not enough measurements yet",
+  "growthStoryEmptyBody": "Log at least two weight or height points (or birth stats plus one) to open the story.",
+  "growthStoryWeightBody": "Weight you logged — a gentle arc from first to latest.",
+  "growthStoryHeightBody": "Length you logged — a gentle arc from first to latest.",
+  "growthStoryPercentileSoft": "Soft WHO percentile labels: about {{from}} → {{to}}.",
+  "growthStorySinceKicker": "Since last measurement",
+  "growthStorySinceBody": "Days since the latest growth log — a reminder to measure when you’re ready, not a deadline."
 }

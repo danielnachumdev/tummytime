@@ -497,5 +497,18 @@
   "wrappedShareRange": "{{from}} – {{to}}",
   "wrappedShareDone": "שותף",
   "wrappedShareDownloaded": "כרטיס השיתוף נשמר במכשיר",
-  "wrappedShareFailed": "לא ניתן ליצור את כרטיס השיתוף"
+  "wrappedShareFailed": "לא ניתן ליצור את כרטיס השיתוף",
+  "openGrowthStory": "פתיחת סיפור צמיחה",
+  "growthStoryEyebrow": "סיפור צמיחה",
+  "growthStoryTitle": "איך גדלתם",
+  "growthStoryCoverKicker": "תמונת מצב רכה",
+  "growthStoryCoverTitle": "הצמיחה של {{name}}",
+  "growthStoryCoverRange": "{{from}} – {{to}}",
+  "growthStoryEmptyTitle": "עדיין אין מספיק מדידות",
+  "growthStoryEmptyBody": "רשמו לפחות שתי נקודות משקל או גובה (או נתוני לידה ועוד אחת) כדי לפתוח את הסיפור.",
+  "growthStoryWeightBody": "משקל שרשמתם — קשת עדינה מהראשונה לאחרונה.",
+  "growthStoryHeightBody": "אורך שרשמתם — קשת עדינה מהראשונה לאחרונה.",
+  "growthStoryPercentileSoft": "תוויות אחוזון WHO רכות: בערך {{from}} → {{to}}.",
+  "growthStorySinceKicker": "מאז המדידה האחרונה",
+  "growthStorySinceBody": "ימים מאז רישום הצמיחה האחרון — תזכורת למדוד כשתהיו מוכנים, לא דדליין."
 }

@@ -16,7 +16,8 @@
     "test:avatar-crop": "npx --yes tsx scripts/test-avatar-crop.mjs",
     "test:album-layout": "npx --yes tsx scripts/test-album-layout.mjs",
     "test:wrapped-slides": "npx --yes tsx scripts/test-wrapped-slides.mjs",
-    "test": "npm run check:locales && tsc -b && npm run test:music-embed && npm run test:diary-groups && npm run test:build-refresh && npm run test:theme && npm run test:app-version && npm run test:compress-image && npm run test:avatar-crop && npm run test:album-layout && npm run test:wrapped-slides",
+    "test:growth-story": "npx --yes tsx scripts/test-growth-story.mjs",
+    "test": "npm run check:locales && tsc -b && npm run test:music-embed && npm run test:diary-groups && npm run test:build-refresh && npm run test:theme && npm run test:app-version && npm run test:compress-image && npm run test:avatar-crop && npm run test:album-layout && npm run test:wrapped-slides && npm run test:growth-story",
     "preview": "vite preview"
   },
   "dependencies": {
