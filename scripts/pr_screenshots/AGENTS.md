@@ -4,9 +4,9 @@ PII-safe local seed + `agent-browser` SPA screenshots for **UI PR Proof**. Dummy
 
 ## Agent rule (required — hard gate)
 
-**Before + after for every UI PR.** Any pull request that changes the SPA appearance or interaction is **incomplete** until **before** and **after** screenshots of the changed surfaces are attached to the PR **body** (Proof section). Opening the PR, marking it ready, or asking for review without those shots is wrong — capture and attach first (or in the same turn as the PR). Label files/captions clearly (`Before — …`, `After — …`). Capture “before” from `main` (or the merge-base) and “after” from the PR branch; same viewport/theme when comparing.
+**Before + after for every UI PR — mandatory via these helpers.** Root [`AGENTS.md`](../../AGENTS.md) treats Proof screenshots as a hard gate. Any pull request that changes SPA appearance or interaction is **incomplete** until **before** and **after** screenshots of the changed surfaces are attached to the PR **body** (Proof section) using **this folder’s scripts** (`seed_demo.py`, `screenshots.sh`, `attach_to_pr.sh`). Opening the PR, marking it ready, asking for review, or claiming the UI work is finished without those shots is wrong — capture and attach in the same delivery as the code. Do not substitute comments, ad-hoc screenshots outside these helpers, or “will attach later.” Label files/captions clearly (`Before — …`, `After — …`). Capture “before” from `main` (or the merge-base) and “after” from the PR branch; same viewport/theme when comparing.
 
-**Do not capture or attach every demo route.** Choose only the SPA surfaces this PR changes (or that prove the bugfix). A new page → `--shots that-page` (and `--extra` if it is not in the built-in catalog yet). A small UI tweak on Log → `--shots log`, not the whole app.
+**Do not capture or attach every demo route.** Choose only the SPA surfaces this PR changes (or that prove the bug fix). A new page → `--shots that-page` (and `--extra` if it is not in the built-in catalog yet). A small UI tweak on Log → `--shots log`, not the whole app.
 
 Attach those selected PNGs into the **PR description** Proof section via `attach_to_pr.sh` (`gh pr edit --attach`). **Never** use `gh pr comment --attach` for Proof screenshots.
 
