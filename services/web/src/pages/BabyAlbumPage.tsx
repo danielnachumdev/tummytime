@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -18,6 +19,10 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { PageHeader } from '../components/PageHeader'
 import { useToast } from '../components/Toast'
+import {
+  ALBUM_EXPORT_OPTIONS,
+  type AlbumExportOptionId,
+} from '../lib/albumExportOptions'
 import {
   buildAlbumPages,
   buildAlbumSpreads,
@@ -63,6 +68,7 @@ export function BabyAlbumPage() {
   const [viewing, setViewing] = useState<{ slot: AlbumMediaSlot; title: string } | null>(null)
   const [exportBusy, setExportBusy] = useState(false)
   const [exportError, setExportError] = useState('')
+  const [exportMenuOpen, setExportMenuOpen] = useState(false)
   const [lupaConnected, setLupaConnected] = useState(false)
   const [mcpBusy, setMcpBusy] = useState(false)
   const [mcpConfirmOpen, setMcpConfirmOpen] = useState(false)
@@ -74,13 +80,17 @@ export function BabyAlbumPage() {
     hint: string
   } | null>(null)
   const bookRef = useRef<HTMLDivElement>(null)
+  const exportMenuRef = useRef<HTMLDivElement>(null)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const exportMenuId = useId()
   const rtl = i18n.dir(i18n.language) === 'rtl'
   const closeViewer = useCallback(() => setViewing(null), [])
+  const anyExportBusy = exportBusy || mcpBusy
 
   async function exportLupa() {
     setExportBusy(true)
     setExportError('')
+    setExportMenuOpen(false)
     try {
       const { blob, filename } = await api.exportAlbumEpb(id)
       const url = URL.createObjectURL(blob)
@@ -125,6 +135,18 @@ export function BabyAlbumPage() {
     }
   }
 
+  function chooseExportOption(optionId: AlbumExportOptionId) {
+    setExportMenuOpen(false)
+    if (optionId === 'epb') {
+      void exportLupa()
+      return
+    }
+    if (optionId === 'lupa_mcp') {
+      if (!lupaConnected) return
+      setMcpConfirmOpen(true)
+    }
+  }
+
   useEffect(() => {
     let cancelled = false
     Promise.all([api.getBaby(id), api.listMilestones(id), api.lupaStatus().catch(() => null)])
@@ -142,6 +164,23 @@ export function BabyAlbumPage() {
       cancelled = true
     }
   }, [id, t])
+
+  useEffect(() => {
+    if (!exportMenuOpen) return
+    function onPointer(e: MouseEvent) {
+      if (exportMenuRef.current?.contains(e.target as Node)) return
+      setExportMenuOpen(false)
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setExportMenuOpen(false)
+    }
+    window.addEventListener('mousedown', onPointer)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('mousedown', onPointer)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [exportMenuOpen])
 
   const pages = useMemo<AlbumPage[]>(() => (baby ? buildAlbumPages(baby, milestones) : []), [baby, milestones])
   const spreads = useMemo(() => buildAlbumSpreads(pages), [pages])
@@ -238,38 +277,61 @@ export function BabyAlbumPage() {
         title={t('albumTitle', { name: baby.name })}
         backTo={`/babies/${id}`}
         actions={
-          <>
+          <div className="album-export" ref={exportMenuRef}>
             <Button
               variant="secondary"
               icon="download"
-              busy={exportBusy}
-              disabled={total <= 0}
-              onClick={() => void exportLupa()}
+              iconEnd="chevronDown"
+              busy={anyExportBusy}
+              disabled={total <= 0 || anyExportBusy}
+              aria-expanded={exportMenuOpen}
+              aria-controls={exportMenuId}
+              aria-haspopup="menu"
+              onClick={() => setExportMenuOpen((open) => !open)}
             >
-              {t('albumExportLupa')}
+              {t('albumExport')}
             </Button>
-            {lupaConnected ? (
-              <Button
-                variant="secondary"
-                icon="upload"
-                busy={mcpBusy}
-                disabled={total <= 0 || mcpBusy}
-                onClick={() => setMcpConfirmOpen(true)}
+            {exportMenuOpen && (
+              <div
+                id={exportMenuId}
+                className="album-export-menu"
+                role="menu"
+                aria-label={t('albumExportMenuLabel')}
               >
-                {t('albumLupaOnline')}
-              </Button>
-            ) : (
-              <ButtonLink variant="ghost" icon="link" to="/settings#lupa">
-                {t('albumLupaConnect')}
-              </ButtonLink>
+                {ALBUM_EXPORT_OPTIONS.map((option) => {
+                  const needsConnect = option.requiresLupaOauth && !lupaConnected
+                  if (needsConnect) {
+                    return (
+                      <div key={option.id} className="album-export-option album-export-option-blocked" role="none">
+                        <p className="album-export-option-label">{t(option.labelKey)}</p>
+                        <p className="album-export-option-hint">{t('albumLupaConnectHint')}</p>
+                        <ButtonLink variant="ghost" size="sm" icon="link" to="/settings#lupa">
+                          {t('albumLupaConnect')}
+                        </ButtonLink>
+                      </div>
+                    )
+                  }
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="menuitem"
+                      className="album-export-option"
+                      disabled={anyExportBusy}
+                      onClick={() => chooseExportOption(option.id)}
+                    >
+                      <span className="album-export-option-label">{t(option.labelKey)}</span>
+                      <span className="album-export-option-hint">{t(option.hintKey)}</span>
+                    </button>
+                  )
+                })}
+              </div>
             )}
-          </>
+          </div>
         }
       />
       {error && <Notice tone="error">{error}</Notice>}
       {exportError && <Notice tone="error">{exportError}</Notice>}
-      <p className="album-export-hint">{t('albumExportLupaHint')}</p>
-      <p className="album-export-hint">{t('albumLupaOnlineHint')}</p>
       {mcpBusy && (
         <Notice tone="info" title={t('albumLupaOnlineWorking')}>
           {mcpPhase === 'finishing'
@@ -373,7 +435,10 @@ export function BabyAlbumPage() {
         message={t('albumLupaOnlineConfirm')}
         confirmLabel={t('albumLupaOnlineConfirmAction')}
         onCancel={() => setMcpConfirmOpen(false)}
-        onConfirm={() => void exportLupaOnline()}
+        onConfirm={() => {
+          setMcpConfirmOpen(false)
+          void exportLupaOnline()
+        }}
       />
     </>
   )

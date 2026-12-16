@@ -5,6 +5,67 @@
   max-width: 72rem;
 }
 
+.album-export {
+  position: relative;
+}
+
+.album-export-menu {
+  position: absolute;
+  z-index: 20;
+  inset-inline-end: 0;
+  top: calc(100% + 0.35rem);
+  width: min(22rem, calc(100vw - 2rem));
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-lg);
+}
+
+.album-export-option {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border: 0;
+  border-radius: calc(var(--radius) - 0.15rem);
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.album-export-option:hover:not(:disabled),
+.album-export-option:focus-visible {
+  background: color-mix(in srgb, var(--brand) 12%, transparent);
+  outline: none;
+}
+
+.album-export-option:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.album-export-option-blocked {
+  cursor: default;
+}
+
+.album-export-option-label {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.album-export-option-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
 .album-export-hint {
   margin: 0 0 0.5rem;
   color: var(--muted);
