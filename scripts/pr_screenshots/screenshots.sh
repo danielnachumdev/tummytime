@@ -4,23 +4,35 @@
 # Capture only the surfaces the current PR needs — do not dump every route.
 #
 # Usage:
+#   scripts/pr_screenshots/screenshots.sh --list-shots
 #   scripts/pr_screenshots/screenshots.sh OUTDIR --shots home,log [--themes light dark]
 #   TUMMYTIME_SHOTS=settings,music scripts/pr_screenshots/screenshots.sh OUTDIR
 #
-# Built-in shot names → paths:
-#   login          /login            (logged-out; theme-neutral, once)
-#   register       /register         (logged-out; theme-neutral, once)
-#   home           /                 (babies list)
-#   babies         /                 (alias of home)
-#   log            /babies/<id>/log  (needs seed primary_baby_id)
-#   growth         /babies/<id>      (baby detail / growth; needs seed id)
-#   baby-detail    /babies/<id>      (alias of growth)
-#   wrapped        /babies/<id>/wrapped  (year-in-review story; needs seed id)
+# Built-in shot names → paths (see --list-shots for the live table):
+#   login          /login                 (logged-out; theme-neutral, once)
+#   register       /register              (logged-out; theme-neutral, once)
+#   home           /                      (babies list)
+#   babies         /                      (alias of home)
+#   log            /babies/<id>/log       (needs seed primary_baby_id)
+#   growth         /babies/<id>           (baby detail / growth; needs seed id)
+#   baby-detail    /babies/<id>           (alias of growth)
+#   week           /babies/<id>/week      (printable week sheet; needs seed id)
+#   album          /babies/<id>/album     (milestone photo album; needs seed id)
+#   firsts         /babies/<id>/firsts    (firsts timeline reel; needs seed id)
+#   growth-story   /babies/<id>/growth-story  (growth story; needs seed id)
+#   wrapped        /babies/<id>/wrapped   (year-in-review story; needs seed id)
 #   music          /music
-#   settings       /settings
+#   settings       /settings              (includes care-nudge toggles, Lupa connect)
+#   tokens         /tokens                (API tokens)
+#   admin          /admin                 (app admin console; seed owner is admin)
+#
+# Intentional omissions (use --extra when needed):
+#   invite         /invite/<token>        (token from admin invites API)
+#   Lupa OAuth     external redirect      (not an in-app SPA surface)
 #
 # New pages for a feature PR (extend without editing this script permanently):
 #   --extra name:/path   or  TUMMYTIME_EXTRA_SHOTS=name:/path,other:/other
+# When the page merges to main, add a permanent catalog entry here.
 #
 # Env:
 #   TUMMYTIME_WEB_URL          default http://127.0.0.1:5173
@@ -30,7 +42,7 @@
 #   TUMMYTIME_DEMO_EMAIL       login email (default parent@example.com)
 #   TUMMYTIME_DEMO_PASSWORD    login password (default password1234)
 #   TUMMYTIME_DEMO_STATE       seed state JSON (default /tmp/tummytime-pr-demo/state.json)
-#   TUMMYTIME_DEMO_BABY_ID     override baby id for log/growth/baby-detail
+#   TUMMYTIME_DEMO_BABY_ID     override baby id for baby-scoped shots
 #   TUMMYTIME_SHOTS            comma-separated shot names (required unless --shots)
 #   TUMMYTIME_EXTRA_SHOTS      comma-separated name:/path extras
 #   TUMMYTIME_THEMES           space/comma themes (default light dark)
@@ -40,15 +52,82 @@
 # Dummy credentials only — never point at prod.
 set -euo pipefail
 
-OUT=${1:?usage: screenshots.sh OUTDIR --shots name[,name...] [--themes light dark] [--extra name:/path]}
-shift
+USAGE='usage: screenshots.sh OUTDIR --shots name[,name...] [--themes light dark] [--extra name:/path]
+       screenshots.sh --list-shots'
 
 SHOTS_CSV=${TUMMYTIME_SHOTS:-}
 THEMES_RAW=${TUMMYTIME_THEMES:-light dark}
 EXTRA_CSV=${TUMMYTIME_EXTRA_SHOTS:-}
+LIST_SHOTS=0
+OUT=
+
+# Baby-scoped shots need seed primary_baby_id or TUMMYTIME_DEMO_BABY_ID.
+BABY_SCOPED_SHOTS=(log growth baby-detail week album firsts growth-story wrapped)
+
+# Catalog templates shown by --list-shots (path uses <id> until baby id is known).
+list_shot_catalog() {
+  local baby=${1:-}
+  local id_path='<id>'
+  if [[ -n "$baby" ]]; then
+    id_path=$baby
+  fi
+  cat <<EOF
+Built-in --shots catalog (pick only surfaces this PR changes):
+
+  name            path
+  --------------  --------------------------------
+  login           /login
+  register        /register
+  home            /
+  babies          /                          (alias of home)
+  log             /babies/${id_path}/log
+  growth          /babies/${id_path}
+  baby-detail     /babies/${id_path}         (alias of growth)
+  week            /babies/${id_path}/week
+  album           /babies/${id_path}/album
+  firsts          /babies/${id_path}/firsts
+  growth-story    /babies/${id_path}/growth-story
+  wrapped         /babies/${id_path}/wrapped
+  music           /music
+  settings        /settings
+  tokens          /tokens
+  admin           /admin
+
+Baby-scoped shots need seed primary_baby_id or TUMMYTIME_DEMO_BABY_ID.
+Intentional omissions: invite (/invite/<token>), Lupa OAuth external redirect.
+New feature routes: add a permanent entry here when merging to main
+(or use --extra name:/path until then).
+EOF
+}
+
+builtin_shot_names() {
+  echo "login register home babies log growth baby-detail week album firsts growth-story wrapped music settings tokens admin"
+}
+
+is_baby_scoped() {
+  local name=$1
+  local s
+  for s in "${BABY_SCOPED_SHOTS[@]}"; do
+    [[ "$s" == "$name" ]] && return 0
+  done
+  return 1
+}
+
+# Allow --list-shots with or without OUTDIR as first arg.
+if [[ "${1:-}" == "--list-shots" ]]; then
+  LIST_SHOTS=1
+  shift
+elif [[ $# -gt 0 && "$1" != --* ]]; then
+  OUT=$1
+  shift
+fi
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --list-shots)
+      LIST_SHOTS=1
+      shift
+      ;;
     --shots)
       SHOTS_CSV=${2:?--shots needs a comma-separated list}
       shift 2
@@ -72,17 +151,34 @@ while [[ $# -gt 0 ]]; do
       ;;
     *)
       echo "unknown arg: $1" >&2
-      echo "usage: screenshots.sh OUTDIR --shots home,log [--themes light dark] [--extra name:/path]" >&2
+      echo "$USAGE" >&2
       exit 1
       ;;
   esac
 done
 
+STATE=${TUMMYTIME_DEMO_STATE:-/tmp/tummytime-pr-demo/state.json}
+BABY_ID=${TUMMYTIME_DEMO_BABY_ID:-}
+if [[ -z "$BABY_ID" && -f "$STATE" ]]; then
+  BABY_ID=$(jq -r '.primary_baby_id // empty' "$STATE")
+fi
+
+if [[ "$LIST_SHOTS" -eq 1 ]]; then
+  list_shot_catalog "$BABY_ID"
+  exit 0
+fi
+
+if [[ -z "$OUT" ]]; then
+  echo "$USAGE" >&2
+  exit 1
+fi
+
 SHOTS_CSV=${SHOTS_CSV// /}
 if [[ -z "$SHOTS_CSV" ]]; then
   echo "No shots selected. Pass --shots name,name or set TUMMYTIME_SHOTS." >&2
-  echo "Built-ins: login register home babies log growth baby-detail wrapped music settings" >&2
+  echo "Built-ins: $(builtin_shot_names)" >&2
   echo "Agents: choose only surfaces changed by this PR (e.g. --shots log)." >&2
+  echo "List catalog: scripts/pr_screenshots/screenshots.sh --list-shots" >&2
   exit 1
 fi
 
@@ -91,7 +187,6 @@ WEB=${TUMMYTIME_WEB_URL:-http://127.0.0.1:5173}
 API=${TUMMYTIME_API_URL:-http://127.0.0.1:8000}
 EMAIL=${TUMMYTIME_DEMO_EMAIL:-parent@example.com}
 PASSWORD=${TUMMYTIME_DEMO_PASSWORD:-password1234}
-STATE=${TUMMYTIME_DEMO_STATE:-/tmp/tummytime-pr-demo/state.json}
 VIEWPORT=${TUMMYTIME_DEMO_VIEWPORT:-1440 900}
 
 _RUNTIME_FALLBACK=/tmp/tummytime-ab-runtime
@@ -115,22 +210,23 @@ curl -fsS "$WEB/" >/dev/null || {
   exit 1
 }
 
-BABY_ID=${TUMMYTIME_DEMO_BABY_ID:-}
-if [[ -z "$BABY_ID" && -f "$STATE" ]]; then
-  BABY_ID=$(jq -r '.primary_baby_id // empty' "$STATE")
-fi
-
 declare -A BUILTIN_PATHS=(
   [home]=/
   [babies]=/
   [music]=/music
   [settings]=/settings
+  [tokens]=/tokens
+  [admin]=/admin
 )
 
 if [[ -n "$BABY_ID" ]]; then
   BUILTIN_PATHS[log]="/babies/$BABY_ID/log"
   BUILTIN_PATHS[growth]="/babies/$BABY_ID"
   BUILTIN_PATHS[baby-detail]="/babies/$BABY_ID"
+  BUILTIN_PATHS[week]="/babies/$BABY_ID/week"
+  BUILTIN_PATHS[album]="/babies/$BABY_ID/album"
+  BUILTIN_PATHS[firsts]="/babies/$BABY_ID/firsts"
+  BUILTIN_PATHS[growth-story]="/babies/$BABY_ID/growth-story"
   BUILTIN_PATHS[wrapped]="/babies/$BABY_ID/wrapped"
 fi
 
@@ -177,14 +273,14 @@ for name in "${SHOT_NAMES[@]}"; do
     NEED_REGISTER_PAGE=1
     continue
   fi
-  if [[ "$name" == "log" || "$name" == "growth" || "$name" == "baby-detail" || "$name" == "wrapped" ]] && [[ -z "$BABY_ID" ]]; then
+  if is_baby_scoped "$name" && [[ -z "$BABY_ID" ]]; then
     echo "shot $name needs TUMMYTIME_DEMO_BABY_ID or seed state primary_baby_id" >&2
     exit 1
   fi
   path=$(path_for_shot "$name") || {
     echo "unknown shot: $name" >&2
-    echo "Built-ins: login register home babies log growth baby-detail wrapped music settings" >&2
-    echo "Or pass --extra name:/path" >&2
+    echo "Built-ins: $(builtin_shot_names)" >&2
+    echo "Or pass --extra name:/path (list: screenshots.sh --list-shots)" >&2
     exit 1
   }
   ROUTES+=("$name:$path")
