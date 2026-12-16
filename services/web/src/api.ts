@@ -542,7 +542,6 @@ export const api = {
       baby_name: string
       uploaded: number
       unique_photos: number
-      padded: number
       skipped: number
       open_url?: string | null
       closed?: boolean

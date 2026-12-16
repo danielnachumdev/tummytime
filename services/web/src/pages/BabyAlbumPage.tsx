@@ -14,8 +14,10 @@ import { useRouteBaby } from '../babies'
 import { AlbumMediaViewer } from '../components/AlbumMediaViewer'
 import { AlbumSheet } from '../components/AlbumSheet'
 import { Button, ButtonLink } from '../components/Button'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { PageHeader } from '../components/PageHeader'
+import { useToast } from '../components/Toast'
 import {
   buildAlbumPages,
   buildAlbumSpreads,
@@ -50,6 +52,7 @@ export function BabyAlbumPage() {
   const { babyId = '' } = useParams()
   const id = Number(babyId)
   const { t, i18n } = useTranslation()
+  const toast = useToast()
   useRouteBaby(id)
   const [searchParams, setSearchParams] = useSearchParams()
   const [baby, setBaby] = useState<Baby | null>(null)
@@ -62,11 +65,10 @@ export function BabyAlbumPage() {
   const [exportError, setExportError] = useState('')
   const [lupaConnected, setLupaConnected] = useState(false)
   const [mcpBusy, setMcpBusy] = useState(false)
-  const [mcpError, setMcpError] = useState('')
+  const [mcpConfirmOpen, setMcpConfirmOpen] = useState(false)
   const [mcpPhase, setMcpPhase] = useState<'' | 'starting' | 'uploading' | 'finishing'>('')
   const [mcpDone, setMcpDone] = useState<{
     uploaded: number
-    padded: number
     openUrl: string | null
     closed: boolean
     hint: string
@@ -95,9 +97,7 @@ export function BabyAlbumPage() {
   }
 
   async function exportLupaOnline() {
-    if (!window.confirm(t('albumLupaOnlineConfirm'))) return
     setMcpBusy(true)
-    setMcpError('')
     setMcpDone(null)
     setMcpPhase('starting')
     const phaseTimer = window.setTimeout(() => setMcpPhase('uploading'), 1200)
@@ -106,14 +106,17 @@ export function BabyAlbumPage() {
       const result = await api.lupaAlbumExport(id)
       setMcpDone({
         uploaded: result.uploaded,
-        padded: result.padded,
         openUrl: result.open_url?.trim() || null,
         closed: Boolean(result.closed),
         hint: result.hint,
       })
       setMcpPhase('')
+      toast({ message: t('albumLupaOnlineSuccess'), tone: 'success' })
     } catch (err) {
-      setMcpError(errorMessage(err, t('albumLupaOnlineError')))
+      toast({
+        message: errorMessage(err, t('albumLupaOnlineError')),
+        tone: 'error',
+      })
       setMcpPhase('')
     } finally {
       window.clearTimeout(phaseTimer)
@@ -250,8 +253,8 @@ export function BabyAlbumPage() {
                 variant="secondary"
                 icon="upload"
                 busy={mcpBusy}
-                disabled={total <= 0}
-                onClick={() => void exportLupaOnline()}
+                disabled={total <= 0 || mcpBusy}
+                onClick={() => setMcpConfirmOpen(true)}
               >
                 {t('albumLupaOnline')}
               </Button>
@@ -265,7 +268,6 @@ export function BabyAlbumPage() {
       />
       {error && <Notice tone="error">{error}</Notice>}
       {exportError && <Notice tone="error">{exportError}</Notice>}
-      {mcpError && <Notice tone="error">{mcpError}</Notice>}
       <p className="album-export-hint">{t('albumExportLupaHint')}</p>
       <p className="album-export-hint">{t('albumLupaOnlineHint')}</p>
       {mcpBusy && (
@@ -280,11 +282,7 @@ export function BabyAlbumPage() {
       {mcpDone && !mcpBusy && (
         <div className="album-lupa-online">
           <Notice tone="success" title={t('albumLupaOnlineDoneTitle')}>
-            {mcpDone.hint}{' '}
-            {t('albumLupaOnlineUploaded', { count: mcpDone.uploaded })}
-            {mcpDone.padded > 0
-              ? ` ${t('albumLupaOnlinePadded', { count: mcpDone.padded })}`
-              : ''}
+            {mcpDone.hint} {t('albumLupaOnlineUploaded', { count: mcpDone.uploaded })}
           </Notice>
           {mcpDone.openUrl ? (
             <p>
@@ -368,6 +366,15 @@ export function BabyAlbumPage() {
       {viewing && (
         <AlbumMediaViewer slot={viewing.slot} title={viewing.title} onClose={closeViewer} />
       )}
+
+      <ConfirmDialog
+        open={mcpConfirmOpen}
+        title={t('albumLupaOnlineConfirmTitle')}
+        message={t('albumLupaOnlineConfirm')}
+        confirmLabel={t('albumLupaOnlineConfirmAction')}
+        onCancel={() => setMcpConfirmOpen(false)}
+        onConfirm={() => void exportLupaOnline()}
+      />
     </>
   )
 }

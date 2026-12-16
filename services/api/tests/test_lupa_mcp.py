@@ -152,7 +152,28 @@ def test_album_export_requires_connection(tmp_path, monkeypatch) -> None:
     assert "not connected" in res.json()["detail"].lower()
 
 
-def test_album_export_uploads_and_finishes(tmp_path, monkeypatch) -> None:
+def _connect_lupa(client: TestClient) -> None:
+    from tummytime.config import get_settings
+    from tummytime.db import database
+
+    get_settings.cache_clear()
+    db = database.session()
+    try:
+        user = db.query(User).filter(User.email == "parent@example.com").one()
+        row = LupaOAuthConnection(
+            user_id=user.id,
+            client_id="client-demo",
+            access_token_enc=crypto.seal("access-token"),
+            refresh_token_enc=crypto.seal("refresh-token"),
+            expires_at=datetime.now(UTC) + timedelta(hours=2),
+        )
+        db.add(row)
+        db.commit()
+    finally:
+        db.close()
+
+
+def test_album_export_rejects_below_photos_min(tmp_path, monkeypatch) -> None:
     client = _boot(tmp_path, monkeypatch)
     _register(client)
     baby = client.post(
@@ -179,26 +200,48 @@ def test_album_export_uploads_and_finishes(tmp_path, monkeypatch) -> None:
         files={"file": ("demo.jpg", jpeg, "image/jpeg")},
     )
     assert media.status_code == 200, media.text
+    _connect_lupa(client)
 
-    from tummytime.config import get_settings
-    from tummytime.db import database
-    from tummytime.lupa_mcp.upload import UploadStats
+    with (
+        patch("tummytime.lupa_mcp.client.LupaMcpClient.initialize", return_value={}),
+        patch(
+            "tummytime.lupa_mcp.client.LupaMcpClient.call_tool",
+            side_effect=AssertionError("must not call MCP when under photos_min"),
+        ),
+        patch(
+            "tummytime.lupa_mcp.upload.upload_images",
+            side_effect=AssertionError("must not upload when under photos_min"),
+        ),
+    ):
+        res = client.post(f"/api/lupa/babies/{baby_id}/album/export")
+    assert res.status_code == 400, res.text
+    detail = res.json()["detail"].lower()
+    assert "at least 24" in detail
+    assert "images" in detail
 
-    get_settings.cache_clear()
-    db = database.session()
-    try:
-        user = db.query(User).filter(User.email == "parent@example.com").one()
-        row = LupaOAuthConnection(
-            user_id=user.id,
-            client_id="client-demo",
-            access_token_enc=crypto.seal("access-token"),
-            refresh_token_enc=crypto.seal("refresh-token"),
-            expires_at=datetime.now(UTC) + timedelta(hours=2),
+
+def test_album_export_uploads_and_finishes(tmp_path, monkeypatch) -> None:
+    client = _boot(tmp_path, monkeypatch)
+    _register(client)
+    baby = client.post(
+        "/api/babies",
+        json={"name": "Demo Baby", "birth_date": "2026-01-01", "sex": "female"},
+    )
+    baby_id = baby.json()["id"]
+    _connect_lupa(client)
+
+    from pathlib import Path
+
+    from tummytime.lupa_mcp.upload import LocalImage, UploadStats
+
+    fake_images = [
+        LocalImage(
+            path=Path(f"/tmp/demo-{i}.jpg"),
+            content_type="image/jpeg",
+            filename=f"demo-{i}.jpg",
         )
-        db.add(row)
-        db.commit()
-    finally:
-        db.close()
+        for i in range(24)
+    ]
 
     def fake_call_tool(self: Any, name: str, arguments: dict | None = None) -> Any:
         args = arguments or {}
@@ -255,8 +298,9 @@ def test_album_export_uploads_and_finishes(tmp_path, monkeypatch) -> None:
     def fake_upload(**kwargs: Any) -> tuple[str, UploadStats]:
         assert kwargs["album"] == "alb-1"
         assert kwargs["upload_ticket"] == "tick-1"
-        assert len(kwargs["images"]) >= 1
-        return "tick-1", UploadStats(uploaded=24, padded=23)
+        assert "photos_min" not in kwargs
+        assert len(kwargs["images"]) == 24
+        return "tick-1", UploadStats(uploaded=24)
 
     with (
         patch("tummytime.lupa_mcp.client.LupaMcpClient.initialize", return_value={}),
@@ -264,6 +308,10 @@ def test_album_export_uploads_and_finishes(tmp_path, monkeypatch) -> None:
             "tummytime.lupa_mcp.client.LupaMcpClient.call_tool",
             autospec=True,
             side_effect=fake_call_tool,
+        ),
+        patch(
+            "tummytime.lupa_mcp.service.LupaMcpService._milestone_images",
+            return_value=fake_images,
         ),
         patch("tummytime.lupa_mcp.upload.upload_images", side_effect=fake_upload),
     ):
@@ -273,7 +321,8 @@ def test_album_export_uploads_and_finishes(tmp_path, monkeypatch) -> None:
         assert data["ok"] is True
         assert data["album_id"] == "alb-1"
         assert data["uploaded"] == 24
-        assert data["padded"] == 23
+        assert data["unique_photos"] == 24
+        assert "padded" not in data
         assert data["open_url"] == "https://online-v3.lupa.co.il/photo-stack/alb-1"
         assert data["closed"] is True
 

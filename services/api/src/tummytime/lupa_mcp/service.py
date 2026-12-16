@@ -15,6 +15,9 @@ from tummytime.lupa_mcp.client import LupaMcpClient, LupaMcpError
 from tummytime.lupa_mcp.upload import LocalImage
 from tummytime.models import LupaOAuthConnection, LupaOAuthPending, Milestone
 
+# Lupa online/MCP books need enough photos; padding/variants are not used.
+DEFAULT_PHOTOS_MIN = 24
+
 
 class LupaMcpService:
     def __init__(self, db: Session) -> None:
@@ -192,6 +195,12 @@ class LupaMcpService:
         if not images:
             raise LupaMcpError("No milestone photos to upload — add images first")
 
+        # Fail before creating a remote album when under the known minimum.
+        if len(images) < DEFAULT_PHOTOS_MIN:
+            raise LupaMcpError(
+                f"This export path requires at least {DEFAULT_PHOTOS_MIN} images"
+            )
+
         name = (baby_name or "Album").strip()[:28] or "Album"
         if len(name) < 2:
             name = "Album"
@@ -203,9 +212,11 @@ class LupaMcpService:
             raise LupaMcpError("Lupa start_album did not return album/upload_ticket")
 
         book_rules = started.get("book_rules") if isinstance(started, dict) else None
-        photos_min = None
+        photos_min = DEFAULT_PHOTOS_MIN
         if isinstance(book_rules, dict) and isinstance(book_rules.get("photos_min"), int):
             photos_min = book_rules["photos_min"]
+        if len(images) < photos_min:
+            raise LupaMcpError(f"This export path requires at least {photos_min} images")
 
         def refresh_ticket() -> str:
             refreshed = _unwrap_tool_result(
@@ -221,7 +232,6 @@ class LupaMcpService:
             upload_ticket=ticket,
             images=images,
             folder_name=name,
-            photos_min=photos_min,
             refresh_ticket=refresh_ticket,
         )
         if stats.uploaded < 1:
@@ -254,7 +264,6 @@ class LupaMcpService:
             "baby_name": name,
             "uploaded": stats.uploaded,
             "unique_photos": len(images),
-            "padded": stats.padded,
             "skipped": stats.skipped,
             "upload_errors": stats.errors or [],
             "open_url": open_url,
