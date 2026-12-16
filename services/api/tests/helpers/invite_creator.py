@@ -1,0 +1,24 @@
+"""App-admin family invite creation for tests."""
+
+from fastapi.testclient import TestClient
+
+
+class InviteCreator:
+    """POST /api/admin/invites as the signed-in app admin."""
+
+    def create(
+        self,
+        client: TestClient,
+        *,
+        email: str | None = None,
+        role: str = "parent",
+        family_id: int | None = None,
+    ) -> dict:
+        if family_id is None:
+            family_id = client.get("/api/auth/me").json()["family_id"]
+        res = client.post(
+            "/api/admin/invites",
+            json={"family_id": family_id, "role": role, "email": email},
+        )
+        assert res.status_code == 201, res.text
+        return res.json()
