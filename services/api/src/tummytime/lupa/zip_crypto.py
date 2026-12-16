@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """ZipCrypto + EOCD comment helpers for Lupa-compatible `.epb` export.
 
 Member encryption password is embedded in lupa.exe as ZipMaster filespec suffixes:
