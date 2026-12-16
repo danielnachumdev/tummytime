@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlparse
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -20,6 +21,8 @@ class Settings(BaseSettings):
     debug: bool = False
     database_url: str = f"sqlite:///{ROOT / 'data' / 'tummytime.db'}"
     cors_origins: str = "http://127.0.0.1:5173,http://localhost:5173"
+    # Public SPA origin (scheme + host[:port]). Docker/compose override in deploy.
+    public_base_url: str = "http://127.0.0.1:8088"
     session_secret: str = "dev-only-session-secret"
     token_pepper: str = "dev-only-change-me"
     session_cookie: str = "tummytime_session"
@@ -42,16 +45,36 @@ class Settings(BaseSettings):
     db_pool_max_overflow: int = 30
     db_pool_timeout_seconds: float = 5.0
     db_pool_recycle_seconds: int = 1800
-    # Official Lupa remote MCP (app/online albums). Empty redirect → first CORS origin.
+    # Official Lupa remote MCP (app/online albums). Empty redirect → public_base_url.
     lupa_mcp_url: str = "https://mcp.lupa.co.il/mcp"
     lupa_oauth_redirect_uri: str = ""
     # Optional pre-registered / CIMD client id override (HTTPS URL or mcp-… id).
     lupa_oauth_client_id: str = ""
-
+    # Empty/auto → enable only for loopback PUBLIC_BASE_URL. true/false force.
+    lupa_oauth_enabled: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def public_origin(self) -> str:
+        return self.public_base_url.strip().rstrip("/") or "http://127.0.0.1:8088"
+
+    @property
+    def public_hostname(self) -> str:
+        return (urlparse(self.public_origin).hostname or "").lower()
+
+    @property
+    def lupa_oauth_is_available(self) -> bool:
+        """Lupa AS only allowlists loopback DCR freely; public hosts stay TBD until allowlisted."""
+        flag = self.lupa_oauth_enabled.strip().lower()
+        if flag in {"1", "true", "yes", "on"}:
+            return True
+        if flag in {"0", "false", "no", "off"}:
+            return False
+        host = self.public_hostname
+        return host in {"localhost", "127.0.0.1", "::1"} or host.endswith(".localhost")
 
     @property
     def running_version(self) -> str:

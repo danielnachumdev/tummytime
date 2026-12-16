@@ -572,6 +572,9 @@ export const api = {
   lupaStatus: () =>
     request<{
       connected: boolean
+      oauth_available?: boolean
+      availability?: 'available' | 'tbd' | string
+      public_base_url?: string | null
       connected_at?: string | null
       updated_at?: string | null
       expires_at?: string | null

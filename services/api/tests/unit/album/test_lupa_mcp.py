@@ -77,7 +77,30 @@ class TestLupaMcp(ApiTestCase):
     def test_lupa_status_disconnected(self, tmp_path, monkeypatch) -> None:
         self._setup_registered(tmp_path, monkeypatch)
         res = self.http.get("/api/lupa/status")
-        assert res.json()["connected"] is False
+        body = res.json()
+        assert body["connected"] is False
+        assert body["oauth_available"] is True
+        assert body["availability"] == "available"
+
+    def test_lupa_oauth_tbd_for_public_public_base_url(self, tmp_path, monkeypatch) -> None:
+        """Non-loopback PUBLIC_BASE_URL → OAuth disabled (TBD) until Lupa allowlists."""
+        self.boot_registered(
+            tmp_path,
+            monkeypatch,
+            password="password123",
+            token_pepper="test-pepper-lupa-mcp",
+            extra_env={
+                "PUBLIC_BASE_URL": "https://tummytime.example.com",
+                "CORS_ORIGINS": "https://tummytime.example.com",
+            },
+        )
+        status = self.http.get("/api/lupa/status").json()
+        assert status["oauth_available"] is False
+        assert status["availability"] == "tbd"
+        assert status["public_base_url"] == "https://tummytime.example.com"
+        assert status["connected"] is False
+        denied = self.http.post("/api/lupa/oauth/start", expect_status=503)
+        assert "tbd" in denied.json()["detail"].lower()
 
     def test_oauth_start_and_callback(self, tmp_path, monkeypatch) -> None:
         self._setup_registered(tmp_path, monkeypatch)
@@ -128,7 +151,12 @@ class TestLupaMcp(ApiTestCase):
             monkeypatch,
             password="password123",
             token_pepper="test-pepper-lupa-mcp",
-            extra_env={"CORS_ORIGINS": "https://app.example.com"},
+            extra_env={
+                "PUBLIC_BASE_URL": "https://app.example.com",
+                "CORS_ORIGINS": "https://app.example.com",
+                # Force-enable to exercise CIMD after an operator allowlists / opts in.
+                "LUPA_OAUTH_ENABLED": "true",
+            },
         )
         dcr_response = httpx.Response(
             400,

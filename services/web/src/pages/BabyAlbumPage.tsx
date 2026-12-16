@@ -70,6 +70,7 @@ export function BabyAlbumPage() {
   const [exportError, setExportError] = useState('')
   const [exportMenuOpen, setExportMenuOpen] = useState(false)
   const [lupaConnected, setLupaConnected] = useState(false)
+  const [lupaOauthAvailable, setLupaOauthAvailable] = useState(true)
   const [mcpBusy, setMcpBusy] = useState(false)
   const [mcpConfirmOpen, setMcpConfirmOpen] = useState(false)
   const [mcpPhase, setMcpPhase] = useState<'' | 'starting' | 'uploading' | 'finishing'>('')
@@ -142,7 +143,7 @@ export function BabyAlbumPage() {
       return
     }
     if (optionId === 'lupa_mcp') {
-      if (!lupaConnected) return
+      if (!lupaOauthAvailable || !lupaConnected) return
       setMcpConfirmOpen(true)
     }
   }
@@ -155,6 +156,9 @@ export function BabyAlbumPage() {
         setBaby(b)
         setMilestones(ms)
         setLupaConnected(Boolean(lupa?.connected))
+        setLupaOauthAvailable(
+          lupa == null || (lupa.oauth_available !== false && lupa.availability !== 'tbd'),
+        )
         setError('')
       })
       .catch((err) => {
@@ -299,7 +303,23 @@ export function BabyAlbumPage() {
                 aria-label={t('albumExportMenuLabel')}
               >
                 {ALBUM_EXPORT_OPTIONS.map((option) => {
-                  const needsConnect = option.requiresLupaOauth && !lupaConnected
+                  const lupaTbd = option.requiresLupaOauth && !lupaOauthAvailable
+                  const needsConnect =
+                    option.requiresLupaOauth && lupaOauthAvailable && !lupaConnected
+                  if (lupaTbd) {
+                    return (
+                      <div
+                        key={option.id}
+                        className="album-export-option album-export-option-blocked"
+                        role="none"
+                      >
+                        <p className="album-export-option-label">
+                          {t(option.labelKey)} · {t('lupaTbd')}
+                        </p>
+                        <p className="album-export-option-hint">{t('albumLupaTbdHint')}</p>
+                      </div>
+                    )
+                  }
                   if (needsConnect) {
                     return (
                       <div key={option.id} className="album-export-option album-export-option-blocked" role="none">

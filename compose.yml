@@ -8,6 +8,7 @@ services:
         TUMMYTIME_VERSION: ${TUMMYTIME_VERSION:-}
     environment:
       DATABASE_URL: sqlite:////data/tummytime.db
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://127.0.0.1:8088}
       CORS_ORIGINS: http://127.0.0.1:8088,http://localhost:8088,http://127.0.0.1:5173,http://localhost:5173
       SESSION_SECRET: ${SESSION_SECRET:-dev-only-session-secret}
       TOKEN_PEPPER: ${TOKEN_PEPPER:-dev-only-change-me}

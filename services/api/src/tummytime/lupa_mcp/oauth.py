@@ -27,9 +27,11 @@ def default_redirect_uri() -> str:
     settings = get_settings()
     if settings.lupa_oauth_redirect_uri:
         return settings.lupa_oauth_redirect_uri.rstrip("/")
-    # Prefer first CORS origin (SPA / nginx front) + API callback path.
-    origins = settings.cors_origin_list
-    base = origins[0] if origins else "http://127.0.0.1:8088"
+    # Prefer PUBLIC_BASE_URL (deploy-aware), then first CORS origin.
+    base = settings.public_origin
+    if not base:
+        origins = settings.cors_origin_list
+        base = origins[0] if origins else "http://127.0.0.1:8088"
     return f"{base.rstrip('/')}{CALLBACK_PATH}"
 
 
