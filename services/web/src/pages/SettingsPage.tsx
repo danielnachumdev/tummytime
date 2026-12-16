@@ -16,6 +16,7 @@ import { SettingList, SettingRow } from '../components/SettingRow'
 import { Switch } from '../components/Switch'
 import { useToast } from '../components/Toast'
 import { applyTheme, readThemePreference, type ThemePreference } from '../lib/theme'
+import { useConfirmDialog } from '../lib/useConfirmDialog'
 import { enableWebPush, pushSupported } from '../lib/webPush'
 import type { IconName } from '../components/Icon'
 import './SettingsPage.css'
@@ -40,6 +41,7 @@ export function SettingsPage() {
   const { t, i18n } = useTranslation()
   const { user, setUser, refresh } = useAuth()
   const toast = useToast()
+  const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const appVersion = useAppVersion()
   const [rules, setRules] = useState<ReminderRule[]>([])
   const [error, setError] = useState('')
@@ -159,11 +161,19 @@ export function SettingsPage() {
   }
 
   function deleteRule(rule: ReminderRule) {
-    if (!window.confirm(t('confirmDeleteReminder'))) return
-    void run(`rule-${rule.id}`, async () => {
-      await api.deleteReminder(rule.id)
-      await load()
-    })
+    void (async () => {
+      const ok = await confirm({
+        title: t('delete'),
+        message: t('confirmDeleteReminder'),
+        confirmLabel: t('delete'),
+        danger: true,
+      })
+      if (!ok) return
+      await run(`rule-${rule.id}`, async () => {
+        await api.deleteReminder(rule.id)
+        await load()
+      })
+    })()
   }
 
   function addCustom(e: FormEvent) {
@@ -194,6 +204,7 @@ export function SettingsPage() {
 
   return (
     <>
+      {confirmDialog}
       <PageHeader title={t('settings')} subtitle={user?.family_name ?? undefined} />
       {error && <Notice tone="error">{error}</Notice>}
 

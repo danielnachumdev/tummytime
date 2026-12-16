@@ -9,6 +9,7 @@ import { List, ListRow } from '../../components/List'
 import { Section } from '../../components/Section'
 import { SettingList, SettingRow } from '../../components/SettingRow'
 import { Switch } from '../../components/Switch'
+import { useConfirmDialog } from '../../lib/useConfirmDialog'
 import { membershipRoles, roleLabel } from './adminLabels'
 import type { AdminSectionProps } from './useAdminConsole'
 import './AdminUsersSection.css'
@@ -85,6 +86,7 @@ type EditorProps = AdminSectionProps & { user: AdminUser; isSelf: boolean }
 
 function UserEditor({ user, isSelf, data, busy, run }: EditorProps) {
   const { t } = useTranslation()
+  const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const currentFamily = user.family_id == null ? '' : String(user.family_id)
   const [familyId, setFamilyId] = useState(currentFamily)
   const [role, setRole] = useState(user.role ?? 'parent')
@@ -127,29 +129,46 @@ function UserEditor({ user, isSelf, data, busy, run }: EditorProps) {
       )
       return
     }
-    if (!window.confirm(t('adminDisableConfirm', { name: user.display_name }))) return
-    void run(
-      `access-${user.id}`,
-      async () => {
-        await api.admin.disableUser(user.id)
-      },
-      t('adminDisabled', { name: user.display_name }),
-    )
+    void (async () => {
+      const ok = await confirm({
+        title: t('adminDisable'),
+        message: t('adminDisableConfirm', { name: user.display_name }),
+        confirmLabel: t('adminDisable'),
+        danger: true,
+      })
+      if (!ok) return
+      await run(
+        `access-${user.id}`,
+        async () => {
+          await api.admin.disableUser(user.id)
+        },
+        t('adminDisabled', { name: user.display_name }),
+      )
+    })()
   }
 
   function removeFromFamily() {
-    if (!window.confirm(t('adminRemoveConfirm', { name: user.display_name }))) return
-    void run(
-      `remove-${user.id}`,
-      async () => {
-        await api.admin.removeFromFamily(user.id)
-      },
-      t('adminRemoved', { name: user.display_name }),
-    )
+    void (async () => {
+      const ok = await confirm({
+        title: t('adminRemove'),
+        message: t('adminRemoveConfirm', { name: user.display_name }),
+        confirmLabel: t('adminRemove'),
+        danger: true,
+      })
+      if (!ok) return
+      await run(
+        `remove-${user.id}`,
+        async () => {
+          await api.admin.removeFromFamily(user.id)
+        },
+        t('adminRemoved', { name: user.display_name }),
+      )
+    })()
   }
 
   return (
     <div className="admin-user-editor">
+      {confirmDialog}
       <FieldRow>
         <SelectField label={t('adminFamily')} value={familyId} onChange={(e) => setFamilyId(e.target.value)}>
           {!user.family_id && <option value="">{t('adminNoFamily')}</option>}

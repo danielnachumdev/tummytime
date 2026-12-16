@@ -366,11 +366,7 @@ export function BabyWrappedPage() {
         <PageHeader
           eyebrow={t('wrappedEyebrow')}
           title={t('wrappedTitle')}
-          actions={
-            <ButtonLink to={`/babies/${id}`} variant="secondary" size="sm" icon="arrowLeft">
-              {t('back')}
-            </ButtonLink>
-          }
+          backTo={`/babies/${id}`}
         />
         <Notice tone="error">{error}</Notice>
       </>
@@ -394,22 +390,20 @@ export function BabyWrappedPage() {
             ? t('wrappedYearLabel', { year: report.year })
             : t('wrappedAllTimeLabel')
         }
-        actions={
-          <ButtonLink to={`/babies/${id}`} variant="secondary" size="sm" icon="arrowLeft">
-            {t('back')}
-          </ButtonLink>
-        }
+        backTo={`/babies/${id}`}
       />
 
       {!report.enough_data ? (
-        <div className="wrapped-empty">
-          <EmptyState icon="star" title={t('wrappedEmptyTitle')} body={t('wrappedEmptyBody')} />
-          <div className="wrapped-actions">
+        <EmptyState
+          icon="star"
+          title={t('wrappedEmptyTitle')}
+          body={t('wrappedEmptyBody')}
+          action={
             <ButtonLink to={`/babies/${id}/log`} variant="primary" icon="clock">
               {t('quickLog')}
             </ButtonLink>
-          </div>
-        </div>
+          }
+        />
       ) : (
         <div
           className="wrapped-stage"

@@ -27,6 +27,7 @@ import {
   toDatetimeLocalValue,
 } from '../lib/format'
 import { Icon } from '../components/Icon'
+import { useConfirmDialog } from '../lib/useConfirmDialog'
 import { useQuickLog } from '../lib/useQuickLog'
 import { useTummytimeTimer } from '../lib/useTummytimeTimer'
 import './BabyLogPage.css'
@@ -36,6 +37,7 @@ export function BabyLogPage() {
   const id = Number(babyId)
   const { t, i18n } = useTranslation()
   const toast = useToast()
+  const { confirm, dialog: confirmDialog } = useConfirmDialog()
   useRouteBaby(id)
   const [baby, setBaby] = useState<Baby | null>(null)
   const [events, setEvents] = useState<CareEvent[]>([])
@@ -72,7 +74,13 @@ export function BabyLogPage() {
   const { busyKind, log } = useQuickLog(id, load, tummyTimer.start)
 
   async function removeEvent(event: CareEvent) {
-    if (!window.confirm(t('confirmDeleteEvent'))) return
+    const ok = await confirm({
+      title: t('delete'),
+      message: t('confirmDeleteEvent'),
+      confirmLabel: t('delete'),
+      danger: true,
+    })
+    if (!ok) return
     try {
       await api.deleteEvent(id, event.id)
       await load()
@@ -164,6 +172,7 @@ export function BabyLogPage() {
 
   return (
     <>
+      {confirmDialog}
       <PageHeader
         eyebrow={baby.name}
         title={t('navLog')}

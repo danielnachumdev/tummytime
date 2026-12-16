@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/Feedback'
 import { List, ListRow } from '../../components/List'
 import { Section } from '../../components/Section'
 import { formatDate, parseApiDate } from '../../lib/format'
+import { useConfirmDialog } from '../../lib/useConfirmDialog'
 import { membershipRoles, roleLabel } from './adminLabels'
 import type { AdminSectionProps } from './useAdminConsole'
 
@@ -22,6 +23,7 @@ type Props = AdminSectionProps & { defaultFamilyId: number | null }
 
 export function AdminInvitesSection({ data, busy, run, defaultFamilyId }: Props) {
   const { t, i18n } = useTranslation()
+  const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const [familyId, setFamilyId] = useState(
     String(defaultFamilyId ?? data.families[0]?.id ?? ''),
   )
@@ -49,25 +51,35 @@ export function AdminInvitesSection({ data, busy, run, defaultFamilyId }: Props)
   }
 
   function revoke(invite: AdminInvite) {
-    if (!window.confirm(t('adminRevokeInviteBody'))) return
-    void run(
-      `invite-${invite.id}`,
-      async () => {
-        await api.admin.revokeInvite(invite.id)
-      },
-      t('adminInviteRevoked'),
-    )
+    void (async () => {
+      const ok = await confirm({
+        title: t('revoke'),
+        message: t('adminRevokeInviteBody'),
+        confirmLabel: t('revoke'),
+        danger: true,
+      })
+      if (!ok) return
+      await run(
+        `invite-${invite.id}`,
+        async () => {
+          await api.admin.revokeInvite(invite.id)
+        },
+        t('adminInviteRevoked'),
+      )
+    })()
   }
 
   const when = (iso: string) => formatDate(parseApiDate(iso), i18n.language)
 
   return (
-    <Section
-      title={t('adminInvitesTitle')}
-      icon="userPlus"
-      id="admin-invites"
-      description={t('adminInvitesHint')}
-    >
+    <>
+      {confirmDialog}
+      <Section
+        title={t('adminInvitesTitle')}
+        icon="userPlus"
+        id="admin-invites"
+        description={t('adminInvitesHint')}
+      >
       <form className="form" onSubmit={create}>
         <FieldRow>
           <SelectField
@@ -155,6 +167,7 @@ export function AdminInvitesSection({ data, busy, run, defaultFamilyId }: Props)
           ))}
         </List>
       )}
-    </Section>
+      </Section>
+    </>
   )
 }

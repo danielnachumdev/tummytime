@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api, type Baby, type CareEvent } from '../api'
 import { useRouteBaby } from '../babies'
-import { Button, ButtonLink } from '../components/Button'
+import { Button } from '../components/Button'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { PageHeader } from '../components/PageHeader'
 import { careKindMeta } from '../lib/careKinds'
@@ -68,27 +68,17 @@ export function BabyWeekSheetPage() {
         eyebrow={t('weekSheetEyebrow')}
         title={t('weekSheetTitle')}
         subtitle={baby.name}
+        backTo={`/babies/${id}/log`}
         actions={
-          <>
-            <Button
-              className="week-sheet-print-btn"
-              variant="primary"
-              size="sm"
-              icon="download"
-              onClick={() => window.print()}
-            >
-              {t('weekSheetPrint')}
-            </Button>
-            <ButtonLink
-              className="week-sheet-print-btn"
-              to={`/babies/${id}/log`}
-              variant="secondary"
-              size="sm"
-              icon="arrowLeft"
-            >
-              {t('back')}
-            </ButtonLink>
-          </>
+          <Button
+            className="week-sheet-print-btn"
+            variant="primary"
+            size="sm"
+            icon="download"
+            onClick={() => window.print()}
+          >
+            {t('weekSheetPrint')}
+          </Button>
         }
       />
 

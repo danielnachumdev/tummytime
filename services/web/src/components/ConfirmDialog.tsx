@@ -10,6 +10,8 @@ type Props = {
   message: string
   confirmLabel?: string
   cancelLabel?: string
+  /** Use danger styling for destructive confirms (delete, revoke, disable). */
+  danger?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
@@ -21,6 +23,7 @@ export function ConfirmDialog({
   message,
   confirmLabel,
   cancelLabel,
+  danger = false,
   onConfirm,
   onCancel,
 }: Props) {
@@ -73,13 +76,7 @@ export function ConfirmDialog({
           <Button variant="secondary" onClick={onCancel}>
             {cancelText}
           </Button>
-          <Button
-            variant="primary"
-            onClick={() => {
-              onCancel()
-              onConfirm()
-            }}
-          >
+          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>
             {confirmText}
           </Button>
         </div>

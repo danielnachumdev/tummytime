@@ -45,6 +45,7 @@ import {
   toTimeInputValue,
   toUtcDateInputValue,
 } from '../lib/format'
+import { useConfirmDialog } from '../lib/useConfirmDialog'
 import './BabyDetailPage.css'
 
 type MilestoneView = 'catalog' | 'timeline'
@@ -123,6 +124,7 @@ function MilestoneMediaGallery({
 }) {
   const { t } = useTranslation()
   const toast = useToast()
+  const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState<MilestoneMedia | null>(null)
@@ -146,7 +148,13 @@ function MilestoneMediaGallery({
   }
 
   async function onRemove(media: MilestoneMedia) {
-    if (!window.confirm(t('confirmDeleteMilestoneMedia'))) return
+    const ok = await confirm({
+      title: t('delete'),
+      message: t('confirmDeleteMilestoneMedia'),
+      confirmLabel: t('delete'),
+      danger: true,
+    })
+    if (!ok) return
     setBusy(true)
     try {
       await api.deleteMilestoneMedia(babyId, milestone.id, media.id)
@@ -240,6 +248,7 @@ function MilestoneMediaGallery({
           </Button>
         </div>
       )}
+      {confirmDialog}
     </div>
   )
 }
@@ -249,6 +258,7 @@ export function BabyDetailPage() {
   const id = Number(babyId)
   const { t, i18n } = useTranslation()
   const toast = useToast()
+  const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const { refresh } = useBabies()
   const { hash } = useLocation()
   useRouteBaby(id)
@@ -361,7 +371,13 @@ export function BabyDetailPage() {
   }
 
   async function removeMeasurement(m: Measurement) {
-    if (!window.confirm(t('confirmDeleteMeasurement'))) return
+    const ok = await confirm({
+      title: t('delete'),
+      message: t('confirmDeleteMeasurement'),
+      confirmLabel: t('delete'),
+      danger: true,
+    })
+    if (!ok) return
     setError('')
     try {
       await api.deleteMeasurement(id, m.id)
@@ -421,7 +437,13 @@ export function BabyDetailPage() {
   }
 
   async function removeMilestone(m: Milestone) {
-    if (!window.confirm(t('confirmDeleteMilestone'))) return
+    const ok = await confirm({
+      title: t('delete'),
+      message: t('confirmDeleteMilestone'),
+      confirmLabel: t('delete'),
+      danger: true,
+    })
+    if (!ok) return
     setError('')
     try {
       await api.deleteMilestone(id, m.id)
@@ -537,14 +559,8 @@ export function BabyDetailPage() {
         }
         actions={
           <>
-            <ButtonLink to={`/babies/${id}/album`} variant="secondary" size="sm" icon="book">
-              {t('openAlbum')}
-            </ButtonLink>
             <ButtonLink to={`/babies/${id}/wrapped`} variant="secondary" size="sm" icon="star">
               {t('openWrapped')}
-            </ButtonLink>
-            <ButtonLink to={`/babies/${id}/routine`} variant="secondary" size="sm" icon="calendar">
-              {t('openRoutine')}
             </ButtonLink>
             <ButtonLink to={`/babies/${id}/log`} variant="primary" icon="clock">
               {t('quickLog')}
@@ -553,6 +569,7 @@ export function BabyDetailPage() {
         }
       />
       {error && <Notice tone="error">{error}</Notice>}
+      {confirmDialog}
 
       <Section title={t('profilePhoto')} icon="baby" id="profile-photo">
         <BabyAvatarField
@@ -877,25 +894,27 @@ export function BabyDetailPage() {
         )}
       </Section>
 
-      {shownTips.length > 0 && (
-        <Section
-          title={t('tips')}
-          icon="bulb"
-          id="tips"
-          description={t('tipsHint')}
-          action={
-            <ButtonLink to={`/babies/${id}/routine`} variant="secondary" size="sm" icon="calendar">
-              {t('openRoutine')}
-            </ButtonLink>
-          }
-        >
+      <Section
+        title={t('tips')}
+        icon="bulb"
+        id="tips"
+        description={t('tipsHint')}
+        action={
+          <ButtonLink to={`/babies/${id}/routine`} variant="secondary" size="sm" icon="calendar">
+            {t('openRoutine')}
+          </ButtonLink>
+        }
+      >
+        {shownTips.length > 0 ? (
           <div className="tip-list">
             {shownTips.map((tip) => (
               <TipCard key={tip.id} tip={tip} />
             ))}
           </div>
-        </Section>
-      )}
+        ) : (
+          <EmptyState icon="bulb" title={t('tipsEmptyTitle')} body={t('tipsEmptyBody')} />
+        )}
+      </Section>
     </>
   )
 }

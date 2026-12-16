@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { api, type RoutineItem, type RoutineToday } from '../api'
 import { useRouteBaby } from '../babies'
 import { BabyAvatar } from '../components/BabyAvatar'
-import { ButtonLink } from '../components/Button'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/PageHeader'
@@ -141,11 +140,7 @@ export function BabyRoutinePage() {
             size="lg"
           />
         }
-        actions={
-          <ButtonLink to={`/babies/${id}`} variant="secondary" size="sm" icon="arrowLeft">
-            {t('back')}
-          </ButtonLink>
-        }
+        backTo={`/babies/${id}`}
       />
 
       {error && <Notice tone="error">{error}</Notice>}

@@ -103,11 +103,7 @@ export function BabyFirstsPage() {
         eyebrow={t('firstsEyebrow')}
         title={t('firstsTitle')}
         subtitle={baby.name}
-        actions={
-          <ButtonLink to={`/babies/${id}`} variant="secondary" size="sm" icon="arrowLeft">
-            {t('back')}
-          </ButtonLink>
-        }
+        backTo={`/babies/${id}`}
       />
 
       {total === 0 ? (
