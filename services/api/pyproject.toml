@@ -3,6 +3,7 @@ name = "tummytime"
 version = "0.1.15"
 description = "Family baby tracking PWA"
 readme = "README.md"
+license = "MIT"
 authors = [
     { name = "danielnachumdev", email = "danielnachumdev@gmail.com" }
 ]
