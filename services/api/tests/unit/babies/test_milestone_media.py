@@ -196,3 +196,38 @@ class TestMilestoneMedia(ApiTestCase):
             expect_status=400,
         )
         assert "mismatch" in err.json()["detail"]
+
+    def test_toggle_include_in_album(self, tmp_path, monkeypatch) -> None:
+        baby_id = self._setup_with_baby(tmp_path, monkeypatch)
+        milestone_id = self._create_milestone(
+            baby_id, achieved_at=date.today().isoformat()
+        )
+        media = self.http.post(
+            f"/api/babies/{baby_id}/milestones/{milestone_id}/media",
+            files={"file": ("keep.png", BytesIO(PNG_1X1), "image/png")},
+        ).json()
+        assert media["include_in_album"] is True
+        excluded = self.http.patch(
+            f"/api/babies/{baby_id}/milestones/{milestone_id}/media/{media['id']}",
+            json={"include_in_album": False},
+        ).json()
+        assert excluded["include_in_album"] is False
+        listed = self.http.get(f"/api/babies/{baby_id}/milestones").json()[0]["media"]
+        assert listed[0]["include_in_album"] is False
+        # Authenticated content still works for internal gallery.
+        self.http.get(media["content_url"])
+        summary = self.http.get(
+            f"/api/lupa/babies/{baby_id}/album/photo-summary"
+        ).json()
+        assert summary["image_count"] == 0
+        included = self.http.patch(
+            f"/api/babies/{baby_id}/milestones/{milestone_id}/media/{media['id']}",
+            json={"include_in_album": True},
+        ).json()
+        assert included["include_in_album"] is True
+        assert (
+            self.http.get(f"/api/lupa/babies/{baby_id}/album/photo-summary").json()[
+                "image_count"
+            ]
+            == 1
+        )

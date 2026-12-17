@@ -23,6 +23,7 @@ from tummytime.schemas import (
     MilestoneCreate,
     MilestoneKind,
     MilestoneMediaOut,
+    MilestoneMediaUpdate,
     MilestoneOut,
     MilestoneUpdate,
     TipOut,
@@ -57,6 +58,7 @@ def _media_out(baby_id: int, media: MilestoneMedia) -> MilestoneMediaOut:
         ),
         taken_at=media.taken_at,
         sort_index=media.sort_index,
+        include_in_album=media.include_in_album,
         created_at=media.created_at,
     )
 
@@ -397,6 +399,30 @@ async def upload_milestone_media(
     db.add(media)
     db.flush()
     _assign_sort_index_on_upload(db, m.id, media)
+    db.commit()
+    db.refresh(media)
+    return _media_out(baby_id, media)
+
+
+@router.patch(
+    "/babies/{baby_id}/milestones/{milestone_id}/media/{media_id}",
+    response_model=MilestoneMediaOut,
+)
+def update_milestone_media(
+    baby_id: int,
+    milestone_id: int,
+    media_id: int,
+    body: MilestoneMediaUpdate,
+    ctx: AuthContext = Depends(require_perm("milestones:write")),
+    db: Session = Depends(get_db),
+) -> MilestoneMediaOut:
+    require_baby(baby_id, ctx, db)
+    m = _get_milestone(baby_id, milestone_id, db)
+    media = next((row for row in m.media if row.id == media_id), None)
+    if media is None:
+        raise HTTPException(status_code=404, detail="Media not found")
+    if body.include_in_album is not None:
+        media.include_in_album = body.include_in_album
     db.commit()
     db.refresh(media)
     return _media_out(baby_id, media)

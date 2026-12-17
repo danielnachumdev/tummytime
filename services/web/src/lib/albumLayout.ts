@@ -83,6 +83,7 @@ export function layoutForCount(count: number): AlbumLayout {
 
 function mediaSlots(milestone: Milestone): AlbumMediaSlot[] {
   return (milestone.media ?? [])
+    .filter((item) => item.include_in_album !== false)
     .slice()
     .sort((a, b) => a.sort_index - b.sort_index || a.id - b.id)
     .map((item: MilestoneMedia) => {

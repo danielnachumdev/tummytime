@@ -210,14 +210,39 @@ function MilestoneMediaGallery({
     }
   }
 
+  async function onToggleAlbum(item: MilestoneMedia) {
+    const next = !item.include_in_album
+    setBusy(true)
+    try {
+      await api.updateMilestoneMedia(babyId, milestone.id, item.id, {
+        include_in_album: next,
+      })
+      await onChanged()
+      toast({
+        message: next ? t('mediaIncludedInAlbum') : t('mediaExcludedFromAlbum'),
+      })
+    } catch (err) {
+      toast({ message: errorMessage(err, t('genericError')), tone: 'error' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <div className="milestone-media">
       {media.length > 0 && (
         <div className="milestone-media-grid" role="list">
           {media.map((item, index) => {
             const kind = mediaKind(item.content_type)
+            const inAlbum = item.include_in_album !== false
             return (
-              <div key={item.id} className="milestone-media-item" role="listitem">
+              <div
+                key={item.id}
+                className={['milestone-media-item', !inAlbum && 'is-album-excluded']
+                  .filter(Boolean)
+                  .join(' ')}
+                role="listitem"
+              >
                 {kind === 'image' ? (
                   <button
                     type="button"
@@ -235,6 +260,9 @@ function MilestoneMediaGallery({
                   <a className="milestone-media-file" href={item.content_url} target="_blank" rel="noreferrer">
                     {item.original_filename || t('milestoneMediaFile')}
                   </a>
+                )}
+                {!inAlbum && (
+                  <span className="milestone-media-album-badge">{t('mediaAlbumExcludedBadge')}</span>
                 )}
                 <div className="milestone-media-order">
                   <button
@@ -256,6 +284,20 @@ function MilestoneMediaGallery({
                     <Icon name="chevronRight" size={14} />
                   </button>
                 </div>
+                <button
+                  type="button"
+                  className={[
+                    'milestone-media-album-toggle',
+                    inAlbum ? 'is-included' : 'is-excluded',
+                  ].join(' ')}
+                  onClick={() => void onToggleAlbum(item)}
+                  disabled={busy}
+                  aria-pressed={inAlbum}
+                  aria-label={inAlbum ? t('excludeMediaFromAlbum') : t('includeMediaInAlbum')}
+                  title={inAlbum ? t('excludeMediaFromAlbum') : t('includeMediaInAlbum')}
+                >
+                  <Icon name="book" size={14} />
+                </button>
                 <button
                   type="button"
                   className="milestone-media-remove"

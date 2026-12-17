@@ -306,8 +306,10 @@ class LupaMcpService:
         )
         images: list[LocalImage] = []
         for milestone in rows:
-            media_rows = sorted(milestone.media, key=lambda m: (m.created_at, m.id))
+            media_rows = sorted(milestone.media, key=lambda m: (m.sort_index, m.id))
             for media in media_rows:
+                if not media.include_in_album:
+                    continue
                 if not media.content_type.startswith("image/"):
                     continue
                 path = root / media.storage_key

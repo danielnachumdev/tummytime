@@ -18,7 +18,7 @@ function assert(cond, msg) {
 }
 
 let nextMediaId = 100
-function media(milestoneId, contentType, sortIndex = 0) {
+function media(milestoneId, contentType, sortIndex = 0, includeInAlbum = true) {
   const id = nextMediaId++
   return {
     id,
@@ -28,6 +28,7 @@ function media(milestoneId, contentType, sortIndex = 0) {
     content_url: `/api/babies/1/milestones/${milestoneId}/media/${id}/content`,
     taken_at: null,
     sort_index: sortIndex,
+    include_in_album: includeInAlbum,
     created_at: '2026-01-01T00:00:00',
   }
 }
@@ -138,6 +139,17 @@ assert(pages[3].layout === 'pair' && pages[3].slots.length === 2, 'two images �
 }
 
 assert(pages[5].layout === 'hero' && pages[5].slots.length === 1, 'one image → hero')
+
+// include_in_album=false is omitted from album slots (still on the milestone)
+{
+  const custom = milestone(50, '2026-07-01', [])
+  const keep = media(50, 'image/jpeg', 0, true)
+  const hide = media(50, 'image/png', 1, false)
+  custom.media = [keep, hide]
+  const page = buildAlbumPages(baby, [custom])[1]
+  assert(page.layout === 'hero', 'one album-visible image → hero')
+  assert(page.slots.length === 1 && page.slots[0].mediaId === keep.id, 'excludes internal-only media')
+}
 
 // Spreads: cover alone, then pairs, trailing single
 {

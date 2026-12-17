@@ -172,7 +172,8 @@
 }
 
 .milestone-media-order-btn,
-.milestone-media-remove {
+.milestone-media-remove,
+.milestone-media-album-toggle {
   display: grid;
   place-items: center;
   width: 2rem;
@@ -191,8 +192,44 @@
   inset-inline-end: 0.25rem;
 }
 
+.milestone-media-album-toggle {
+  position: absolute;
+  top: 0.25rem;
+  inset-inline-start: 0.25rem;
+}
+
+.milestone-media-album-toggle.is-included {
+  background: color-mix(in srgb, var(--brand) 85%, transparent);
+}
+
+.milestone-media-album-toggle.is-excluded {
+  background: color-mix(in srgb, var(--muted) 80%, transparent);
+}
+
+.milestone-media-item.is-album-excluded .milestone-media-thumb img,
+.milestone-media-item.is-album-excluded .milestone-media-player {
+  opacity: 0.72;
+  filter: grayscale(0.25);
+}
+
+.milestone-media-album-badge {
+  position: absolute;
+  bottom: 2.4rem;
+  inset-inline: 0.35rem;
+  z-index: 1;
+  padding: 0.15rem 0.4rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface-solid) 92%, transparent);
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}
+
 .milestone-media-order-btn:disabled,
-.milestone-media-remove:disabled {
+.milestone-media-remove:disabled,
+.milestone-media-album-toggle:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
