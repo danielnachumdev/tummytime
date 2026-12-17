@@ -35,8 +35,24 @@
   color: var(--brand);
 }
 
-.disclosure-label {
+.disclosure-text {
   flex: 1;
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.disclosure-label {
+  font-weight: 600;
+}
+
+.disclosure-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .disclosure-chevron {
