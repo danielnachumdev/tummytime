@@ -2,9 +2,11 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type RefObject,
   type TouchEvent,
 } from 'react'
@@ -37,8 +39,49 @@ import './BabyAlbumPage.css'
 /** Below this book width, show one page at a time instead of a two-page spread. */
 const SPREAD_MIN_WIDTH = 560
 const SWIPE_MIN_PX = 48
+/** Keep the Share & export menu inside the visual viewport on narrow screens. */
+const MENU_PAD_PX = 8
+const MENU_GAP_PX = 6
+const MENU_MAX_WIDTH_PX = 22 * 16
 
 type Turn = 'forward' | 'back'
+
+type MenuPlacement = {
+  top: number
+  left: number
+  width: number
+  maxHeight: number
+}
+
+function placeAnchoredMenu(
+  anchor: HTMLElement,
+  menu: HTMLElement,
+  rtl: boolean,
+): MenuPlacement {
+  const trigger = anchor.querySelector('button') ?? anchor
+  const rect = trigger.getBoundingClientRect()
+  const vw = window.visualViewport?.width ?? window.innerWidth
+  const vh = window.visualViewport?.height ?? window.innerHeight
+  const offsetTop = window.visualViewport?.offsetTop ?? 0
+  const offsetLeft = window.visualViewport?.offsetLeft ?? 0
+  const width = Math.min(MENU_MAX_WIDTH_PX, vw - MENU_PAD_PX * 2)
+
+  menu.style.width = `${width}px`
+  menu.style.maxHeight = 'none'
+  const naturalHeight = menu.scrollHeight
+  const maxAllowed = Math.min(vh * 0.7, vh - MENU_PAD_PX * 2)
+  const spaceBelow = vh - (rect.bottom - offsetTop) - MENU_GAP_PX - MENU_PAD_PX
+  const spaceAbove = rect.top - offsetTop - MENU_GAP_PX - MENU_PAD_PX
+  const openBelow = spaceBelow >= Math.min(naturalHeight, 12 * 16) || spaceBelow >= spaceAbove
+  const maxHeight = Math.max(8 * 16, Math.min(maxAllowed, openBelow ? spaceBelow : spaceAbove))
+  const height = Math.min(naturalHeight, maxHeight)
+  let left = rtl ? rect.left - offsetLeft : rect.right - offsetLeft - width
+  left = Math.min(Math.max(MENU_PAD_PX + offsetLeft, left), offsetLeft + vw - MENU_PAD_PX - width)
+  const top = openBelow
+    ? rect.bottom + MENU_GAP_PX
+    : Math.max(MENU_PAD_PX + offsetTop, rect.top - MENU_GAP_PX - height)
+  return { top, left, width, maxHeight }
+}
 
 function useSinglePage(ref: RefObject<HTMLElement | null>, ready: boolean): boolean {
   const [single, setSingle] = useState(() => window.innerWidth < SPREAD_MIN_WIDTH)
@@ -83,9 +126,11 @@ export function BabyAlbumPage() {
   } | null>(null)
   const bookRef = useRef<HTMLDivElement>(null)
   const exportMenuRef = useRef<HTMLDivElement>(null)
+  const exportMenuPanelRef = useRef<HTMLDivElement>(null)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const exportMenuId = useId()
   const rtl = i18n.dir(i18n.language) === 'rtl'
+  const [exportMenuPlacement, setExportMenuPlacement] = useState<MenuPlacement | null>(null)
   const closeViewer = useCallback(() => setViewing(null), [])
   const anyExportBusy = exportBusy || mcpBusy
 
@@ -204,6 +249,42 @@ export function BabyAlbumPage() {
   const isCoverView = !single && viewIndex === 0
   const shown = !single && !isCoverView && viewPages.length === 1 ? [...viewPages, null] : viewPages
 
+  useLayoutEffect(() => {
+    if (!exportMenuOpen) {
+      setExportMenuPlacement(null)
+      return
+    }
+    const anchor = exportMenuRef.current
+    const menu = exportMenuPanelRef.current
+    if (!anchor || !menu) return
+
+    function update() {
+      if (!anchor || !menu) return
+      const next = placeAnchoredMenu(anchor, menu, rtl)
+      setExportMenuPlacement((prev) =>
+        prev &&
+        prev.top === next.top &&
+        prev.left === next.left &&
+        prev.width === next.width &&
+        prev.maxHeight === next.maxHeight
+          ? prev
+          : next,
+      )
+    }
+
+    update()
+    window.addEventListener('resize', update)
+    window.addEventListener('scroll', update, true)
+    window.visualViewport?.addEventListener('resize', update)
+    window.visualViewport?.addEventListener('scroll', update)
+    return () => {
+      window.removeEventListener('resize', update)
+      window.removeEventListener('scroll', update, true)
+      window.visualViewport?.removeEventListener('resize', update)
+      window.visualViewport?.removeEventListener('scroll', update)
+    }
+  }, [exportMenuOpen, rtl, lupaConnected, lupaOauthAvailable, total])
+
   useEffect(() => {
     if (!total) return
     const wanted = current > 0 ? String(current + 1) : null
@@ -303,9 +384,20 @@ export function BabyAlbumPage() {
             {exportMenuOpen && (
               <div
                 id={exportMenuId}
+                ref={exportMenuPanelRef}
                 className="album-export-menu"
                 role="menu"
                 aria-label={t('albumExportMenuLabel')}
+                style={
+                  exportMenuPlacement
+                    ? ({
+                        top: exportMenuPlacement.top,
+                        left: exportMenuPlacement.left,
+                        width: exportMenuPlacement.width,
+                        maxHeight: exportMenuPlacement.maxHeight,
+                      } satisfies CSSProperties)
+                    : ({ visibility: 'hidden' } satisfies CSSProperties)
+                }
               >
                 {ALBUM_EXPORT_OPTIONS.map((option) => {
                   const needsPages = option.requiresPages && total <= 0
