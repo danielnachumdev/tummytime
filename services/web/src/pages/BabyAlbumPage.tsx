@@ -139,6 +139,10 @@ export function BabyAlbumPage() {
 
   function chooseExportOption(optionId: AlbumExportOptionId) {
     setExportMenuOpen(false)
+    if (optionId === 'share') {
+      document.getElementById('album-share')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      return
+    }
     if (optionId === 'epb') {
       void exportLupa()
       return
@@ -285,10 +289,10 @@ export function BabyAlbumPage() {
           <div className="album-export" ref={exportMenuRef}>
             <Button
               variant="secondary"
-              icon="download"
+              icon="link"
               iconEnd="chevronDown"
               busy={anyExportBusy}
-              disabled={total <= 0 || anyExportBusy}
+              disabled={anyExportBusy}
               aria-expanded={exportMenuOpen}
               aria-controls={exportMenuId}
               aria-haspopup="menu"
@@ -304,9 +308,22 @@ export function BabyAlbumPage() {
                 aria-label={t('albumExportMenuLabel')}
               >
                 {ALBUM_EXPORT_OPTIONS.map((option) => {
+                  const needsPages = option.requiresPages && total <= 0
                   const lupaTbd = option.requiresLupaOauth && !lupaOauthAvailable
                   const needsConnect =
                     option.requiresLupaOauth && lupaOauthAvailable && !lupaConnected
+                  if (needsPages) {
+                    return (
+                      <div
+                        key={option.id}
+                        className="album-export-option album-export-option-blocked"
+                        role="none"
+                      >
+                        <p className="album-export-option-label">{t(option.labelKey)}</p>
+                        <p className="album-export-option-hint">{t('albumExportNeedsPages')}</p>
+                      </div>
+                    )
+                  }
                   if (lupaTbd) {
                     return (
                       <div

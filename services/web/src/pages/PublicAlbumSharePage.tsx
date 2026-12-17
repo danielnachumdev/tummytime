@@ -158,7 +158,7 @@ export function PublicAlbumSharePage() {
   if (!share || !baby) {
     return (
       <div className="public-album-share">
-        <PageHeader title={t('albumSharePublicTitle')} subtitle={t('albumSharePublicSubtitle')} />
+        <PageHeader title={t('albumSharePublicTitle')} />
         {error ? <Notice tone="error">{error}</Notice> : <LoadingState />}
       </div>
     )
@@ -176,7 +176,6 @@ export function PublicAlbumSharePage() {
       <PageHeader
         eyebrow={t('albumSharePublicEyebrow')}
         title={t('albumTitle', { name: baby.name })}
-        subtitle={t('albumSharePublicSubtitle')}
       />
 
       <div className="album" role="region" aria-label={t('albumBookLabel')}>

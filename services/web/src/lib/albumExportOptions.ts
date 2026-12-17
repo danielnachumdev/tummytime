@@ -1,9 +1,9 @@
 /**
- * SPA catalog of album export strategies.
- * Keep `id` values aligned with API `AlbumExportCatalog` type_ids.
- * New format = new entry here (+ backend strategy module).
+ * SPA catalog of album share/export strategies (header menu).
+ * Export ids (`epb`, `lupa_mcp`) align with API `AlbumExportCatalog` type_ids.
+ * `share` is SPA-only (opens in-page share management).
  */
-export type AlbumExportOptionId = 'epb' | 'lupa_mcp'
+export type AlbumExportOptionId = 'share' | 'epb' | 'lupa_mcp'
 
 export type AlbumExportOption = {
   id: AlbumExportOptionId
@@ -13,19 +13,30 @@ export type AlbumExportOption = {
   hintKey: string
   /** Needs Lupa OAuth in Settings before running */
   requiresLupaOauth: boolean
+  /** Needs at least one album page before running */
+  requiresPages: boolean
 }
 
 export const ALBUM_EXPORT_OPTIONS: AlbumExportOption[] = [
+  {
+    id: 'share',
+    labelKey: 'albumExportOptionShare',
+    hintKey: 'albumExportShareHint',
+    requiresLupaOauth: false,
+    requiresPages: false,
+  },
   {
     id: 'epb',
     labelKey: 'albumExportOptionEpb',
     hintKey: 'albumExportLupaHint',
     requiresLupaOauth: false,
+    requiresPages: true,
   },
   {
     id: 'lupa_mcp',
     labelKey: 'albumExportOptionOnline',
     hintKey: 'albumLupaOnlineHint',
     requiresLupaOauth: true,
+    requiresPages: true,
   },
 ]
