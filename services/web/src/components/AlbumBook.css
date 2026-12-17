@@ -1,0 +1,309 @@
+/* ---------- Album book stage + stiff leaf page turn ---------- */
+
+.album {
+  --album-spread-w: min(100%, calc((100dvh - 19rem) * 1.6));
+  --album-turn-ms: 900ms;
+  /* Ease-in-out with enough early motion that the turn reads as a flip, not a settle. */
+  --album-turn-ease: cubic-bezier(0.4, 0.0, 0.2, 1);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.album-book {
+  display: flex;
+  justify-content: center;
+  padding-block: 0.5rem;
+  touch-action: pan-y;
+  user-select: none;
+  perspective: 2200px;
+  perspective-origin: 50% 50%;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+.album-book-turning {
+  pointer-events: none;
+}
+
+.album-stage {
+  display: flex;
+  justify-content: center;
+  width: var(--album-spread-w);
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+.album-stage-solo,
+.album-stage-cover {
+  width: calc(var(--album-spread-w) / 2);
+}
+
+.album-book-single .album-stage-solo,
+.album-book-single .album-stage-cover {
+  width: min(100%, 28rem, calc((100dvh - 19rem) * 0.8));
+}
+
+.album-spread {
+  position: relative;
+  display: flex;
+  width: 100%;
+  border-radius: 1rem;
+  box-shadow: var(--shadow-lg);
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+.album-spread-flipping {
+  /* Avoid flattening the turning leaf; shadow stays on the stage instead. */
+  box-shadow: none;
+}
+
+.album-stage:has(.album-spread-flipping) {
+  filter: drop-shadow(0 18px 28px color-mix(in srgb, #000 18%, transparent));
+}
+
+/* Spine shade on the inner edges of a two-page spread (mirrored for RTL books). */
+.album-spread-pair .album-leaf:first-child .album-sheet {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  background-image: linear-gradient(to left, var(--album-spine), transparent 10%);
+}
+
+.album-spread-pair .album-leaf:last-child .album-sheet {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  background-image: linear-gradient(to right, var(--album-spine), transparent 10%);
+}
+
+html[dir='rtl'] .album-spread-pair .album-leaf:first-child .album-sheet {
+  background-image: linear-gradient(to right, var(--album-spine), transparent 10%);
+}
+
+html[dir='rtl'] .album-spread-pair .album-leaf:last-child .album-sheet {
+  background-image: linear-gradient(to left, var(--album-spine), transparent 10%);
+}
+
+/* Single page: binding on the reading-start edge, stacked page edges on the other. */
+.album-book-single .album-spread-solo {
+  box-shadow:
+    3px 3px 0 -1px var(--album-paper-edge),
+    6px 6px 0 -2px var(--album-paper-edge),
+    var(--shadow-lg);
+}
+
+.album-book-single .album-sheet {
+  background-image: linear-gradient(to right, var(--album-spine), transparent 7%);
+}
+
+html[dir='rtl'] .album-book-single .album-spread-solo {
+  box-shadow:
+    -3px 3px 0 -1px var(--album-paper-edge),
+    -6px 6px 0 -2px var(--album-paper-edge),
+    var(--shadow-lg);
+}
+
+html[dir='rtl'] .album-book-single .album-sheet {
+  background-image: linear-gradient(to left, var(--album-spine), transparent 7%);
+}
+
+/* Blank under-leaf (e.g. opening the cover) should not flash an empty page. */
+.album-spread-flipping .album-sheet-blank {
+  opacity: 0;
+}
+
+/* ---------- Stiff leaf (board-book style rotateY about the spine) ---------- */
+
+.album-flip-leaf {
+  position: absolute;
+  inset-block: 0;
+  width: 50%;
+  z-index: 6;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transition: transform var(--album-turn-ms) var(--album-turn-ease);
+  will-change: transform;
+  /* Keep the leaf above the under-spread in z without flattening siblings. */
+  transform: translateZ(0.1px);
+}
+
+.album-flip-mode-spread {
+  inset-inline-end: 0;
+  transform-origin: left center;
+  transform: translateZ(0.1px) rotateY(0deg);
+}
+
+.album-flip-mode-spread.album-flip-back {
+  transform: translateZ(0.1px) rotateY(-180deg);
+}
+
+.album-flip-mode-spread.album-flip-forward.is-turning {
+  transform: translateZ(0.1px) rotateY(-180deg);
+  box-shadow: -12px 0 28px color-mix(in srgb, #000 28%, transparent);
+}
+
+.album-flip-mode-spread.album-flip-back.is-turning {
+  transform: translateZ(0.1px) rotateY(0deg);
+}
+
+.album-flip-mode-single {
+  inset-inline: 0;
+  width: 100%;
+  transform-origin: left center;
+  transform: translateZ(0.1px) rotateY(0deg);
+}
+
+.album-flip-mode-single.album-flip-back {
+  transform: translateZ(0.1px) rotateY(-180deg);
+}
+
+.album-flip-mode-single.album-flip-forward.is-turning {
+  transform: translateZ(0.1px) rotateY(-180deg);
+}
+
+.album-flip-mode-single.album-flip-back.is-turning {
+  transform: translateZ(0.1px) rotateY(0deg);
+}
+
+html[dir='rtl'] .album-flip-mode-spread {
+  inset-inline-end: auto;
+  inset-inline-start: 0;
+  transform-origin: right center;
+  transform: translateZ(0.1px) rotateY(0deg);
+}
+
+html[dir='rtl'] .album-flip-mode-spread.album-flip-back {
+  transform: translateZ(0.1px) rotateY(180deg);
+}
+
+html[dir='rtl'] .album-flip-mode-spread.album-flip-forward.is-turning {
+  transform: translateZ(0.1px) rotateY(180deg);
+}
+
+html[dir='rtl'] .album-flip-mode-spread.album-flip-back.is-turning {
+  transform: translateZ(0.1px) rotateY(0deg);
+}
+
+html[dir='rtl'] .album-flip-mode-single {
+  transform-origin: right center;
+}
+
+html[dir='rtl'] .album-flip-mode-single.album-flip-back {
+  transform: translateZ(0.1px) rotateY(180deg);
+}
+
+html[dir='rtl'] .album-flip-mode-single.album-flip-forward.is-turning {
+  transform: translateZ(0.1px) rotateY(180deg);
+}
+
+html[dir='rtl'] .album-flip-mode-single.album-flip-back.is-turning {
+  transform: translateZ(0.1px) rotateY(0deg);
+}
+
+.album-flip-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--album-paper);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+}
+
+.album-flip-face .album-leaf {
+  height: 100%;
+}
+
+.album-flip-face .album-sheet {
+  height: 100%;
+}
+
+.album-flip-front {
+  transform: rotateY(0deg);
+}
+
+.album-flip-back {
+  transform: rotateY(180deg);
+}
+
+.album-flip-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, #000 22%, transparent),
+    transparent 55%
+  );
+  opacity: 0;
+  transition: opacity calc(var(--album-turn-ms) / 2) var(--album-turn-ease);
+}
+
+.album-flip-leaf.is-turning .album-flip-shade {
+  opacity: 1;
+  transition-delay: 0s;
+  animation: album-flip-shade-pulse var(--album-turn-ms) var(--album-turn-ease) forwards;
+}
+
+html[dir='rtl'] .album-flip-shade {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, #000 22%, transparent),
+    transparent 55%
+  );
+}
+
+@keyframes album-flip-shade-pulse {
+  0% {
+    opacity: 0.15;
+  }
+  45% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0.05;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .album-flip-leaf {
+    transition: none;
+  }
+
+  .album-flip-leaf.is-turning .album-flip-shade {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* ---------- Controls ---------- */
+
+.album-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.album-indicator {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 14rem;
+  margin: 0;
+  font-family: var(--font-numeric);
+  font-weight: 600;
+  color: var(--ink-2);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.album-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-align: center;
+}
