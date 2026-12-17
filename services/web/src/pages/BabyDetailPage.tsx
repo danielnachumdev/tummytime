@@ -49,8 +49,9 @@ import {
 import { useConfirmDialog } from '../lib/useConfirmDialog'
 import './BabyDetailPage.css'
 
-type MilestoneView = 'catalog' | 'timeline'
 type MomentKind = MilestoneKind
+
+const MEASUREMENT_HISTORY_PREVIEW = 3
 
 type AgeBand = {
   key: string
@@ -335,9 +336,12 @@ export function BabyDetailPage() {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const [avatarBusy, setAvatarBusy] = useState(false)
+  const [editingAvatar, setEditingAvatar] = useState(false)
   const [error, setError] = useState('')
   const [momentKind, setMomentKind] = useState<MomentKind>('developmental')
-  const [milestoneView, setMilestoneView] = useState<MilestoneView>('catalog')
+  const [addingMoment, setAddingMoment] = useState(false)
+  const [measureFormOpen, setMeasureFormOpen] = useState(false)
+  const [showAllMeasurements, setShowAllMeasurements] = useState(false)
   const [editingMilestoneId, setEditingMilestoneId] = useState<number | null>(null)
   const [addingCustomMemory, setAddingCustomMemory] = useState(false)
   const [msTitle, setMsTitle] = useState('')
@@ -354,6 +358,7 @@ export function BabyDetailPage() {
     setRecordedDate(toDateInputValue())
     setRecordedTime('')
     setEditingId(null)
+    setMeasureFormOpen(false)
   }, [])
 
   const resetMilestoneForm = useCallback(() => {
@@ -363,6 +368,11 @@ export function BabyDetailPage() {
     setMsDate(toDateInputValue())
     setMsNotes('')
   }, [])
+
+  const closeMomentComposer = useCallback(() => {
+    resetMilestoneForm()
+    setAddingMoment(false)
+  }, [resetMilestoneForm])
 
   const load = useCallback(async () => {
     try {
@@ -392,6 +402,7 @@ export function BabyDetailPage() {
 
   function startEdit(m: Measurement) {
     setEditingId(m.id)
+    setMeasureFormOpen(true)
     setWeight(m.weight_kg != null ? String(m.weight_kg) : '')
     setHeight(m.height_cm != null ? String(m.height_cm) : '')
     setNotes(m.notes ?? '')
@@ -474,23 +485,30 @@ export function BabyDetailPage() {
   }
 
   function startEditMilestone(m: Milestone) {
+    setAddingMoment(false)
     setAddingCustomMemory(false)
     setEditingMilestoneId(m.id)
     setMomentKind(m.kind === 'memory' ? 'memory' : 'developmental')
     setMsTitle(m.title)
     setMsDate(m.achieved_at ?? toDateInputValue())
     setMsNotes(m.notes ?? '')
-    setMilestoneView('timeline')
     document.getElementById('milestones')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   function startAddCustomMemory() {
     setEditingMilestoneId(null)
     setAddingCustomMemory(true)
+    setAddingMoment(true)
     setMsTitle('')
     setMsDate(toDateInputValue())
     setMsNotes('')
     setMomentKind('memory')
+    document.getElementById('milestones')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  function startAddMoment() {
+    resetMilestoneForm()
+    setAddingMoment(true)
     document.getElementById('milestones')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
@@ -516,7 +534,7 @@ export function BabyDetailPage() {
           notes: msNotes.trim() ? msNotes.trim() : undefined,
         })
         toast({ message: t('memoryAdded', { title }) })
-        setMilestoneView('timeline')
+        setAddingMoment(false)
       } else {
         return
       }
@@ -625,11 +643,12 @@ export function BabyDetailPage() {
     if (focusMilestoneId == null) return
     const focused = milestones.find((m) => m.id === focusMilestoneId)
     if (focused) setMomentKind(focused.kind === 'memory' ? 'memory' : 'developmental')
-    setMilestoneView('timeline')
+    setAddingMoment(false)
   }, [focusMilestoneId, milestones])
 
   useEffect(() => {
     if (hash === '#memories') setMomentKind('memory')
+    if (hash === '#profile-photo') setEditingAvatar(true)
   }, [hash])
 
   useEffect(() => {
@@ -639,14 +658,17 @@ export function BabyDetailPage() {
         ? `milestone-${focusMilestoneId}`
         : hash === '#milestones' || hash === '#memories'
           ? 'milestones'
-          : null
+          : hash === '#profile-photo'
+            ? 'profile-photo'
+            : hash === '#growth'
+              ? 'growth'
+              : null
     if (!target) return
-    if (focusMilestoneId != null && milestoneView !== 'timeline') return
     const el = document.getElementById(target)
     if (!el) return
     scrolledHash.current = hash
     el.scrollIntoView({ behavior: 'smooth', block: focusMilestoneId != null ? 'center' : 'start' })
-  }, [hash, focusMilestoneId, milestoneView, baby, timelineMilestones])
+  }, [hash, focusMilestoneId, baby, timelineMilestones, editingAvatar])
 
   if (!baby) return error ? <Notice tone="error">{error}</Notice> : <LoadingState />
 
@@ -656,7 +678,11 @@ export function BabyDetailPage() {
     return acc
   }, {})
   const relevantTips = tips.filter((tip) => tip.days_from <= baby.age_days && tip.days_to >= baby.age_days)
-  const shownTips = relevantTips.length ? relevantTips : tips.slice(0, 3)
+  const featuredTip = relevantTips[0] ?? tips[0] ?? null
+  const visibleMeasurements = showAllMeasurements
+    ? measurements
+    : measurements.slice(0, MEASUREMENT_HISTORY_PREVIEW)
+  const hasHiddenMeasurements = measurements.length > MEASUREMENT_HISTORY_PREVIEW
 
   return (
     <>
@@ -665,44 +691,63 @@ export function BabyDetailPage() {
         title={baby.name}
         subtitle={formatAge(baby.age_days, t)}
         leading={
-          <BabyAvatar name={baby.name} sex={baby.sex} avatarUrl={baby.avatar_url} size="lg" />
+          <button
+            type="button"
+            className="baby-detail-avatar-btn"
+            id="profile-photo"
+            aria-expanded={editingAvatar}
+            aria-controls="baby-avatar-editor"
+            aria-label={t('editProfilePhoto')}
+            onClick={() => setEditingAvatar((open) => !open)}
+          >
+            <BabyAvatar name={baby.name} sex={baby.sex} avatarUrl={baby.avatar_url} size="lg" />
+          </button>
         }
         actions={
-          <>
-            <ButtonLink to={`/babies/${id}/wrapped`} variant="secondary" size="sm" icon="star">
-              {t('openWrapped')}
-            </ButtonLink>
-            <ButtonLink to={`/babies/${id}/log`} variant="primary" icon="clock">
-              {t('quickLog')}
-            </ButtonLink>
-          </>
+          <ButtonLink to={`/babies/${id}/log`} variant="primary" icon="clock">
+            {t('quickLog')}
+          </ButtonLink>
         }
       />
       {error && <Notice tone="error">{error}</Notice>}
       {confirmDialog}
 
-      <Section title={t('profilePhoto')} icon="baby" id="profile-photo">
-        <BabyAvatarField
-          name={baby.name}
-          sex={baby.sex}
-          avatarUrl={baby.avatar_url}
-          onUpload={uploadAvatar}
-          onRemove={removeAvatar}
-          busy={avatarBusy}
-          showLabel={false}
-        />
-      </Section>
+      {editingAvatar && (
+        <div className="baby-detail-avatar-editor" id="baby-avatar-editor">
+          <BabyAvatarField
+            name={baby.name}
+            sex={baby.sex}
+            avatarUrl={baby.avatar_url}
+            onUpload={uploadAvatar}
+            onRemove={removeAvatar}
+            busy={avatarBusy}
+            showLabel={false}
+          />
+          <Button type="button" variant="ghost" size="sm" onClick={() => setEditingAvatar(false)}>
+            {t('close')}
+          </Button>
+        </div>
+      )}
 
-      <Section
-        title={t('growth')}
-        icon="sprout"
-        id="growth"
-        action={
-          <ButtonLink to={`/babies/${id}/growth-story`} variant="secondary" size="sm" icon="sprout">
-            {t('openGrowthStory')}
-          </ButtonLink>
-        }
-      >
+      <nav className="baby-detail-destinations" aria-label={t('babyDestinationsLabel')}>
+        <ButtonLink to={`/babies/${id}/album`} variant="secondary" size="sm" icon="book">
+          {t('destAlbum')}
+        </ButtonLink>
+        <ButtonLink to={`/babies/${id}/firsts`} variant="secondary" size="sm" icon="star">
+          {t('destFirsts')}
+        </ButtonLink>
+        <ButtonLink to={`/babies/${id}/growth-story`} variant="secondary" size="sm" icon="sprout">
+          {t('destGrowthStory')}
+        </ButtonLink>
+        <ButtonLink to={`/babies/${id}/wrapped`} variant="secondary" size="sm" icon="star">
+          {t('destWrapped')}
+        </ButtonLink>
+        <ButtonLink to={`/babies/${id}/routine`} variant="secondary" size="sm" icon="calendar">
+          {t('destRoutine')}
+        </ButtonLink>
+      </nav>
+
+      <Section title={t('growth')} icon="sprout" id="growth">
         <StatGrid>
           <StatTile
             icon="scale"
@@ -726,119 +771,154 @@ export function BabyDetailPage() {
           />
         </StatGrid>
 
-        <form className="form inline-form" onSubmit={onMeasure}>
-          <FieldRow>
-            <TextField
-              label={t('weightKg')}
-              type="number"
-              inputMode="decimal"
-              step="0.01"
-              min="0"
-              value={weight}
-              onChange={(e) => setWeight(e.target.value)}
-            />
-            <TextField
-              label={t('heightCm')}
-              type="number"
-              inputMode="decimal"
-              step="0.1"
-              min="0"
-              value={height}
-              onChange={(e) => setHeight(e.target.value)}
-            />
-          </FieldRow>
-          <FieldRow>
-            <TextField
-              label={t('measurementDate')}
-              type="date"
-              required
-              value={recordedDate}
-              onChange={(e) => setRecordedDate(e.target.value)}
-            />
-            <TextField
-              label={t('measurementTime')}
-              type="time"
-              value={recordedTime}
-              onChange={(e) => setRecordedTime(e.target.value)}
-              hint={t('measurementTimeHint')}
-            />
-          </FieldRow>
-          <TextField
-            label={t('notes')}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
+        {!measureFormOpen ? (
           <div className="form-actions">
             <Button
-              variant="primary"
-              type="submit"
-              icon={editingId != null ? 'check' : 'plus'}
-              busy={saving}
-              disabled={!weight && !height}
+              type="button"
+              variant="secondary"
+              icon="plus"
+              onClick={() => {
+                setWeight('')
+                setHeight('')
+                setNotes('')
+                setRecordedDate(toDateInputValue())
+                setRecordedTime('')
+                setEditingId(null)
+                setMeasureFormOpen(true)
+              }}
             >
-              {editingId != null ? t('saveMeasurement') : t('addMeasurement')}
+              {t('addMeasurement')}
             </Button>
-            {editingId != null && (
+          </div>
+        ) : (
+          <form className="form inline-form" onSubmit={onMeasure}>
+            <FieldRow>
+              <TextField
+                label={t('weightKg')}
+                type="number"
+                inputMode="decimal"
+                step="0.01"
+                min="0"
+                value={weight}
+                onChange={(e) => setWeight(e.target.value)}
+              />
+              <TextField
+                label={t('heightCm')}
+                type="number"
+                inputMode="decimal"
+                step="0.1"
+                min="0"
+                value={height}
+                onChange={(e) => setHeight(e.target.value)}
+              />
+            </FieldRow>
+            <FieldRow>
+              <TextField
+                label={t('measurementDate')}
+                type="date"
+                required
+                value={recordedDate}
+                onChange={(e) => setRecordedDate(e.target.value)}
+              />
+              <TextField
+                label={t('measurementTime')}
+                type="time"
+                value={recordedTime}
+                onChange={(e) => setRecordedTime(e.target.value)}
+                hint={t('measurementTimeHint')}
+              />
+            </FieldRow>
+            <TextField
+              label={t('notes')}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+            <div className="form-actions">
+              <Button
+                variant="primary"
+                type="submit"
+                icon={editingId != null ? 'check' : 'plus'}
+                busy={saving}
+                disabled={!weight && !height}
+              >
+                {editingId != null ? t('saveMeasurement') : t('addMeasurement')}
+              </Button>
               <Button type="button" variant="ghost" onClick={resetMeasureForm}>
                 {t('cancel')}
               </Button>
-            )}
-          </div>
-        </form>
+            </div>
+          </form>
+        )}
 
         {measurements.length > 0 && (
-          <List label={t('measurementHistory')}>
-            {measurements.map((m) => (
-              <ListRow
-                key={m.id}
-                icon="scale"
-                title={[
-                  m.weight_kg != null ? `${m.weight_kg} ${t('unitKg')}` : null,
-                  m.height_cm != null ? `${m.height_cm} ${t('unitCm')}` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-                meta={[formatDate(m.recorded_at, lang), m.notes].filter(Boolean).join(' · ')}
-                trailing={
-                  <>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      icon="edit"
-                      iconOnly
-                      aria-label={t('edit')}
-                      title={t('edit')}
-                      onClick={() => startEdit(m)}
-                    />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      icon="trash"
-                      iconOnly
-                      aria-label={t('delete')}
-                      title={t('delete')}
-                      onClick={() => void removeMeasurement(m)}
-                    />
-                  </>
-                }
-              >
-                {(m.weight_percentile != null || m.height_percentile != null) && (
-                  <span className="measure-badges">
-                    {m.weight_percentile != null && (
-                      <Badge variant="tag" tone="brand">
-                        {t('weightShort')} {t('percentileShort', { value: Math.round(m.weight_percentile) })}
-                      </Badge>
-                    )}
-                    {m.height_percentile != null && (
-                      <Badge variant="tag" tone="brand">
-                        {t('heightShort')} {t('percentileShort', { value: Math.round(m.height_percentile) })}
-                      </Badge>
-                    )}
-                  </span>
-                )}
-              </ListRow>
-            ))}
-          </List>
+          <>
+            <List label={t('measurementHistory')}>
+              {visibleMeasurements.map((m) => (
+                <ListRow
+                  key={m.id}
+                  icon="scale"
+                  title={[
+                    m.weight_kg != null ? `${m.weight_kg} ${t('unitKg')}` : null,
+                    m.height_cm != null ? `${m.height_cm} ${t('unitCm')}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  meta={[formatDate(m.recorded_at, lang), m.notes].filter(Boolean).join(' · ')}
+                  trailing={
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon="edit"
+                        iconOnly
+                        aria-label={t('edit')}
+                        title={t('edit')}
+                        onClick={() => startEdit(m)}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon="trash"
+                        iconOnly
+                        aria-label={t('delete')}
+                        title={t('delete')}
+                        onClick={() => void removeMeasurement(m)}
+                      />
+                    </>
+                  }
+                >
+                  {(m.weight_percentile != null || m.height_percentile != null) && (
+                    <span className="measure-badges">
+                      {m.weight_percentile != null && (
+                        <Badge variant="tag" tone="brand">
+                          {t('weightShort')}{' '}
+                          {t('percentileShort', { value: Math.round(m.weight_percentile) })}
+                        </Badge>
+                      )}
+                      {m.height_percentile != null && (
+                        <Badge variant="tag" tone="brand">
+                          {t('heightShort')}{' '}
+                          {t('percentileShort', { value: Math.round(m.height_percentile) })}
+                        </Badge>
+                      )}
+                    </span>
+                  )}
+                </ListRow>
+              ))}
+            </List>
+            {hasHiddenMeasurements && (
+              <div className="form-actions">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowAllMeasurements((open) => !open)}
+                >
+                  {showAllMeasurements ? t('showFewerMeasurements') : t('showAllMeasurements')}
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </Section>
 
@@ -848,14 +928,15 @@ export function BabyDetailPage() {
         id="milestones"
         description={t(isMemory ? 'momentsMemoriesHint' : 'momentsHint')}
         action={
-          <>
-            <ButtonLink to={`/babies/${id}/firsts`} variant="secondary" size="sm" icon="star">
-              {t('openFirsts')}
-            </ButtonLink>
-            <ButtonLink to={`/babies/${id}/album`} variant="secondary" size="sm" icon="book">
-              {t('openAlbum')}
-            </ButtonLink>
-          </>
+          addingMoment ? (
+            <Button type="button" variant="ghost" size="sm" onClick={closeMomentComposer}>
+              {t('doneAddingMoments')}
+            </Button>
+          ) : (
+            <Button type="button" variant="secondary" size="sm" icon="plus" onClick={startAddMoment}>
+              {t(isMemory ? 'addMemory' : 'addMilestone')}
+            </Button>
+          )
         }
       >
         <SegmentedControl
@@ -871,26 +952,8 @@ export function BabyDetailPage() {
             { value: 'memory', label: t('momentsKindMemories'), icon: 'heart' },
           ]}
         />
-        <SegmentedControl
-          label={t('milestonesViewLabel')}
-          value={milestoneView}
-          stretch
-          onChange={setMilestoneView}
-          options={[
-            { value: 'catalog', label: t('milestonesViewCatalog'), icon: 'star' },
-            { value: 'timeline', label: t('milestonesViewTimeline'), icon: 'clock' },
-          ]}
-        />
 
-        {isMemory && milestoneView === 'catalog' && !addingCustomMemory && editingMilestoneId == null && (
-          <div className="form-actions">
-            <Button type="button" variant="secondary" icon="plus" onClick={startAddCustomMemory}>
-              {t('addCustomMemory')}
-            </Button>
-          </div>
-        )}
-
-        {(editingMilestoneId != null || addingCustomMemory) && (
+        {editingMilestoneId != null && (
           <form className="form inline-form" onSubmit={onSaveMilestone}>
             <TextField
               label={t('milestoneTitle')}
@@ -926,104 +989,164 @@ export function BabyDetailPage() {
           </form>
         )}
 
-        {milestoneView === 'catalog' ? (
-          upcoming.length === 0 ? (
-            <EmptyState
-              icon="star"
-              title={t(isMemory ? 'memoriesCatalogEmpty' : 'milestonesCatalogEmpty')}
-              body={t(isMemory ? 'memoriesCatalogEmptyHint' : 'milestonesCatalogEmptyHint')}
-            />
-          ) : (
-            <div className="catalog">
-              {catalogByBand.map(({ band, items }) => (
-                <div key={band.key} className="catalog-band">
-                  <h3 className="subheading">{t(band.labelKey)}</h3>
-                  <div className="catalog-grid">
-                    {items.map((c) => (
-                      <button
-                        key={c.key}
-                        type="button"
-                        className="catalog-item"
-                        onClick={() => void addCatalog(c)}
-                      >
-                        <Icon name="plus" size={16} />
-                        <span className="catalog-title">{lang === 'he' ? c.title_he : c.title_en}</span>
-                        <span className="catalog-meta">
-                          {categoryLabel(c.category, t)} ·{' '}
-                          {typicalRangeLabel(c.typical_days_from, c.typical_days_to, t)}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+        {addingMoment && (
+          <div className="moment-composer">
+            {isMemory && !addingCustomMemory && editingMilestoneId == null && (
+              <div className="form-actions">
+                <Button type="button" variant="secondary" icon="plus" onClick={startAddCustomMemory}>
+                  {t('addCustomMemory')}
+                </Button>
+              </div>
+            )}
+
+            {addingCustomMemory && (
+              <form className="form inline-form" onSubmit={onSaveMilestone}>
+                <TextField
+                  label={t('milestoneTitle')}
+                  value={msTitle}
+                  onChange={(e) => setMsTitle(e.target.value)}
+                  required
+                />
+                <TextField
+                  label={t('milestoneDate')}
+                  type="date"
+                  value={msDate}
+                  onChange={(e) => setMsDate(e.target.value)}
+                />
+                <TextField
+                  label={t('notes')}
+                  value={msNotes}
+                  onChange={(e) => setMsNotes(e.target.value)}
+                />
+                <div className="form-actions">
+                  <Button
+                    variant="primary"
+                    type="submit"
+                    icon="check"
+                    busy={msSaving}
+                    disabled={!msTitle.trim()}
+                  >
+                    {t('saveMemory')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      setAddingCustomMemory(false)
+                      setMsTitle('')
+                      setMsNotes('')
+                    }}
+                  >
+                    {t('cancel')}
+                  </Button>
                 </div>
-              ))}
-            </div>
-          )
-        ) : timelineMilestones.length === 0 ? (
-          <EmptyState
-            icon="clock"
-            title={t(isMemory ? 'memoriesTimelineEmpty' : 'milestonesTimelineEmpty')}
-            body={t(isMemory ? 'memoriesTimelineEmptyHint' : 'milestonesTimelineEmptyHint')}
-          />
-        ) : (
-          <ol className="milestone-timeline">
-            {timelineMilestones.map((m) => {
-              const ageLabel = m.achieved_at
-                ? t('milestoneAgeAt', {
-                    age: formatAge(ageDaysAt(baby.birth_date, m.achieved_at), t),
-                  })
-                : null
-              const note = notesSnippet(m.notes)
-              const editLabel = m.kind === 'memory' ? t('editMemory') : t('editMilestone')
-              return (
-                <li
-                  key={m.id}
-                  id={`milestone-${m.id}`}
-                  className={
-                    m.id === focusMilestoneId
-                      ? 'milestone-timeline-item is-focused'
-                      : 'milestone-timeline-item'
-                  }
-                >
-                  <span className="milestone-timeline-marker" aria-hidden />
-                  <div className="milestone-timeline-card">
-                    <div className="milestone-timeline-heading">
-                      <div className="milestone-timeline-heading-text">
-                        <span className="milestone-timeline-title">{m.title}</span>
-                        <span className="milestone-timeline-date">
-                          {m.achieved_at ? formatDate(m.achieved_at, lang) : '—'}
-                        </span>
-                      </div>
-                      <div className="milestone-timeline-actions">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          icon="edit"
-                          iconOnly
-                          aria-label={editLabel}
-                          title={editLabel}
-                          onClick={() => startEditMilestone(m)}
-                        />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          icon="trash"
-                          iconOnly
-                          aria-label={t('delete')}
-                          title={t('delete')}
-                          onClick={() => void removeMilestone(m)}
-                        />
+              </form>
+            )}
+
+            {!addingCustomMemory &&
+              (upcoming.length === 0 ? (
+                <EmptyState
+                  icon="star"
+                  title={t(isMemory ? 'memoriesCatalogEmpty' : 'milestonesCatalogEmpty')}
+                  body={t(isMemory ? 'memoriesCatalogEmptyHint' : 'milestonesCatalogEmptyHint')}
+                />
+              ) : (
+                <div className="catalog">
+                  {catalogByBand.map(({ band, items }) => (
+                    <div key={band.key} className="catalog-band">
+                      <h3 className="subheading">{t(band.labelKey)}</h3>
+                      <div className="catalog-grid">
+                        {items.map((c) => (
+                          <button
+                            key={c.key}
+                            type="button"
+                            className="catalog-item"
+                            onClick={() => void addCatalog(c)}
+                          >
+                            <Icon name="plus" size={16} />
+                            <span className="catalog-title">
+                              {lang === 'he' ? c.title_he : c.title_en}
+                            </span>
+                            <span className="catalog-meta">
+                              {categoryLabel(c.category, t)} ·{' '}
+                              {typicalRangeLabel(c.typical_days_from, c.typical_days_to, t)}
+                            </span>
+                          </button>
+                        ))}
                       </div>
                     </div>
-                    {ageLabel && <p className="milestone-timeline-meta">{ageLabel}</p>}
-                    {note && <p className="milestone-timeline-notes">{note}</p>}
-                    <MilestoneMediaGallery babyId={id} milestone={m} onChanged={load} />
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
+                  ))}
+                </div>
+              ))}
+          </div>
         )}
+
+        {!addingMoment &&
+          (timelineMilestones.length === 0 ? (
+            <EmptyState
+              icon="clock"
+              title={t(isMemory ? 'memoriesTimelineEmpty' : 'milestonesTimelineEmpty')}
+              body={t(isMemory ? 'memoriesTimelineEmptyHint' : 'milestonesTimelineEmptyHint')}
+            />
+          ) : (
+            <ol className="milestone-timeline">
+              {timelineMilestones.map((m) => {
+                const ageLabel = m.achieved_at
+                  ? t('milestoneAgeAt', {
+                      age: formatAge(ageDaysAt(baby.birth_date, m.achieved_at), t),
+                    })
+                  : null
+                const note = notesSnippet(m.notes)
+                const editLabel = m.kind === 'memory' ? t('editMemory') : t('editMilestone')
+                return (
+                  <li
+                    key={m.id}
+                    id={`milestone-${m.id}`}
+                    className={
+                      m.id === focusMilestoneId
+                        ? 'milestone-timeline-item is-focused'
+                        : 'milestone-timeline-item'
+                    }
+                  >
+                    <span className="milestone-timeline-marker" aria-hidden />
+                    <div className="milestone-timeline-card">
+                      <div className="milestone-timeline-heading">
+                        <div className="milestone-timeline-heading-text">
+                          <span className="milestone-timeline-title">{m.title}</span>
+                          <span className="milestone-timeline-date">
+                            {m.achieved_at ? formatDate(m.achieved_at, lang) : '—'}
+                          </span>
+                        </div>
+                        <div className="milestone-timeline-actions">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon="edit"
+                            iconOnly
+                            aria-label={editLabel}
+                            title={editLabel}
+                            onClick={() => startEditMilestone(m)}
+                          />
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon="trash"
+                            iconOnly
+                            aria-label={t('delete')}
+                            title={t('delete')}
+                            onClick={() => void removeMilestone(m)}
+                          />
+                        </div>
+                      </div>
+                      {ageLabel && <p className="milestone-timeline-meta">{ageLabel}</p>}
+                      {note && <p className="milestone-timeline-notes">{note}</p>}
+                      <MilestoneMediaGallery babyId={id} milestone={m} onChanged={load} />
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          ))}
       </Section>
 
       <Section
@@ -1037,12 +1160,8 @@ export function BabyDetailPage() {
           </ButtonLink>
         }
       >
-        {shownTips.length > 0 ? (
-          <div className="tip-list">
-            {shownTips.map((tip) => (
-              <TipCard key={tip.id} tip={tip} />
-            ))}
-          </div>
+        {featuredTip ? (
+          <TipCard tip={featuredTip} label={t('todayTip')} />
         ) : (
           <EmptyState icon="bulb" title={t('tipsEmptyTitle')} body={t('tipsEmptyBody')} />
         )}
