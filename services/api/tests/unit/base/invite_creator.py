@@ -3,6 +3,7 @@
 from fastapi.testclient import TestClient
 
 from tests.shared.http import HttpClient
+from tummytime.schemas import AdminInviteCreate, AdminInviteCreatedOut, UserOut
 
 
 class InviteCreator:
@@ -15,12 +16,14 @@ class InviteCreator:
         email: str | None = None,
         role: str = "parent",
         family_id: int | None = None,
-    ) -> dict:
+    ) -> AdminInviteCreatedOut:
         http = client if isinstance(client, HttpClient) else HttpClient(client)
         if family_id is None:
-            family_id = http.get("/api/auth/me").json()["family_id"]
+            family_id = http.get("/api/auth/me").parse(UserOut).family_id
+            if family_id is None:
+                raise AssertionError("signed-in user has no family_id for invite create")
         return http.post(
             "/api/admin/invites",
-            json={"family_id": family_id, "role": role, "email": email},
+            json=AdminInviteCreate(family_id=family_id, role=role, email=email),
             expect_status=201,
-        ).json()
+        ).parse(AdminInviteCreatedOut)

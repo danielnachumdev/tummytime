@@ -41,6 +41,22 @@ class AcceptInviteBody(BaseModel):
     display_name: str = Field(min_length=1, max_length=200)
 
 
+class UserPreferences(BaseModel):
+    """Client preferences stored in ``users.preferences_json``."""
+
+    model_config = {"extra": "allow"}
+
+    theme: str | None = None
+    locale: str | None = None
+    activity_updates: bool | None = None
+    nudges_enabled: bool | None = None
+    nudges_push: bool | None = None
+    nudges_in_app: bool | None = None
+    nudge_feed_gap: bool | None = None
+    nudge_diaper_gap: bool | None = None
+    nudge_measurement_gap: bool | None = None
+
+
 class UserOut(BaseModel):
     id: int
     email: str
@@ -48,9 +64,30 @@ class UserOut(BaseModel):
     family_id: int | None
     family_name: str | None
     role: str | None
-    preferences: dict
+    preferences: UserPreferences
     permissions: list[str] = []
     is_app_admin: bool = False
+
+
+class ErrorBody(BaseModel):
+    """FastAPI HTTPException / request-validation error payload."""
+
+    detail: Any
+
+
+class StatusOkOut(BaseModel):
+    status: str = "ok"
+
+
+class HealthOut(BaseModel):
+    status: str
+    version: str
+    build_id: str | None = None
+
+
+class AlbumPhotoSummaryOut(BaseModel):
+    milestone_count: int
+    image_count: int
 
 
 class AdminUserOut(BaseModel):
@@ -631,4 +668,3 @@ class VersionStatusOut(BaseModel):
     latest_version: str | None = None
     update_available: bool = False
     release_url: str | None = None
-

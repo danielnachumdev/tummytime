@@ -1,5 +1,7 @@
 """Composable API test base (raft-style unit base + shared HttpClient)."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -7,17 +9,32 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from tests.shared.http import HttpClient
+from tests.unit.base.family_scene import FamilyScene
 from tests.unit.base.invite_creator import InviteCreator
+from tests.unit.base.media_uploader import MediaUploader
 from tests.unit.base.migrated_sqlite_template import MigratedSqliteTemplate
+from tests.unit.base.milestone_creator import MilestoneCreator
+from tests.unit.base.other_family_seeder import OtherFamilySeeder
 from tests.unit.base.session_login import SessionLogin
 from tummytime.main import create_app
+from tummytime.schemas import (
+    AdminInviteCreatedOut,
+    ApiTokenCreatedOut,
+    BabyOut,
+    CareEventOut,
+    MilestoneMediaOut,
+    MilestoneOut,
+    UserOut,
+)
 
 
 class ApiTestCase:
     """Pytest base: migrated SQLite boot, family session helpers, HttpClient.
 
-    Prefer ``self.http.get/post/...(expect_status=…)`` after any boot helper.
-    For a second session cookie jar use ``self.http_for(other_client)``.
+    Prefer ``with self.family_session(...) as fam:`` for arrange, then
+    ``self.create_baby()`` / ``self.http…`` with defaults. Override kwargs only
+    when the test needs a non-default. For a second cookie jar use
+    ``self.http_for(other_client)`` or ``with self.as_client(other):``.
     """
 
     default_password = "password1234"
@@ -30,6 +47,10 @@ class ApiTestCase:
 
     client: TestClient
     http: HttpClient
+
+    _media_uploader = MediaUploader()
+    _milestone_creator = MilestoneCreator(_media_uploader)
+    _other_family = OtherFamilySeeder()
 
     def boot_client(
         self,
@@ -50,32 +71,40 @@ class ApiTestCase:
         """Another cookie jar against the already-bound DB (does not replace ``self.http``)."""
         return TestClient(create_app())
 
-    def http_for(self, client: TestClient) -> HttpClient:
+    def http_for(self, client: TestClient | HttpClient) -> HttpClient:
+        if isinstance(client, HttpClient):
+            return client
         return HttpClient(client)
+
+    def _http(self, client: TestClient | HttpClient | None = None) -> HttpClient:
+        if client is None:
+            return self.http
+        return self.http_for(client)
 
     def login(
         self,
-        client: TestClient | HttpClient,
+        client: TestClient | HttpClient | None = None,
         *,
-        email: str,
+        email: str = "",
         password: str | None = None,
     ) -> None:
+        target = client if client is not None else self.client
         SessionLogin().login(
-            client,
-            email=email,
+            target,
+            email=email or self.default_email,
             password=password or self.default_password,
         )
 
     def create_invite(
         self,
-        client: TestClient | HttpClient,
+        client: TestClient | HttpClient | None = None,
         *,
         email: str | None = None,
         role: str = "parent",
         family_id: int | None = None,
-    ) -> dict:
+    ) -> AdminInviteCreatedOut:
         return InviteCreator().create(
-            client,
+            self._http(client),
             email=email,
             role=role,
             family_id=family_id,
@@ -92,12 +121,11 @@ class ApiTestCase:
         family_name: str | None = None,
         token_pepper: str = "test-pepper",
         extra_env: dict[str, str] | None = None,
-    ) -> tuple[TestClient, dict]:
+    ) -> tuple[TestClient, UserOut]:
         client = self.boot_client(
             tmp_path, monkeypatch, token_pepper=token_pepper, extra_env=extra_env
         )
         user = self.register_parent(
-            client,
             email=email,
             password=password,
             display_name=display_name,
@@ -119,7 +147,7 @@ class ApiTestCase:
         sex: str = "female",
         token_pepper: str = "test-pepper",
         extra_env: dict[str, str] | None = None,
-    ) -> tuple[TestClient, dict, int]:
+    ) -> tuple[TestClient, UserOut, int]:
         client, user = self.boot_registered(
             tmp_path,
             monkeypatch,
@@ -130,8 +158,96 @@ class ApiTestCase:
             token_pepper=token_pepper,
             extra_env=extra_env,
         )
-        baby_id = self.create_baby(client, name=baby_name, birth_date=birth_date, sex=sex)
+        baby_id = self.create_baby(name=baby_name, birth_date=birth_date, sex=sex)
         return client, user, baby_id
+
+    @contextmanager
+    def family_session(
+        self,
+        tmp_path: Path,
+        monkeypatch: Any,
+        *,
+        with_baby: bool = True,
+        email: str | None = None,
+        password: str | None = None,
+        display_name: str | None = None,
+        family_name: str | None = None,
+        baby_name: str | None = None,
+        birth_date: date | None = None,
+        sex: str = "female",
+        token_pepper: str = "test-pepper",
+        extra_env: dict[str, str] | None = None,
+    ) -> Iterator[FamilyScene]:
+        """Boot a registered family for the block; logout on exit."""
+        if with_baby:
+            client, user, baby_id = self.boot_registered_with_baby(
+                tmp_path,
+                monkeypatch,
+                email=email,
+                password=password,
+                display_name=display_name,
+                family_name=family_name,
+                baby_name=baby_name,
+                birth_date=birth_date,
+                sex=sex,
+                token_pepper=token_pepper,
+                extra_env=extra_env,
+            )
+        else:
+            client, user = self.boot_registered(
+                tmp_path,
+                monkeypatch,
+                email=email,
+                password=password,
+                display_name=display_name,
+                family_name=family_name,
+                token_pepper=token_pepper,
+                extra_env=extra_env,
+            )
+            baby_id = None
+        scene = FamilyScene(client=client, http=self.http, user=user, baby_id=baby_id)
+        try:
+            yield scene
+        finally:
+            self.logout()
+
+    @contextmanager
+    def as_client(self, client: TestClient) -> Iterator[HttpClient]:
+        """Temporarily use another cookie jar as ``self.client`` / ``self.http``."""
+        previous_client = self.client
+        previous_http = self.http
+        self._attach_client(client)
+        try:
+            yield self.http
+        finally:
+            self.client = previous_client
+            self.http = previous_http
+
+    @contextmanager
+    def other_family(
+        self,
+        *,
+        email: str = "b@example.com",
+        password: str | None = None,
+        display_name: str = "Parent B",
+        family_name: str = "Family B",
+        baby_name: str = "Baby B",
+    ) -> Iterator[int]:
+        """Switch to a second family+baby; restore prior cookies on exit."""
+        previous = dict(self.client.cookies)
+        baby_id = self.seed_other_family_with_baby(
+            email=email,
+            password=password,
+            display_name=display_name,
+            family_name=family_name,
+            baby_name=baby_name,
+        )
+        try:
+            yield baby_id
+        finally:
+            self.client.cookies.clear()
+            for name, value in previous.items():
+                self.client.cookies.set(name, value)
 
     def prepare_owner_and_partner(
         self,
@@ -142,12 +258,12 @@ class ApiTestCase:
         partner_name: str | None = None,
         partner_password: str | None = None,
         with_baby: bool = True,
-    ) -> tuple[TestClient, TestClient, dict, dict, int | None]:
+    ) -> tuple[TestClient, TestClient, UserOut, UserOut, int | None]:
         client, owner = self.boot_registered(tmp_path, monkeypatch)
-        baby_id = self.create_baby(client) if with_baby else None
-        invite = self.create_invite(self.http_for(client))
+        baby_id = self.create_baby() if with_baby else None
+        invite = self.create_invite()
         partner_client, partner = self.accept_invite(
-            token=invite["token"],
+            token=invite.token,
             email=partner_email or self.default_partner_email,
             password=partner_password or self.default_password,
             display_name=partner_name or self.default_partner_name,
@@ -156,47 +272,53 @@ class ApiTestCase:
 
     def register_parent(
         self,
-        client: TestClient,
         *,
         email: str | None = None,
         password: str | None = None,
         display_name: str | None = None,
         family_name: str | None = None,
         expect_status: int = 200,
-    ) -> dict:
-        res = self.http_for(client).post(
-            "/api/auth/register",
-            json={
-                "email": email or self.default_email,
-                "password": password or self.default_password,
-                "display_name": display_name or self.default_display_name,
-                "family_name": family_name or self.default_family_name,
-            },
-            expect_status=expect_status,
+        client: TestClient | HttpClient | None = None,
+    ) -> UserOut:
+        return (
+            self._http(client)
+            .post(
+                "/api/auth/register",
+                json={
+                    "email": email or self.default_email,
+                    "password": password or self.default_password,
+                    "display_name": display_name or self.default_display_name,
+                    "family_name": family_name or self.default_family_name,
+                },
+                expect_status=expect_status,
+            )
+            .parse(UserOut)
         )
-        return res.json() if res.body else {}
 
     def create_baby(
         self,
-        client: TestClient,
         *,
         name: str | None = None,
         birth_date: date | None = None,
         sex: str = "female",
+        client: TestClient | HttpClient | None = None,
     ) -> int:
-        res = self.http_for(client).post(
-            "/api/babies",
-            json={
-                "name": name or self.default_baby_name,
-                "birth_date": (birth_date or date.today()).isoformat(),
-                "sex": sex,
-            },
+        return (
+            self._http(client)
+            .post(
+                "/api/babies",
+                json={
+                    "name": name or self.default_baby_name,
+                    "birth_date": (birth_date or date.today()).isoformat(),
+                    "sex": sex,
+                },
+            )
+            .parse(BabyOut)
+            .id
         )
-        return res.json()["id"]
 
     def register_parent_with_baby(
         self,
-        client: TestClient,
         *,
         email: str | None = None,
         password: str | None = None,
@@ -205,50 +327,194 @@ class ApiTestCase:
         baby_name: str | None = None,
         birth_date: date | None = None,
         sex: str = "female",
-    ) -> tuple[dict, int]:
+        client: TestClient | HttpClient | None = None,
+    ) -> tuple[UserOut, int]:
         user = self.register_parent(
-            client,
             email=email,
             password=password,
             display_name=display_name,
             family_name=family_name,
+            client=client,
         )
-        baby_id = self.create_baby(client, name=baby_name, birth_date=birth_date, sex=sex)
+        baby_id = self.create_baby(name=baby_name, birth_date=birth_date, sex=sex, client=client)
         return user, baby_id
 
     def mint_api_token(
         self,
-        client: TestClient,
         *,
         name: str = "agent",
         role_id: int | None = None,
+        client: TestClient | HttpClient | None = None,
     ) -> str:
-        res = self.http_for(client).post(
-            "/api/tokens",
-            json={"name": name, "role_id": role_id},
-            expect_status=201,
+        return (
+            self._http(client)
+            .post(
+                "/api/tokens",
+                json={"name": name, "role_id": role_id},
+                expect_status=201,
+            )
+            .parse(ApiTokenCreatedOut)
+            .token
         )
-        return res.json()["token"]
+
+    def bearer_http(self, token: str) -> HttpClient:
+        """Fresh cookie-less client with a fixed Bearer Authorization header."""
+        http = self.http_for(self.fresh_client())
+        headers = {"Authorization": f"Bearer {token}"}
+
+        class _BearerHttp(HttpClient):
+            def request(self, method, path, **kwargs):
+                merged = dict(headers)
+                merged.update(kwargs.pop("headers", None) or {})
+                return HttpClient.request(self, method, path, headers=merged, **kwargs)
+
+        return _BearerHttp(http.raw)
+
+    def create_milestone(
+        self,
+        baby_id: int,
+        *,
+        title: str = "First smile",
+        achieved_at: str | date | None = None,
+        notes: str | None = None,
+        expect_status: int | None = 200,
+        client: TestClient | HttpClient | None = None,
+    ) -> MilestoneOut:
+        return self._milestone_creator.create(
+            self._http(client),
+            baby_id,
+            title=title,
+            achieved_at=achieved_at,
+            notes=notes,
+            expect_status=expect_status,
+        )
+
+    def create_milestone_with_media(
+        self,
+        baby_id: int,
+        *,
+        title: str = "First smile",
+        achieved_at: str | date | None = None,
+        filename: str = "smile.png",
+        content: bytes | None = None,
+        content_type: str = "image/png",
+        client: TestClient | HttpClient | None = None,
+    ) -> tuple[int, int]:
+        return self._milestone_creator.create_with_media(
+            self._http(client),
+            baby_id,
+            title=title,
+            achieved_at=achieved_at,
+            filename=filename,
+            content=content,
+            content_type=content_type,
+        )
+
+    def upload_milestone_media(
+        self,
+        baby_id: int,
+        milestone_id: int,
+        *,
+        filename: str = "shot.png",
+        content: bytes | None = None,
+        content_type: str = "image/png",
+        expect_status: int | None = 200,
+        client: TestClient | HttpClient | None = None,
+    ) -> MilestoneMediaOut:
+        return self._media_uploader.upload_milestone_media(
+            self._http(client),
+            baby_id,
+            milestone_id,
+            filename=filename,
+            content=content,
+            content_type=content_type,
+            expect_status=expect_status,
+        )
+
+    def upload_baby_avatar(
+        self,
+        baby_id: int,
+        *,
+        filename: str = "avatar.png",
+        content: bytes | None = None,
+        content_type: str = "image/png",
+        method: str = "PUT",
+        expect_status: int | None = 200,
+        client: TestClient | HttpClient | None = None,
+    ) -> BabyOut:
+        return self._media_uploader.upload_baby_avatar(
+            self._http(client),
+            baby_id,
+            filename=filename,
+            content=content,
+            content_type=content_type,
+            method=method,
+            expect_status=expect_status,
+        )
+
+    def seed_other_family_with_baby(
+        self,
+        *,
+        email: str = "b@example.com",
+        password: str | None = None,
+        display_name: str = "Parent B",
+        family_name: str = "Family B",
+        baby_name: str = "Baby B",
+        client: TestClient | None = None,
+    ) -> int:
+        target = client or self.client
+        return self._other_family.seed_and_login(
+            target,
+            email=email,
+            password=password or self.default_password,
+            display_name=display_name,
+            family_name=family_name,
+            baby_name=baby_name,
+            create_baby=self.create_baby,
+        )
+
+    def log_care_event(
+        self,
+        baby_id: int,
+        kind: str,
+        *,
+        expect_status: int | None = 200,
+        client: TestClient | HttpClient | None = None,
+        **fields: Any,
+    ) -> CareEventOut:
+        return (
+            self._http(client)
+            .post(
+                f"/api/babies/{baby_id}/events",
+                json={"kind": kind, **fields},
+                expect_status=expect_status,
+            )
+            .parse(CareEventOut)
+        )
 
     def accept_invite(
         self,
         *,
         token: str,
-        email: str,
+        email: str = "",
         password: str | None = None,
-        display_name: str = "Demo Parent",
-    ) -> tuple[TestClient, dict]:
+        display_name: str | None = None,
+    ) -> tuple[TestClient, UserOut]:
         client = self.fresh_client()
-        res = self.http_for(client).post(
-            "/api/auth/accept-invite",
-            json={
-                "token": token,
-                "email": email,
-                "password": password or self.default_password,
-                "display_name": display_name,
-            },
+        user = (
+            self.http_for(client)
+            .post(
+                "/api/auth/accept-invite",
+                json={
+                    "token": token,
+                    "email": email or self.default_partner_email,
+                    "password": password or self.default_password,
+                    "display_name": display_name or self.default_partner_name,
+                },
+            )
+            .parse(UserOut)
         )
-        return client, res.json()
+        return client, user
 
     def logout(self, client: TestClient | None = None) -> None:
         target = client or self.client

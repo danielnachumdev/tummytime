@@ -6,12 +6,12 @@ from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from tests.unit.base import ApiTestCase
+from tests.unit.album.base import AlbumTestCase
 from tummytime.lupa.export import AlbumExportInput, AlbumExportMilestone, build_album_epb
 from tummytime.lupa.zip_crypto import DEFAULT_PASSWORD, verify_epb
 
 
-class TestLupaExport(ApiTestCase):
+class TestLupaExport(AlbumTestCase):
     def test_build_album_epb_round_trip(self, tmp_path: Path) -> None:
         out = tmp_path / "demo-album.epb"
         build_album_epb(
@@ -55,35 +55,32 @@ class TestLupaExport(ApiTestCase):
         assert b"896c8911c485ae463a58d77641792362" not in project
 
     def test_export_album_epb_endpoint(self, tmp_path, monkeypatch) -> None:
-        _client, _user, baby_id = self.boot_registered_with_baby(
+        with self.family_session(
             tmp_path,
             monkeypatch,
             email="lupa-parent@example.com",
             display_name="Lupa Parent",
             family_name="Lupa Family",
             sex="other",
-        )
-        self.http.post(
-            f"/api/babies/{baby_id}/milestones",
-            json={
-                "title": "Social smile",
-                "achieved_at": date.today().isoformat(),
-                "notes": "demo:export",
-            },
-        )
+        ) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            self.create_milestone(
+                baby_id, title="Social smile", achieved_at=date.today(), notes="demo:export"
+            )
 
-        def _fake_build(album: AlbumExportInput, out_path: Path | str) -> Path:
-            path = Path(out_path)
-            assert album.baby_name == "Demo Baby"
-            assert len(album.milestones) == 1
-            assert album.milestones[0].title == "Social smile"
-            path.write_bytes(b"EPB-FAKE-PACK")
-            return path
+            def _fake_build(album: AlbumExportInput, out_path: Path | str) -> Path:
+                path = Path(out_path)
+                assert album.baby_name == "Demo Baby"
+                assert len(album.milestones) == 1
+                assert album.milestones[0].title == "Social smile"
+                path.write_bytes(b"EPB-FAKE-PACK")
+                return path
 
-        with patch(
-            "tummytime.album_export.strategies.epb_export.build_album_epb",
-            side_effect=_fake_build,
-        ):
-            res = self.http.get(f"/api/babies/{baby_id}/album/export.epb")
-        assert "epb" in (res.headers.get("content-disposition") or "").lower()
-        assert res.raw.content == b"EPB-FAKE-PACK"
+            with patch(
+                "tummytime.album_export.strategies.epb_export.build_album_epb",
+                side_effect=_fake_build,
+            ):
+                res = self.http.get(f"/api/babies/{baby_id}/album/export.epb")
+            assert "epb" in (res.headers.get("content-disposition") or "").lower()
+            assert res.raw.content == b"EPB-FAKE-PACK"

@@ -22,6 +22,7 @@ from tummytime.lupa_mcp import oauth as lupa_oauth
 from tummytime.lupa_mcp.client import LupaMcpError
 from tummytime.lupa_mcp.service import LupaMcpService
 from tummytime.models import Milestone
+from tummytime.schemas import AlbumPhotoSummaryOut
 
 router = APIRouter(prefix="/api/lupa", tags=["lupa"])
 
@@ -152,12 +153,12 @@ def lupa_album_export(
     return outcome.payload
 
 
-@router.get("/babies/{baby_id}/album/photo-summary")
+@router.get("/babies/{baby_id}/album/photo-summary", response_model=AlbumPhotoSummaryOut)
 def lupa_album_photo_summary(
     baby_id: int,
     ctx: AuthContext = Depends(require_perm("milestones:read")),
     db: Session = Depends(get_db),
-) -> dict:
+) -> AlbumPhotoSummaryOut:
     """Count image media so the UI can set expectations before MCP upload."""
     require_baby(baby_id, ctx, db)
     rows = (
@@ -173,4 +174,4 @@ def lupa_album_photo_summary(
                 continue
             if media.content_type.startswith("image/"):
                 images += 1
-    return {"milestone_count": len(rows), "image_count": images}
+    return AlbumPhotoSummaryOut(milestone_count=len(rows), image_count=images)

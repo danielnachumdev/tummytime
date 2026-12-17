@@ -1,10 +1,10 @@
-from tests.unit.base import ApiTestCase
+from tests.unit.babies.base import BabiesTestCase
 from tummytime.tips_seed import MILESTONE_CATALOG
 
 LEGACY_KEYS = {"smiles", "holds_head", "rolls", "sits_supported", "babbles"}
 
 
-class TestMilestoneCatalog(ApiTestCase):
+class TestMilestoneCatalog(BabiesTestCase):
     def test_milestone_catalog_keeps_legacy_keys(self) -> None:
         keys = {row["key"] for row in MILESTONE_CATALOG}
         assert LEGACY_KEYS <= keys
