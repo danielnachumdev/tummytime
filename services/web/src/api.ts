@@ -1,5 +1,11 @@
 import { refreshIfStaleBuild } from './lib/buildRefresh'
 import { compressImageIfTooLarge } from './lib/compressImage'
+import {
+  postMultipartWithProgress,
+  type MediaUploadProgress,
+} from './lib/mediaUpload'
+
+export type { MediaUploadProgress }
 
 export type User = {
   id: number
@@ -731,28 +737,30 @@ export const api = {
     request<{ status: string }>(`/api/babies/${babyId}/milestones/${milestoneId}`, {
       method: 'DELETE',
     }),
-  uploadMilestoneMedia: async (babyId: number, milestoneId: number, file: File) => {
+  uploadMilestoneMedia: async (
+    babyId: number,
+    milestoneId: number,
+    file: File,
+    opts?: { onProgress?: (progress: MediaUploadProgress) => void },
+  ) => {
+    const onProgress = opts?.onProgress
+    onProgress?.({ phase: 'preparing', ratio: null })
     const ready =
       file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name)
         ? await compressImageIfTooLarge(file)
         : file
     const form = await formDataWithFile('file', ready)
-    const res = await fetch(`/api/babies/${babyId}/milestones/${milestoneId}/media`, {
-      method: 'POST',
-      credentials: 'include',
-      body: form,
-    })
-    if (!res.ok) {
-      let detail = res.statusText
-      try {
-        const body = await res.json()
-        detail = body.detail || detail
-      } catch {
-        /* ignore */
-      }
-      throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail))
-    }
-    return res.json() as Promise<MilestoneMedia>
+    onProgress?.({ phase: 'uploading', ratio: 0 })
+    return postMultipartWithProgress<MilestoneMedia>(
+      `/api/babies/${babyId}/milestones/${milestoneId}/media`,
+      form,
+      (loaded, total) => {
+        onProgress?.({
+          phase: 'uploading',
+          ratio: total > 0 ? Math.min(1, loaded / total) : null,
+        })
+      },
+    )
   },
   deleteMilestoneMedia: (babyId: number, milestoneId: number, mediaId: number) =>
     request<{ status: string }>(

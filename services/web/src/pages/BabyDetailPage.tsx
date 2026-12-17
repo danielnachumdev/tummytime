@@ -20,6 +20,10 @@ import {
   type MilestoneMedia,
   type Tip,
 } from '../api'
+import {
+  overallMediaUploadRatio,
+  type MediaUploadProgress,
+} from '../lib/mediaUpload'
 import { useBabies, useRouteBaby } from '../babies'
 import { Badge } from '../components/Badge'
 import { BabyAvatar } from '../components/BabyAvatar'
@@ -142,22 +146,47 @@ function MilestoneMediaGallery({
   const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
+  const [upload, setUpload] = useState<{
+    index: number
+    total: number
+    phase: MediaUploadProgress['phase']
+    ratio: number | null
+  } | null>(null)
   const [preview, setPreview] = useState<MilestoneMedia | null>(null)
 
   const media = [...(milestone.media ?? [])].sort(
     (a, b) => a.sort_index - b.sort_index || a.id - b.id,
   )
 
+  const uploadPercent =
+    upload == null
+      ? 0
+      : Math.round(
+          overallMediaUploadRatio(upload.index, upload.total, upload.phase, upload.ratio) * 100,
+        )
+
   async function onPick(e: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? [])
     e.target.value = ''
-    if (!files.length) return
+    if (!files.length || busy) return
     setBusy(true)
+    setUpload({ index: 0, total: files.length, phase: 'preparing', ratio: null })
     const wasUndated = !milestone.achieved_at
     let softDated = false
     try {
-      for (const file of files) {
-        const uploaded = await api.uploadMilestoneMedia(babyId, milestone.id, file)
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i]
+        setUpload({ index: i, total: files.length, phase: 'preparing', ratio: null })
+        const uploaded = await api.uploadMilestoneMedia(babyId, milestone.id, file, {
+          onProgress: (progress) => {
+            setUpload({
+              index: i,
+              total: files.length,
+              phase: progress.phase,
+              ratio: progress.ratio,
+            })
+          },
+        })
         if (wasUndated && uploaded.taken_at) softDated = true
       }
       await onChanged()
@@ -167,6 +196,7 @@ function MilestoneMediaGallery({
     } catch (err) {
       toast({ message: errorMessage(err, t('genericError')), tone: 'error' })
     } finally {
+      setUpload(null)
       setBusy(false)
     }
   }
@@ -319,6 +349,7 @@ function MilestoneMediaGallery({
           accept="image/*,video/*,audio/*"
           multiple
           hidden
+          disabled={busy}
           onChange={(e) => void onPick(e)}
         />
         <Button
@@ -327,11 +358,61 @@ function MilestoneMediaGallery({
           size="sm"
           icon="upload"
           busy={busy}
-          onClick={() => inputRef.current?.click()}
+          onClick={() => {
+            if (!busy) inputRef.current?.click()
+          }}
         >
-          {t('attachMilestoneMedia')}
+          {upload ? t('mediaUploading') : t('attachMilestoneMedia')}
         </Button>
-        <p className="field-hint">{t('milestoneMediaHint')}</p>
+        {upload && (
+          <div
+            className="milestone-media-upload"
+            role="status"
+            aria-live="polite"
+            aria-busy="true"
+          >
+            <span className="spinner" aria-hidden="true" />
+            <div className="milestone-media-upload-body">
+              <p className="milestone-media-upload-label">
+                {upload.phase === 'preparing'
+                  ? t('mediaUploadPreparing')
+                  : t('mediaUploadUploading')}
+                {upload.total > 1
+                  ? ` · ${t('mediaUploadFileOf', {
+                      current: upload.index + 1,
+                      total: upload.total,
+                    })}`
+                  : null}
+              </p>
+              <div
+                className="milestone-media-upload-track"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={uploadPercent}
+                aria-label={t('mediaUploading')}
+              >
+                <div
+                  className={[
+                    'milestone-media-upload-fill',
+                    uploadPercent === 0 &&
+                      (upload.phase === 'preparing' || upload.ratio == null) &&
+                      'is-indeterminate',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  style={
+                    uploadPercent === 0 &&
+                    (upload.phase === 'preparing' || upload.ratio == null)
+                      ? undefined
+                      : { width: `${Math.max(uploadPercent, 2)}%` }
+                  }
+                />
+              </div>
+            </div>
+          </div>
+        )}
+        {!upload && <p className="field-hint">{t('milestoneMediaHint')}</p>}
       </div>
       {preview && mediaKind(preview.content_type) === 'image' && (
         <div
