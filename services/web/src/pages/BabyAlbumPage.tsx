@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next'
 import { api, type Baby, type Milestone } from '../api'
 import { useRouteBaby } from '../babies'
 import { AlbumMediaViewer } from '../components/AlbumMediaViewer'
+import { AlbumSharePanel } from '../components/AlbumSharePanel'
 import { AlbumSheet } from '../components/AlbumSheet'
 import { Button, ButtonLink } from '../components/Button'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -448,6 +449,8 @@ export function BabyAlbumPage() {
       {viewing && (
         <AlbumMediaViewer slot={viewing.slot} title={viewing.title} onClose={closeViewer} />
       )}
+
+      <AlbumSharePanel babyId={id} />
 
       <ConfirmDialog
         open={mcpConfirmOpen}

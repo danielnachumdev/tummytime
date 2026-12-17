@@ -586,6 +586,41 @@ class ApiTokenCreatedOut(ApiTokenOut):
     token: str
 
 
+class AlbumShareCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    expires_at: datetime | None = None
+
+
+class AlbumShareOut(BaseModel):
+    id: int
+    baby_id: int
+    name: str
+    token_prefix: str
+    expires_at: datetime | None
+    revoked_at: datetime | None
+    created_at: datetime
+    active: bool
+
+
+class AlbumShareCreatedOut(AlbumShareOut):
+    token: str
+    share_path: str
+
+
+class PublicAlbumShareBabyOut(BaseModel):
+    id: int
+    name: str
+    birth_date: date
+    sex: str | None = None
+    avatar_url: str | None = None
+
+
+class PublicAlbumShareOut(BaseModel):
+    share_name: str
+    baby: PublicAlbumShareBabyOut
+    milestones: list[MilestoneOut]
+
+
 class VersionStatusOut(BaseModel):
     version: str
     latest_version: str | None = None

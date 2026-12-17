@@ -17,6 +17,7 @@ import { HomePage } from './pages/HomePage'
 import { InvitePage } from './pages/InvitePage'
 import { MusicPage } from './pages/MusicPage'
 import { AdminAccessPage } from './pages/AdminAccessPage'
+import { PublicAlbumSharePage } from './pages/PublicAlbumSharePage'
 import { SettingsPage } from './pages/SettingsPage'
 import { TokensPage } from './pages/TokensPage'
 
@@ -35,6 +36,7 @@ export default function App() {
       <Route path="/login" element={<AuthPage mode="login" />} />
       <Route path="/register" element={<AuthPage mode="register" />} />
       <Route path="/invite/:token" element={<InvitePage />} />
+      <Route path="/share/album/:token" element={<PublicAlbumSharePage />} />
       <Route
         element={
           <Protected>

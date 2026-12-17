@@ -29,6 +29,7 @@
 #
 # Intentional omissions (use --extra when needed):
 #   invite         /invite/<token>        (token from admin invites API)
+#   album-share    /share/album/<token>   (token from album shares API)
 #   Lupa OAuth     external redirect      (not an in-app SPA surface)
 #
 # New pages for a feature PR (extend without editing this script permanently):
