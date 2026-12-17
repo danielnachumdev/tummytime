@@ -32,6 +32,19 @@
 
 .btn[aria-busy='true'] {
   cursor: progress;
+  position: relative;
+}
+
+.btn[aria-busy='true']::after {
+  content: '';
+  width: 0.95em;
+  height: 0.95em;
+  margin-inline-start: 0.15rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.85;
+  animation: spin 0.75s linear infinite;
 }
 
 .btn-primary {
