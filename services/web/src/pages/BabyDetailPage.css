@@ -1,4 +1,41 @@
-/* ---------- Growth & milestones ---------- */
+/* ---------- Baby detail hub ---------- */
+
+.baby-detail-avatar-btn {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.baby-detail-avatar-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+.baby-detail-avatar-editor {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+
+.baby-detail-destinations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0 0 1.25rem;
+}
+
+.moment-composer {
+  display: grid;
+  gap: 0.85rem;
+}
 
 .inline-form {
   padding: 1rem;
