@@ -405,7 +405,13 @@ class MilestoneMediaOut(BaseModel):
     content_type: str
     original_filename: str | None
     content_url: str
+    taken_at: datetime | None = None
+    sort_index: int = 0
     created_at: datetime
+
+
+class MediaReorderIn(BaseModel):
+    media_ids: list[int]
 
 
 class MilestoneOut(BaseModel):

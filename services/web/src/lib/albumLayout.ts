@@ -67,8 +67,6 @@ export type AlbumSpread = AlbumPage[]
 
 type AlbumBaby = Pick<Baby, 'id' | 'name' | 'birth_date' | 'avatar_url'> & { sex?: string | null }
 
-const KIND_ORDER: Record<AlbumMediaKind, number> = { image: 0, video: 1, audio: 2 }
-
 export function albumMediaKind(contentType: string): AlbumMediaKind | null {
   if (contentType.startsWith('image/')) return 'image'
   if (contentType.startsWith('video/')) return 'video'
@@ -85,6 +83,8 @@ export function layoutForCount(count: number): AlbumLayout {
 
 function mediaSlots(milestone: Milestone): AlbumMediaSlot[] {
   return (milestone.media ?? [])
+    .slice()
+    .sort((a, b) => a.sort_index - b.sort_index || a.id - b.id)
     .map((item: MilestoneMedia) => {
       const kind = albumMediaKind(item.content_type)
       if (!kind) return null
@@ -98,7 +98,6 @@ function mediaSlots(milestone: Milestone): AlbumMediaSlot[] {
       }
     })
     .filter((slot): slot is AlbumMediaSlot => slot != null)
-    .sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.mediaId - b.mediaId)
 }
 
 /** Achieved milestones oldest first (ties by id); undated milestones are left out. */
