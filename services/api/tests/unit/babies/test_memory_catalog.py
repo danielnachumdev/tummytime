@@ -1,0 +1,108 @@
+from tests.unit.base import ApiTestCase
+from tummytime.tips_seed import MEMORY_CATALOG, MILESTONE_CATALOG
+
+MEMORY_CATEGORIES = {"arrival", "people", "outings", "everyday", "celebrations", "firsts_home"}
+
+
+class TestMemoryCatalog(ApiTestCase):
+    def test_memory_catalog_keys_unique_and_windows_valid(self) -> None:
+        keys = [row["key"] for row in MEMORY_CATALOG]
+        assert len(keys) == len(set(keys))
+        assert len(MEMORY_CATALOG) >= 35
+        for row in MEMORY_CATALOG:
+            assert row["typical_days_from"] <= row["typical_days_to"]
+            assert row["typical_days_from"] >= 0
+            assert row["category"] in MEMORY_CATEGORIES
+
+    def test_memory_keys_do_not_overlap_milestone_keys(self) -> None:
+        memory_keys = {row["key"] for row in MEMORY_CATALOG}
+        milestone_keys = {row["key"] for row in MILESTONE_CATALOG}
+        assert memory_keys.isdisjoint(milestone_keys)
+
+    def test_memory_catalog_endpoint(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        body = self.http.get("/api/memory-catalog").json()
+        assert len(body) == len(MEMORY_CATALOG)
+        assert all("category" in item for item in body)
+
+
+class TestMilestoneKind(ApiTestCase):
+    def _setup_with_baby(self, tmp_path, monkeypatch):
+        _client, _user, baby_id = self.boot_registered_with_baby(tmp_path, monkeypatch)
+        self.baby_id = baby_id
+
+    def test_create_memory_from_catalog(self, tmp_path, monkeypatch) -> None:
+        self._setup_with_baby(tmp_path, monkeypatch)
+        row = self.http.post(
+            f"/api/babies/{self.baby_id}/milestones",
+            json={
+                "title": "My first photo",
+                "catalog_key": "first_photo",
+                "achieved_at": "2026-01-02",
+            },
+            expect_status=200,
+        ).json()
+        assert row["kind"] == "memory"
+        assert row["catalog_key"] == "first_photo"
+        assert row["title"] == "My first photo"
+
+    def test_create_custom_memory_with_kind(self, tmp_path, monkeypatch) -> None:
+        self._setup_with_baby(tmp_path, monkeypatch)
+        row = self.http.post(
+            f"/api/babies/{self.baby_id}/milestones",
+            json={
+                "title": "Meeting aunt Maya",
+                "kind": "memory",
+                "achieved_at": "2026-01-05",
+                "notes": "demo note",
+            },
+            expect_status=200,
+        ).json()
+        assert row["kind"] == "memory"
+        assert row["catalog_key"] is None
+        assert row["title"] == "Meeting aunt Maya"
+
+    def test_list_filter_by_kind(self, tmp_path, monkeypatch) -> None:
+        self._setup_with_baby(tmp_path, monkeypatch)
+        self.http.post(
+            f"/api/babies/{self.baby_id}/milestones",
+            json={"title": "Social smile", "catalog_key": "smiles", "achieved_at": "2026-01-10"},
+        )
+        self.http.post(
+            f"/api/babies/{self.baby_id}/milestones",
+            json={"title": "Kiss from mom", "catalog_key": "kiss_from_mom", "achieved_at": "2026-01-03"},
+        )
+        all_rows = self.http.get(f"/api/babies/{self.baby_id}/milestones").json()
+        memories = self.http.get(
+            f"/api/babies/{self.baby_id}/milestones",
+            params={"kind": "memory"},
+        ).json()
+        developmental = self.http.get(
+            f"/api/babies/{self.baby_id}/milestones",
+            params={"kind": "developmental"},
+        ).json()
+        assert len(all_rows) >= 2
+        assert all(r["kind"] == "memory" for r in memories)
+        assert all(r["kind"] == "developmental" for r in developmental)
+        assert {r["catalog_key"] for r in memories} == {"kiss_from_mom"}
+        assert {r["catalog_key"] for r in developmental} == {"smiles"}
+
+    def test_kind_catalog_mismatch_rejected(self, tmp_path, monkeypatch) -> None:
+        self._setup_with_baby(tmp_path, monkeypatch)
+        self.http.post(
+            f"/api/babies/{self.baby_id}/milestones",
+            json={
+                "title": "My first photo",
+                "catalog_key": "first_photo",
+                "kind": "developmental",
+            },
+            expect_status=400,
+        )
+
+    def test_default_kind_is_developmental(self, tmp_path, monkeypatch) -> None:
+        self._setup_with_baby(tmp_path, monkeypatch)
+        row = self.http.post(
+            f"/api/babies/{self.baby_id}/milestones",
+            json={"title": "Custom first", "achieved_at": "2026-01-01"},
+        ).json()
+        assert row["kind"] == "developmental"

@@ -192,6 +192,33 @@ DEMO_ALBUM_MILESTONES: list[dict[str, Any]] = [
         "photos": 3,
         "tone": (69, 123, 157),
     },
+    {
+        "catalog_key": "first_photo",
+        "title": "My first photo",
+        "notes": "demo:seed:memory-first-photo",
+        "kind": "memory",
+        "achieved_days_ago": 80,
+        "photos": 1,
+        "tone": (186, 104, 140),
+    },
+    {
+        "catalog_key": "kiss_from_mom",
+        "title": "Kiss from mom",
+        "notes": "demo:seed:memory-kiss-mom",
+        "kind": "memory",
+        "achieved_days_ago": 75,
+        "photos": 1,
+        "tone": (129, 178, 154),
+    },
+    {
+        "catalog_key": "hospital_goodbye",
+        "title": "Leaving the hospital",
+        "notes": "demo:seed:memory-hospital",
+        "kind": "memory",
+        "achieved_days_ago": 85,
+        "photos": 2,
+        "tone": (244, 211, 94),
+    },
 ]
 
 DEMO_TRACK = {
@@ -500,6 +527,8 @@ def ensure_album_milestones(client: ApiClient, baby_id: int) -> list[int]:
                 "achieved_at": achieved.isoformat(),
                 "notes": spec["notes"],
             }
+            if spec.get("kind"):
+                body["kind"] = spec["kind"]
             if spec.get("catalog_key"):
                 body["catalog_key"] = spec["catalog_key"]
             m = client.request("POST", f"/api/babies/{baby_id}/milestones", body)

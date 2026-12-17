@@ -16,6 +16,7 @@ import {
   type CatalogMilestone,
   type Measurement,
   type Milestone,
+  type MilestoneKind,
   type MilestoneMedia,
   type Tip,
 } from '../api'
@@ -49,6 +50,7 @@ import { useConfirmDialog } from '../lib/useConfirmDialog'
 import './BabyDetailPage.css'
 
 type MilestoneView = 'catalog' | 'timeline'
+type MomentKind = MilestoneKind
 
 type AgeBand = {
   key: string
@@ -90,6 +92,18 @@ function categoryLabel(category: string, t: TFunction): string {
       return t('categoryFood')
     case 'social':
       return t('categorySocial')
+    case 'arrival':
+      return t('categoryArrival')
+    case 'people':
+      return t('categoryPeople')
+    case 'outings':
+      return t('categoryOutings')
+    case 'everyday':
+      return t('categoryEveryday')
+    case 'celebrations':
+      return t('categoryCelebrations')
+    case 'firsts_home':
+      return t('categoryFirstsHome')
     default:
       return category
   }
@@ -266,6 +280,7 @@ export function BabyDetailPage() {
   const [measurements, setMeasurements] = useState<Measurement[]>([])
   const [milestones, setMilestones] = useState<Milestone[]>([])
   const [catalog, setCatalog] = useState<CatalogMilestone[]>([])
+  const [memoryCatalog, setMemoryCatalog] = useState<CatalogMilestone[]>([])
   const [tips, setTips] = useState<Tip[]>([])
   const [weight, setWeight] = useState('')
   const [height, setHeight] = useState('')
@@ -276,13 +291,16 @@ export function BabyDetailPage() {
   const [saving, setSaving] = useState(false)
   const [avatarBusy, setAvatarBusy] = useState(false)
   const [error, setError] = useState('')
+  const [momentKind, setMomentKind] = useState<MomentKind>('developmental')
   const [milestoneView, setMilestoneView] = useState<MilestoneView>('catalog')
   const [editingMilestoneId, setEditingMilestoneId] = useState<number | null>(null)
+  const [addingCustomMemory, setAddingCustomMemory] = useState(false)
   const [msTitle, setMsTitle] = useState('')
   const [msDate, setMsDate] = useState(() => toDateInputValue())
   const [msNotes, setMsNotes] = useState('')
   const [msSaving, setMsSaving] = useState(false)
   const lang = i18n.language
+  const isMemory = momentKind === 'memory'
 
   const resetMeasureForm = useCallback(() => {
     setWeight('')
@@ -295,6 +313,7 @@ export function BabyDetailPage() {
 
   const resetMilestoneForm = useCallback(() => {
     setEditingMilestoneId(null)
+    setAddingCustomMemory(false)
     setMsTitle('')
     setMsDate(toDateInputValue())
     setMsNotes('')
@@ -302,17 +321,19 @@ export function BabyDetailPage() {
 
   const load = useCallback(async () => {
     try {
-      const [b, m, ms, cat, tipList] = await Promise.all([
+      const [b, m, ms, cat, memCat, tipList] = await Promise.all([
         api.getBaby(id),
         api.listMeasurements(id),
         api.listMilestones(id),
         api.milestoneCatalog(),
+        api.memoryCatalog(),
         api.listTips(id, lang),
       ])
       setBaby(b)
       setMeasurements(m)
       setMilestones(ms)
       setCatalog(cat)
+      setMemoryCatalog(memCat)
       setTips(tipList)
       setError('')
     } catch (err) {
@@ -394,18 +415,23 @@ export function BabyDetailPage() {
     try {
       await api.createMilestone(id, {
         title,
+        kind: momentKind,
         catalog_key: item.key,
         achieved_at: new Date().toISOString().slice(0, 10),
       })
       await load()
-      toast({ message: t('milestoneAdded', { title }) })
+      toast({
+        message: t(isMemory ? 'memoryAdded' : 'milestoneAdded', { title }),
+      })
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     }
   }
 
   function startEditMilestone(m: Milestone) {
+    setAddingCustomMemory(false)
     setEditingMilestoneId(m.id)
+    setMomentKind(m.kind === 'memory' ? 'memory' : 'developmental')
     setMsTitle(m.title)
     setMsDate(m.achieved_at ?? toDateInputValue())
     setMsNotes(m.notes ?? '')
@@ -413,22 +439,44 @@ export function BabyDetailPage() {
     document.getElementById('milestones')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
+  function startAddCustomMemory() {
+    setEditingMilestoneId(null)
+    setAddingCustomMemory(true)
+    setMsTitle('')
+    setMsDate(toDateInputValue())
+    setMsNotes('')
+    setMomentKind('memory')
+    document.getElementById('milestones')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   async function onSaveMilestone(e: FormEvent) {
     e.preventDefault()
-    if (editingMilestoneId == null) return
     const title = msTitle.trim()
     if (!title) return
     setMsSaving(true)
     setError('')
     try {
-      await api.updateMilestone(id, editingMilestoneId, {
-        title,
-        achieved_at: msDate.trim() || null,
-        notes: msNotes.trim() ? msNotes.trim() : null,
-      })
+      if (editingMilestoneId != null) {
+        await api.updateMilestone(id, editingMilestoneId, {
+          title,
+          achieved_at: msDate.trim() || null,
+          notes: msNotes.trim() ? msNotes.trim() : null,
+        })
+        toast({ message: t(isMemory ? 'memoryUpdated' : 'milestoneUpdated') })
+      } else if (addingCustomMemory) {
+        await api.createMilestone(id, {
+          title,
+          kind: 'memory',
+          achieved_at: msDate.trim() || undefined,
+          notes: msNotes.trim() ? msNotes.trim() : undefined,
+        })
+        toast({ message: t('memoryAdded', { title }) })
+        setMilestoneView('timeline')
+      } else {
+        return
+      }
       resetMilestoneForm()
       await load()
-      toast({ message: t('milestoneUpdated') })
     } catch (err) {
       toast({ tone: 'error', message: errorMessage(err, t('genericError')) })
     } finally {
@@ -437,9 +485,10 @@ export function BabyDetailPage() {
   }
 
   async function removeMilestone(m: Milestone) {
+    const memory = m.kind === 'memory'
     const ok = await confirm({
       title: t('delete'),
-      message: t('confirmDeleteMilestone'),
+      message: t(memory ? 'confirmDeleteMemory' : 'confirmDeleteMilestone'),
       confirmLabel: t('delete'),
       danger: true,
     })
@@ -449,7 +498,7 @@ export function BabyDetailPage() {
       await api.deleteMilestone(id, m.id)
       if (editingMilestoneId === m.id) resetMilestoneForm()
       await load()
-      toast({ message: t('milestoneDeleted') })
+      toast({ message: t(memory ? 'memoryDeleted' : 'milestoneDeleted') })
     } catch (err) {
       toast({ tone: 'error', message: errorMessage(err, t('genericError')) })
     }
@@ -485,17 +534,22 @@ export function BabyDetailPage() {
     }
   }
 
+  const activeCatalog = isMemory ? memoryCatalog : catalog
+  const kindMilestones = useMemo(
+    () => milestones.filter((m) => (m.kind ?? 'developmental') === momentKind),
+    [milestones, momentKind],
+  )
   const achievedKeys = useMemo(
-    () => new Set(milestones.map((m) => m.catalog_key).filter(Boolean)),
-    [milestones],
+    () => new Set(kindMilestones.map((m) => m.catalog_key).filter(Boolean)),
+    [kindMilestones],
   )
   const upcoming = useMemo(
     () =>
-      catalog
+      activeCatalog
         .filter((c) => !achievedKeys.has(c.key))
         .slice()
         .sort((a, b) => a.typical_days_from - b.typical_days_from || a.key.localeCompare(b.key)),
-    [catalog, achievedKeys],
+    [activeCatalog, achievedKeys],
   )
   const catalogByBand = useMemo(() => {
     const groups: { band: AgeBand; items: CatalogMilestone[] }[] = []
@@ -507,7 +561,7 @@ export function BabyDetailPage() {
   }, [upcoming])
   const timelineMilestones = useMemo(
     () =>
-      milestones
+      kindMilestones
         .filter((m) => m.achieved_at)
         .slice()
         .sort((a, b) => {
@@ -516,20 +570,31 @@ export function BabyDetailPage() {
           if (aTime !== bTime) return aTime - bTime
           return a.id - b.id
         }),
-    [milestones],
+    [kindMilestones],
   )
 
   const focusMilestoneId = Number(/^#milestone-(\d+)$/.exec(hash)?.[1] ?? NaN) || null
   const scrolledHash = useRef<string | null>(null)
 
   useEffect(() => {
-    if (focusMilestoneId != null) setMilestoneView('timeline')
-  }, [focusMilestoneId])
+    if (focusMilestoneId == null) return
+    const focused = milestones.find((m) => m.id === focusMilestoneId)
+    if (focused) setMomentKind(focused.kind === 'memory' ? 'memory' : 'developmental')
+    setMilestoneView('timeline')
+  }, [focusMilestoneId, milestones])
+
+  useEffect(() => {
+    if (hash === '#memories') setMomentKind('memory')
+  }, [hash])
 
   useEffect(() => {
     if (!hash || scrolledHash.current === hash || !baby) return
     const target =
-      focusMilestoneId != null ? `milestone-${focusMilestoneId}` : hash === '#milestones' ? 'milestones' : null
+      focusMilestoneId != null
+        ? `milestone-${focusMilestoneId}`
+        : hash === '#milestones' || hash === '#memories'
+          ? 'milestones'
+          : null
     if (!target) return
     if (focusMilestoneId != null && milestoneView !== 'timeline') return
     const el = document.getElementById(target)
@@ -733,10 +798,10 @@ export function BabyDetailPage() {
       </Section>
 
       <Section
-        title={t('milestones')}
+        title={t('moments')}
         icon="star"
         id="milestones"
-        description={t('milestonesMediaHint')}
+        description={t(isMemory ? 'momentsMemoriesHint' : 'momentsHint')}
         action={
           <>
             <ButtonLink to={`/babies/${id}/firsts`} variant="secondary" size="sm" icon="star">
@@ -749,6 +814,19 @@ export function BabyDetailPage() {
         }
       >
         <SegmentedControl
+          label={t('momentsKindLabel')}
+          value={momentKind}
+          stretch
+          onChange={(value) => {
+            setMomentKind(value)
+            resetMilestoneForm()
+          }}
+          options={[
+            { value: 'developmental', label: t('momentsKindMilestones'), icon: 'star' },
+            { value: 'memory', label: t('momentsKindMemories'), icon: 'heart' },
+          ]}
+        />
+        <SegmentedControl
           label={t('milestonesViewLabel')}
           value={milestoneView}
           stretch
@@ -759,7 +837,15 @@ export function BabyDetailPage() {
           ]}
         />
 
-        {editingMilestoneId != null && (
+        {isMemory && milestoneView === 'catalog' && !addingCustomMemory && editingMilestoneId == null && (
+          <div className="form-actions">
+            <Button type="button" variant="secondary" icon="plus" onClick={startAddCustomMemory}>
+              {t('addCustomMemory')}
+            </Button>
+          </div>
+        )}
+
+        {(editingMilestoneId != null || addingCustomMemory) && (
           <form className="form inline-form" onSubmit={onSaveMilestone}>
             <TextField
               label={t('milestoneTitle')}
@@ -786,7 +872,7 @@ export function BabyDetailPage() {
                 busy={msSaving}
                 disabled={!msTitle.trim()}
               >
-                {t('saveMilestone')}
+                {t(isMemory ? 'saveMemory' : 'saveMilestone')}
               </Button>
               <Button type="button" variant="ghost" onClick={resetMilestoneForm}>
                 {t('cancel')}
@@ -799,8 +885,8 @@ export function BabyDetailPage() {
           upcoming.length === 0 ? (
             <EmptyState
               icon="star"
-              title={t('milestonesCatalogEmpty')}
-              body={t('milestonesCatalogEmptyHint')}
+              title={t(isMemory ? 'memoriesCatalogEmpty' : 'milestonesCatalogEmpty')}
+              body={t(isMemory ? 'memoriesCatalogEmptyHint' : 'milestonesCatalogEmptyHint')}
             />
           ) : (
             <div className="catalog">
@@ -831,8 +917,8 @@ export function BabyDetailPage() {
         ) : timelineMilestones.length === 0 ? (
           <EmptyState
             icon="clock"
-            title={t('milestonesTimelineEmpty')}
-            body={t('milestonesTimelineEmptyHint')}
+            title={t(isMemory ? 'memoriesTimelineEmpty' : 'milestonesTimelineEmpty')}
+            body={t(isMemory ? 'memoriesTimelineEmptyHint' : 'milestonesTimelineEmptyHint')}
           />
         ) : (
           <ol className="milestone-timeline">
@@ -843,6 +929,7 @@ export function BabyDetailPage() {
                   })
                 : null
               const note = notesSnippet(m.notes)
+              const editLabel = m.kind === 'memory' ? t('editMemory') : t('editMilestone')
               return (
                 <li
                   key={m.id}
@@ -868,8 +955,8 @@ export function BabyDetailPage() {
                           size="sm"
                           icon="edit"
                           iconOnly
-                          aria-label={t('editMilestone')}
-                          title={t('editMilestone')}
+                          aria-label={editLabel}
+                          title={editLabel}
                           onClick={() => startEditMilestone(m)}
                         />
                         <Button

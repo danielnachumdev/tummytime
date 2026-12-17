@@ -4,7 +4,7 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session, joinedload
 from starlette.background import BackgroundTask
@@ -19,12 +19,13 @@ from tummytime.schemas import (
     MeasurementOut,
     MeasurementUpdate,
     MilestoneCreate,
+    MilestoneKind,
     MilestoneMediaOut,
     MilestoneOut,
     MilestoneUpdate,
     TipOut,
 )
-from tummytime.tips_seed import MILESTONE_CATALOG
+from tummytime.tips_seed import MEMORY_CATALOG, MILESTONE_CATALOG
 from tummytime.who_percentiles import percentile
 
 router = APIRouter(prefix="/api")
@@ -58,15 +59,41 @@ def _media_out(baby_id: int, media: MilestoneMedia) -> MilestoneMediaOut:
 
 def _milestone_out(m: Milestone) -> MilestoneOut:
     media_rows = sorted(m.media, key=lambda row: (row.created_at, row.id))
+    kind: MilestoneKind = "memory" if m.kind == "memory" else "developmental"
     return MilestoneOut(
         id=m.id,
         baby_id=m.baby_id,
+        kind=kind,
         catalog_key=m.catalog_key,
         title=m.title,
         achieved_at=m.achieved_at,
         notes=m.notes,
         media=[_media_out(m.baby_id, row) for row in media_rows],
     )
+
+
+def _resolve_catalog_row(catalog_key: str | None) -> tuple[dict | None, MilestoneKind | None]:
+    if not catalog_key:
+        return None, None
+    for row in MEMORY_CATALOG:
+        if row["key"] == catalog_key:
+            return row, "memory"
+    for row in MILESTONE_CATALOG:
+        if row["key"] == catalog_key:
+            return row, "developmental"
+    return None, None
+
+
+def _resolve_kind(
+    body_kind: MilestoneKind | None,
+    catalog_key: str | None,
+) -> MilestoneKind:
+    if body_kind is not None:
+        return body_kind
+    _row, catalog_kind = _resolve_catalog_row(catalog_key)
+    if catalog_kind is not None:
+        return catalog_kind
+    return "developmental"
 
 
 def _get_milestone(baby_id: int, milestone_id: int, db: Session) -> Milestone:
@@ -191,20 +218,27 @@ def milestone_catalog() -> list[CatalogMilestoneOut]:
     return [CatalogMilestoneOut(**row) for row in MILESTONE_CATALOG]
 
 
+@router.get("/memory-catalog", response_model=list[CatalogMilestoneOut])
+def memory_catalog() -> list[CatalogMilestoneOut]:
+    return [CatalogMilestoneOut(**row) for row in MEMORY_CATALOG]
+
+
 @router.get("/babies/{baby_id}/milestones", response_model=list[MilestoneOut])
 def list_milestones(
     baby_id: int,
+    kind: MilestoneKind | None = Query(None),
     ctx: AuthContext = Depends(require_perm("milestones:read")),
     db: Session = Depends(get_db),
 ) -> list[MilestoneOut]:
     require_baby(baby_id, ctx, db)
-    rows = (
+    q = (
         db.query(Milestone)
         .options(joinedload(Milestone.media))
         .filter(Milestone.baby_id == baby_id)
-        .order_by(Milestone.achieved_at.is_(None), Milestone.achieved_at.desc())
-        .all()
     )
+    if kind is not None:
+        q = q.filter(Milestone.kind == kind)
+    rows = q.order_by(Milestone.achieved_at.is_(None), Milestone.achieved_at.desc()).all()
     return [_milestone_out(r) for r in rows]
 
 
@@ -217,12 +251,23 @@ def create_milestone(
 ) -> MilestoneOut:
     require_baby(baby_id, ctx, db)
     title = body.title.strip()
-    if body.catalog_key:
-        cat = next((c for c in MILESTONE_CATALOG if c["key"] == body.catalog_key), None)
-        if cat:
-            title = cat["title_en"]
+    cat, _catalog_kind = _resolve_catalog_row(body.catalog_key)
+    if cat is not None:
+        title = cat["title_en"]
+    kind = _resolve_kind(body.kind, body.catalog_key)
+    if (
+        body.kind is not None
+        and body.catalog_key
+        and _catalog_kind is not None
+        and body.kind != _catalog_kind
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=f"catalog_key {body.catalog_key!r} belongs to kind {_catalog_kind!r}",
+        )
     m = Milestone(
         baby_id=baby_id,
+        kind=kind,
         catalog_key=body.catalog_key,
         title=title,
         achieved_at=body.achieved_at,

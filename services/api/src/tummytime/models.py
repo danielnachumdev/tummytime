@@ -165,6 +165,9 @@ class Milestone(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     baby_id: Mapped[int] = mapped_column(ForeignKey("babies.id"), nullable=False)
+    kind: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="developmental", server_default="developmental"
+    )
     catalog_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     achieved_at: Mapped[date | None] = mapped_column(Date, nullable=True)
