@@ -2,31 +2,34 @@ from datetime import date
 
 from tests.unit.auth.base import AuthTestCase
 from tummytime.models import ApiToken
+from tummytime.schemas import ApiTokenOut, BabyOut, ErrorBody, RoleOut, UserOut
 from tummytime.security import api_token_hasher
 
 
 class TestApiTokens(AuthTestCase):
     def test_token_mint_list_revoke_and_bearer_auth(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch, with_baby=False):
-            role_names = {row["name"] for row in self.http.get("/api/tokens/roles").json()}
+            role_names = {
+                row.name for row in self.http.get("/api/tokens/roles").parse_list(RoleOut)
+            }
             assert "agent_worker" in role_names
             assert "agent_care" in role_names
             assert "parent" in role_names
             body = self.mint_named_token(name="Care Agent", role_name="agent_worker")
-            raw = body["token"]
+            raw = body.token
             assert raw.startswith("tt_")
-            assert body["name"] == "Care Agent"
-            assert body["role_name"] == "agent_worker"
-            assert body["revoked_at"] is None
-            token_id = body["id"]
+            assert body.name == "Care Agent"
+            assert body.role_name == "agent_worker"
+            assert body.revoked_at is None
+            token_id = body.id
             self._assert_token_hashed(token_id, raw)
-            rows = self.http.get("/api/tokens").json()
+            rows = self.http.get("/api/tokens").parse_list(ApiTokenOut)
             assert len(rows) == 1
-            assert "token" not in rows[0]
-            assert rows[0]["id"] == token_id
+            assert not hasattr(rows[0], "token") or "token" not in rows[0].model_dump()
+            assert rows[0].id == token_id
             self._assert_bearer_can_log_care(raw)
-            revoked = self.http.post(f"/api/tokens/{token_id}/revoke")
-            assert revoked.json()["revoked_at"] is not None
+            revoked = self.http.post(f"/api/tokens/{token_id}/revoke").parse(ApiTokenOut)
+            assert revoked.revoked_at is not None
             self._assert_revoked_token_dead(raw)
 
     def test_token_rejects_unassignable_role_and_requires_auth(self, tmp_path, monkeypatch) -> None:
@@ -35,11 +38,11 @@ class TestApiTokens(AuthTestCase):
             bogus = self.http.post(
                 "/api/tokens", json={"name": "x", "role_id": 999999}, expect_status=400
             )
-            assert "Unknown role_id" in bogus.json()["detail"]
+            assert "Unknown role_id" in str(bogus.parse(ErrorBody).detail)
             plain = self.mint_named_token(name="full")
-            assert plain["role_id"] is None
-            raw = plain["token"]
-            assert len(self.bearer_http(raw).get("/api/tokens").json()) >= 1
+            assert plain.role_id is None
+            raw = plain.token
+            assert len(self.bearer_http(raw).get("/api/tokens").parse_list(ApiTokenOut)) >= 1
 
     def test_revoke_unknown_token_is_404(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch, with_baby=False):
@@ -57,11 +60,15 @@ class TestApiTokens(AuthTestCase):
 
     def _assert_bearer_can_log_care(self, raw: str) -> None:
         bearer = self.bearer_http(raw)
-        assert bearer.get("/api/auth/me").json()["email"] == "parent@example.com"
+        assert bearer.get("/api/auth/me").parse(UserOut).email == "parent@example.com"
         bearer.get("/api/tokens", expect_status=403)
-        baby_id = bearer.post(
-            "/api/babies", json={"name": "Demo", "birth_date": date.today().isoformat()}
-        ).json()["id"]
+        baby_id = (
+            bearer.post(
+                "/api/babies", json={"name": "Demo", "birth_date": date.today().isoformat()}
+            )
+            .parse(BabyOut)
+            .id
+        )
         bearer.post(f"/api/babies/{baby_id}/events", json={"kind": "pee"})
         bearer.get("/api/reminders", expect_status=403)
 
@@ -73,7 +80,7 @@ class TestApiTokens(AuthTestCase):
             "/api/auth/login",
             json={"email": "parent@example.com", "password": self.default_password},
         )
-        assert self.http.get("/api/tokens").json() == []
-        with_revoked = self.http.get("/api/tokens?include_revoked=true")
-        assert len(with_revoked.json()) == 1
-        assert with_revoked.json()[0]["revoked_at"] is not None
+        assert self.http.get("/api/tokens").parse_list(ApiTokenOut) == []
+        with_revoked = self.http.get("/api/tokens?include_revoked=true").parse_list(ApiTokenOut)
+        assert len(with_revoked) == 1
+        assert with_revoked[0].revoked_at is not None

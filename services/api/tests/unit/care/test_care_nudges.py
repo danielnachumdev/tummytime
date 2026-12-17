@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from tests.unit.care.base import CareTestCase
 from tummytime.care_nudges import collect_active_nudges, nudge_prefs
 from tummytime.models import User
+from tummytime.schemas import CareNudgesOut, UserOut
 
 
 class TestCareNudges(CareTestCase):
@@ -21,7 +22,7 @@ class TestCareNudges(CareTestCase):
             assert baby_id is not None
             old = (datetime.now(UTC) - timedelta(hours=5)).isoformat().replace("+00:00", "Z")
             self.log_care_event(baby_id, "feed_left", recorded_at=old)
-            assert self.http.get("/api/me/nudges").json()["nudges"] == []
+            assert self.http.get("/api/me/nudges").parse(CareNudgesOut).nudges == []
             patched = self.http.patch(
                 "/api/me/preferences",
                 json={
@@ -31,12 +32,12 @@ class TestCareNudges(CareTestCase):
                     "nudge_diaper_gap": False,
                     "nudge_measurement_gap": False,
                 },
-            ).json()
-            assert patched["preferences"]["nudges_enabled"] is True
-            nudges = self.http.get("/api/me/nudges").json()["nudges"]
+            ).parse(UserOut)
+            assert patched.preferences.nudges_enabled is True
+            nudges = self.http.get("/api/me/nudges").parse(CareNudgesOut).nudges
             assert len(nudges) == 1
-            assert nudges[0]["kind"] == "feed_gap"
-            assert "No feed logged" in nudges[0]["body"]
+            assert nudges[0].kind == "feed_gap"
+            assert "No feed logged" in nudges[0].body
 
     def test_collect_active_skips_when_master_off(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch, with_baby=False):

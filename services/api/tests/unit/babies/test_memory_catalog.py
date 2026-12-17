@@ -1,4 +1,7 @@
+from datetime import date
+
 from tests.unit.babies.base import BabiesTestCase
+from tummytime.schemas import CatalogMilestoneOut, MilestoneCreate, MilestoneOut
 from tummytime.tips_seed import MEMORY_CATALOG, MILESTONE_CATALOG
 
 MEMORY_CATEGORIES = {"arrival", "people", "outings", "everyday", "celebrations", "firsts_home"}
@@ -21,9 +24,9 @@ class TestMemoryCatalog(BabiesTestCase):
 
     def test_memory_catalog_endpoint(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        body = self.http.get("/api/memory-catalog").json()
+        body = self.http.get("/api/memory-catalog").parse_list(CatalogMilestoneOut)
         assert len(body) == len(MEMORY_CATALOG)
-        assert all("category" in item for item in body)
+        assert all(item.category for item in body)
 
 
 class TestMilestoneKind(BabiesTestCase):
@@ -33,15 +36,15 @@ class TestMilestoneKind(BabiesTestCase):
             assert baby_id is not None
             row = self.http.post(
                 f"/api/babies/{baby_id}/milestones",
-                json={
-                    "title": "My first photo",
-                    "catalog_key": "first_photo",
-                    "achieved_at": "2026-01-02",
-                },
-            ).json()
-            assert row["kind"] == "memory"
-            assert row["catalog_key"] == "first_photo"
-            assert row["title"] == "My first photo"
+                json=MilestoneCreate(
+                    title="My first photo",
+                    catalog_key="first_photo",
+                    achieved_at=date(2026, 1, 2),
+                ),
+            ).parse(MilestoneOut)
+            assert row.kind == "memory"
+            assert row.catalog_key == "first_photo"
+            assert row.title == "My first photo"
 
     def test_create_custom_memory_with_kind(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch) as fam:
@@ -49,16 +52,16 @@ class TestMilestoneKind(BabiesTestCase):
             assert baby_id is not None
             row = self.http.post(
                 f"/api/babies/{baby_id}/milestones",
-                json={
-                    "title": "Meeting aunt Maya",
-                    "kind": "memory",
-                    "achieved_at": "2026-01-05",
-                    "notes": "demo note",
-                },
-            ).json()
-            assert row["kind"] == "memory"
-            assert row["catalog_key"] is None
-            assert row["title"] == "Meeting aunt Maya"
+                json=MilestoneCreate(
+                    title="Meeting aunt Maya",
+                    kind="memory",
+                    achieved_at=date(2026, 1, 5),
+                    notes="demo note",
+                ),
+            ).parse(MilestoneOut)
+            assert row.kind == "memory"
+            assert row.catalog_key is None
+            assert row.title == "Meeting aunt Maya"
 
     def test_list_filter_by_kind(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch) as fam:
@@ -66,32 +69,32 @@ class TestMilestoneKind(BabiesTestCase):
             assert baby_id is not None
             self.http.post(
                 f"/api/babies/{baby_id}/milestones",
-                json={
-                    "title": "Social smile",
-                    "catalog_key": "smiles",
-                    "achieved_at": "2026-01-10",
-                },
+                json=MilestoneCreate(
+                    title="Social smile",
+                    catalog_key="smiles",
+                    achieved_at=date(2026, 1, 10),
+                ),
             )
             self.http.post(
                 f"/api/babies/{baby_id}/milestones",
-                json={
-                    "title": "Kiss from mom",
-                    "catalog_key": "kiss_from_mom",
-                    "achieved_at": "2026-01-03",
-                },
+                json=MilestoneCreate(
+                    title="Kiss from mom",
+                    catalog_key="kiss_from_mom",
+                    achieved_at=date(2026, 1, 3),
+                ),
             )
-            all_rows = self.http.get(f"/api/babies/{baby_id}/milestones").json()
+            all_rows = self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(MilestoneOut)
             memories = self.http.get(
                 f"/api/babies/{baby_id}/milestones", params={"kind": "memory"}
-            ).json()
+            ).parse_list(MilestoneOut)
             developmental = self.http.get(
                 f"/api/babies/{baby_id}/milestones", params={"kind": "developmental"}
-            ).json()
+            ).parse_list(MilestoneOut)
             assert len(all_rows) >= 2
-            assert all(r["kind"] == "memory" for r in memories)
-            assert all(r["kind"] == "developmental" for r in developmental)
-            assert {r["catalog_key"] for r in memories} == {"kiss_from_mom"}
-            assert {r["catalog_key"] for r in developmental} == {"smiles"}
+            assert all(r.kind == "memory" for r in memories)
+            assert all(r.kind == "developmental" for r in developmental)
+            assert {r.catalog_key for r in memories} == {"kiss_from_mom"}
+            assert {r.catalog_key for r in developmental} == {"smiles"}
 
     def test_kind_catalog_mismatch_rejected(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch) as fam:
@@ -99,11 +102,11 @@ class TestMilestoneKind(BabiesTestCase):
             assert baby_id is not None
             self.http.post(
                 f"/api/babies/{baby_id}/milestones",
-                json={
-                    "title": "My first photo",
-                    "catalog_key": "first_photo",
-                    "kind": "developmental",
-                },
+                json=MilestoneCreate(
+                    title="My first photo",
+                    catalog_key="first_photo",
+                    kind="developmental",
+                ),
                 expect_status=400,
             )
 
@@ -112,4 +115,4 @@ class TestMilestoneKind(BabiesTestCase):
             baby_id = fam.baby_id
             assert baby_id is not None
             row = self.create_milestone(baby_id, title="Custom first", achieved_at="2026-01-01")
-            assert row["kind"] == "developmental"
+            assert row.kind == "developmental"

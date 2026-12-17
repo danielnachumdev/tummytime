@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from fastapi.testclient import TestClient
 
 from tests.shared.http import HttpClient
+from tummytime.schemas import UserOut
 
 
 @dataclass
@@ -13,5 +14,5 @@ class FamilyScene:
 
     client: TestClient
     http: HttpClient
-    user: dict
+    user: UserOut
     baby_id: int | None = None

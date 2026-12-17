@@ -1,6 +1,7 @@
 """Public registration is open only on an empty install; then invite-only."""
 
 from tests.unit.auth.base import AuthTestCase
+from tummytime.schemas import ErrorBody, RegistrationOpenOut, UserOut
 
 
 class TestRegistrationInviteOnly(AuthTestCase):
@@ -8,14 +9,14 @@ class TestRegistrationInviteOnly(AuthTestCase):
         self, tmp_path, monkeypatch
     ) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        assert self.http.get("/api/auth/registration-open").json() == {"open": True}
+        assert self.http.get("/api/auth/registration-open").parse(RegistrationOpenOut).open is True
         first = self.register_parent(
             email="admin@example.com",
             display_name="Admin",
         )
-        assert first["role"] == "parent"
-        assert first["is_app_admin"] is True
-        assert self.http.get("/api/auth/registration-open").json() == {"open": False}
+        assert first.role == "parent"
+        assert first.is_app_admin is True
+        assert self.http.get("/api/auth/registration-open").parse(RegistrationOpenOut).open is False
         blocked = self.http.post(
             "/api/auth/register",
             json={
@@ -26,9 +27,9 @@ class TestRegistrationInviteOnly(AuthTestCase):
             },
             expect_status=403,
         )
-        assert "invite" in blocked.json()["detail"].lower()
+        assert "invite" in str(blocked.parse(ErrorBody).detail).lower()
         invite = self.create_invite()
-        token = invite["token"]
+        token = invite.token
         self.logout()
         accepted = self.http.post(
             "/api/auth/accept-invite",
@@ -38,10 +39,10 @@ class TestRegistrationInviteOnly(AuthTestCase):
                 "display_name": "Partner",
                 "password": "password1234",
             },
-        )
-        assert accepted.json()["role"] == "parent"
-        assert accepted.json()["family_name"] == "Example Family"
-        assert self.http.get("/api/auth/registration-open").json() == {"open": False}
+        ).parse(UserOut)
+        assert accepted.role == "parent"
+        assert accepted.family_name == "Example Family"
+        assert self.http.get("/api/auth/registration-open").parse(RegistrationOpenOut).open is False
         self.http.post(
             "/api/auth/register",
             json={

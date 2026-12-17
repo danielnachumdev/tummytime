@@ -158,17 +158,20 @@ class TestWrapped(CareTestCase):
                 f"/api/babies/{baby_id}/measurements",
                 json={"weight_kg": 7.0, "height_cm": 62.0, "recorded_at": "2026-08-01"},
             )
+            from tummytime.schemas import WrappedReportOut
+
             data = self.http.get(
                 f"/api/babies/{baby_id}/wrapped?year=2026&tz_offset_minutes=0"
-            ).json()
-            assert data["baby_name"] == "Demo Baby"
-            assert data["period_kind"] == "year"
-            assert data["year"] == 2026
-            assert data["total_events"] == 12
-            assert data["enough_data"] is True
-            assert data["milestone_count"] == 1
-            assert data["growth"]["start_weight_kg"] == 5.0
-            assert data["growth"]["end_weight_kg"] == 7.0
+            ).parse(WrappedReportOut)
+            assert data.baby_name == "Demo Baby"
+            assert data.period_kind == "year"
+            assert data.year == 2026
+            assert data.total_events == 12
+            assert data.enough_data is True
+            assert data.milestone_count == 1
+            assert data.growth is not None
+            assert data.growth.start_weight_kg == 5.0
+            assert data.growth.end_weight_kg == 7.0
 
     def test_wrapped_requires_auth(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch, birth_date=date(2025, 6, 1)) as fam:

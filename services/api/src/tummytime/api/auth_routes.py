@@ -26,6 +26,7 @@ from tummytime.schemas import (
     RegisterBody,
     RegistrationOpenOut,
     UserOut,
+    UserPreferences,
 )
 from tummytime.security import api_token_hasher, hash_password, session_codec, verify_password
 from tummytime.seed import rbac_seeder
@@ -52,12 +53,13 @@ def _usable_invite(db: Session, raw_token: str) -> FamilyInvite:
     return invite
 
 
-def _prefs(user: User) -> dict:
+def _prefs(user: User) -> UserPreferences:
     try:
         data = json.loads(user.preferences_json or "{}")
-        return data if isinstance(data, dict) else {}
+        raw = data if isinstance(data, dict) else {}
     except json.JSONDecodeError:
-        return {}
+        raw = {}
+    return UserPreferences.model_validate(raw)
 
 
 def _ensure_rbac(db: Session) -> None:
@@ -74,9 +76,7 @@ def _registration_open(db: Session) -> bool:
     return int(count) == 0
 
 
-def _user_out(
-    db: Session, user: User, *, principal: Principal | None = None
-) -> UserOut:
+def _user_out(db: Session, user: User, *, principal: Principal | None = None) -> UserOut:
     membership = (
         db.query(FamilyMembership).filter(FamilyMembership.user_id == user.id).one_or_none()
     )
@@ -145,11 +145,7 @@ def register(body: RegisterBody, response: Response, db: Session = Depends(get_d
     family = Family(name=body.family_name.strip())
     db.add(family)
     db.flush()
-    db.add(
-        FamilyMembership(
-            family_id=family.id, user_id=user.id, role=DEFAULT_MEMBERSHIP_ROLE
-        )
-    )
+    db.add(FamilyMembership(family_id=family.id, user_id=user.id, role=DEFAULT_MEMBERSHIP_ROLE))
     _ensure_rbac(db)
     set_user_app_admin(db, user.id, enabled=True)
     db.commit()
@@ -190,7 +186,7 @@ def patch_preferences(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ) -> UserOut:
-    prefs = _prefs(user)
+    prefs = _prefs(user).model_dump()
     if body.theme is not None:
         prefs["theme"] = body.theme
     if body.locale is not None:

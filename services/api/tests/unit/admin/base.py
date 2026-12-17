@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from tests.shared.http import HttpClient
 from tests.unit.base import ApiTestCase, AppAdminFixture, InviteCreator
+from tummytime.schemas import AdminFamilyOut, UserOut
 
 
 class AdminTestCase(ApiTestCase):
@@ -37,7 +38,9 @@ class AdminTestCase(ApiTestCase):
                 setattr(self, attr, None)
 
     @contextmanager
-    def admin_session(self, tmp_path: Path, monkeypatch: Any) -> Iterator[tuple[TestClient, dict]]:
+    def admin_session(
+        self, tmp_path: Path, monkeypatch: Any
+    ) -> Iterator[tuple[TestClient, UserOut]]:
         admin, admin_user = self.fx.boot_admin(tmp_path, monkeypatch)
         self.admin = admin
         self.admin_user = admin_user
@@ -50,7 +53,7 @@ class AdminTestCase(ApiTestCase):
     @contextmanager
     def admin_with_parent(
         self, tmp_path: Path, monkeypatch: Any
-    ) -> Iterator[tuple[TestClient, dict, TestClient, dict]]:
+    ) -> Iterator[tuple[TestClient, UserOut, TestClient, UserOut]]:
         admin, admin_user, parent, parent_user = self.fx.prepare_with_parent(tmp_path, monkeypatch)
         self.admin = admin
         self.admin_user = admin_user
@@ -64,14 +67,14 @@ class AdminTestCase(ApiTestCase):
             self.logout(admin)
             self.logout(parent)
 
-    def create_admin_family(self, name: str = "Other Family") -> dict:
+    def create_admin_family(self, name: str = "Other Family") -> AdminFamilyOut:
         return self.fx.create_family(self.admin_http, name)
 
     def mint_admin_token(self, *, name: str = "agent", role_id: int | None = None) -> str:
         return self.fx.mint_token(self.admin, name=name, role_id=role_id)
 
     def invite_parent_token(self, *, family_id: int | None = None) -> str:
-        return InviteCreator().create(self.admin_http, family_id=family_id)["token"]
+        return InviteCreator().create(self.admin_http, family_id=family_id).token
 
     def bearer_for(self, token: str) -> HttpClient:
         return self.bearer_http(token)

@@ -29,6 +29,7 @@ from tummytime.db import database
 from tummytime.logging_config import configure_logging
 from tummytime.reminder_engine import evaluate_reminders
 from tummytime.routine_seed import seed_routine_items
+from tummytime.schemas import HealthOut
 from tummytime.seed import rbac_seeder
 from tummytime.tips_seed import seed_tips
 from tummytime.trace import TraceContext
@@ -105,15 +106,13 @@ def create_app() -> FastAPI:
     )
     app.add_middleware(TraceContextMiddleware)
 
-    @app.get("/api/health")
-    def health() -> dict[str, str]:
-        body: dict[str, str] = {
-            "status": "ok",
-            "version": get_settings().running_version,
-        }
-        if build_id:
-            body["build_id"] = build_id
-        return body
+    @app.get("/api/health", response_model=HealthOut)
+    def health() -> HealthOut:
+        return HealthOut(
+            status="ok",
+            version=get_settings().running_version,
+            build_id=build_id or None,
+        )
 
     app.include_router(auth_routes.router)
     app.include_router(admin_routes.router)

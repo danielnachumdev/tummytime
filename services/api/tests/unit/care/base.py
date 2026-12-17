@@ -5,11 +5,16 @@ from contextlib import contextmanager
 from io import BytesIO
 from typing import Any
 
+from tests.shared.http import HttpResponse
 from tests.unit.base import ApiTestCase, FamilyScene
+from tummytime.schemas import CareEventImportResult, UserOut
 
 
 class CareTestCase(ApiTestCase):
     """Arrange helpers for care events, routines, nudges, and timers."""
+
+    owner: UserOut
+    partner: UserOut
 
     def teardown_method(self) -> None:
         for attr in (
@@ -51,15 +56,14 @@ class CareTestCase(ApiTestCase):
         *,
         filename: str = "events.csv",
         expect_status: int | None = 200,
-    ) -> dict:
-        res = self.http.post(
+    ) -> CareEventImportResult:
+        return self.http.post(
             f"/api/babies/{baby_id}/events/import",
             files={"file": (filename, BytesIO(csv_text.encode("utf-8")), "text/csv")},
             expect_status=expect_status,
-        )
-        return res.json() if res.body else {}
+        ).parse(CareEventImportResult)
 
-    def export_events_csv(self, baby_id: int, *, params: dict | None = None) -> Any:
+    def export_events_csv(self, baby_id: int, *, params: dict | None = None) -> HttpResponse:
         return self.http.get(
             f"/api/babies/{baby_id}/events/export.csv",
             params=params,

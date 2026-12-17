@@ -1,10 +1,10 @@
 """Declarative milestone create helpers for API tests."""
 
 from datetime import date
-from typing import Any
 
 from tests.shared.http import HttpClient
 from tests.unit.base.media_uploader import MediaUploader
+from tummytime.schemas import MilestoneCreate, MilestoneOut
 
 
 class MilestoneCreator:
@@ -22,20 +22,19 @@ class MilestoneCreator:
         achieved_at: str | date | None = None,
         notes: str | None = None,
         expect_status: int | None = 200,
-    ) -> dict[str, Any]:
-        body: dict[str, Any] = {"title": title}
-        if achieved_at is not None:
-            body["achieved_at"] = (
-                achieved_at.isoformat() if isinstance(achieved_at, date) else achieved_at
-            )
-        if notes is not None:
-            body["notes"] = notes
-        res = http.post(
+    ) -> MilestoneOut:
+        when: date | None
+        if achieved_at is None:
+            when = None
+        elif isinstance(achieved_at, date):
+            when = achieved_at
+        else:
+            when = date.fromisoformat(achieved_at)
+        return http.post(
             f"/api/babies/{baby_id}/milestones",
-            json=body,
+            json=MilestoneCreate(title=title, achieved_at=when, notes=notes),
             expect_status=expect_status,
-        )
-        return res.json() if res.body else {}
+        ).parse(MilestoneOut)
 
     def create_with_media(
         self,
@@ -53,9 +52,9 @@ class MilestoneCreator:
         media = self._uploader.upload_milestone_media(
             http,
             baby_id,
-            milestone["id"],
+            milestone.id,
             filename=filename,
             content=content,
             content_type=content_type,
         )
-        return milestone["id"], media["id"]
+        return milestone.id, media.id

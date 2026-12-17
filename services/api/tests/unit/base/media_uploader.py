@@ -1,10 +1,10 @@
 """Declarative media upload helpers for API tests."""
 
 from io import BytesIO
-from typing import Any
 
 from tests.shared.http import HttpClient
 from tests.shared.media import PNG_1X1
+from tummytime.schemas import BabyOut, MilestoneMediaOut
 
 
 class MediaUploader:
@@ -20,14 +20,13 @@ class MediaUploader:
         content: bytes | None = None,
         content_type: str = "image/png",
         expect_status: int | None = 200,
-    ) -> dict[str, Any]:
+    ) -> MilestoneMediaOut:
         body = content if content is not None else PNG_1X1
-        res = http.post(
+        return http.post(
             f"/api/babies/{baby_id}/milestones/{milestone_id}/media",
             files={"file": (filename, BytesIO(body), content_type)},
             expect_status=expect_status,
-        )
-        return res.json() if res.body else {}
+        ).parse(MilestoneMediaOut)
 
     def upload_baby_avatar(
         self,
@@ -39,7 +38,7 @@ class MediaUploader:
         content_type: str = "image/png",
         method: str = "PUT",
         expect_status: int | None = 200,
-    ) -> dict[str, Any]:
+    ) -> BabyOut:
         body = content if content is not None else PNG_1X1
         files = {"file": (filename, BytesIO(body), content_type)}
         if method.upper() == "POST":
@@ -54,4 +53,4 @@ class MediaUploader:
                 files=files,
                 expect_status=expect_status,
             )
-        return res.json() if res.body else {}
+        return res.parse(BabyOut)

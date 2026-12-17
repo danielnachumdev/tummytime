@@ -6,12 +6,21 @@ read JSON from a small response value — same shape as raft ``tests.shared.http
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypeVar
 
 from fastapi.testclient import TestClient
 from httpx import Response
+from pydantic import BaseModel
 
 _BODY_SNIPPET = 200
+
+T = TypeVar("T", bound=BaseModel)
+
+
+def _json_payload(value: Any) -> Any:
+    if isinstance(value, BaseModel):
+        return value.model_dump(mode="json")
+    return value
 
 
 @dataclass(frozen=True)
@@ -27,6 +36,15 @@ class HttpResponse:
 
     def json(self) -> Any:
         return self.raw.json()
+
+    def parse(self, model: type[T]) -> T:
+        return model.model_validate(self.json())
+
+    def parse_list(self, model: type[T]) -> list[T]:
+        rows = self.json()
+        if not isinstance(rows, list):
+            raise AssertionError(f"expected JSON list, got {type(rows).__name__}")
+        return [model.model_validate(row) for row in rows]
 
 
 class HttpClient:
@@ -140,7 +158,7 @@ class HttpClient:
         raw = self._client.request(
             verb,
             path,
-            json=json,
+            json=_json_payload(json),
             data=data,
             files=files,
             headers=dict(headers) if headers else None,

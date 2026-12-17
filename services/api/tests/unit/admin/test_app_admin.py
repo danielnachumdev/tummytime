@@ -23,6 +23,19 @@ from tummytime.models import (
     Track,
     User,
 )
+from tummytime.schemas import (
+    AdminFamilyOut,
+    AdminInviteCreatedOut,
+    AdminInviteOut,
+    AdminRoleOut,
+    AdminUserOut,
+    BabyOut,
+    ErrorBody,
+    MilestoneOut,
+    PermissionOut,
+    RoleOut,
+    UserOut,
+)
 
 ADMIN_ENDPOINTS = [
     ("GET", "/api/admin/users", None),
@@ -54,13 +67,13 @@ class TestAppAdmin(AdminTestCase):
         self, tmp_path, monkeypatch
     ) -> None:
         with self.admin_with_parent(tmp_path, monkeypatch):
-            assert self.admin_user["is_app_admin"] is True
-            assert self.admin_user["role"] == "parent"
-            assert "app:admin" in self.admin_user["permissions"]
-            assert self.admin_http.get("/api/auth/me").json()["is_app_admin"] is True
-            assert self.parent_user["is_app_admin"] is False
-            assert self.parent_http.get("/api/auth/me").json()["is_app_admin"] is False
-            perms = set(self.parent_user["permissions"])
+            assert self.admin_user.is_app_admin is True
+            assert self.admin_user.role == "parent"
+            assert "app:admin" in self.admin_user.permissions
+            assert self.admin_http.get("/api/auth/me").parse(UserOut).is_app_admin is True
+            assert self.parent_user.is_app_admin is False
+            assert self.parent_http.get("/api/auth/me").parse(UserOut).is_app_admin is False
+            perms = set(self.parent_user.permissions)
             assert "app:admin" not in perms
             assert "family:invite" not in perms
             assert "users:admin" not in perms
@@ -71,7 +84,7 @@ class TestAppAdmin(AdminTestCase):
             parent_http = self.parent_http
             for method, path, body in ADMIN_ENDPOINTS:
                 res = parent_http.request(method, path, json=body, expect_status=403)
-                assert res.json()["detail"] == "App admin only"
+                assert res.parse(ErrorBody).detail == "App admin only"
 
     def test_admin_endpoints_reject_app_admin_api_token(self, tmp_path, monkeypatch) -> None:
         with self.admin_session(tmp_path, monkeypatch):
@@ -80,7 +93,7 @@ class TestAppAdmin(AdminTestCase):
             headers = {"Authorization": f"Bearer {token}"}
             for method, path, body in ADMIN_ENDPOINTS:
                 res = bearer.request(method, path, json=body, headers=headers, expect_status=403)
-                assert "API token" in res.json()["detail"]
+                assert "API token" in str(res.parse(ErrorBody).detail)
 
     def test_token_me_hides_app_admin_and_unauthenticated_is_401(
         self, tmp_path, monkeypatch
@@ -89,7 +102,7 @@ class TestAppAdmin(AdminTestCase):
             token = self.mint_admin_token()
             bearer = self.http_for(self.fresh_client())
             me = bearer.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
-            assert me.json()["is_app_admin"] is False
+            assert me.parse(UserOut).is_app_admin is False
             self.http_for(self.fresh_client()).get("/api/admin/users", expect_status=401)
 
     def test_parents_cannot_create_invites_anywhere(self, tmp_path, monkeypatch) -> None:
@@ -99,25 +112,25 @@ class TestAppAdmin(AdminTestCase):
             assert legacy.status in {404, 405}
             parent_http.post(
                 "/api/admin/invites",
-                json={"family_id": self.parent_user["family_id"]},
+                json={"family_id": self.parent_user.family_id},
                 expect_status=403,
             )
 
     def test_list_users_and_change_role(self, tmp_path, monkeypatch) -> None:
         with self.admin_with_parent(tmp_path, monkeypatch):
             admin_http = self.admin_http
-            rows = admin_http.get("/api/admin/users").json()
-            assert [r["email"] for r in rows] == ["admin@example.com", "parent@example.com"]
-            assert rows[0]["is_app_admin"] is True
-            assert rows[1]["family_name"] == "Demo Family"
+            rows = admin_http.get("/api/admin/users").parse_list(AdminUserOut)
+            assert [r.email for r in rows] == ["admin@example.com", "parent@example.com"]
+            assert rows[0].is_app_admin is True
+            assert rows[1].family_name == "Demo Family"
             admin_http.post(
                 "/api/admin/roles",
                 json={"name": "viewer", "permissions": ["babies:read", "care:read"]},
                 expect_status=201,
             )
-            uid = self.parent_user["id"]
+            uid = self.parent_user.id
             changed = admin_http.patch(f"/api/admin/users/{uid}/role", json={"role": "viewer"})
-            assert changed.json()["role"] == "viewer"
+            assert changed.parse(AdminUserOut).role == "viewer"
             admin_http.patch(
                 f"/api/admin/users/{uid}/role", json={"role": "agent_care"}, expect_status=400
             )
@@ -129,15 +142,15 @@ class TestAppAdmin(AdminTestCase):
         with self.admin_with_parent(tmp_path, monkeypatch):
             admin_http = self.admin_http
             parent_http = self.parent_http
-            me = self.admin_user["id"]
-            parent_id = self.parent_user["id"]
+            me = self.admin_user.id
+            parent_id = self.parent_user.id
             admin_http.patch(
                 f"/api/admin/users/{me}/app-admin", json={"is_app_admin": False}, expect_status=409
             )
             admin_http.post(f"/api/admin/users/{me}/disable", expect_status=409)
             admin_http.delete(f"/api/admin/users/{me}/membership", expect_status=409)
             admin_http.patch(f"/api/admin/users/{parent_id}/app-admin", json={"is_app_admin": True})
-            assert parent_http.get("/api/auth/me").json()["is_app_admin"] is True
+            assert parent_http.get("/api/auth/me").parse(UserOut).is_app_admin is True
             admin_http.patch(f"/api/admin/users/{me}/app-admin", json={"is_app_admin": False})
             admin_http.get("/api/admin/users", expect_status=403)
             parent_http.patch(
@@ -153,8 +166,10 @@ class TestAppAdmin(AdminTestCase):
             token = self.fx.mint_token(self.parent)
             bearer_headers = {"Authorization": f"Bearer {token}"}
             self.parent_http.get("/api/babies", headers=bearer_headers)
-            disabled = self.admin_http.post(f"/api/admin/users/{self.parent_user['id']}/disable")
-            assert disabled.json()["disabled_at"] is not None
+            disabled = self.admin_http.post(
+                f"/api/admin/users/{self.parent_user.id}/disable"
+            ).parse(AdminUserOut)
+            assert disabled.disabled_at is not None
             self._assert_disabled_session_and_token(self.parent, bearer_headers)
             self._assert_reenable_keeps_old_cookie_dead(
                 self.admin, self.parent, self.parent_user, bearer_headers
@@ -163,15 +178,17 @@ class TestAppAdmin(AdminTestCase):
     def test_remove_from_family_disables_until_moved(self, tmp_path, monkeypatch) -> None:
         with self.admin_with_parent(tmp_path, monkeypatch):
             admin_http = self.admin_http
-            uid = self.parent_user["id"]
-            removed = admin_http.delete(f"/api/admin/users/{uid}/membership")
-            assert removed.json()["family_id"] is None
-            assert removed.json()["disabled_at"] is not None
+            uid = self.parent_user.id
+            removed = admin_http.delete(f"/api/admin/users/{uid}/membership").parse(AdminUserOut)
+            assert removed.family_id is None
+            assert removed.disabled_at is not None
             admin_http.post(f"/api/admin/users/{uid}/enable", expect_status=409)
             other = self.fx.create_family(admin_http, "Second Family")
-            moved = admin_http.post(f"/api/admin/users/{uid}/move", json={"family_id": other["id"]})
-            assert moved.json()["family_name"] == "Second Family"
-            assert moved.json()["role"] == "parent"
+            moved = admin_http.post(
+                f"/api/admin/users/{uid}/move", json={"family_id": other.id}
+            ).parse(AdminUserOut)
+            assert moved.family_name == "Second Family"
+            assert moved.role == "parent"
             admin_http.post(f"/api/admin/users/{uid}/enable")
 
     def test_move_user_changes_family_and_revokes_tokens(self, tmp_path, monkeypatch) -> None:
@@ -180,9 +197,9 @@ class TestAppAdmin(AdminTestCase):
             parent_http = self.parent_http
             token = self.fx.mint_token(self.parent)
             other = self.fx.create_family(admin_http, "Second Family")
-            uid = self.parent_user["id"]
-            admin_http.post(f"/api/admin/users/{uid}/move", json={"family_id": other["id"]})
-            assert parent_http.get("/api/auth/me").json()["family_id"] == other["id"]
+            uid = self.parent_user.id
+            admin_http.post(f"/api/admin/users/{uid}/move", json={"family_id": other.id})
+            assert parent_http.get("/api/auth/me").parse(UserOut).family_id == other.id
             self.http_for(self.fresh_client()).get(
                 "/api/babies", headers={"Authorization": f"Bearer {token}"}, expect_status=401
             )
@@ -203,36 +220,36 @@ class TestAppAdmin(AdminTestCase):
                 },
                 expect_status=201,
             )
-            created = admin_http.post(
+            body = admin_http.post(
                 "/api/admin/invites",
-                json={"family_id": other["id"], "role": "grandparent", "email": None},
+                json={"family_id": other.id, "role": "grandparent", "email": None},
                 expect_status=201,
-            )
-            body = created.json()
-            assert body["accept_path"] == f"/invite/{body['token']}"
-            assert body["family_name"] == "Second Family"
-            assert body["status"] == "pending"
+            ).parse(AdminInviteCreatedOut)
+            assert body.accept_path == f"/invite/{body.token}"
+            assert body.family_name == "Second Family"
+            assert body.status == "pending"
             (_client, joined) = self.fx.join_invite(
-                body["token"], email="grandparent@example.com", display_name="Demo Grandparent"
+                body.token, email="grandparent@example.com", display_name="Demo Grandparent"
             )
-            assert joined["family_id"] == other["id"]
-            assert joined["role"] == "grandparent"
-            assert set(joined["permissions"]) == {"family:read", "babies:read", "care:read"}
-            listed = admin_http.get("/api/admin/invites").json()
-            assert listed[0]["status"] == "accepted"
-            assert listed[0]["role"] == "grandparent"
-            admin_http.delete(f"/api/admin/invites/{body['id']}", expect_status=409)
+            assert joined.family_id == other.id
+            assert joined.role == "grandparent"
+            assert set(joined.permissions) == {"family:read", "babies:read", "care:read"}
+            listed = admin_http.get("/api/admin/invites").parse_list(AdminInviteOut)
+            assert listed[0].status == "accepted"
+            assert listed[0].role == "grandparent"
+            admin_http.delete(f"/api/admin/invites/{body.id}", expect_status=409)
 
     def test_invite_validation_and_revoke(self, tmp_path, monkeypatch) -> None:
         with self.admin_with_parent(tmp_path, monkeypatch):
             admin_http = self.admin_http
-            fid = self.admin_user["family_id"]
+            fid = self.admin_user.family_id
+            assert fid is not None
             existing = admin_http.post(
                 "/api/admin/invites",
                 json={"family_id": fid, "email": "Parent@Example.com"},
                 expect_status=409,
             )
-            assert "move" in existing.json()["detail"].lower()
+            assert "move" in str(existing.parse(ErrorBody).detail).lower()
             admin_http.post(
                 "/api/admin/invites",
                 json={"family_id": fid, "role": "agent_care"},
@@ -240,35 +257,37 @@ class TestAppAdmin(AdminTestCase):
             )
             admin_http.post("/api/admin/invites", json={"family_id": 9999}, expect_status=404)
             pending = InviteCreator().create(admin_http, email="new@example.com")
-            assert pending["role"] == "parent"
-            admin_http.delete(f"/api/admin/invites/{pending['id']}", expect_status=204)
-            admin_http.get(f"/api/auth/invites/{pending['token']}", expect_status=404)
+            assert pending.role == "parent"
+            admin_http.delete(f"/api/admin/invites/{pending.id}", expect_status=204)
+            admin_http.get(f"/api/auth/invites/{pending.token}", expect_status=404)
 
     def test_roles_listing_marks_system_and_token_roles(self, tmp_path, monkeypatch) -> None:
         with self.admin_session(tmp_path, monkeypatch):
             admin_http = self.admin_http
-            roles = {r["name"]: r for r in admin_http.get("/api/admin/roles").json()}
+            roles = {r.name: r for r in admin_http.get("/api/admin/roles").parse_list(AdminRoleOut)}
             assert "admin" not in roles
-            assert roles["parent"]["is_system"] is True
-            assert roles["parent"]["scope"] == "membership"
-            assert roles["parent"]["member_count"] == 1
-            assert roles["app_admin"]["scope"] == "app"
-            assert roles["app_admin"]["permissions"] == ["app:admin"]
-            assert roles["app_admin"]["member_count"] == 1
+            assert roles["parent"].is_system is True
+            assert roles["parent"].scope == "membership"
+            assert roles["parent"].member_count == 1
+            assert roles["app_admin"].scope == "app"
+            assert roles["app_admin"].permissions == ["app:admin"]
+            assert roles["app_admin"].member_count == 1
             for name in ("agent_worker", "agent_readonly", "agent_care"):
-                assert roles[name]["scope"] == "token"
-            codes = {p["code"] for p in admin_http.get("/api/admin/permissions").json()}
+                assert roles[name].scope == "token"
+            codes = {
+                p.code for p in admin_http.get("/api/admin/permissions").parse_list(PermissionOut)
+            }
             assert "app:admin" in codes
             assert "family:invite" not in codes
             assert "users:admin" not in codes
-            assert set(roles["parent"]["permissions"]) == codes - {"app:admin"}
-            token_roles = {r["name"] for r in admin_http.get("/api/tokens/roles").json()}
+            assert set(roles["parent"].permissions) == codes - {"app:admin"}
+            token_roles = {r.name for r in admin_http.get("/api/tokens/roles").parse_list(RoleOut)}
             assert {"parent", "agent_worker", "agent_readonly", "agent_care"} <= token_roles
 
     def test_custom_role_crud_and_system_immutability(self, tmp_path, monkeypatch) -> None:
         with self.admin_with_parent(tmp_path, monkeypatch):
             admin_http = self.admin_http
-            roles = {r["name"]: r for r in admin_http.get("/api/admin/roles").json()}
+            roles = {r.name: r for r in admin_http.get("/api/admin/roles").parse_list(AdminRoleOut)}
             self._assert_system_roles_immutable(admin_http, roles)
             self._assert_custom_role_validation(admin_http)
             role = self._create_viewer_role(admin_http)
@@ -282,12 +301,12 @@ class TestAppAdmin(AdminTestCase):
                 "/api/admin/roles",
                 json={"name": "reader", "permissions": ["babies:read"]},
                 expect_status=201,
-            ).json()
-            token = self.fx.mint_token(self.admin, role_id=role["id"])
+            ).parse(AdminRoleOut)
+            token = self.fx.mint_token(self.admin, role_id=role.id)
             headers = {"Authorization": f"Bearer {token}"}
             bearer = self.http_for(self.fresh_client())
             bearer.get("/api/babies", headers=headers)
-            admin_http.delete(f"/api/admin/roles/{role['id']}", expect_status=204)
+            admin_http.delete(f"/api/admin/roles/{role.id}", expect_status=204)
             bearer.get("/api/babies", headers=headers, expect_status=401)
 
     def test_family_create_rename_and_list_counts(self, tmp_path, monkeypatch) -> None:
@@ -297,29 +316,32 @@ class TestAppAdmin(AdminTestCase):
                 "/api/babies", json={"name": "Demo Baby", "birth_date": date.today().isoformat()}
             )
             created = self.fx.create_family(admin_http, "  Second Family ")
-            assert created["name"] == "Second Family"
-            assert created["member_count"] == 0
+            assert created.name == "Second Family"
+            assert created.member_count == 0
             with self.fx.open_db() as db:
                 rules = db.scalar(
                     select(func.count())
                     .select_from(ReminderRule)
-                    .where(ReminderRule.family_id == created["id"])
+                    .where(ReminderRule.family_id == created.id)
                 )
                 assert rules and rules > 0
             renamed = admin_http.patch(
-                f"/api/admin/families/{created['id']}", json={"name": "Renamed Family"}
-            )
-            assert renamed.json()["name"] == "Renamed Family"
-            rows = {f["name"]: f for f in admin_http.get("/api/admin/families").json()}
-            assert rows["Demo Family"]["member_count"] == 2
-            assert rows["Demo Family"]["baby_count"] == 1
-            assert rows["Renamed Family"]["baby_count"] == 0
+                f"/api/admin/families/{created.id}", json={"name": "Renamed Family"}
+            ).parse(AdminFamilyOut)
+            assert renamed.name == "Renamed Family"
+            rows = {
+                f.name: f for f in admin_http.get("/api/admin/families").parse_list(AdminFamilyOut)
+            }
+            assert rows["Demo Family"].member_count == 2
+            assert rows["Demo Family"].baby_count == 1
+            assert rows["Renamed Family"].baby_count == 0
 
     def test_delete_family_guards(self, tmp_path, monkeypatch) -> None:
         with self.admin_with_parent(tmp_path, monkeypatch):
             admin_http = self.admin_http
-            own = self.admin_user["family_id"]
-            parent_id = self.parent_user["id"]
+            own = self.admin_user.family_id
+            assert own is not None
+            parent_id = self.parent_user.id
             admin_http.request(
                 "DELETE",
                 f"/api/admin/families/{own}",
@@ -329,15 +351,15 @@ class TestAppAdmin(AdminTestCase):
             other = self.fx.create_family(admin_http, "Second Family")
             admin_http.request(
                 "DELETE",
-                f"/api/admin/families/{other['id']}",
+                f"/api/admin/families/{other.id}",
                 json={"confirm_name": "second"},
                 expect_status=400,
             )
-            admin_http.post(f"/api/admin/users/{parent_id}/move", json={"family_id": other["id"]})
+            admin_http.post(f"/api/admin/users/{parent_id}/move", json={"family_id": other.id})
             admin_http.patch(f"/api/admin/users/{parent_id}/app-admin", json={"is_app_admin": True})
             admin_http.request(
                 "DELETE",
-                f"/api/admin/families/{other['id']}",
+                f"/api/admin/families/{other.id}",
                 json={"confirm_name": "Second Family"},
                 expect_status=409,
             )
@@ -349,41 +371,44 @@ class TestAppAdmin(AdminTestCase):
             admin_http = self.admin_http
             other = self.fx.create_family(admin_http, "Second Family")
             (member, member_user) = self.fx.join_invite(
-                InviteCreator().create(admin_http, family_id=other["id"])["token"],
+                InviteCreator().create(admin_http, family_id=other.id).token,
                 email="member@example.com",
             )
             token = self.fx.mint_token(member)
             bid = self._seed_family_content(member)
-            pending = InviteCreator().create(admin_http, family_id=other["id"])
-            family_media = Path(tmp_path / "media" / str(other["id"]))
+            pending = InviteCreator().create(admin_http, family_id=other.id)
+            family_media = Path(tmp_path / "media" / str(other.id))
             assert any(p.is_file() for p in family_media.rglob("*"))
             own_baby = admin_http.post(
                 "/api/babies", json={"name": "Kept Baby", "birth_date": date.today().isoformat()}
-            ).json()
+            ).parse(BabyOut)
             admin_http.request(
                 "DELETE",
-                f"/api/admin/families/{other['id']}",
+                f"/api/admin/families/{other.id}",
                 json={"confirm_name": "Second Family"},
                 expect_status=204,
             )
             assert not family_media.exists()
+            assert self.admin_user.family_id is not None
             self._assert_family_purged(
-                other["id"],
+                other.id,
                 bid,
-                pending["id"],
-                member_user["id"],
+                pending.id,
+                member_user.id,
                 own_baby,
-                self.admin_user["family_id"],
+                self.admin_user.family_id,
             )
             self.http_for(member).get("/api/babies", expect_status=401)
             self.http_for(self.fresh_client()).get(
                 "/api/babies", headers={"Authorization": f"Bearer {token}"}, expect_status=401
             )
             row = next(
-                u for u in admin_http.get("/api/admin/users").json() if u["id"] == member_user["id"]
+                u
+                for u in admin_http.get("/api/admin/users").parse_list(AdminUserOut)
+                if u.id == member_user.id
             )
-            assert row["family_id"] is None
-            assert row["disabled_at"] is not None
+            assert row.family_id is None
+            assert row.disabled_at is not None
 
     def _assert_disabled_session_and_token(self, parent, bearer_headers) -> None:
         parent_http = self.http_for(parent)
@@ -396,14 +421,14 @@ class TestAppAdmin(AdminTestCase):
             json={"email": "parent@example.com", "password": self.fx.default_password},
             expect_status=403,
         )
-        assert login.json()["detail"] == "Account disabled"
+        assert login.parse(ErrorBody).detail == "Account disabled"
 
     def _assert_reenable_keeps_old_cookie_dead(
         self, admin, parent, parent_user, bearer_headers
     ) -> None:
         admin_http = self.http_for(admin)
-        enabled = admin_http.post(f"/api/admin/users/{parent_user['id']}/enable")
-        assert enabled.json()["disabled_at"] is None
+        enabled = admin_http.post(f"/api/admin/users/{parent_user.id}/enable").parse(AdminUserOut)
+        assert enabled.disabled_at is None
         fresh = self.http_for(self.fresh_client())
         fresh.post(
             "/api/auth/login",
@@ -415,13 +440,15 @@ class TestAppAdmin(AdminTestCase):
             "/api/babies", headers=bearer_headers, expect_status=401
         )
 
-    def _assert_system_roles_immutable(self, admin_http: HttpClient, roles) -> None:
+    def _assert_system_roles_immutable(
+        self, admin_http: HttpClient, roles: dict[str, AdminRoleOut]
+    ) -> None:
         admin_http.patch(
-            f"/api/admin/roles/{roles['parent']['id']}",
+            f"/api/admin/roles/{roles['parent'].id}",
             json={"description": "x"},
             expect_status=409,
         )
-        admin_http.delete(f"/api/admin/roles/{roles['agent_care']['id']}", expect_status=409)
+        admin_http.delete(f"/api/admin/roles/{roles['agent_care'].id}", expect_status=409)
 
     def _assert_custom_role_validation(self, admin_http: HttpClient) -> None:
         bad = [
@@ -437,60 +464,63 @@ class TestAppAdmin(AdminTestCase):
             "/api/admin/roles", json={"name": "parent", "permissions": []}, expect_status=409
         )
 
-    def _create_viewer_role(self, admin_http: HttpClient) -> dict:
-        created = admin_http.post(
+    def _create_viewer_role(self, admin_http: HttpClient) -> AdminRoleOut:
+        role = admin_http.post(
             "/api/admin/roles",
             json={"name": "viewer", "permissions": ["babies:read", "care:read"]},
             expect_status=201,
-        )
-        role = created.json()
-        assert role["is_system"] is False
-        assert role["scope"] == "membership"
+        ).parse(AdminRoleOut)
+        assert role.is_system is False
+        assert role.scope == "membership"
         admin_http.post(
             "/api/admin/roles", json={"name": "viewer", "permissions": []}, expect_status=409
         )
         return role
 
-    def _assert_rename_propagates(self, admin_http: HttpClient, parent, parent_user, role) -> None:
+    def _assert_rename_propagates(
+        self, admin_http: HttpClient, parent, parent_user: UserOut, role: AdminRoleOut
+    ) -> None:
         parent_http = self.http_for(parent)
-        admin_http.patch(f"/api/admin/users/{parent_user['id']}/role", json={"role": "viewer"})
+        admin_http.patch(f"/api/admin/users/{parent_user.id}/role", json={"role": "viewer"})
         renamed = admin_http.patch(
-            f"/api/admin/roles/{role['id']}",
+            f"/api/admin/roles/{role.id}",
             json={
                 "name": "care-viewer",
                 "description": "Care read-only",
                 "permissions": ["babies:read", "care:read", "growth:read"],
             },
-        )
-        assert renamed.json()["member_count"] == 1
-        me = parent_http.get("/api/auth/me").json()
-        assert me["role"] == "care-viewer"
-        assert set(me["permissions"]) == {"babies:read", "care:read", "growth:read"}
+        ).parse(AdminRoleOut)
+        assert renamed.member_count == 1
+        me = parent_http.get("/api/auth/me").parse(UserOut)
+        assert me.role == "care-viewer"
+        assert set(me.permissions) == {"babies:read", "care:read", "growth:read"}
 
     def _assert_delete_blocked_until_unused(
-        self, admin_http: HttpClient, parent_user, role
+        self, admin_http: HttpClient, parent_user: UserOut, role: AdminRoleOut
     ) -> None:
-        admin_http.delete(f"/api/admin/roles/{role['id']}", expect_status=409)
-        admin_http.patch(f"/api/admin/users/{parent_user['id']}/role", json={"role": "parent"})
+        admin_http.delete(f"/api/admin/roles/{role.id}", expect_status=409)
+        admin_http.patch(f"/api/admin/users/{parent_user.id}/role", json={"role": "parent"})
         pending = InviteCreator().create(admin_http, role="care-viewer")
-        admin_http.delete(f"/api/admin/roles/{role['id']}", expect_status=409)
-        admin_http.delete(f"/api/admin/invites/{pending['id']}", expect_status=204)
-        admin_http.delete(f"/api/admin/roles/{role['id']}", expect_status=204)
-        assert "care-viewer" not in {r["name"] for r in admin_http.get("/api/admin/roles").json()}
+        admin_http.delete(f"/api/admin/roles/{role.id}", expect_status=409)
+        admin_http.delete(f"/api/admin/invites/{pending.id}", expect_status=204)
+        admin_http.delete(f"/api/admin/roles/{role.id}", expect_status=204)
+        assert "care-viewer" not in {
+            r.name for r in admin_http.get("/api/admin/roles").parse_list(AdminRoleOut)
+        }
 
     def _seed_family_content(self, member) -> int:
         member_http = self.http_for(member)
         baby = member_http.post(
             "/api/babies", json={"name": "Demo Baby", "birth_date": date.today().isoformat()}
-        ).json()
-        bid = baby["id"]
+        ).parse(BabyOut)
+        bid = baby.id
         self.upload_baby_avatar(bid, client=member, method="POST")
         member_http.post(f"/api/babies/{bid}/events", json={"kind": "pee"})
         member_http.post(f"/api/babies/{bid}/measurements", json={"weight_kg": 4.2})
         milestone = member_http.post(
             f"/api/babies/{bid}/milestones", json={"title": "Demo milestone"}
-        ).json()
-        self.upload_milestone_media(bid, milestone["id"], filename="demo.png", client=member)
+        ).parse(MilestoneOut)
+        self.upload_milestone_media(bid, milestone.id, filename="demo.png", client=member)
         member_http.post(
             "/api/tracks/upload",
             data={"title": "Demo lullaby"},
@@ -504,7 +534,7 @@ class TestAppAdmin(AdminTestCase):
         baby_id: int,
         invite_id: int,
         member_id: int,
-        own_baby: dict,
+        own_baby: BabyOut,
         kept_family_id: int,
     ) -> None:
         with self.fx.open_db() as db:
@@ -547,5 +577,5 @@ class TestAppAdmin(AdminTestCase):
                 t.revoked_at is not None
                 for t in db.scalars(select(ApiToken).where(ApiToken.user_id == former.id))
             )
-            assert db.get(Baby, own_baby["id"]) is not None
+            assert db.get(Baby, own_baby.id) is not None
             assert db.get(Family, kept_family_id) is not None

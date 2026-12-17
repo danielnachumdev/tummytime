@@ -13,6 +13,7 @@ from tummytime.build_id import normalize_build_id, read_build_id_file, resolve_b
 from tummytime.build_middleware import BuildIdMiddleware
 from tummytime.config import get_settings
 from tummytime.main import create_app
+from tummytime.schemas import HealthOut
 
 
 @pytest.fixture(autouse=True)
@@ -59,13 +60,13 @@ class TestBuildIdHttpHeader:
         http = self._http(monkeypatch, build_id="deadbeefcafebabe")
         res = http.get("/api/health")
         assert res.headers["X-Tummytime-Build"] == "deadbeefcafebabe"
-        assert res.json()["build_id"] == "deadbeefcafebabe"
+        assert res.parse(HealthOut).build_id == "deadbeefcafebabe"
 
     def test_no_header_without_build_id(self, monkeypatch: pytest.MonkeyPatch) -> None:
         http = self._http(monkeypatch, build_id=None)
         res = http.get("/api/health")
         assert "X-Tummytime-Build" not in res.headers
-        assert "build_id" not in res.json()
+        assert res.parse(HealthOut).build_id is None
 
 
 def test_non_http_scope_passthrough() -> None:

@@ -6,6 +6,7 @@ from typing import Any
 from unittest.mock import patch
 
 from tests.unit.base import ApiTestCase, FamilyScene
+from tummytime.schemas import AlbumShareCreate, AlbumShareCreatedOut
 
 
 class AlbumTestCase(ApiTestCase):
@@ -22,13 +23,15 @@ class AlbumTestCase(ApiTestCase):
         ) as scene:
             yield scene
 
-    def create_share(self, baby_id: int, *, name: str = "Grandma", **json_extra: Any) -> dict:
-        body = {"name": name, **json_extra}
+    def create_share(
+        self, baby_id: int, *, name: str = "Grandma", **json_extra: Any
+    ) -> AlbumShareCreatedOut:
+        body = AlbumShareCreate.model_validate({"name": name, **json_extra})
         return self.http.post(
             f"/api/babies/{baby_id}/album/shares",
             json=body,
             expect_status=201,
-        ).json()
+        ).parse(AlbumShareCreatedOut)
 
     @contextmanager
     def mock_lupa_pack(self, return_value: bytes = b"PK\x03\x04demo") -> Iterator[Any]:

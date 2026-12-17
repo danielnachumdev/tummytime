@@ -1,6 +1,7 @@
 """Babies / growth-domain declarative test base."""
 
 from tests.unit.base import ApiTestCase
+from tummytime.schemas import MeasurementCreate, MeasurementOut
 
 
 class BabiesTestCase(ApiTestCase):
@@ -12,23 +13,17 @@ class BabiesTestCase(ApiTestCase):
         *,
         weight_kg: float | None = None,
         height_cm: float | None = None,
-        head_cm: float | None = None,
         recorded_at: str | None = None,
+        notes: str | None = None,
         expect_status: int | None = 200,
-        **extra,
-    ) -> dict:
-        body: dict = {**extra}
-        if weight_kg is not None:
-            body["weight_kg"] = weight_kg
-        if height_cm is not None:
-            body["height_cm"] = height_cm
-        if head_cm is not None:
-            body["head_cm"] = head_cm
-        if recorded_at is not None:
-            body["recorded_at"] = recorded_at
-        res = self.http.post(
+    ) -> MeasurementOut:
+        return self.http.post(
             f"/api/babies/{baby_id}/measurements",
-            json=body,
+            json=MeasurementCreate(
+                weight_kg=weight_kg,
+                height_cm=height_cm,
+                recorded_at=recorded_at,
+                notes=notes,
+            ),
             expect_status=expect_status,
-        )
-        return res.json() if res.body else {}
+        ).parse(MeasurementOut)

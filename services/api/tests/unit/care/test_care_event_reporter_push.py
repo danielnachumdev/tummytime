@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from tests.unit.care.base import CareTestCase
 from tummytime.models import Notification, PushSubscription
+from tummytime.schemas import CareEventCreate, CareEventOut, CareEventUpdate, UserOut
 
 
 class TestCareEventReporterPush(CareTestCase):
@@ -21,29 +22,34 @@ class TestCareEventReporterPush(CareTestCase):
     def test_reporter_set_from_auth_user_on_create_and_update(self, tmp_path, monkeypatch) -> None:
         with self.family_with_partner(tmp_path, monkeypatch):
             body = self.owner_http.post(
-                f"/api/babies/{self.baby_id}/events", json={"kind": "feed_left"}
-            ).json()
-            assert body["reporter_user_id"] == self.owner["id"]
-            assert body["reporter_display_name"] == "Parent One"
+                f"/api/babies/{self.baby_id}/events",
+                json=CareEventCreate(kind="feed_left"),
+            ).parse(CareEventOut)
+            assert body.reporter_user_id == self.owner.id
+            assert body.reporter_display_name == "Parent One"
             updated = self.partner_http.patch(
-                f"/api/babies/{self.baby_id}/events/{body['id']}", json={"notes": "adjusted timing"}
-            ).json()
-            assert updated["reporter_user_id"] == self.partner["id"]
-            assert updated["reporter_display_name"] == "Parent Two"
-            assert updated["notes"] == "adjusted timing"
+                f"/api/babies/{self.baby_id}/events/{body.id}",
+                json=CareEventUpdate(notes="adjusted timing"),
+            ).parse(CareEventOut)
+            assert updated.reporter_user_id == self.partner.id
+            assert updated.reporter_display_name == "Parent Two"
+            assert updated.notes == "adjusted timing"
 
     def test_activity_push_notifies_other_members_not_reporter(self, tmp_path, monkeypatch) -> None:
         with self.family_with_partner(tmp_path, monkeypatch):
             sent = self._stub_webpush(monkeypatch)
             self._subscribe(self.client, endpoint="https://push.example.com/owner")
             self._subscribe(self.partner_client, endpoint="https://push.example.com/partner")
-            self.owner_http.post(f"/api/babies/{self.baby_id}/events", json={"kind": "poop"})
+            self.owner_http.post(
+                f"/api/babies/{self.baby_id}/events",
+                json=CareEventCreate(kind="poop"),
+            )
             db = self.open_db()
             try:
                 notes = db.query(Notification).order_by(Notification.id.asc()).all()
                 recipients = {n.user_id for n in notes}
-                assert self.partner["id"] in recipients
-                assert self.owner["id"] not in recipients
+                assert self.partner.id in recipients
+                assert self.owner.id not in recipients
                 assert all(n.kind == "care_event_update" for n in notes)
                 assert any("Parent One" in n.body for n in notes)
             finally:
@@ -54,12 +60,13 @@ class TestCareEventReporterPush(CareTestCase):
     def test_activity_push_no_crash_without_subscriptions(self, tmp_path, monkeypatch) -> None:
         with self.family_with_partner(tmp_path, monkeypatch):
             sent = self._stub_webpush(monkeypatch)
-            self.owner_http.post(f"/api/babies/{self.baby_id}/events", json={"kind": "pee"})
+            self.owner_http.post(
+                f"/api/babies/{self.baby_id}/events",
+                json=CareEventCreate(kind="pee"),
+            )
             db = self.open_db()
             try:
-                notes = (
-                    db.query(Notification).filter(Notification.user_id == self.partner["id"]).all()
-                )
+                notes = db.query(Notification).filter(Notification.user_id == self.partner.id).all()
                 assert len(notes) == 1
                 assert notes[0].kind == "care_event_update"
                 assert db.query(PushSubscription).count() == 0
@@ -72,15 +79,16 @@ class TestCareEventReporterPush(CareTestCase):
             monkeypatch.setattr("tummytime.push.webpush", lambda **kwargs: None)
             opted = self.partner_http.patch(
                 "/api/me/preferences", json={"activity_updates": False}
-            ).json()
-            assert opted["preferences"]["activity_updates"] is False
-            self.owner_http.post(f"/api/babies/{self.baby_id}/events", json={"kind": "feed_bottle"})
+            ).parse(UserOut)
+            assert opted.preferences.activity_updates is False
+            self.owner_http.post(
+                f"/api/babies/{self.baby_id}/events",
+                json=CareEventCreate(kind="feed_bottle"),
+            )
             db = self.open_db()
             try:
                 assert (
-                    db.query(Notification)
-                    .filter(Notification.user_id == self.partner["id"])
-                    .count()
+                    db.query(Notification).filter(Notification.user_id == self.partner.id).count()
                     == 0
                 )
             finally:

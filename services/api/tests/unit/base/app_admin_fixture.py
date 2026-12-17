@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from tests.shared.http import HttpClient
 from tests.unit.base.api_test_case import ApiTestCase
 from tests.unit.base.invite_creator import InviteCreator
+from tummytime.schemas import AdminFamilyOut, UserOut
 
 
 class AppAdminFixture:
@@ -28,7 +29,7 @@ class AppAdminFixture:
     def http_for(self, client: TestClient) -> HttpClient:
         return self._api.http_for(client)
 
-    def register_admin(self, client: TestClient) -> dict:
+    def register_admin(self, client: TestClient) -> UserOut:
         return self._api.register_parent(
             email=self.admin_email,
             display_name=self.admin_display_name,
@@ -36,7 +37,7 @@ class AppAdminFixture:
             client=client,
         )
 
-    def boot_admin(self, tmp_path: Path, monkeypatch: Any) -> tuple[TestClient, dict]:
+    def boot_admin(self, tmp_path: Path, monkeypatch: Any) -> tuple[TestClient, UserOut]:
         client = self.boot(tmp_path, monkeypatch)
         return client, self.register_admin(client)
 
@@ -46,7 +47,7 @@ class AppAdminFixture:
         *,
         email: str,
         display_name: str | None = None,
-    ) -> tuple[TestClient, dict]:
+    ) -> tuple[TestClient, UserOut]:
         return self._api.accept_invite(
             token=token,
             email=email,
@@ -55,21 +56,21 @@ class AppAdminFixture:
 
     def prepare_with_parent(
         self, tmp_path: Path, monkeypatch: Any
-    ) -> tuple[TestClient, dict, TestClient, dict]:
+    ) -> tuple[TestClient, UserOut, TestClient, UserOut]:
         admin, admin_user = self.boot_admin(tmp_path, monkeypatch)
         parent, parent_user = self.join_invite(
-            InviteCreator().create(self.http_for(admin))["token"],
+            InviteCreator().create(self.http_for(admin)).token,
             email=self.parent_email,
         )
         return admin, admin_user, parent, parent_user
 
-    def create_family(self, admin: TestClient | HttpClient, name: str) -> dict:
+    def create_family(self, admin: TestClient | HttpClient, name: str) -> AdminFamilyOut:
         http = admin if isinstance(admin, HttpClient) else self.http_for(admin)
         return http.post(
             "/api/admin/families",
             json={"name": name},
             expect_status=201,
-        ).json()
+        ).parse(AdminFamilyOut)
 
     def mint_token(
         self,
