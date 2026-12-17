@@ -69,7 +69,9 @@ class EpbExportStrategy(AlbumExportStrategy):
 
     def _milestone(self, milestone: Milestone, media_root: Path) -> AlbumExportMilestone:
         photos: list[Path] = []
-        for media in sorted(milestone.media, key=lambda row: (row.created_at, row.id)):
+        for media in sorted(milestone.media, key=lambda row: (row.sort_index, row.id)):
+            if not media.include_in_album:
+                continue
             if not media.content_type.startswith("image/"):
                 continue
             path = media_root / media.storage_key

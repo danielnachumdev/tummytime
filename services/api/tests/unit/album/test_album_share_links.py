@@ -192,6 +192,29 @@ class TestAlbumShareLinks(ApiTestCase):
             expect_status=404,
         )
 
+    def test_public_share_omits_internal_only_media(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        baby_id = self._setup(tmp_path, monkeypatch)
+        ms_id, media_id = self._create_milestone_with_media(baby_id)
+        self.http.patch(
+            f"/api/babies/{baby_id}/milestones/{ms_id}/media/{media_id}",
+            json={"include_in_album": False},
+        )
+        share = self.http.post(
+            f"/api/babies/{baby_id}/album/shares",
+            json={"name": "Guests"},
+            expect_status=201,
+        ).json()
+        raw = share["token"]
+        bare = self.http_for(self.fresh_client())
+        public = bare.get(f"/api/public/album-shares/{raw}").json()
+        assert public["milestones"][0]["media"] == []
+        bare.get(
+            f"/api/public/album-shares/{raw}/media/{media_id}/content",
+            expect_status=404,
+        )
+
     def _assert_token_hashed(self, share_id: int, raw: str) -> None:
         from tummytime.db import database
 

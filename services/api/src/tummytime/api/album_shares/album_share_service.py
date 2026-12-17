@@ -82,7 +82,7 @@ class AlbumShareService:
 
     def get_media(self, baby_id: int, media_id: int) -> MilestoneMedia:
         media = self._gateway.get_media_for_baby(baby_id, media_id)
-        if media is None:
+        if media is None or not media.include_in_album:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Media not found")
         return media
 

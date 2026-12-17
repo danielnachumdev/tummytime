@@ -257,6 +257,8 @@ export type MilestoneMedia = {
   content_url: string
   taken_at: string | null
   sort_index: number
+  /** When false, stays on the milestone but is omitted from album preview/exports. */
+  include_in_album: boolean
   created_at: string
 }
 
@@ -756,6 +758,16 @@ export const api = {
     request<{ status: string }>(
       `/api/babies/${babyId}/milestones/${milestoneId}/media/${mediaId}`,
       { method: 'DELETE' },
+    ),
+  updateMilestoneMedia: (
+    babyId: number,
+    milestoneId: number,
+    mediaId: number,
+    body: { include_in_album?: boolean },
+  ) =>
+    request<MilestoneMedia>(
+      `/api/babies/${babyId}/milestones/${milestoneId}/media/${mediaId}`,
+      { method: 'PATCH', body: JSON.stringify(body) },
     ),
   reorderMilestoneMedia: (babyId: number, milestoneId: number, mediaIds: number[]) =>
     request<Milestone>(`/api/babies/${babyId}/milestones/${milestoneId}/media/reorder`, {

@@ -63,12 +63,18 @@ def _media_out(raw_token: str, media: MilestoneMedia) -> MilestoneMediaOut:
         content_type=media.content_type,
         original_filename=media.original_filename,
         content_url=_public_media_url(raw_token, media.id),
+        taken_at=media.taken_at,
+        sort_index=media.sort_index,
+        include_in_album=media.include_in_album,
         created_at=media.created_at,
     )
 
 
 def _milestone_out(raw_token: str, milestone: Milestone) -> MilestoneOut:
-    media_rows = sorted(milestone.media, key=lambda row: (row.created_at, row.id))
+    media_rows = sorted(
+        (row for row in milestone.media if row.include_in_album),
+        key=lambda row: (row.sort_index, row.id),
+    )
     kind: MilestoneKind = "memory" if milestone.kind == "memory" else "developmental"
     return MilestoneOut(
         id=milestone.id,

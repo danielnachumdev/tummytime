@@ -407,11 +407,16 @@ class MilestoneMediaOut(BaseModel):
     content_url: str
     taken_at: datetime | None = None
     sort_index: int = 0
+    include_in_album: bool = True
     created_at: datetime
 
 
 class MediaReorderIn(BaseModel):
     media_ids: list[int]
+
+
+class MilestoneMediaUpdate(BaseModel):
+    include_in_album: bool | None = None
 
 
 class MilestoneOut(BaseModel):

@@ -169,6 +169,8 @@ def lupa_album_photo_summary(
     images = 0
     for m in rows:
         for media in m.media:
+            if not media.include_in_album:
+                continue
             if media.content_type.startswith("image/"):
                 images += 1
     return {"milestone_count": len(rows), "image_count": images}
