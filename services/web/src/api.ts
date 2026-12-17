@@ -258,9 +258,12 @@ export type MilestoneMedia = {
   created_at: string
 }
 
+export type MilestoneKind = 'developmental' | 'memory'
+
 export type Milestone = {
   id: number
   baby_id: number
+  kind: MilestoneKind
   catalog_key: string | null
   title: string
   achieved_at: string | null
@@ -656,10 +659,20 @@ export const api = {
     }),
 
   milestoneCatalog: () => request<CatalogMilestone[]>('/api/milestone-catalog'),
-  listMilestones: (babyId: number) => request<Milestone[]>(`/api/babies/${babyId}/milestones`),
+  memoryCatalog: () => request<CatalogMilestone[]>('/api/memory-catalog'),
+  listMilestones: (babyId: number, kind?: MilestoneKind) => {
+    const q = kind ? `?kind=${encodeURIComponent(kind)}` : ''
+    return request<Milestone[]>(`/api/babies/${babyId}/milestones${q}`)
+  },
   createMilestone: (
     babyId: number,
-    body: { title: string; catalog_key?: string; achieved_at?: string; notes?: string },
+    body: {
+      title: string
+      kind?: MilestoneKind
+      catalog_key?: string
+      achieved_at?: string
+      notes?: string
+    },
   ) =>
     request<Milestone>(`/api/babies/${babyId}/milestones`, {
       method: 'POST',

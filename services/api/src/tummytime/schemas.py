@@ -382,8 +382,12 @@ class MeasurementOut(BaseModel):
     height_percentile: float | None = None
 
 
+MilestoneKind = Literal["developmental", "memory"]
+
+
 class MilestoneCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
+    kind: MilestoneKind | None = None
     catalog_key: str | None = None
     achieved_at: date | None = None
     notes: str | None = None
@@ -407,6 +411,7 @@ class MilestoneMediaOut(BaseModel):
 class MilestoneOut(BaseModel):
     id: int
     baby_id: int
+    kind: MilestoneKind = "developmental"
     catalog_key: str | None
     title: str
     achieved_at: date | None
