@@ -5,20 +5,22 @@ from contextlib import contextmanager
 from typing import Any
 from unittest.mock import patch
 
-from tests.unit.base import ApiTestCase
+from tests.unit.base import ApiTestCase, FamilyScene
 
 
 class AlbumTestCase(ApiTestCase):
     """Arrange helpers for album shares and Lupa export/MCP."""
 
-    def given_share_baby(self, tmp_path, monkeypatch, **kwargs: Any) -> int:
-        return self.given_baby(
+    @contextmanager
+    def share_session(self, tmp_path, monkeypatch, **kwargs: Any) -> Iterator[FamilyScene]:
+        with self.family_session(
             tmp_path,
             monkeypatch,
             email=kwargs.pop("email", "share-parent@example.com"),
             baby_name=kwargs.pop("baby_name", "Demo Baby"),
             **kwargs,
-        )
+        ) as scene:
+            yield scene
 
     def create_share(self, baby_id: int, *, name: str = "Grandma", **json_extra: Any) -> dict:
         body = {"name": name, **json_extra}

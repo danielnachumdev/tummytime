@@ -140,34 +140,40 @@ class TestWrapped(CareTestCase):
         assert MIN_EVENTS_FOR_WRAPPED > 1
 
     def test_wrapped_api_endpoint(self, tmp_path, monkeypatch) -> None:
-        baby_id = self.given_baby(tmp_path, monkeypatch, birth_date=date(2025, 6, 1))
-        for i in range(12):
-            kind = ("feed_left", "pee", "poop", "sleep")[i % 4]
-            fields: dict = {"recorded_at": f"2026-03-{i % 28 + 1:02d}T12:00:00Z"}
-            if kind == "sleep":
-                fields["duration_seconds"] = 1800
-            self.log_care_event(baby_id, kind, **fields)
-        self.create_milestone(baby_id, title="First smile", achieved_at="2026-04-01")
-        self.http.post(
-            f"/api/babies/{baby_id}/measurements",
-            json={"weight_kg": 5.0, "height_cm": 55.0, "recorded_at": "2026-02-01"},
-        )
-        self.http.post(
-            f"/api/babies/{baby_id}/measurements",
-            json={"weight_kg": 7.0, "height_cm": 62.0, "recorded_at": "2026-08-01"},
-        )
-        data = self.http.get(f"/api/babies/{baby_id}/wrapped?year=2026&tz_offset_minutes=0").json()
-        assert data["baby_name"] == "Demo Baby"
-        assert data["period_kind"] == "year"
-        assert data["year"] == 2026
-        assert data["total_events"] == 12
-        assert data["enough_data"] is True
-        assert data["milestone_count"] == 1
-        assert data["growth"]["start_weight_kg"] == 5.0
-        assert data["growth"]["end_weight_kg"] == 7.0
+        with self.family_session(tmp_path, monkeypatch, birth_date=date(2025, 6, 1)) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            for i in range(12):
+                kind = ("feed_left", "pee", "poop", "sleep")[i % 4]
+                fields: dict = {"recorded_at": f"2026-03-{i % 28 + 1:02d}T12:00:00Z"}
+                if kind == "sleep":
+                    fields["duration_seconds"] = 1800
+                self.log_care_event(baby_id, kind, **fields)
+            self.create_milestone(baby_id, title="First smile", achieved_at="2026-04-01")
+            self.http.post(
+                f"/api/babies/{baby_id}/measurements",
+                json={"weight_kg": 5.0, "height_cm": 55.0, "recorded_at": "2026-02-01"},
+            )
+            self.http.post(
+                f"/api/babies/{baby_id}/measurements",
+                json={"weight_kg": 7.0, "height_cm": 62.0, "recorded_at": "2026-08-01"},
+            )
+            data = self.http.get(
+                f"/api/babies/{baby_id}/wrapped?year=2026&tz_offset_minutes=0"
+            ).json()
+            assert data["baby_name"] == "Demo Baby"
+            assert data["period_kind"] == "year"
+            assert data["year"] == 2026
+            assert data["total_events"] == 12
+            assert data["enough_data"] is True
+            assert data["milestone_count"] == 1
+            assert data["growth"]["start_weight_kg"] == 5.0
+            assert data["growth"]["end_weight_kg"] == 7.0
 
     def test_wrapped_requires_auth(self, tmp_path, monkeypatch) -> None:
-        baby_id = self.given_baby(tmp_path, monkeypatch, birth_date=date(2025, 6, 1))
-        self.logout()
-        res = self.http.get(f"/api/babies/{baby_id}/wrapped", expect_status=None)
-        assert res.status in (401, 403)
+        with self.family_session(tmp_path, monkeypatch, birth_date=date(2025, 6, 1)) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            self.logout()
+            res = self.http.get(f"/api/babies/{baby_id}/wrapped", expect_status=None)
+            assert res.status in (401, 403)

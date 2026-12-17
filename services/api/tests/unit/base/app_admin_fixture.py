@@ -30,10 +30,10 @@ class AppAdminFixture:
 
     def register_admin(self, client: TestClient) -> dict:
         return self._api.register_parent(
-            client,
             email=self.admin_email,
             display_name=self.admin_display_name,
             family_name=self.admin_family_name,
+            client=client,
         )
 
     def boot_admin(self, tmp_path: Path, monkeypatch: Any) -> tuple[TestClient, dict]:
@@ -78,7 +78,7 @@ class AppAdminFixture:
         name: str = "agent",
         role_id: int | None = None,
     ) -> str:
-        return self._api.mint_api_token(client, name=name, role_id=role_id)
+        return self._api.mint_api_token(name=name, role_id=role_id, client=client)
 
     def fresh_client(self) -> TestClient:
         return self._api.fresh_client()

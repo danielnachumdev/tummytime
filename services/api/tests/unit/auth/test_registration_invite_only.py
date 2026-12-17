@@ -1,7 +1,6 @@
 """Public registration is open only on an empty install; then invite-only."""
 
 from tests.unit.auth.base import AuthTestCase
-from tests.unit.base import InviteCreator
 
 
 class TestRegistrationInviteOnly(AuthTestCase):
@@ -11,7 +10,6 @@ class TestRegistrationInviteOnly(AuthTestCase):
         self.boot_client(tmp_path, monkeypatch)
         assert self.http.get("/api/auth/registration-open").json() == {"open": True}
         first = self.register_parent(
-            self.client,
             email="admin@example.com",
             display_name="Admin",
         )
@@ -29,7 +27,7 @@ class TestRegistrationInviteOnly(AuthTestCase):
             expect_status=403,
         )
         assert "invite" in blocked.json()["detail"].lower()
-        invite = InviteCreator().create(self.http)
+        invite = self.create_invite()
         token = invite["token"]
         self.logout()
         accepted = self.http.post(

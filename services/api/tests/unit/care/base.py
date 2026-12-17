@@ -1,11 +1,11 @@
 """Care-domain declarative test base."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from io import BytesIO
 from typing import Any
 
-from fastapi.testclient import TestClient
-
-from tests.unit.base import ApiTestCase
+from tests.unit.base import ApiTestCase, FamilyScene
 
 
 class CareTestCase(ApiTestCase):
@@ -23,9 +23,9 @@ class CareTestCase(ApiTestCase):
             if hasattr(self, attr):
                 setattr(self, attr, None)
 
-    def given_family_with_partner(
-        self, tmp_path, monkeypatch, **kwargs: Any
-    ) -> tuple[TestClient, TestClient, dict, dict, int]:
+    @contextmanager
+    def family_with_partner(self, tmp_path, monkeypatch, **kwargs: Any) -> Iterator[FamilyScene]:
+        """Owner + partner + baby; stash clients on self for the block."""
         client, partner_client, owner, partner, baby_id = self.prepare_owner_and_partner(
             tmp_path, monkeypatch, **kwargs
         )
@@ -37,7 +37,12 @@ class CareTestCase(ApiTestCase):
         self.baby_id = baby_id
         self.owner_http = self.http_for(client)
         self.partner_http = self.http_for(partner_client)
-        return client, partner_client, owner, partner, baby_id
+        scene = FamilyScene(client=client, http=self.http, user=owner, baby_id=baby_id)
+        try:
+            yield scene
+        finally:
+            self.logout(client)
+            self.logout(partner_client)
 
     def import_events_csv(
         self,

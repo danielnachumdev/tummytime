@@ -1,5 +1,7 @@
 """Admin-console declarative test base (folds AppAdminFixture)."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +12,7 @@ from tests.unit.base import ApiTestCase, AppAdminFixture, InviteCreator
 
 
 class AdminTestCase(ApiTestCase):
-    """Boot app-admin (+ optional co-parent) and stash clients on self."""
+    """Boot app-admin (+ optional co-parent) via context managers."""
 
     admin_email = AppAdminFixture.admin_email
     admin_display_name = AppAdminFixture.admin_display_name
@@ -34,28 +36,35 @@ class AdminTestCase(ApiTestCase):
             if hasattr(self, attr):
                 setattr(self, attr, None)
 
-    def given_admin(self, tmp_path: Path, monkeypatch: Any) -> tuple[TestClient, dict]:
+    @contextmanager
+    def admin_session(self, tmp_path: Path, monkeypatch: Any) -> Iterator[tuple[TestClient, dict]]:
         admin, admin_user = self.fx.boot_admin(tmp_path, monkeypatch)
         self.admin = admin
         self.admin_user = admin_user
         self.admin_http = self.http_for(admin)
-        return admin, admin_user
+        try:
+            yield admin, admin_user
+        finally:
+            self.logout(admin)
 
-    def given_admin_with_parent(
+    @contextmanager
+    def admin_with_parent(
         self, tmp_path: Path, monkeypatch: Any
-    ) -> tuple[TestClient, dict, TestClient, dict]:
-        admin, admin_user, parent, parent_user = self.fx.prepare_with_parent(
-            tmp_path, monkeypatch
-        )
+    ) -> Iterator[tuple[TestClient, dict, TestClient, dict]]:
+        admin, admin_user, parent, parent_user = self.fx.prepare_with_parent(tmp_path, monkeypatch)
         self.admin = admin
         self.admin_user = admin_user
         self.parent = parent
         self.parent_user = parent_user
         self.admin_http = self.http_for(admin)
         self.parent_http = self.http_for(parent)
-        return admin, admin_user, parent, parent_user
+        try:
+            yield admin, admin_user, parent, parent_user
+        finally:
+            self.logout(admin)
+            self.logout(parent)
 
-    def create_admin_family(self, name: str) -> dict:
+    def create_admin_family(self, name: str = "Other Family") -> dict:
         return self.fx.create_family(self.admin_http, name)
 
     def mint_admin_token(self, *, name: str = "agent", role_id: int | None = None) -> str:

@@ -1,5 +1,7 @@
 """Declarative second-family arrange for cross-family isolation tests."""
 
+from collections.abc import Callable
+
 from fastapi.testclient import TestClient
 
 from tests.unit.base.additional_family_seeder import AdditionalFamilySeeder
@@ -27,9 +29,9 @@ class OtherFamilySeeder:
         display_name: str = "Parent B",
         family_name: str = "Family B",
         baby_name: str = "Baby B",
-        create_baby,
+        create_baby: Callable[..., int],
     ) -> int:
-        """``create_baby`` is ``(client, *, name) -> baby_id`` from the test case."""
+        """``create_baby`` is ``(*, name, client) -> baby_id`` from the test case."""
         client.post("/api/auth/logout")
         client.cookies.clear()
         self._seeder.seed(
@@ -39,4 +41,4 @@ class OtherFamilySeeder:
             family_name=family_name,
         )
         self._login.login(client, email=email, password=password)
-        return create_baby(client, name=baby_name)
+        return create_baby(name=baby_name, client=client)

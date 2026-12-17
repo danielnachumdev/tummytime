@@ -7,43 +7,43 @@ from tummytime.security import api_token_hasher
 
 class TestApiTokens(AuthTestCase):
     def test_token_mint_list_revoke_and_bearer_auth(self, tmp_path, monkeypatch) -> None:
-        self.given_registered(tmp_path, monkeypatch)
-        role_names = {row["name"] for row in self.http.get("/api/tokens/roles").json()}
-        assert "agent_worker" in role_names
-        assert "agent_care" in role_names
-        assert "parent" in role_names
-        body = self.mint_named_token(name="Care Agent", role_name="agent_worker")
-        raw = body["token"]
-        assert raw.startswith("tt_")
-        assert body["name"] == "Care Agent"
-        assert body["role_name"] == "agent_worker"
-        assert body["revoked_at"] is None
-        token_id = body["id"]
-        self._assert_token_hashed(token_id, raw)
-        rows = self.http.get("/api/tokens").json()
-        assert len(rows) == 1
-        assert "token" not in rows[0]
-        assert rows[0]["id"] == token_id
-        self._assert_bearer_can_log_care(raw)
-        revoked = self.http.post(f"/api/tokens/{token_id}/revoke")
-        assert revoked.json()["revoked_at"] is not None
-        self._assert_revoked_token_dead(raw)
+        with self.family_session(tmp_path, monkeypatch, with_baby=False):
+            role_names = {row["name"] for row in self.http.get("/api/tokens/roles").json()}
+            assert "agent_worker" in role_names
+            assert "agent_care" in role_names
+            assert "parent" in role_names
+            body = self.mint_named_token(name="Care Agent", role_name="agent_worker")
+            raw = body["token"]
+            assert raw.startswith("tt_")
+            assert body["name"] == "Care Agent"
+            assert body["role_name"] == "agent_worker"
+            assert body["revoked_at"] is None
+            token_id = body["id"]
+            self._assert_token_hashed(token_id, raw)
+            rows = self.http.get("/api/tokens").json()
+            assert len(rows) == 1
+            assert "token" not in rows[0]
+            assert rows[0]["id"] == token_id
+            self._assert_bearer_can_log_care(raw)
+            revoked = self.http.post(f"/api/tokens/{token_id}/revoke")
+            assert revoked.json()["revoked_at"] is not None
+            self._assert_revoked_token_dead(raw)
 
     def test_token_rejects_unassignable_role_and_requires_auth(self, tmp_path, monkeypatch) -> None:
-        self.given_registered(tmp_path, monkeypatch)
-        self.http_for(self.fresh_client()).get("/api/tokens", expect_status=401)
-        bogus = self.http.post(
-            "/api/tokens", json={"name": "x", "role_id": 999999}, expect_status=400
-        )
-        assert "Unknown role_id" in bogus.json()["detail"]
-        plain = self.mint_named_token(name="full")
-        assert plain["role_id"] is None
-        raw = plain["token"]
-        assert len(self.bearer_http(raw).get("/api/tokens").json()) >= 1
+        with self.family_session(tmp_path, monkeypatch, with_baby=False):
+            self.http_for(self.fresh_client()).get("/api/tokens", expect_status=401)
+            bogus = self.http.post(
+                "/api/tokens", json={"name": "x", "role_id": 999999}, expect_status=400
+            )
+            assert "Unknown role_id" in bogus.json()["detail"]
+            plain = self.mint_named_token(name="full")
+            assert plain["role_id"] is None
+            raw = plain["token"]
+            assert len(self.bearer_http(raw).get("/api/tokens").json()) >= 1
 
     def test_revoke_unknown_token_is_404(self, tmp_path, monkeypatch) -> None:
-        self.given_registered(tmp_path, monkeypatch)
-        self.http.post("/api/tokens/999/revoke", expect_status=404)
+        with self.family_session(tmp_path, monkeypatch, with_baby=False):
+            self.http.post("/api/tokens/999/revoke", expect_status=404)
 
     def _assert_token_hashed(self, token_id: int, raw: str) -> None:
         session = self.open_db()
@@ -60,8 +60,7 @@ class TestApiTokens(AuthTestCase):
         assert bearer.get("/api/auth/me").json()["email"] == "parent@example.com"
         bearer.get("/api/tokens", expect_status=403)
         baby_id = bearer.post(
-            "/api/babies",
-            json={"name": "Demo", "birth_date": date.today().isoformat()},
+            "/api/babies", json={"name": "Demo", "birth_date": date.today().isoformat()}
         ).json()["id"]
         bearer.post(f"/api/babies/{baby_id}/events", json={"kind": "pee"})
         bearer.get("/api/reminders", expect_status=403)
