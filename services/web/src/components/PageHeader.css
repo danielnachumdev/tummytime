@@ -55,4 +55,16 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .page-header-main > .page-actions {
+    width: 100%;
+  }
+
+  .page-actions > * {
+    max-width: 100%;
+  }
 }

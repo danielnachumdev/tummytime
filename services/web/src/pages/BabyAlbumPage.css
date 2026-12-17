@@ -10,11 +10,9 @@
 }
 
 .album-export-menu {
-  position: absolute;
-  z-index: 20;
-  inset-inline-end: 0;
-  top: calc(100% + 0.35rem);
-  width: min(22rem, calc(100vw - 2rem));
+  /* Positioned with fixed inset via JS so the panel stays inside the viewport. */
+  position: fixed;
+  z-index: 40;
   display: grid;
   gap: 0.35rem;
   padding: 0.45rem;
@@ -22,6 +20,10 @@
   border-radius: var(--radius);
   background: var(--surface-solid);
   box-shadow: var(--shadow-lg);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .album-export-option {

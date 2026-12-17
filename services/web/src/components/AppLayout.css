@@ -134,6 +134,17 @@
   white-space: nowrap;
 }
 
+.topbar .baby-switcher {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (max-width: 420px) {
+  .topbar .baby-switcher select {
+    max-width: 7.5rem;
+  }
+}
+
 .sidebar {
   display: none;
 }

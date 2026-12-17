@@ -19,6 +19,8 @@
 
 .week-sheet-day {
   margin-block: 1rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .week-sheet-day h2 {
@@ -35,6 +37,7 @@
 
 .week-sheet-day table {
   width: 100%;
+  min-width: 18rem;
   border-collapse: collapse;
   font-size: 0.92rem;
 }
@@ -44,6 +47,11 @@
   text-align: start;
   padding: 0.35rem 0.4rem;
   border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.week-sheet-day td:last-child {
+  overflow-wrap: anywhere;
 }
 
 .week-sheet-day th {
