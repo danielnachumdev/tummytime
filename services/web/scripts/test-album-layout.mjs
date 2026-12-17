@@ -18,7 +18,7 @@ function assert(cond, msg) {
 }
 
 let nextMediaId = 100
-function media(milestoneId, contentType) {
+function media(milestoneId, contentType, sortIndex = 0) {
   const id = nextMediaId++
   return {
     id,
@@ -26,6 +26,8 @@ function media(milestoneId, contentType) {
     content_type: contentType,
     original_filename: `demo-${id}`,
     content_url: `/api/babies/1/milestones/${milestoneId}/media/${id}/content`,
+    taken_at: null,
+    sort_index: sortIndex,
     created_at: '2026-01-01T00:00:00',
   }
 }
@@ -34,11 +36,12 @@ function milestone(id, achievedAt, types = [], notes = null) {
   return {
     id,
     baby_id: 1,
+    kind: 'developmental',
     catalog_key: null,
     title: `Demo milestone ${id}`,
     achieved_at: achievedAt,
     notes,
-    media: types.map((t) => media(id, t)),
+    media: types.map((t, i) => media(id, t, i)),
   }
 }
 
@@ -99,25 +102,39 @@ assert(cover.milestoneCount === 5, 'cover counts dated milestones')
   assert(p.ageDays === 31, `age days ${p.ageDays}`)
 }
 
-// Mixed kinds: images first, unsupported dropped; 3 → collage
+// Mixed kinds: sort_index order (not kind-first); unsupported dropped; 3 → collage
 {
   const p = pages[2]
   assert(p.layout === 'collage', 'three media → collage')
-  assert(p.slots.map((s) => s.kind).join(',') === 'image,video,audio', 'image, video, audio order')
+  assert(p.slots.map((s) => s.kind).join(',') === 'audio,image,video', 'sort_index order among kinds')
   assert(p.overflow === 0, 'no overflow')
-  const audio = p.slots[2]
-  assert(audio.mediaId > 0 && audio.url.includes(`/media/${audio.mediaId}/`), 'stable media reference')
+  const video = p.slots[2]
+  assert(video.mediaId > 0 && video.url.includes(`/media/${video.mediaId}/`), 'stable media reference')
 }
 
 assert(pages[3].layout === 'pair' && pages[3].slots.length === 2, 'two images → pair')
 
-// Overflow caps visible slots
+// Overflow caps visible slots (sort_index order: image,image,video,image then overflow)
 {
   const p = pages[4]
   assert(p.layout === 'collage', 'six media → collage')
   assert(p.slots.length === ALBUM_MAX_SLOTS, 'capped slots')
   assert(p.overflow === 2, `overflow ${p.overflow}`)
-  assert(p.slots.every((s) => s.kind === 'image'), 'images fill visible slots first')
+  assert(p.slots.map((s) => s.kind).join(',') === 'image,image,video,image', 'visible follow sort_index')
+}
+
+// Explicit sort_index overrides upload/id order among images
+{
+  const custom = milestone(42, '2026-06-01', [])
+  const late = media(42, 'image/jpeg', 2)
+  const early = media(42, 'image/png', 0)
+  const mid = media(42, 'image/webp', 1)
+  custom.media = [late, early, mid]
+  const page = buildAlbumPages(baby, [custom])[1]
+  assert(
+    page.slots.map((s) => s.mediaId).join(',') === `${early.id},${mid.id},${late.id}`,
+    'slots ordered by sort_index not insert order',
+  )
 }
 
 assert(pages[5].layout === 'hero' && pages[5].slots.length === 1, 'one image → hero')

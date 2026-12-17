@@ -12,12 +12,14 @@ from starlette.background import BackgroundTask
 from tummytime.album_export import AlbumExportCatalog, AlbumExportRequest, FileAlbumExport
 from tummytime.config import get_settings
 from tummytime.deps import AuthContext, baby_age_days, get_db, require_baby, require_perm
+from tummytime.media_exif import parse_image_taken_at
 from tummytime.models import Measurement, Milestone, MilestoneMedia
 from tummytime.schemas import (
     CatalogMilestoneOut,
     MeasurementCreate,
     MeasurementOut,
     MeasurementUpdate,
+    MediaReorderIn,
     MilestoneCreate,
     MilestoneKind,
     MilestoneMediaOut,
@@ -53,12 +55,14 @@ def _media_out(baby_id: int, media: MilestoneMedia) -> MilestoneMediaOut:
         content_url=(
             f"/api/babies/{baby_id}/milestones/{media.milestone_id}/media/{media.id}/content"
         ),
+        taken_at=media.taken_at,
+        sort_index=media.sort_index,
         created_at=media.created_at,
     )
 
 
 def _milestone_out(m: Milestone) -> MilestoneOut:
-    media_rows = sorted(m.media, key=lambda row: (row.created_at, row.id))
+    media_rows = sorted(m.media, key=lambda row: (row.sort_index, row.id))
     kind: MilestoneKind = "memory" if m.kind == "memory" else "developmental"
     return MilestoneOut(
         id=m.id,
@@ -70,6 +74,31 @@ def _milestone_out(m: Milestone) -> MilestoneOut:
         notes=m.notes,
         media=[_media_out(m.baby_id, row) for row in media_rows],
     )
+
+
+def _taken_at_sort_key(value: datetime | None) -> tuple[bool, datetime]:
+    """Nulls last; normalize naive SQLite datetimes to UTC for comparison."""
+    if value is None:
+        return (True, datetime.min.replace(tzinfo=UTC))
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return (False, value)
+
+
+def _assign_sort_index_on_upload(db: Session, milestone_id: int, media: MilestoneMedia) -> None:
+    siblings = (
+        db.query(MilestoneMedia).filter(MilestoneMedia.milestone_id == milestone_id).all()
+    )
+    if media.taken_at is not None:
+        ordered = sorted(
+            siblings,
+            key=lambda row: (*_taken_at_sort_key(row.taken_at), row.id),
+        )
+        for i, row in enumerate(ordered):
+            row.sort_index = i
+    else:
+        others = [row for row in siblings if row.id != media.id]
+        media.sort_index = max((row.sort_index for row in others), default=-1) + 1
 
 
 def _resolve_catalog_row(catalog_key: str | None) -> tuple[dict | None, MilestoneKind | None]:
@@ -346,6 +375,12 @@ async def upload_milestone_media(
             status_code=400,
             detail="Expected an image, video, or audio file",
         )
+    taken_at = (
+        parse_image_taken_at(data) if content_type.startswith("image/") else None
+    )
+    # Soft-fill empty moment date from photo capture time; never overwrite.
+    if m.achieved_at is None and taken_at is not None:
+        m.achieved_at = taken_at.date()
     key = f"{baby.family_id}/milestones/{uuid.uuid4().hex}"
     path = _media_root() / key
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -355,12 +390,40 @@ async def upload_milestone_media(
         storage_key=key,
         content_type=content_type,
         original_filename=file.filename,
+        taken_at=taken_at,
+        sort_index=0,
         created_by_user_id=ctx.user.id,
     )
     db.add(media)
+    db.flush()
+    _assign_sort_index_on_upload(db, m.id, media)
     db.commit()
     db.refresh(media)
     return _media_out(baby_id, media)
+
+
+@router.put(
+    "/babies/{baby_id}/milestones/{milestone_id}/media/reorder",
+    response_model=MilestoneOut,
+)
+def reorder_milestone_media(
+    baby_id: int,
+    milestone_id: int,
+    body: MediaReorderIn,
+    ctx: AuthContext = Depends(require_perm("milestones:write")),
+    db: Session = Depends(get_db),
+) -> MilestoneOut:
+    require_baby(baby_id, ctx, db)
+    m = _get_milestone(baby_id, milestone_id, db)
+    existing = {row.id for row in m.media}
+    ordered_ids = body.media_ids
+    if len(ordered_ids) != len(set(ordered_ids)) or set(ordered_ids) != existing:
+        raise HTTPException(status_code=400, detail="media id set mismatch")
+    by_id = {row.id: row for row in m.media}
+    for i, media_id in enumerate(ordered_ids):
+        by_id[media_id].sort_index = i
+    db.commit()
+    return _milestone_out(_get_milestone(baby_id, milestone_id, db))
 
 
 @router.get("/babies/{baby_id}/milestones/{milestone_id}/media/{media_id}/content")

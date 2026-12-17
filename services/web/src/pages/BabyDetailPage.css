@@ -126,10 +126,16 @@
   word-break: break-word;
 }
 
-.milestone-media-remove {
+.milestone-media-order {
   position: absolute;
-  top: 0.25rem;
-  inset-inline-end: 0.25rem;
+  bottom: 0.25rem;
+  inset-inline-start: 0.25rem;
+  display: flex;
+  gap: 0.2rem;
+}
+
+.milestone-media-order-btn,
+.milestone-media-remove {
   display: grid;
   place-items: center;
   width: 2rem;
@@ -142,6 +148,13 @@
   cursor: pointer;
 }
 
+.milestone-media-remove {
+  position: absolute;
+  top: 0.25rem;
+  inset-inline-end: 0.25rem;
+}
+
+.milestone-media-order-btn:disabled,
 .milestone-media-remove:disabled {
   opacity: 0.5;
   cursor: not-allowed;

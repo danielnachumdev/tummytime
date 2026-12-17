@@ -255,6 +255,8 @@ export type MilestoneMedia = {
   content_type: string
   original_filename: string | null
   content_url: string
+  taken_at: string | null
+  sort_index: number
   created_at: string
 }
 
@@ -719,6 +721,11 @@ export const api = {
       `/api/babies/${babyId}/milestones/${milestoneId}/media/${mediaId}`,
       { method: 'DELETE' },
     ),
+  reorderMilestoneMedia: (babyId: number, milestoneId: number, mediaIds: number[]) =>
+    request<Milestone>(`/api/babies/${babyId}/milestones/${milestoneId}/media/reorder`, {
+      method: 'PUT',
+      body: JSON.stringify({ media_ids: mediaIds }),
+    }),
 
   todayTip: (babyId: number, locale: string) =>
     request<Tip | null>(`/api/babies/${babyId}/tips/today?locale=${locale}`),

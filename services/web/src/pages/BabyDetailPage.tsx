@@ -143,17 +143,26 @@ function MilestoneMediaGallery({
   const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState<MilestoneMedia | null>(null)
 
+  const media = [...(milestone.media ?? [])].sort(
+    (a, b) => a.sort_index - b.sort_index || a.id - b.id,
+  )
+
   async function onPick(e: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? [])
     e.target.value = ''
     if (!files.length) return
     setBusy(true)
+    const wasUndated = !milestone.achieved_at
+    let softDated = false
     try {
       for (const file of files) {
-        await api.uploadMilestoneMedia(babyId, milestone.id, file)
+        const uploaded = await api.uploadMilestoneMedia(babyId, milestone.id, file)
+        if (wasUndated && uploaded.taken_at) softDated = true
       }
       await onChanged()
-      toast({ message: t('milestoneMediaAdded') })
+      toast({
+        message: softDated ? t('milestoneDatedFromPhoto') : t('milestoneMediaAdded'),
+      })
     } catch (err) {
       toast({ message: errorMessage(err, t('genericError')), tone: 'error' })
     } finally {
@@ -161,7 +170,7 @@ function MilestoneMediaGallery({
     }
   }
 
-  async function onRemove(media: MilestoneMedia) {
+  async function onRemove(item: MilestoneMedia) {
     const ok = await confirm({
       title: t('delete'),
       message: t('confirmDeleteMilestoneMedia'),
@@ -171,8 +180,8 @@ function MilestoneMediaGallery({
     if (!ok) return
     setBusy(true)
     try {
-      await api.deleteMilestoneMedia(babyId, milestone.id, media.id)
-      if (preview?.id === media.id) setPreview(null)
+      await api.deleteMilestoneMedia(babyId, milestone.id, item.id)
+      if (preview?.id === item.id) setPreview(null)
       await onChanged()
       toast({ message: t('milestoneMediaRemoved') })
     } catch (err) {
@@ -182,13 +191,29 @@ function MilestoneMediaGallery({
     }
   }
 
-  const media = milestone.media ?? []
+  async function onMove(item: MilestoneMedia, direction: -1 | 1) {
+    const idx = media.findIndex((row) => row.id === item.id)
+    const swap = idx + direction
+    if (idx < 0 || swap < 0 || swap >= media.length) return
+    const ids = media.map((row) => row.id)
+    ;[ids[idx], ids[swap]] = [ids[swap], ids[idx]]
+    setBusy(true)
+    try {
+      await api.reorderMilestoneMedia(babyId, milestone.id, ids)
+      await onChanged()
+      toast({ message: t('mediaReordered') })
+    } catch (err) {
+      toast({ message: errorMessage(err, t('genericError')), tone: 'error' })
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <div className="milestone-media">
       {media.length > 0 && (
         <div className="milestone-media-grid" role="list">
-          {media.map((item) => {
+          {media.map((item, index) => {
             const kind = mediaKind(item.content_type)
             return (
               <div key={item.id} className="milestone-media-item" role="listitem">
@@ -210,6 +235,26 @@ function MilestoneMediaGallery({
                     {item.original_filename || t('milestoneMediaFile')}
                   </a>
                 )}
+                <div className="milestone-media-order">
+                  <button
+                    type="button"
+                    className="milestone-media-order-btn"
+                    onClick={() => void onMove(item, -1)}
+                    disabled={busy || index === 0}
+                    aria-label={t('moveMediaEarlier')}
+                  >
+                    <Icon name="chevronLeft" size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className="milestone-media-order-btn"
+                    onClick={() => void onMove(item, 1)}
+                    disabled={busy || index === media.length - 1}
+                    aria-label={t('moveMediaLater')}
+                  >
+                    <Icon name="chevronRight" size={14} />
+                  </button>
+                </div>
                 <button
                   type="button"
                   className="milestone-media-remove"
