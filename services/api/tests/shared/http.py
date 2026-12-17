@@ -43,7 +43,7 @@ class HttpResponse:
     def parse_list(self, model: type[T]) -> list[T]:
         rows = self.json()
         if not isinstance(rows, list):
-            raise AssertionError(f"expected JSON list, got {type(rows).__name__}")
+            raise TypeError(f"expected JSON list, got {type(rows).__name__}")
         return [model.model_validate(row) for row in rows]
 
 
