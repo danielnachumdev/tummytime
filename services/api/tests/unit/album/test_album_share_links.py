@@ -1,44 +1,19 @@
-from datetime import UTC, date, datetime, timedelta
-from io import BytesIO
+from datetime import UTC, datetime, timedelta
 
 from tests.shared.media import PNG_1X1
-from tests.unit.base import ApiTestCase
+from tests.unit.album.base import AlbumTestCase
 from tummytime.models import AlbumShareLink
 from tummytime.security import api_token_hasher
 
 
-class TestAlbumShareLinks(ApiTestCase):
-    def _setup(self, tmp_path, monkeypatch) -> int:
-        _client, _user, baby_id = self.boot_registered_with_baby(
-            tmp_path,
-            monkeypatch,
-            email="share-parent@example.com",
-            baby_name="Demo Baby",
-        )
-        return baby_id
-
-    def _create_milestone_with_media(self, baby_id: int) -> tuple[int, int]:
-        milestone = self.http.post(
-            f"/api/babies/{baby_id}/milestones",
-            json={"title": "First smile", "achieved_at": date.today().isoformat()},
-        ).json()
-        media = self.http.post(
-            f"/api/babies/{baby_id}/milestones/{milestone['id']}/media",
-            files={"file": ("smile.png", BytesIO(PNG_1X1), "image/png")},
-        ).json()
-        return milestone["id"], media["id"]
-
+class TestAlbumShareLinks(AlbumTestCase):
     def test_create_lists_without_token_and_public_view(
         self, tmp_path, monkeypatch
     ) -> None:
-        baby_id = self._setup(tmp_path, monkeypatch)
-        self._create_milestone_with_media(baby_id)
+        baby_id = self.given_share_baby(tmp_path, monkeypatch)
+        self.create_milestone_with_media(baby_id)
 
-        created = self.http.post(
-            f"/api/babies/{baby_id}/album/shares",
-            json={"name": "Grandma"},
-            expect_status=201,
-        ).json()
+        created = self.create_share(baby_id, name="Grandma")
         raw = created["token"]
         assert raw.startswith("as_")
         assert created["name"] == "Grandma"
@@ -68,12 +43,8 @@ class TestAlbumShareLinks(ApiTestCase):
     def test_public_404_when_revoked_expired_or_invalid(
         self, tmp_path, monkeypatch
     ) -> None:
-        baby_id = self._setup(tmp_path, monkeypatch)
-        created = self.http.post(
-            f"/api/babies/{baby_id}/album/shares",
-            json={"name": "Passover guests"},
-            expect_status=201,
-        ).json()
+        baby_id = self.given_share_baby(tmp_path, monkeypatch)
+        created = self.create_share(baby_id, name="Passover guests")
         raw = created["token"]
         bare = self.http_for(self.fresh_client())
 
@@ -87,17 +58,12 @@ class TestAlbumShareLinks(ApiTestCase):
             f"/api/public/album-shares/{raw}/media/1/content", expect_status=404
         )
 
-        expired = self.http.post(
-            f"/api/babies/{baby_id}/album/shares",
-            json={
-                "name": "Weekend",
-                "expires_at": (datetime.now(UTC) + timedelta(hours=1)).isoformat(),
-            },
-            expect_status=201,
-        ).json()
-        from tummytime.db import database
-
-        session = database.session()
+        expired = self.create_share(
+            baby_id,
+            name="Weekend",
+            expires_at=(datetime.now(UTC) + timedelta(hours=1)).isoformat(),
+        )
+        session = self.open_db()
         try:
             row = session.get(AlbumShareLink, expired["id"])
             assert row is not None
@@ -121,44 +87,28 @@ class TestAlbumShareLinks(ApiTestCase):
     def test_public_media_isolated_to_share_baby(
         self, tmp_path, monkeypatch
     ) -> None:
-        baby_id = self._setup(tmp_path, monkeypatch)
-        _ms_id, media_id = self._create_milestone_with_media(baby_id)
-        other_baby = self.http.post(
-            "/api/babies",
-            json={"name": "Demo Sibling", "birth_date": date.today().isoformat()},
-        ).json()
-        other_ms = self.http.post(
-            f"/api/babies/{other_baby['id']}/milestones",
-            json={"title": "Other", "achieved_at": date.today().isoformat()},
-        ).json()
-        other_media = self.http.post(
-            f"/api/babies/{other_baby['id']}/milestones/{other_ms['id']}/media",
-            files={"file": ("other.png", BytesIO(PNG_1X1), "image/png")},
-        ).json()
+        baby_id = self.given_share_baby(tmp_path, monkeypatch)
+        _ms_id, media_id = self.create_milestone_with_media(baby_id)
+        other_baby_id = self.create_baby(self.client, name="Demo Sibling")
+        _other_ms_id, other_media_id = self.create_milestone_with_media(
+            other_baby_id, title="Other", filename="other.png"
+        )
 
-        share = self.http.post(
-            f"/api/babies/{baby_id}/album/shares",
-            json={"name": "Family"},
-            expect_status=201,
-        ).json()
+        share = self.create_share(baby_id, name="Family")
         raw = share["token"]
         bare = self.http_for(self.fresh_client())
         ok = bare.get(f"/api/public/album-shares/{raw}/media/{media_id}/content")
         assert ok.raw.content == PNG_1X1
         bare.get(
-            f"/api/public/album-shares/{raw}/media/{other_media['id']}/content",
+            f"/api/public/album-shares/{raw}/media/{other_media_id}/content",
             expect_status=404,
         )
 
     def test_auth_required_and_cross_family_isolation(
         self, tmp_path, monkeypatch
     ) -> None:
-        baby_id = self._setup(tmp_path, monkeypatch)
-        share = self.http.post(
-            f"/api/babies/{baby_id}/album/shares",
-            json={"name": "Aunt"},
-            expect_status=201,
-        ).json()
+        baby_id = self.given_share_baby(tmp_path, monkeypatch)
+        share = self.create_share(baby_id, name="Aunt")
 
         stranger = self.fresh_client()
         self.http_for(stranger).get(
@@ -195,17 +145,13 @@ class TestAlbumShareLinks(ApiTestCase):
     def test_public_share_omits_internal_only_media(
         self, tmp_path, monkeypatch
     ) -> None:
-        baby_id = self._setup(tmp_path, monkeypatch)
-        ms_id, media_id = self._create_milestone_with_media(baby_id)
+        baby_id = self.given_share_baby(tmp_path, monkeypatch)
+        ms_id, media_id = self.create_milestone_with_media(baby_id)
         self.http.patch(
             f"/api/babies/{baby_id}/milestones/{ms_id}/media/{media_id}",
             json={"include_in_album": False},
         )
-        share = self.http.post(
-            f"/api/babies/{baby_id}/album/shares",
-            json={"name": "Guests"},
-            expect_status=201,
-        ).json()
+        share = self.create_share(baby_id, name="Guests")
         raw = share["token"]
         bare = self.http_for(self.fresh_client())
         public = bare.get(f"/api/public/album-shares/{raw}").json()
@@ -216,9 +162,7 @@ class TestAlbumShareLinks(ApiTestCase):
         )
 
     def _assert_token_hashed(self, share_id: int, raw: str) -> None:
-        from tummytime.db import database
-
-        session = database.session()
+        session = self.open_db()
         try:
             stored = session.get(AlbumShareLink, share_id)
             assert stored is not None

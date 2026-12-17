@@ -2,27 +2,19 @@
 
 from datetime import date, timedelta
 
-from tests.unit.base import ApiTestCase
+from tests.unit.care.base import CareTestCase
 
 
-class TestRoutine(ApiTestCase):
+class TestRoutine(CareTestCase):
     def test_routine_today_filters_by_age(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.register_parent(self.client)
-        newborn = self.http.post(
-            "/api/babies",
-            json={"name": "Demo Newborn", "birth_date": date.today().isoformat(), "sex": "female"},
-        ).json()
-        newborn_id = newborn["id"]
-        toddler = self.http.post(
-            "/api/babies",
-            json={
-                "name": "Demo Toddler",
-                "birth_date": (date.today() - timedelta(days=600)).isoformat(),
-                "sex": "male",
-            },
-        ).json()
-        toddler_id = toddler["id"]
+        self.given_registered(tmp_path, monkeypatch)
+        newborn_id = self.create_baby(self.client, name="Demo Newborn")
+        toddler_id = self.create_baby(
+            self.client,
+            name="Demo Toddler",
+            birth_date=date.today() - timedelta(days=600),
+            sex="male",
+        )
         nb_data = self.http.get(f"/api/babies/{newborn_id}/routine/today?locale=en").json()
         assert nb_data["baby_id"] == newborn_id
         assert nb_data["age_days"] == 0
@@ -47,11 +39,7 @@ class TestRoutine(ApiTestCase):
         assert he_title != en_title
 
     def test_routine_check_persists_for_family_day(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.register_parent(self.client)
-        baby_id = self.http.post(
-            "/api/babies", json={"name": "Demo Baby", "birth_date": date.today().isoformat()}
-        ).json()["id"]
+        baby_id = self.given_baby(tmp_path, monkeypatch)
         today = self.http.get(f"/api/babies/{baby_id}/routine/today").json()
         key = today["items"][0]["key"]
         checked = self.http.post(
@@ -72,11 +60,7 @@ class TestRoutine(ApiTestCase):
         assert item["checked"] is False
 
     def test_routine_check_rejects_out_of_band_item(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.register_parent(self.client)
-        baby_id = self.http.post(
-            "/api/babies", json={"name": "Demo Baby", "birth_date": date.today().isoformat()}
-        ).json()["id"]
+        baby_id = self.given_baby(tmp_path, monkeypatch)
         self.http.post(
             f"/api/babies/{baby_id}/routine/today/ball_kick_roll/check",
             json={"checked": True},

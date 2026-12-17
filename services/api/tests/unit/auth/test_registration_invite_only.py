@@ -1,25 +1,22 @@
 """Public registration is open only on an empty install; then invite-only."""
 
-from tests.unit.base import ApiTestCase, InviteCreator
+from tests.unit.auth.base import AuthTestCase
+from tests.unit.base import InviteCreator
 
 
-class TestRegistrationInviteOnly(ApiTestCase):
+class TestRegistrationInviteOnly(AuthTestCase):
     def test_registration_open_then_closed_and_invite_still_works(
         self, tmp_path, monkeypatch
     ) -> None:
         self.boot_client(tmp_path, monkeypatch)
         assert self.http.get("/api/auth/registration-open").json() == {"open": True}
-        first = self.http.post(
-            "/api/auth/register",
-            json={
-                "email": "admin@example.com",
-                "password": "password1234",
-                "display_name": "Admin",
-                "family_name": "Example Family",
-            },
+        first = self.register_parent(
+            self.client,
+            email="admin@example.com",
+            display_name="Admin",
         )
-        assert first.json()["role"] == "parent"
-        assert first.json()["is_app_admin"] is True
+        assert first["role"] == "parent"
+        assert first["is_app_admin"] is True
         assert self.http.get("/api/auth/registration-open").json() == {"open": False}
         blocked = self.http.post(
             "/api/auth/register",
@@ -34,8 +31,7 @@ class TestRegistrationInviteOnly(ApiTestCase):
         assert "invite" in blocked.json()["detail"].lower()
         invite = InviteCreator().create(self.http)
         token = invite["token"]
-        self.client.post("/api/auth/logout")
-        self.client.cookies.clear()
+        self.logout()
         accepted = self.http.post(
             "/api/auth/accept-invite",
             json={

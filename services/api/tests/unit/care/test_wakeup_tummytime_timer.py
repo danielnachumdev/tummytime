@@ -2,35 +2,29 @@
 
 from datetime import UTC, datetime, timedelta
 
-from tests.unit.base import ApiTestCase, InviteCreator
+from tests.unit.base import InviteCreator
+from tests.unit.care.base import CareTestCase
 from tummytime.models import TummytimeTimer
 
 
-class TestWakeupTummytimeTimer(ApiTestCase):
-    def _setup_owner(self, tmp_path, monkeypatch) -> int:
-        """Boot DB + register timer owner with baby; returns baby_id."""
-        self.boot_client(tmp_path, monkeypatch)
-        _, baby_id = self.register_parent_with_baby(
-            self.client,
+class TestWakeupTummytimeTimer(CareTestCase):
+    def test_wakeup_and_tummytime_crud(self, tmp_path, monkeypatch) -> None:
+        baby_id = self.given_baby(
+            tmp_path,
+            monkeypatch,
             email="owner@example.com",
             password="password123",
             display_name="Owner Parent",
             family_name="Timer Demo Family",
         )
-        self.baby_id = baby_id
-        return baby_id
 
-    def test_wakeup_and_tummytime_crud(self, tmp_path, monkeypatch) -> None:
-        baby_id = self._setup_owner(tmp_path, monkeypatch)
-
-        wakeup = self.http.post(f"/api/babies/{baby_id}/events", json={"kind": "wakeup"}).json()
+        wakeup = self.log_care_event(baby_id, "wakeup")
         wakeup_id = wakeup["id"]
         assert wakeup["kind"] == "wakeup"
 
-        tummy = self.http.post(
-            f"/api/babies/{baby_id}/events",
-            json={"kind": "tummytime", "duration_seconds": 120, "notes": "mat"},
-        ).json()
+        tummy = self.log_care_event(
+            baby_id, "tummytime", duration_seconds=120, notes="mat"
+        )
         tummy_id = tummy["id"]
         assert tummy["duration_seconds"] == 120
 
@@ -50,7 +44,14 @@ class TestWakeupTummytimeTimer(ApiTestCase):
         self.http.delete(f"/api/babies/{baby_id}/events/{tummy_id}")
 
     def test_tummytime_timer_start_stop_and_shared(self, tmp_path, monkeypatch) -> None:
-        baby_id = self._setup_owner(tmp_path, monkeypatch)
+        baby_id = self.given_baby(
+            tmp_path,
+            monkeypatch,
+            email="owner@example.com",
+            password="password123",
+            display_name="Owner Parent",
+            family_name="Timer Demo Family",
+        )
 
         assert self.http.get(f"/api/babies/{baby_id}/tummytime-timer").json()["timer"] is None
 
@@ -99,16 +100,20 @@ class TestWakeupTummytimeTimer(ApiTestCase):
         self.http.delete(f"/api/babies/{baby_id}/events/{event_id}")
 
     def test_wakeup_csv_import(self, tmp_path, monkeypatch) -> None:
-        baby_id = self._setup_owner(tmp_path, monkeypatch)
+        baby_id = self.given_baby(
+            tmp_path,
+            monkeypatch,
+            email="owner@example.com",
+            password="password123",
+            display_name="Owner Parent",
+            family_name="Timer Demo Family",
+        )
         csv_body = (
             "recorded_at,kind,duration_seconds,notes\n"
             "2026-03-01T08:00:00Z,wakeup,,morning\n"
             "2026-03-01T08:15:00Z,tummytime,300,mat\n"
         )
-        result = self.http.post(
-            f"/api/babies/{baby_id}/events/import",
-            files={"file": ("events.csv", csv_body.encode("utf-8"), "text/csv")},
-        ).json()
+        result = self.import_events_csv(baby_id, csv_body)
         assert result["created"] == 2
         assert result["errors"] == []
         kinds = {e["kind"] for e in self.http.get(f"/api/babies/{baby_id}/events").json()}

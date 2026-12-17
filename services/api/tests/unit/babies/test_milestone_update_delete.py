@@ -1,28 +1,14 @@
-from io import BytesIO
 from pathlib import Path
 
-from tests.shared.media import PNG_1X1
-from tests.unit.base import AdditionalFamilySeeder, ApiTestCase
+from tests.unit.babies.base import BabiesTestCase
 
 
-class TestMilestoneUpdateDelete(ApiTestCase):
-    def _setup_with_baby(self, tmp_path, monkeypatch, **register_kwargs) -> int:
-        _client, _user, baby_id = self.boot_registered_with_baby(
-            tmp_path,
-            monkeypatch,
-            email=register_kwargs.get("email"),
-            family_name=register_kwargs.get("family_name"),
-            display_name=register_kwargs.get("display_name"),
-            baby_name=register_kwargs.get("baby_name"),
-        )
-        return baby_id
-
+class TestMilestoneUpdateDelete(BabiesTestCase):
     def test_update_and_delete_milestone(self, tmp_path, monkeypatch) -> None:
-        baby_id = self._setup_with_baby(tmp_path, monkeypatch)
-        mid = self.http.post(
-            f"/api/babies/{baby_id}/milestones",
-            json={"title": "First smile", "achieved_at": "2026-03-01", "notes": "at home"},
-        ).json()["id"]
+        baby_id = self.given_baby(tmp_path, monkeypatch)
+        mid = self.create_milestone(
+            baby_id, title="First smile", achieved_at="2026-03-01", notes="at home"
+        )["id"]
         body = self.http.patch(
             f"/api/babies/{baby_id}/milestones/{mid}",
             json={"title": "First big smile", "achieved_at": "2026-03-05", "notes": "at grandma"},
@@ -45,27 +31,24 @@ class TestMilestoneUpdateDelete(ApiTestCase):
         self.http.delete(f"/api/babies/{baby_id}/milestones/{mid}", expect_status=404)
 
     def test_update_milestone_rejects_blank_title(self, tmp_path, monkeypatch) -> None:
-        baby_id = self._setup_with_baby(tmp_path, monkeypatch)
-        mid = self.http.post(
-            f"/api/babies/{baby_id}/milestones",
-            json={"title": "Rolls over", "achieved_at": "2026-04-01"},
-        ).json()["id"]
+        baby_id = self.given_baby(tmp_path, monkeypatch)
+        mid = self.create_milestone(
+            baby_id, title="Rolls over", achieved_at="2026-04-01"
+        )["id"]
         bad = self.http.patch(
             f"/api/babies/{baby_id}/milestones/{mid}", json={"title": "   "}, expect_status=400
         )
         assert "Title" in bad.json()["detail"]
 
     def test_delete_milestone_removes_media_files(self, tmp_path, monkeypatch) -> None:
-        baby_id = self._setup_with_baby(tmp_path, monkeypatch)
+        baby_id = self.given_baby(tmp_path, monkeypatch)
         media_root = Path(tmp_path / "media")
-        mid = self.http.post(
-            f"/api/babies/{baby_id}/milestones",
-            json={"title": "First steps", "achieved_at": "2026-05-01"},
-        ).json()["id"]
-        media = self.http.post(
-            f"/api/babies/{baby_id}/milestones/{mid}/media",
-            files={"file": ("steps.png", BytesIO(PNG_1X1), "image/png")},
-        ).json()
+        mid = self.create_milestone(
+            baby_id, title="First steps", achieved_at="2026-05-01"
+        )["id"]
+        media = self.upload_milestone_media(
+            baby_id, mid, filename="steps.png"
+        )
         content_url = media["content_url"]
         listed = self.http.get(f"/api/babies/{baby_id}/milestones").json()
         assert len(listed[0]["media"]) == 1
@@ -78,7 +61,7 @@ class TestMilestoneUpdateDelete(ApiTestCase):
         assert not any(p.is_file() for p in media_root.rglob("*"))
 
     def test_milestone_update_delete_cross_family_isolation(self, tmp_path, monkeypatch) -> None:
-        baby_a = self._setup_with_baby(
+        baby_a = self.given_baby(
             tmp_path,
             monkeypatch,
             email="a@example.com",
@@ -86,19 +69,8 @@ class TestMilestoneUpdateDelete(ApiTestCase):
             display_name="Parent A",
             baby_name="Baby A",
         )
-        mid = self.http.post(
-            f"/api/babies/{baby_a}/milestones",
-            json={"title": "Sits up", "achieved_at": "2026-06-01"},
-        ).json()["id"]
-        self.logout()
-        AdditionalFamilySeeder().seed(
-            email="b@example.com",
-            password=self.default_password,
-            display_name="Parent B",
-            family_name="Family B",
-        )
-        self.login(self.client, email="b@example.com")
-        baby_b = self.create_baby(self.client, name="Baby B")
+        mid = self.create_milestone(baby_a, title="Sits up", achieved_at="2026-06-01")["id"]
+        baby_b = self.seed_other_family_with_baby()
         self.http.patch(
             f"/api/babies/{baby_b}/milestones/{mid}", json={"title": "Hijacked"}, expect_status=404
         )

@@ -4,7 +4,10 @@ from tests.unit.base.additional_family_seeder import AdditionalFamilySeeder
 from tests.unit.base.api_test_case import ApiTestCase
 from tests.unit.base.app_admin_fixture import AppAdminFixture
 from tests.unit.base.invite_creator import InviteCreator
+from tests.unit.base.media_uploader import MediaUploader
 from tests.unit.base.migrated_sqlite_template import MigratedSqliteTemplate
+from tests.unit.base.milestone_creator import MilestoneCreator
+from tests.unit.base.other_family_seeder import OtherFamilySeeder
 from tests.unit.base.session_login import SessionLogin
 
 __all__ = [
@@ -12,6 +15,9 @@ __all__ = [
     "ApiTestCase",
     "AppAdminFixture",
     "InviteCreator",
+    "MediaUploader",
     "MigratedSqliteTemplate",
+    "MilestoneCreator",
+    "OtherFamilySeeder",
     "SessionLogin",
 ]

@@ -2,10 +2,7 @@
 
 from datetime import UTC, date, datetime, timedelta
 
-from fastapi.testclient import TestClient
-
-from tests.shared.http import HttpClient
-from tests.unit.base import ApiTestCase
+from tests.unit.care.base import CareTestCase
 from tummytime.wrapped import (
     MIN_EVENTS_FOR_WRAPPED,
     YEAR_FALLBACK_THRESHOLD,
@@ -15,13 +12,6 @@ from tummytime.wrapped import (
     build_wrapped_report,
     local_parts,
 )
-
-
-def _create_baby(client: TestClient | HttpClient) -> int:
-    http = client if isinstance(client, HttpClient) else HttpClient(client)
-    return http.post(
-        "/api/babies", json={"name": "Demo Baby", "birth_date": "2025-06-01", "sex": "female"}
-    ).json()["id"]
 
 
 def _evt(
@@ -41,7 +31,7 @@ def _evt(
     )
 
 
-class TestWrapped(ApiTestCase):
+class TestWrapped(CareTestCase):
     def test_local_parts_applies_js_timezone_offset(self) -> None:
         utc = datetime(2026, 3, 15, 2, 30, tzinfo=UTC)
         (d, hour) = local_parts(utc, -120)
@@ -150,19 +140,14 @@ class TestWrapped(ApiTestCase):
         assert MIN_EVENTS_FOR_WRAPPED > 1
 
     def test_wrapped_api_endpoint(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.register_parent(self.client)
-        baby_id = _create_baby(self.client)
+        baby_id = self.given_baby(tmp_path, monkeypatch, birth_date=date(2025, 6, 1))
         for i in range(12):
             kind = ("feed_left", "pee", "poop", "sleep")[i % 4]
-            body: dict = {"kind": kind, "recorded_at": f"2026-03-{i % 28 + 1:02d}T12:00:00Z"}
+            fields: dict = {"recorded_at": f"2026-03-{i % 28 + 1:02d}T12:00:00Z"}
             if kind == "sleep":
-                body["duration_seconds"] = 1800
-            self.http.post(f"/api/babies/{baby_id}/events", json=body)
-        self.http.post(
-            f"/api/babies/{baby_id}/milestones",
-            json={"title": "First smile", "achieved_at": "2026-04-01"},
-        )
+                fields["duration_seconds"] = 1800
+            self.log_care_event(baby_id, kind, **fields)
+        self.create_milestone(baby_id, title="First smile", achieved_at="2026-04-01")
         self.http.post(
             f"/api/babies/{baby_id}/measurements",
             json={"weight_kg": 5.0, "height_cm": 55.0, "recorded_at": "2026-02-01"},
@@ -182,9 +167,7 @@ class TestWrapped(ApiTestCase):
         assert data["growth"]["end_weight_kg"] == 7.0
 
     def test_wrapped_requires_auth(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.register_parent(self.client)
-        baby_id = _create_baby(self.client)
-        self.http.post("/api/auth/logout")
+        baby_id = self.given_baby(tmp_path, monkeypatch, birth_date=date(2025, 6, 1))
+        self.logout()
         res = self.http.get(f"/api/babies/{baby_id}/wrapped", expect_status=None)
         assert res.status in (401, 403)

@@ -1,29 +1,16 @@
-from tests.unit.base import AdditionalFamilySeeder, ApiTestCase
+from tests.unit.babies.base import BabiesTestCase
 
 
-class TestMeasurementUpdateDelete(ApiTestCase):
-    def _setup_with_baby(self, tmp_path, monkeypatch, **register_kwargs) -> int:
-        _client, _user, baby_id = self.boot_registered_with_baby(
-            tmp_path,
-            monkeypatch,
-            email=register_kwargs.get("email"),
-            family_name=register_kwargs.get("family_name"),
-            display_name=register_kwargs.get("display_name"),
-            baby_name=register_kwargs.get("baby_name"),
-        )
-        return baby_id
-
+class TestMeasurementUpdateDelete(BabiesTestCase):
     def test_update_and_delete_measurement(self, tmp_path, monkeypatch) -> None:
-        baby_id = self._setup_with_baby(tmp_path, monkeypatch)
-        mid = self.http.post(
-            f"/api/babies/{baby_id}/measurements",
-            json={
-                "weight_kg": 4.0,
-                "height_cm": 52.0,
-                "recorded_at": "2026-03-01T10:00:00Z",
-                "notes": "checkup",
-            },
-        ).json()["id"]
+        baby_id = self.given_baby(tmp_path, monkeypatch)
+        mid = self.create_measurement(
+            baby_id,
+            weight_kg=4.0,
+            height_cm=52.0,
+            recorded_at="2026-03-01T10:00:00Z",
+            notes="checkup",
+        )["id"]
         body = self.http.patch(
             f"/api/babies/{baby_id}/measurements/{mid}",
             json={
@@ -48,19 +35,17 @@ class TestMeasurementUpdateDelete(ApiTestCase):
         self.http.delete(f"/api/babies/{baby_id}/measurements/{mid}", expect_status=404)
 
     def test_create_measurement_date_only_stores_noon_utc(self, tmp_path, monkeypatch) -> None:
-        baby_id = self._setup_with_baby(tmp_path, monkeypatch)
-        created = self.http.post(
-            f"/api/babies/{baby_id}/measurements",
-            json={"weight_kg": 4.0, "recorded_at": "2026-03-15"},
-        ).json()
+        baby_id = self.given_baby(tmp_path, monkeypatch)
+        created = self.create_measurement(
+            baby_id, weight_kg=4.0, recorded_at="2026-03-15"
+        )
         assert created["recorded_at"].startswith("2026-03-15T12:00:00")
 
     def test_update_measurement_date_only_and_explicit_time(self, tmp_path, monkeypatch) -> None:
-        baby_id = self._setup_with_baby(tmp_path, monkeypatch)
-        mid = self.http.post(
-            f"/api/babies/{baby_id}/measurements",
-            json={"weight_kg": 4.0, "recorded_at": "2026-03-01T10:00:00Z"},
-        ).json()["id"]
+        baby_id = self.given_baby(tmp_path, monkeypatch)
+        mid = self.create_measurement(
+            baby_id, weight_kg=4.0, recorded_at="2026-03-01T10:00:00Z"
+        )["id"]
         date_only = self.http.patch(
             f"/api/babies/{baby_id}/measurements/{mid}", json={"recorded_at": "2026-04-02"}
         ).json()
@@ -74,10 +59,8 @@ class TestMeasurementUpdateDelete(ApiTestCase):
     def test_update_measurement_rejects_empty_weight_and_height(
         self, tmp_path, monkeypatch
     ) -> None:
-        baby_id = self._setup_with_baby(tmp_path, monkeypatch)
-        mid = self.http.post(
-            f"/api/babies/{baby_id}/measurements", json={"weight_kg": 3.8}
-        ).json()["id"]
+        baby_id = self.given_baby(tmp_path, monkeypatch)
+        mid = self.create_measurement(baby_id, weight_kg=3.8)["id"]
         bad = self.http.patch(
             f"/api/babies/{baby_id}/measurements/{mid}",
             json={"weight_kg": None, "height_cm": None},
@@ -86,7 +69,7 @@ class TestMeasurementUpdateDelete(ApiTestCase):
         assert "weight_kg" in bad.json()["detail"]
 
     def test_measurement_update_delete_cross_family_isolation(self, tmp_path, monkeypatch) -> None:
-        baby_a = self._setup_with_baby(
+        baby_a = self.given_baby(
             tmp_path,
             monkeypatch,
             email="a@example.com",
@@ -94,18 +77,8 @@ class TestMeasurementUpdateDelete(ApiTestCase):
             display_name="Parent A",
             baby_name="Baby A",
         )
-        mid = self.http.post(
-            f"/api/babies/{baby_a}/measurements", json={"weight_kg": 3.5, "height_cm": 50.0}
-        ).json()["id"]
-        self.logout()
-        AdditionalFamilySeeder().seed(
-            email="b@example.com",
-            password=self.default_password,
-            display_name="Parent B",
-            family_name="Family B",
-        )
-        self.login(self.client, email="b@example.com")
-        baby_b = self.create_baby(self.client, name="Baby B")
+        mid = self.create_measurement(baby_a, weight_kg=3.5, height_cm=50.0)["id"]
+        baby_b = self.seed_other_family_with_baby()
         self.http.patch(
             f"/api/babies/{baby_b}/measurements/{mid}", json={"weight_kg": 9.9}, expect_status=404
         )

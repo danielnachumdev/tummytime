@@ -1,15 +1,11 @@
 from datetime import UTC, date, datetime
 
-from tests.unit.base import ApiTestCase
+from tests.unit.babies.base import BabiesTestCase
 
 
-class TestBirthStatsAndRecordedAt(ApiTestCase):
-    def _setup_registered(self, tmp_path, monkeypatch):
-        client, _user = self.boot_registered(tmp_path, monkeypatch, password="password123")
-        return client
-
+class TestBirthStatsAndRecordedAt(BabiesTestCase):
     def test_create_baby_with_birth_stats_seeds_measurement(self, tmp_path, monkeypatch) -> None:
-        self._setup_registered(tmp_path, monkeypatch)
+        self.given_registered(tmp_path, monkeypatch, password="password123")
         birth = date(2026, 1, 15)
         payload = self.http.post(
             "/api/babies",
@@ -35,7 +31,7 @@ class TestBirthStatsAndRecordedAt(ApiTestCase):
         assert recorded.astimezone(UTC) == datetime(2026, 1, 15, 12, 0, 0, tzinfo=UTC)
 
     def test_create_baby_without_birth_stats_skips_measurement(self, tmp_path, monkeypatch) -> None:
-        self._setup_registered(tmp_path, monkeypatch)
+        self.given_registered(tmp_path, monkeypatch, password="password123")
         baby = self.http.post(
             "/api/babies", json={"name": "Demo Baby", "birth_date": date.today().isoformat()}
         ).json()
@@ -45,16 +41,9 @@ class TestBirthStatsAndRecordedAt(ApiTestCase):
         assert measurements == []
 
     def test_measurement_and_event_accept_explicit_recorded_at(self, tmp_path, monkeypatch) -> None:
-        self._setup_registered(tmp_path, monkeypatch)
-        baby_id = self.http.post(
-            "/api/babies", json={"name": "Demo Baby", "birth_date": date.today().isoformat()}
-        ).json()["id"]
+        baby_id = self.given_baby(tmp_path, monkeypatch, password="password123")
         stamped = "2026-02-01T08:30:00Z"
-        event = self.http.post(
-            f"/api/babies/{baby_id}/events", json={"kind": "pee", "recorded_at": stamped}
-        ).json()
+        event = self.log_care_event(baby_id, "pee", recorded_at=stamped)
         assert event["recorded_at"].startswith("2026-02-01T08:30:00")
-        measurement = self.http.post(
-            f"/api/babies/{baby_id}/measurements", json={"weight_kg": 4.1, "recorded_at": stamped}
-        ).json()
+        measurement = self.create_measurement(baby_id, weight_kg=4.1, recorded_at=stamped)
         assert measurement["recorded_at"].startswith("2026-02-01T08:30:00")

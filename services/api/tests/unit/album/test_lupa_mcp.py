@@ -1,35 +1,34 @@
 """Lupa MCP OAuth + status routes (mocked remote HTTP)."""
 
 from datetime import UTC, date, datetime, timedelta
-from typing import Any
+from typing import Any, ClassVar
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 import httpx
 
 from tests.shared.http import HttpClient as _HttpClient
-from tests.unit.base import ApiTestCase
+from tests.unit.album.base import AlbumTestCase
 from tummytime.lupa_mcp import crypto
 from tummytime.lupa_mcp import oauth as lupa_oauth
 from tummytime.lupa_mcp.service import LupaMcpService, _dig_str, _unwrap_tool_result
 from tummytime.models import LupaOAuthConnection, LupaOAuthPending, User
 
 
-class TestLupaMcp(ApiTestCase):
+class TestLupaMcp(AlbumTestCase):
+    _lupa_env: ClassVar[dict[str, Any]] = {
+        "password": "password123",
+        "token_pepper": "test-pepper-lupa-mcp",
+        "extra_env": {"CORS_ORIGINS": "http://127.0.0.1:8088"},
+    }
+
     def _setup_registered(self, tmp_path, monkeypatch):
         """Boot DB + register default parent; sets self.client / self.http."""
-        return self.boot_registered(
-            tmp_path,
-            monkeypatch,
-            password="password123",
-            token_pepper="test-pepper-lupa-mcp",
-            extra_env={"CORS_ORIGINS": "http://127.0.0.1:8088"},
-        )[0]
+        return self.boot_registered(tmp_path, monkeypatch, **self._lupa_env)[0]
 
     def _setup_registered_with_baby(self, tmp_path, monkeypatch, *, birth_date=date(2026, 1, 1)):
-        client = self._setup_registered(tmp_path, monkeypatch)
-        baby_id = self.create_baby(client, birth_date=birth_date)
-        return client, baby_id
+        baby_id = self.given_baby(tmp_path, monkeypatch, birth_date=birth_date, **self._lupa_env)
+        return self.client, baby_id
 
     def _connect_lupa(self) -> None:
         from tummytime.config import get_settings
@@ -208,9 +207,12 @@ class TestLupaMcp(ApiTestCase):
             },
         ).json()["id"]
         jpeg = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xd9"
-        self.http.post(
-            f"/api/babies/{baby_id}/milestones/{mid}/media",
-            files={"file": ("demo.jpg", jpeg, "image/jpeg")},
+        self.upload_milestone_media(
+            baby_id,
+            mid,
+            filename="demo.jpg",
+            content=jpeg,
+            content_type="image/jpeg",
         )
         self._connect_lupa()
         with (
