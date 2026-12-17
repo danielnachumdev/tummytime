@@ -20,6 +20,7 @@ from tummytime.api import (
     routine_routes,
     version_routes,
 )
+from tummytime.api.album_shares import album_share_routes
 from tummytime.api.tokens import token_routes
 from tummytime.build_middleware import BuildIdMiddleware, build_id_from_settings
 from tummytime.care_nudges import evaluate_care_nudges
@@ -124,6 +125,7 @@ def create_app() -> FastAPI:
     app.include_router(push_routes.router)
     app.include_router(music_routes.router)
     app.include_router(token_routes.router)
+    app.include_router(album_share_routes.router)
     app.include_router(version_routes.router)
     return app
 

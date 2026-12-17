@@ -1,0 +1,18 @@
+.album-share-hint {
+  margin: 0 0 1rem;
+  color: var(--tt-muted, #667);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.album-share-form {
+  margin-bottom: 1.25rem;
+}
+
+.album-share-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}

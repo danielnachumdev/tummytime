@@ -273,6 +273,28 @@ export type Milestone = {
   media: MilestoneMedia[]
 }
 
+export type AlbumShare = {
+  id: number
+  baby_id: number
+  name: string
+  token_prefix: string
+  expires_at: string | null
+  revoked_at: string | null
+  created_at: string
+  active: boolean
+}
+
+export type AlbumShareCreated = AlbumShare & {
+  token: string
+  share_path: string
+}
+
+export type PublicAlbumShare = {
+  share_name: string
+  baby: Pick<Baby, 'id' | 'name' | 'birth_date' | 'sex' | 'avatar_url'>
+  milestones: Milestone[]
+}
+
 export type Tip = {
   id: number
   key: string
@@ -555,6 +577,20 @@ export const api = {
     const q = params.toString()
     return request<WrappedReport>(`/api/babies/${babyId}/wrapped?${q}`)
   },
+
+  listAlbumShares: (babyId: number) =>
+    request<AlbumShare[]>(`/api/babies/${babyId}/album/shares`),
+  createAlbumShare: (babyId: number, body: { name: string; expires_at?: string | null }) =>
+    request<AlbumShareCreated>(`/api/babies/${babyId}/album/shares`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  revokeAlbumShare: (babyId: number, shareId: number) =>
+    request<AlbumShare>(`/api/babies/${babyId}/album/shares/${shareId}/revoke`, {
+      method: 'POST',
+    }),
+  getPublicAlbumShare: (token: string) =>
+    request<PublicAlbumShare>(`/api/public/album-shares/${encodeURIComponent(token)}`),
 
   exportAlbumEpb: async (babyId: number) => {
     const res = await fetch(`/api/babies/${babyId}/album/export.epb`, { credentials: 'include' })

@@ -1,0 +1,245 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+  type TouchEvent,
+} from 'react'
+import { useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { api, type PublicAlbumShare } from '../api'
+import { AlbumMediaViewer } from '../components/AlbumMediaViewer'
+import { AlbumSheet } from '../components/AlbumSheet'
+import { Button } from '../components/Button'
+import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
+import { PageHeader } from '../components/PageHeader'
+import {
+  buildAlbumPages,
+  buildAlbumSpreads,
+  firstPageOfSpread,
+  spreadIndexForPage,
+  type AlbumMediaSlot,
+  type AlbumPage,
+} from '../lib/albumLayout'
+import './BabyAlbumPage.css'
+import './PublicAlbumSharePage.css'
+
+const SPREAD_MIN_WIDTH = 560
+const SWIPE_MIN_PX = 48
+
+type Turn = 'forward' | 'back'
+
+function useSinglePage(ref: RefObject<HTMLElement | null>, ready: boolean): boolean {
+  const [single, setSingle] = useState(() => window.innerWidth < SPREAD_MIN_WIDTH)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => setSingle(el.clientWidth < SPREAD_MIN_WIDTH)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [ref, ready])
+  return single
+}
+
+export function PublicAlbumSharePage() {
+  const { token = '' } = useParams()
+  const { t, i18n } = useTranslation()
+  const [share, setShare] = useState<PublicAlbumShare | null>(null)
+  const [error, setError] = useState('')
+  const [pageIndex, setPageIndex] = useState(0)
+  const [turn, setTurn] = useState<Turn | null>(null)
+  const [viewing, setViewing] = useState<{ slot: AlbumMediaSlot; title: string } | null>(null)
+  const bookRef = useRef<HTMLDivElement>(null)
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const rtl = i18n.dir(i18n.language) === 'rtl'
+  const closeViewer = useCallback(() => setViewing(null), [])
+
+  useEffect(() => {
+    if (!token) {
+      setError(t('albumShareMissingToken'))
+      return
+    }
+    let cancelled = false
+    void api
+      .getPublicAlbumShare(token)
+      .then((body) => {
+        if (cancelled) return
+        setShare(body)
+        setError('')
+      })
+      .catch((err) => {
+        if (cancelled) return
+        setShare(null)
+        setError(errorMessage(err, t('albumShareInvalid')))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [token, t])
+
+  const baby = share?.baby
+  const milestones = share?.milestones ?? []
+  const pages = useMemo<AlbumPage[]>(
+    () => (baby ? buildAlbumPages(baby, milestones) : []),
+    [baby, milestones],
+  )
+  const spreads = useMemo(() => buildAlbumSpreads(pages), [pages])
+  const single = useSinglePage(bookRef, baby != null)
+  const total = pages.length
+  const current = total ? Math.min(pageIndex, total - 1) : 0
+  const viewCount = single ? total : spreads.length
+  const viewIndex = single ? current : spreadIndexForPage(current)
+  const viewPages: (AlbumPage | null)[] = single
+    ? pages.slice(current, current + 1)
+    : (spreads[viewIndex] ?? [])
+  const isCoverView = !single && viewIndex === 0
+  const shown = !single && !isCoverView && viewPages.length === 1 ? [...viewPages, null] : viewPages
+
+  const go = useCallback(
+    (delta: number) => {
+      const target = Math.min(Math.max(viewIndex + delta, 0), viewCount - 1)
+      if (target === viewIndex) return
+      setTurn(delta > 0 ? 'forward' : 'back')
+      setPageIndex(single ? target : firstPageOfSpread(target))
+    },
+    [single, viewCount, viewIndex],
+  )
+
+  const goTo = useCallback(
+    (index: number) => {
+      if (!total) return
+      const target = Math.min(Math.max(index, 0), total - 1)
+      setTurn(target >= current ? 'forward' : 'back')
+      setPageIndex(target)
+    },
+    [current, total],
+  )
+
+  useEffect(() => {
+    if (viewing) return
+    function onKey(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
+      const target = e.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable="true"], video, audio')) return
+      const forwardKey = rtl ? 'ArrowLeft' : 'ArrowRight'
+      const backKey = rtl ? 'ArrowRight' : 'ArrowLeft'
+      if (e.key === forwardKey || e.key === 'PageDown') go(1)
+      else if (e.key === backKey || e.key === 'PageUp') go(-1)
+      else if (e.key === 'Home') goTo(0)
+      else if (e.key === 'End') goTo(total - 1)
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [go, goTo, rtl, total, viewing])
+
+  function onTouchStart(e: TouchEvent) {
+    const touch = e.touches[0]
+    touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null
+  }
+
+  function onTouchEnd(e: TouchEvent) {
+    const start = touchStart.current
+    touchStart.current = null
+    const touch = e.changedTouches[0]
+    if (!start || !touch) return
+    const dx = touch.clientX - start.x
+    const dy = touch.clientY - start.y
+    if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return
+    const forward = rtl ? dx > 0 : dx < 0
+    go(forward ? 1 : -1)
+  }
+
+  if (!share || !baby) {
+    return (
+      <div className="public-album-share">
+        <PageHeader title={t('albumSharePublicTitle')} />
+        {error ? <Notice tone="error">{error}</Notice> : <LoadingState />}
+      </div>
+    )
+  }
+
+  const numbers = shown.filter((p): p is AlbumPage => p != null).map((p) => p.number)
+  const indicator =
+    numbers.length > 1
+      ? t('albumPagesOf', { from: numbers[0], to: numbers[numbers.length - 1], total })
+      : t('albumPageOf', { page: numbers[0] ?? 1, total })
+  const viewKey = shown.map((p) => p?.key ?? 'blank').join('|')
+
+  return (
+    <div className="public-album-share">
+      <PageHeader
+        eyebrow={t('albumSharePublicEyebrow')}
+        title={t('albumTitle', { name: baby.name })}
+      />
+
+      <div className="album" role="region" aria-label={t('albumBookLabel')}>
+        <div
+          ref={bookRef}
+          className={single ? 'album-book album-book-single' : 'album-book'}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
+          <div
+            key={viewKey}
+            className={[
+              'album-spread',
+              shown.length > 1 ? 'album-spread-pair' : 'album-spread-solo',
+              turn && `album-turn-${turn}`,
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          >
+            {shown.map((page, index) => (
+              <AlbumSheet
+                key={page?.key ?? `blank-${index}`}
+                page={page}
+                babyId={baby.id}
+                readOnly
+                onOpenMedia={(slot, p) => setViewing({ slot, title: p.title })}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="album-controls">
+          <Button
+            variant="secondary"
+            icon="chevronLeft"
+            iconOnly
+            aria-label={t('albumPrevPage')}
+            title={t('albumPrevPage')}
+            disabled={viewIndex <= 0}
+            onClick={() => go(-1)}
+          />
+          <p className="album-indicator" aria-live="polite" aria-atomic="true">
+            {indicator}
+          </p>
+          <Button
+            variant="secondary"
+            icon="chevronRight"
+            iconOnly
+            aria-label={t('albumNextPage')}
+            title={t('albumNextPage')}
+            disabled={viewIndex >= viewCount - 1}
+            onClick={() => go(1)}
+          />
+        </div>
+        {total > 1 && <p className="album-hint">{t('albumNavHint')}</p>}
+      </div>
+
+      {total <= 1 && (
+        <EmptyState icon="star" title={t('albumShareEmptyTitle')} body={t('albumShareEmptyBody')} />
+      )}
+
+      {viewing && (
+        <AlbumMediaViewer slot={viewing.slot} title={viewing.title} onClose={closeViewer} />
+      )}
+    </div>
+  )
+}

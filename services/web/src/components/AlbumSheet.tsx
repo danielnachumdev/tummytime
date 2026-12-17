@@ -16,10 +16,12 @@ type Props = {
   page: AlbumPage | null
   babyId: number
   onOpenMedia: (slot: AlbumMediaSlot, page: AlbumMilestonePage) => void
+  /** Hide edit links (e.g. public share viewers). */
+  readOnly?: boolean
 }
 
 /** One printed-page-shaped leaf of the album; `page: null` renders a blank facing page. */
-export function AlbumSheet({ page, babyId, onOpenMedia }: Props) {
+export function AlbumSheet({ page, babyId, onOpenMedia, readOnly = false }: Props) {
   return (
     <div className="album-leaf">
       {page == null ? (
@@ -27,7 +29,12 @@ export function AlbumSheet({ page, babyId, onOpenMedia }: Props) {
       ) : page.type === 'cover' ? (
         <CoverSheet page={page} />
       ) : (
-        <MilestoneSheet page={page} babyId={babyId} onOpenMedia={onOpenMedia} />
+        <MilestoneSheet
+          page={page}
+          babyId={babyId}
+          onOpenMedia={onOpenMedia}
+          readOnly={readOnly}
+        />
       )}
     </div>
   )
@@ -66,10 +73,12 @@ function MilestoneSheet({
   page,
   babyId,
   onOpenMedia,
+  readOnly,
 }: {
   page: AlbumMilestonePage
   babyId: number
   onOpenMedia: Props['onOpenMedia']
+  readOnly: boolean
 }) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
@@ -96,6 +105,7 @@ function MilestoneSheet({
             title={page.title}
             overflow={index === lastIndex ? page.overflow : 0}
             onOpen={(s) => onOpenMedia(s, page)}
+            readOnly={readOnly}
           />
         ))}
       </div>
@@ -111,12 +121,14 @@ function SlotView({
   title,
   overflow,
   onOpen,
+  readOnly,
 }: {
   slot: AlbumSlot
   babyId: number
   title: string
   overflow: number
   onOpen: (slot: AlbumMediaSlot) => void
+  readOnly: boolean
 }) {
   const { t } = useTranslation()
 
@@ -125,10 +137,12 @@ function SlotView({
       <div className="album-slot album-slot-empty">
         <Icon name="image" size={28} />
         <span className="album-slot-empty-label">{t('albumNoPhoto')}</span>
-        <Link className="album-slot-add" to={`/babies/${babyId}#milestone-${slot.milestoneId}`}>
-          <Icon name="plus" size={14} />
-          {t('albumAddPhoto')}
-        </Link>
+        {!readOnly && (
+          <Link className="album-slot-add" to={`/babies/${babyId}#milestone-${slot.milestoneId}`}>
+            <Icon name="plus" size={14} />
+            {t('albumAddPhoto')}
+          </Link>
+        )}
       </div>
     )
   }
