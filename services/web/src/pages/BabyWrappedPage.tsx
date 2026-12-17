@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api, type WrappedReport } from '../api'
@@ -7,6 +7,7 @@ import { BabyAvatar } from '../components/BabyAvatar'
 import { Button, ButtonLink } from '../components/Button'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { PageHeader } from '../components/PageHeader'
+import { StoryReel } from '../components/StoryReel'
 import { formatDate } from '../lib/format'
 import {
   canvasToPngBlob,
@@ -20,8 +21,6 @@ import {
   type WrappedSlide,
 } from '../lib/wrappedSlides'
 import './BabyWrappedPage.css'
-
-const SWIPE_MIN_PX = 48
 
 function SlideBody({
   slide,
@@ -254,7 +253,6 @@ export function BabyWrappedPage() {
   const [index, setIndex] = useState(0)
   const [shareBusy, setShareBusy] = useState(false)
   const [shareNote, setShareNote] = useState('')
-  const touchStart = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -277,51 +275,8 @@ export function BabyWrappedPage() {
   const slides = useMemo(() => (report ? buildWrappedSlides(report) : []), [report])
   const total = slides.length
   const current = total ? Math.min(index, total - 1) : 0
-
-  const go = useCallback(
-    (delta: number) => {
-      if (!total) return
-      setIndex((i) => Math.max(0, Math.min(total - 1, i + delta)))
-    },
-    [total],
-  )
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
-        e.preventDefault()
-        go(i18n.dir(i18n.language) === 'rtl' ? -1 : 1)
-      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
-        e.preventDefault()
-        go(i18n.dir(i18n.language) === 'rtl' ? 1 : -1)
-      } else if (e.key === 'Home') {
-        setIndex(0)
-      } else if (e.key === 'End') {
-        setIndex(Math.max(0, total - 1))
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [go, i18n, total])
-
-  const onTouchStart = (e: TouchEvent) => {
-    const touch = e.changedTouches[0]
-    if (!touch) return
-    touchStart.current = { x: touch.clientX, y: touch.clientY }
-  }
-
-  const onTouchEnd = (e: TouchEvent) => {
-    const start = touchStart.current
-    touchStart.current = null
-    const touch = e.changedTouches[0]
-    if (!start || !touch) return
-    const dx = touch.clientX - start.x
-    const dy = touch.clientY - start.y
-    if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy)) return
-    const rtl = i18n.dir(i18n.language) === 'rtl'
-    if (dx < 0) go(rtl ? -1 : 1)
-    else go(rtl ? 1 : -1)
-  }
+  const slide = slides[current]
+  const onClosing = slide?.kind === 'closing'
 
   const exportShare = async () => {
     if (!report) return
@@ -343,7 +298,10 @@ export function BabyWrappedPage() {
       const filename = `tummytime-wrapped-${report.baby_id}-${report.year ?? 'all'}.png`
       const file = new File([blob], filename, { type: 'image/png' })
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: t('wrappedShareTitle', { name: report.baby_name, year: report.year ?? '' }) })
+        await navigator.share({
+          files: [file],
+          title: t('wrappedShareTitle', { name: report.baby_name, year: report.year ?? '' }),
+        })
         setShareNote(t('wrappedShareDone'))
       } else {
         downloadBlob(blob, filename)
@@ -377,9 +335,6 @@ export function BabyWrappedPage() {
     return <LoadingState />
   }
 
-  const slide = slides[current]
-  const onClosing = slide?.kind === 'closing'
-
   return (
     <div className="wrapped">
       <PageHeader
@@ -405,77 +360,53 @@ export function BabyWrappedPage() {
           }
         />
       ) : (
-        <div
-          className="wrapped-stage"
-          role="region"
-          aria-label={t('wrappedStoryLabel')}
-          onTouchStart={onTouchStart}
-          onTouchEnd={onTouchEnd}
+        <StoryReel
+          className="wrapped-reel"
+          count={total}
+          index={current}
+          onIndexChange={setIndex}
+          label={t('wrappedStoryLabel')}
+          paused={shareBusy}
+          footer={
+            onClosing ? (
+              <>
+                <Button
+                  variant="primary"
+                  icon="download"
+                  busy={shareBusy}
+                  onClick={() => void exportShare()}
+                >
+                  {t('wrappedShare')}
+                </Button>
+                <ButtonLink to={`/babies/${id}/album`} variant="secondary" icon="book">
+                  {t('openAlbum')}
+                </ButtonLink>
+              </>
+            ) : undefined
+          }
         >
-          {slides.map((s, i) => (
-            <div
-              key={s.kind}
-              className={[
-                'wrapped-slide',
-                i === current && 'is-active',
-                i === current - 1 && 'is-exit-back',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              aria-hidden={i !== current}
-            >
-              {i === current || i === current - 1 ? (
-                <SlideBody slide={s} report={report} lang={lang} />
-              ) : null}
-            </div>
-          ))}
-
-          <div className="wrapped-controls">
-            <Button
-              variant="ghost"
-              size="sm"
-              icon="chevronLeft"
-              iconOnly
-              aria-label={t('wrappedPrev')}
-              disabled={current <= 0}
-              onClick={() => go(-1)}
-            />
-            <div className="wrapped-progress" aria-hidden>
-              {slides.map((s, i) => (
-                <span
-                  key={s.kind}
-                  className={i < current ? 'is-done' : i === current ? 'is-current' : undefined}
-                />
-              ))}
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon="chevronRight"
-              iconOnly
-              aria-label={t('wrappedNext')}
-              disabled={current >= total - 1}
-              onClick={() => go(1)}
-            />
+          <div className="wrapped-slides">
+            {slides.map((s, i) => (
+              <div
+                key={s.kind}
+                className={[
+                  'wrapped-slide',
+                  i === current && 'is-active',
+                  i === current - 1 && 'is-exit-back',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                aria-hidden={i !== current}
+              >
+                {i === current || i === current - 1 ? (
+                  <SlideBody slide={s} report={report} lang={lang} />
+                ) : null}
+              </div>
+            ))}
           </div>
-        </div>
+        </StoryReel>
       )}
 
-      {report.enough_data && onClosing && (
-        <div className="wrapped-actions">
-          <Button
-            variant="primary"
-            icon="download"
-            busy={shareBusy}
-            onClick={() => void exportShare()}
-          >
-            {t('wrappedShare')}
-          </Button>
-          <ButtonLink to={`/babies/${id}/album`} variant="secondary" icon="book">
-            {t('openAlbum')}
-          </ButtonLink>
-        </div>
-      )}
       {shareNote && <p className="wrapped-hint">{shareNote}</p>}
     </div>
   )
