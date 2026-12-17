@@ -89,6 +89,10 @@ This repo is **public**. Never commit real family names, emails, birth dates, ph
 
 UI PR Proof screenshots: local helpers under [`scripts/pr_screenshots/`](scripts/pr_screenshots/AGENTS.md).
 
+## License
+
+[MIT](LICENSE) © danielnachumdev
+
 ## Develop
 
 Implementation guide, auth model, migrations, and deploy notes: **[`AGENTS.md`](AGENTS.md)**.
