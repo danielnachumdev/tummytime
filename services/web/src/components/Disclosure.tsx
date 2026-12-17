@@ -4,27 +4,53 @@ import './Disclosure.css'
 
 type Props = {
   label: ReactNode
+  /** Optional secondary status on the toggle (dashboard summary). */
+  meta?: ReactNode
   icon?: IconName
   defaultOpen?: boolean
+  /** Controlled open state; when set, `defaultOpen` is ignored. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  id?: string
   children: ReactNode
 }
 
-export function Disclosure({ label, icon = 'plus', defaultOpen = false, children }: Props) {
-  const [open, setOpen] = useState(defaultOpen)
+export function Disclosure({
+  label,
+  meta,
+  icon = 'plus',
+  defaultOpen = false,
+  open: openControlled,
+  onOpenChange,
+  id,
+  children,
+}: Props) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen)
+  const controlled = openControlled != null
+  const open = controlled ? openControlled : uncontrolledOpen
   const bodyId = useId()
+
+  function setOpen(next: boolean) {
+    if (!controlled) setUncontrolledOpen(next)
+    onOpenChange?.(next)
+  }
+
   return (
-    <div className={open ? 'disclosure open' : 'disclosure'}>
+    <div className={open ? 'disclosure open' : 'disclosure'} id={id}>
       <button
         type="button"
         className="disclosure-toggle"
         aria-expanded={open}
         aria-controls={bodyId}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(!open)}
       >
         <span className="disclosure-icon">
           <Icon name={icon} size={18} />
         </span>
-        <span className="disclosure-label">{label}</span>
+        <span className="disclosure-text">
+          <span className="disclosure-label">{label}</span>
+          {meta != null && <span className="disclosure-meta">{meta}</span>}
+        </span>
         <Icon name="chevronDown" size={18} className="disclosure-chevron" />
       </button>
       {open && (
