@@ -40,3 +40,6 @@ client_secrets.json
 services/api/data/
 *.db
 vapid.json
+
+# OfficeKit workspace (local promo tooling; deliverables live under assets/)
+.office-kit/

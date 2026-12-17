@@ -1,18 +1,60 @@
-# Tummytime
+# tummytime
 
-Family baby-tracking PWA: care events, growth vs WHO percentiles, milestones, development tips, music, and customizable Web Push reminders.
+**Log the day. Keep the moments.**
 
-## Stack
+tummytime is a family baby-tracking PWA you run yourself. Co-parents share one care log; milestones and memories live in a private album — not buried in a chat thread.
 
-| Piece | Role |
-| ----- | ---- |
-| `services/api` | FastAPI + SQLite + Alembic + VAPID Web Push |
-| `services/web` | Vite / React / TypeScript PWA (`vite-plugin-pwa`) |
-| Compose | Local multi-service run; nginx proxies `/api` → API |
+https://github.com/user-attachments/assets/PLACEHOLDER_UPLOAD_AFTER_PR
 
-## Local development
+<p align="center">
+  <img src="assets/phone-log.png" alt="tummytime quick log on a phone" width="280" />
+  &nbsp;&nbsp;
+  <img src="assets/desktop-album.png" alt="tummytime milestone album on desktop" width="560" />
+</p>
+
+<p align="center"><em>Phone quick-log · desktop album — fictional demo data only.</em></p>
+
+## The problem
+
+Care happens across phones, shifts, and half-asleep nights. Spreadsheets and group chats lose the timeline; baby apps often want a cloud you do not control.
+
+## What tummytime is
+
+A small family stack: FastAPI + SQLite API and a Vite/React PWA. One family, multiple babies, shared parent access. Session cookie for the SPA; optional Bearer API tokens for agents. English and Hebrew UI. You host it — Compose locally, or your own VPS.
+
+## What you get
+
+- **Quick log** — feeds, diapers, sleep, tummy time, and more, with a day-grouped diary
+- **Private album** — milestones and memories as a page-turning book; export paths for print partners
+- **Growth & firsts** — WHO percentiles, tips, firsts reel, printable week sheet
+- **Wrapped** — a year-in-review story from what you actually logged
+- **Reminders** — soft Web Push nudges you can tune in Settings
+- **Agent-ready** — mint `tt_…` API tokens with optional downscope roles
+
+## Features
+
+| Capability | Status |
+|------------|--------|
+| Care event log + day-grouped diary | ✅ |
+| Milestone / memory album (page turns, share links) | ✅ |
+| Growth vs WHO percentiles | ✅ |
+| Daily routine checklist | ✅ |
+| Year-in-review Wrapped | ✅ |
+| Web Push reminders & care nudges | ✅ |
+| Bilingual UI (`en` / `he`) | ✅ |
+| Installable PWA | ✅ |
+| API tokens for agents | ✅ |
+| Lupa album export (desktop `.epb` + online MCP) | ✅ |
+
+✅ shipped
+
+## Try it
+
+Needs **Python 3.12+**, **Node 20+**, and optionally Docker Compose.
 
 ```bash
+git clone https://github.com/danielnachumdev/tummytime.git && cd tummytime
+
 # API
 cd services/api
 uv sync --group dev
@@ -32,17 +74,26 @@ Override `SESSION_SECRET` / `TOKEN_PEPPER` for non-dev use (see `services/api/.e
 
 ### AI agent API tokens
 
-Parents can mint Bearer tokens under **Settings → API tokens**. The raw secret (`tt_…`) is shown once; only a peppered hash is stored. Agents call the same family APIs with:
+Parents can mint Bearer tokens under **Settings → API tokens**. The raw secret (`tt_…`) is shown once; only a peppered hash is stored:
 
 ```bash
 curl -sS -H "Authorization: Bearer tt_…" \
   http://127.0.0.1:8000/api/babies
 ```
 
-Optional roles downscope permissions (e.g. `agent_care` for care-event logging only). See `AGENTS.md`.
+Optional roles downscope permissions (e.g. `agent_care` for care-event logging only). See [`AGENTS.md`](AGENTS.md).
 
 ## PII
 
 This repo is **public**. Never commit real family names, emails, birth dates, photos, audio, or production databases. Use fictional demo data only (e.g. `@example.com`).
 
-For UI PR Proof screenshots, use the local helpers under [`scripts/pr_screenshots/`](scripts/pr_screenshots/AGENTS.md) (seed → capture selected routes → attach into the PR description).
+UI PR Proof screenshots: local helpers under [`scripts/pr_screenshots/`](scripts/pr_screenshots/AGENTS.md).
+
+## Develop
+
+Implementation guide, auth model, migrations, and deploy notes: **[`AGENTS.md`](AGENTS.md)**.
+
+```bash
+cd services/api && uv run ruff check src tests && uv run pytest -q
+cd services/web && npm test && npm run build
+```
