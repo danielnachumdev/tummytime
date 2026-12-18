@@ -2,6 +2,8 @@ from datetime import date
 from io import BytesIO
 from typing import ClassVar
 
+from PIL import Image
+
 from tests.shared.media import PNG_1X1
 from tests.unit.babies.base import BabiesTestCase
 from tests.unit.base.exif_jpeg import jpeg_with_datetime_original, jpeg_without_exif
@@ -34,6 +36,8 @@ class TestMilestoneMedia(BabiesTestCase):
             assert media.content_type == "image/png"
             assert media.original_filename == "first-smile.png"
             assert media.content_url.endswith(f"/media/{media.id}/content")
+            assert media.thumb_url is not None
+            assert media.thumb_url.endswith(f"/media/{media.id}/thumb")
             assert media.taken_at is None
             assert media.width == 1
             assert media.height == 1
@@ -45,6 +49,11 @@ class TestMilestoneMedia(BabiesTestCase):
             content = self.http.get(media.content_url)
             assert content.raw.content == PNG_1X1
             assert "image/png" in content.headers.get("content-type", "")
+            # Tiny fixture PNG may not decode for resize; endpoint still 200
+            # (JPEG thumb or graceful original fallback).
+            thumb = self.http.get(media.thumb_url)
+            assert thumb.headers.get("content-type", "").startswith("image/")
+            assert len(thumb.raw.content) > 0
             rejected = self.http.post(
                 f"/api/babies/{baby_id}/milestones/{milestone_id}/media",
                 files={"file": ("notes.txt", BytesIO(b"hello"), "text/plain")},
@@ -60,6 +69,29 @@ class TestMilestoneMedia(BabiesTestCase):
             )
             assert listed_after[0].media == []
             self.http.get(media.content_url, expect_status=404)
+            self.http.get(media.thumb_url, expect_status=404)
+
+    def test_image_thumb_smaller_than_original(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch, **self._media_family) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            milestone_id = self.create_milestone(baby_id, achieved_at=date.today()).id
+            buf = BytesIO()
+            Image.new("RGB", (1600, 900), (10, 20, 30)).save(buf, format="JPEG", quality=95)
+            large = buf.getvalue()
+            media = self.upload_milestone_media(
+                baby_id,
+                milestone_id,
+                filename="wide.jpg",
+                content=large,
+                content_type="image/jpeg",
+            )
+            assert media.thumb_url is not None
+            original = self.http.get(media.content_url).raw.content
+            thumb = self.http.get(media.thumb_url).raw.content
+            assert len(thumb) < len(original)
+            with Image.open(BytesIO(thumb)) as im:
+                assert max(im.size) <= 640
 
     def test_upload_sets_taken_at_from_exif(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch, **self._media_family) as fam:

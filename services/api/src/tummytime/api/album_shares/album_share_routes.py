@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from tummytime.api.album_shares.album_share_service import AlbumShareService
 from tummytime.config import get_settings
 from tummytime.deps import AuthContext, get_db, require_baby, require_perm
+from tummytime.media_thumbs import ensure_thumb_file
 from tummytime.models import AlbumShareLink, Baby, Milestone, MilestoneMedia
 from tummytime.schemas import (
     AlbumShareCreate,
@@ -36,6 +37,10 @@ def _public_media_url(raw_token: str, media_id: int) -> str:
     return f"/api/public/album-shares/{raw_token}/media/{media_id}/content"
 
 
+def _public_thumb_url(raw_token: str, media_id: int) -> str:
+    return f"/api/public/album-shares/{raw_token}/media/{media_id}/thumb"
+
+
 def _public_avatar_url(raw_token: str, baby: Baby) -> str | None:
     if not baby.avatar_storage_key:
         return None
@@ -57,12 +62,14 @@ def _share_out(link: AlbumShareLink, service: AlbumShareService) -> AlbumShareOu
 
 
 def _media_out(raw_token: str, media: MilestoneMedia) -> MilestoneMediaOut:
+    is_image = media.content_type.startswith("image/")
     return MilestoneMediaOut(
         id=media.id,
         milestone_id=media.milestone_id,
         content_type=media.content_type,
         original_filename=media.original_filename,
         content_url=_public_media_url(raw_token, media.id),
+        thumb_url=_public_thumb_url(raw_token, media.id) if is_image else None,
         taken_at=media.taken_at,
         width=media.width,
         height=media.height,
@@ -70,6 +77,20 @@ def _media_out(raw_token: str, media: MilestoneMedia) -> MilestoneMediaOut:
         include_in_album=media.include_in_album,
         created_at=media.created_at,
     )
+
+
+def _resolve_thumb_path(db: Session, media: MilestoneMedia) -> Path | None:
+    if not media.content_type.startswith("image/"):
+        return None
+    key = ensure_thumb_file(_media_root(), media.storage_key, media.thumb_storage_key)
+    if key is None:
+        return None
+    if media.thumb_storage_key != key:
+        media.thumb_storage_key = key
+        db.add(media)
+        db.commit()
+        db.refresh(media)
+    return _media_root() / key
 
 
 def _milestone_out(raw_token: str, milestone: Milestone) -> MilestoneOut:
@@ -206,4 +227,33 @@ def public_album_share_media(
         path,
         media_type=media.content_type,
         filename=filename,
+    )
+
+
+@router.get("/api/public/album-shares/{token}/media/{media_id}/thumb")
+def public_album_share_media_thumb(
+    token: str,
+    media_id: int,
+    db: Session = Depends(get_db),
+):
+    service = AlbumShareService(db)
+    link = service.resolve_active(token)
+    media = service.get_media(link.baby_id, media_id)
+    if not media.content_type.startswith("image/"):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No thumbnail for this media")
+    path = _resolve_thumb_path(db, media)
+    if path is None or not path.is_file():
+        original = _media_root() / media.storage_key
+        if not original.is_file():
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "File missing on disk")
+        filename = media.original_filename or f"milestone-{media.id}"
+        return FileResponse(
+            original,
+            media_type=media.content_type,
+            filename=filename,
+        )
+    return FileResponse(
+        path,
+        media_type="image/jpeg",
+        filename=f"milestone-{media.id}-thumb.jpg",
     )

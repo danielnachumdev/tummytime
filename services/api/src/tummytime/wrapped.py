@@ -46,7 +46,7 @@ class MilestoneRow:
     id: int
     title: str
     achieved_at: date | None
-    media_urls: tuple[str, ...]  # image content URLs only for highlights
+    media_urls: tuple[str, ...]  # image preview URLs (thumbs) for highlights
 
 
 @dataclass(frozen=True)

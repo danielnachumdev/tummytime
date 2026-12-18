@@ -34,10 +34,17 @@ class TestAlbumShareLinks(AlbumTestCase):
             assert public.baby.name == "Demo Baby"
             assert public.share_name == "Grandma"
             assert len(public.milestones) == 1
-            media_url = public.milestones[0].media[0].content_url
+            media = public.milestones[0].media[0]
+            media_url = media.content_url
             assert media_url.startswith(f"/api/public/album-shares/{raw}/media/")
-            content = self.http_for(self.fresh_client()).get(media_url)
+            assert media.thumb_url is not None
+            assert media.thumb_url.endswith("/thumb")
+            bare = self.http_for(self.fresh_client())
+            content = bare.get(media_url)
             assert content.raw.content == PNG_1X1
+            thumb = bare.get(media.thumb_url)
+            assert thumb.headers.get("content-type", "").startswith("image/")
+            assert len(thumb.raw.content) > 0
 
     def test_public_404_when_revoked_expired_or_invalid(self, tmp_path, monkeypatch) -> None:
         with self.share_session(tmp_path, monkeypatch) as fam:

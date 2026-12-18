@@ -189,6 +189,7 @@ class MilestoneMedia(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     milestone_id: Mapped[int] = mapped_column(ForeignKey("milestones.id"), nullable=False)
     storage_key: Mapped[str] = mapped_column(String(500), nullable=False)
+    thumb_storage_key: Mapped[str | None] = mapped_column(String(500), nullable=True)
     content_type: Mapped[str] = mapped_column(String(128), nullable=False)
     original_filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
     taken_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

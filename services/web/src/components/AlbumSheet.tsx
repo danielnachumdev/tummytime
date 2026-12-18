@@ -165,10 +165,11 @@ function SlotView({
       onClick={() => onOpen(slot)}
       aria-label={`${title} — ${label}`}
     >
-      {slot.kind === 'image' && <img src={slot.url} alt="" loading="lazy" />}
+      {slot.kind === 'image' && <img src={slot.previewUrl} alt="" loading="lazy" />}
       {slot.kind === 'video' && (
         <video src={`${slot.url}#t=0.1`} preload="metadata" muted playsInline tabIndex={-1} aria-hidden />
       )}
+
       {slot.kind === 'audio' && (
         <span className="album-slot-audio-art" aria-hidden>
           <Icon name="music" size={30} />

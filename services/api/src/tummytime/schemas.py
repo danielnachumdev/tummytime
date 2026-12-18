@@ -444,6 +444,8 @@ class MilestoneMediaOut(BaseModel):
     content_type: str
     original_filename: str | None
     content_url: str
+    # Preview JPEG for image media; null for video/audio or when unavailable.
+    thumb_url: str | None = None
     taken_at: datetime | None = None
     width: int | None = None
     height: int | None = None

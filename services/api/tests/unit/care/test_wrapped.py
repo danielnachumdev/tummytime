@@ -110,7 +110,7 @@ class TestWrapped(CareTestCase):
                 id=1,
                 title="First smile",
                 achieved_at=date(2026, 5, 15),
-                media_urls=("/api/babies/1/milestones/1/media/1/content",),
+                media_urls=("/api/babies/1/milestones/1/media/1/thumb",),
             ),
             MilestoneRow(id=2, title="Rolled over", achieved_at=date(2026, 8, 1), media_urls=()),
         ]
