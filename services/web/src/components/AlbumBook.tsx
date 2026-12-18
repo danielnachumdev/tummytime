@@ -26,6 +26,9 @@ const TURN_MS = 900
 
 type Turn = 'forward' | 'back'
 
+/** Desktop horizontal staging: closed cover, open spread, last/back staging. */
+type StageShift = 'cover' | 'open' | 'back'
+
 type Flip = {
   direction: Turn
   /** Pages under the flipping leaf (destination composition). */
@@ -34,6 +37,10 @@ type Flip = {
   back: AlbumPage | null
   /** Full-width leaf (phone) vs half-width hinged at the spine. */
   mode: 'spread' | 'single'
+  /** Stage X at turn start (pageIndex already advances to the destination). */
+  stageFrom: StageShift
+  /** Stage X after the turn settles. */
+  stageTo: StageShift
 }
 
 type Props = {
@@ -88,11 +95,21 @@ function leftPage(shown: (AlbumPage | null)[]): AlbumPage | null {
   return shown.length > 1 ? shown[0] ?? null : null
 }
 
+/** Desktop stage X: cover centered, open at spine-center, last spread toward back. */
+function stageShiftForView(viewIndex: number, viewCount: number, single: boolean): StageShift {
+  if (single || viewCount <= 1) return 'open'
+  if (viewIndex <= 0) return 'cover'
+  if (viewIndex >= viewCount - 1) return 'back'
+  return 'open'
+}
+
 function buildFlip(
   direction: Turn,
   from: (AlbumPage | null)[],
   to: (AlbumPage | null)[],
   single: boolean,
+  stageFrom: StageShift,
+  stageTo: StageShift,
 ): Flip {
   if (single) {
     return {
@@ -101,6 +118,8 @@ function buildFlip(
       under: to,
       front: from[0] ?? null,
       back: null,
+      stageFrom,
+      stageTo,
     }
   }
   if (direction === 'forward') {
@@ -110,6 +129,8 @@ function buildFlip(
       under: [leftPage(from) ?? null, rightPage(to)],
       front: rightPage(from),
       back: to[0] ?? null,
+      stageFrom,
+      stageTo,
     }
   }
   return {
@@ -118,6 +139,8 @@ function buildFlip(
     under: [leftPage(to) ?? null, rightPage(from)],
     front: rightPage(to),
     back: from[0] ?? null,
+    stageFrom,
+    stageTo,
   }
 }
 
@@ -145,6 +168,9 @@ export function AlbumBook({
   const viewIndex = single ? current : spreadIndexForPage(current)
   const shown = pagesForView(viewIndex, single, pages, spreads)
   const turning = flip != null
+  const settledShift = stageShiftForView(viewIndex, viewCount, single)
+  // pageIndex advances when the turn starts; hold stage X at stageFrom until armed, then ease to stageTo.
+  const stageShift = flip ? (flipArmed ? flip.stageTo : flip.stageFrom) : settledShift
 
   const clearFlip = useCallback(() => {
     if (flipTimer.current != null) {
@@ -164,7 +190,7 @@ export function AlbumBook({
     }
     let innerRaf = 0
     const outerRaf = window.requestAnimationFrame(() => {
-      // Paint the leaf at rest first, then arm `is-turning` so the transition runs.
+      // Paint the leaf + stage at rest first, then arm so both transitions run together.
       innerRaf = window.requestAnimationFrame(() => setFlipArmed(true))
     })
     flipTimer.current = window.setTimeout(() => {
@@ -190,11 +216,13 @@ export function AlbumBook({
       const from = pagesForView(viewIndex, single, pages, spreads)
       const to = pagesForView(target, single, pages, spreads)
       const nextIndex = single ? target : firstPageOfSpread(target)
+      const stageFrom = stageShiftForView(viewIndex, viewCount, single)
+      const stageTo = stageShiftForView(target, viewCount, single)
       if (prefersReducedMotion()) {
         onPageIndexChange(nextIndex)
         return
       }
-      setFlip(buildFlip(direction, from, to, single))
+      setFlip(buildFlip(direction, from, to, single, stageFrom, stageTo))
       onPageIndexChange(nextIndex)
     },
     [onPageIndexChange, pages, single, spreads, turning, viewCount, viewIndex],
@@ -260,7 +288,8 @@ export function AlbumBook({
   const pair = display.length > 1
   // pageIndex advances when the turn starts, so cover-open keeps stage geometry via flip.front.
   const coverOpenTurn = Boolean(flip && flip.direction === 'forward' && flip.front?.type === 'cover')
-  const isCoverView = !single && (viewIndex === 0 || coverOpenTurn)
+  const coverCloseTurn = Boolean(flip && flip.direction === 'back' && flip.front?.type === 'cover')
+  const isCoverView = !single && (viewIndex === 0 || coverOpenTurn || coverCloseTurn)
   const numbers = (flip ? shown : display)
     .filter((p): p is AlbumPage => p != null)
     .map((p) => p.number)
@@ -294,8 +323,10 @@ export function AlbumBook({
           className={[
             'album-stage',
             pair || flip?.mode === 'spread' ? 'album-stage-spread' : 'album-stage-solo',
-            // Full-width stage with end-aligned cover so opening into a spread does not jump.
+            // Full-width stage with end-aligned cover; X centering comes from stage-shift-*.
             isCoverView && 'album-stage-cover',
+            !single && `album-stage-shift-${stageShift}`,
+            turning && !single && 'album-stage-shifting',
           ]
             .filter(Boolean)
             .join(' ')}
