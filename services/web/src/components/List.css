@@ -80,3 +80,16 @@
   gap: 0.25rem;
   flex: none;
 }
+
+.list-row.has-below {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  padding-block-end: 0.65rem;
+}
+
+.list-row.has-below .list-row-below {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
