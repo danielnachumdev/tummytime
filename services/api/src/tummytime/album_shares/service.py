@@ -1,11 +1,14 @@
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from tummytime.api.album_shares.album_share_gateway import AlbumShareGateway
+from tummytime.album_shares.gateway import AlbumShareGateway
+from tummytime.config import get_settings
+from tummytime.media_thumbs import ensure_thumb_file
 from tummytime.models import AlbumShareLink, Baby, Milestone, MilestoneMedia
 from tummytime.security import api_token_hasher
 
@@ -85,6 +88,26 @@ class AlbumShareService:
         if media is None or not media.include_in_album:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Media not found")
         return media
+
+    def resolve_thumb_path(self, media: MilestoneMedia) -> Path | None:
+        if not media.content_type.startswith("image/"):
+            return None
+        key = ensure_thumb_file(
+            self.media_root(), media.storage_key, media.thumb_storage_key
+        )
+        if key is None:
+            return None
+        if media.thumb_storage_key != key:
+            media.thumb_storage_key = key
+            self._gateway.add_entity(media)
+            self._gateway.commit_refresh(media)
+        return self.media_root() / key
+
+    @staticmethod
+    def media_root() -> Path:
+        root = Path(get_settings().media_local_root)
+        root.mkdir(parents=True, exist_ok=True)
+        return root
 
     @staticmethod
     def is_active(link: AlbumShareLink) -> bool:

@@ -1,14 +1,10 @@
-from pathlib import Path
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from tummytime.api.album_shares.album_share_service import AlbumShareService
+from tummytime.album_shares.service import AlbumShareService
 from tummytime.auth.rbac.permissions import Permission
-from tummytime.config import get_settings
 from tummytime.deps import AuthContext, family_baby, get_db, require
-from tummytime.media_thumbs import ensure_thumb_file
 from tummytime.models import AlbumShareLink, Baby, Milestone, MilestoneMedia
 from tummytime.schemas import (
     AlbumShareCreate,
@@ -22,12 +18,6 @@ from tummytime.schemas import (
 )
 
 router = APIRouter(tags=["album-shares"])
-
-
-def _media_root() -> Path:
-    root = Path(get_settings().media_local_root)
-    root.mkdir(parents=True, exist_ok=True)
-    return root
 
 
 def _share_path(raw_token: str) -> str:
@@ -78,20 +68,6 @@ def _media_out(raw_token: str, media: MilestoneMedia) -> MilestoneMediaOut:
         include_in_album=media.include_in_album,
         created_at=media.created_at,
     )
-
-
-def _resolve_thumb_path(db: Session, media: MilestoneMedia) -> Path | None:
-    if not media.content_type.startswith("image/"):
-        return None
-    key = ensure_thumb_file(_media_root(), media.storage_key, media.thumb_storage_key)
-    if key is None:
-        return None
-    if media.thumb_storage_key != key:
-        media.thumb_storage_key = key
-        db.add(media)
-        db.commit()
-        db.refresh(media)
-    return _media_root() / key
 
 
 def _milestone_out(raw_token: str, milestone: Milestone) -> MilestoneOut:
@@ -202,7 +178,7 @@ def public_album_share_avatar(token: str, db: Session = Depends(get_db)):
     baby = service.get_baby(link.baby_id)
     if not baby.avatar_storage_key:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Avatar not found")
-    path = _media_root() / baby.avatar_storage_key
+    path = AlbumShareService.media_root() / baby.avatar_storage_key
     if not path.is_file():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "File missing on disk")
     return FileResponse(
@@ -220,7 +196,7 @@ def public_album_share_media(
     service = AlbumShareService(db)
     link = service.resolve_active(token)
     media = service.get_media(link.baby_id, media_id)
-    path = _media_root() / media.storage_key
+    path = AlbumShareService.media_root() / media.storage_key
     if not path.is_file():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "File missing on disk")
     filename = media.original_filename or f"milestone-{media.id}"
@@ -242,9 +218,9 @@ def public_album_share_media_thumb(
     media = service.get_media(link.baby_id, media_id)
     if not media.content_type.startswith("image/"):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No thumbnail for this media")
-    path = _resolve_thumb_path(db, media)
+    path = service.resolve_thumb_path(media)
     if path is None or not path.is_file():
-        original = _media_root() / media.storage_key
+        original = AlbumShareService.media_root() / media.storage_key
         if not original.is_file():
             raise HTTPException(status.HTTP_404_NOT_FOUND, "File missing on disk")
         filename = media.original_filename or f"milestone-{media.id}"

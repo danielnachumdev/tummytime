@@ -5,10 +5,10 @@ from datetime import UTC, datetime
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from tummytime.api.tokens.api_token_gateway import ApiTokenGateway
 from tummytime.auth.rbac.rbac_gateway import RbacGateway
 from tummytime.models import ApiToken, Role
 from tummytime.security import api_token_hasher
+from tummytime.tokens.gateway import ApiTokenGateway
 
 _TOKEN_PREFIX = "tt_"
 

@@ -3,11 +3,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from tummytime.api.tokens.api_token_service import ApiTokenService
 from tummytime.auth.rbac.permissions import Permission
 from tummytime.deps import AuthContext, get_db, require
 from tummytime.models import ApiToken
 from tummytime.schemas import ApiTokenCreate, ApiTokenCreatedOut, ApiTokenOut, RoleOut
+from tummytime.tokens.service import ApiTokenService
 
 CanManageTokens = Annotated[AuthContext, Depends(require(Permission.TOKENS_MANAGE))]
 

@@ -26,8 +26,10 @@ from tummytime.build_middleware import BuildIdMiddleware, build_id_from_settings
 from tummytime.care_nudges import evaluate_care_nudges
 from tummytime.config import get_settings
 from tummytime.db import database
+from tummytime.exception_handlers import register_exception_handlers
 from tummytime.logging_config import configure_logging
 from tummytime.reminder_engine import evaluate_reminders
+from tummytime.request_logging_middleware import RequestLoggingMiddleware
 from tummytime.routine_seed import seed_routine_items
 from tummytime.schemas import HealthOut
 from tummytime.seed import rbac_seeder
@@ -94,7 +96,8 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     # Outermost first added = innermost at runtime for Starlette; add Trace last
-    # so it wraps the full stack (one tid for the whole request).
+    # so it wraps the full stack (one tid for the whole request). Access log sits
+    # inside Trace so lines include %(tid)s.
     app.add_middleware(BuildIdMiddleware, build_id=build_id)
     app.add_middleware(
         CORSMiddleware,
@@ -104,7 +107,9 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
         expose_headers=["X-Tummytime-Build", "X-Request-ID"],
     )
+    app.add_middleware(RequestLoggingMiddleware)
     app.add_middleware(TraceContextMiddleware)
+    register_exception_handlers(app)
 
     @app.get("/api/health", response_model=HealthOut)
     def health() -> HealthOut:

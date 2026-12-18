@@ -2,27 +2,22 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session
 
-from tummytime.album_export import (
-    AlbumExportCatalog,
-    AlbumExportRequest,
-    OnlineAlbumExport,
-)
 from tummytime.auth.rbac.permissions import Permission
 from tummytime.config import get_settings
 from tummytime.deps import AuthContext, family_baby, get_db, require
 from tummytime.lupa_mcp import oauth as lupa_oauth
 from tummytime.lupa_mcp.client import LupaMcpError
 from tummytime.lupa_mcp.service import LupaMcpService
-from tummytime.models import Baby, Milestone
+from tummytime.milestones.service import MilestoneService
+from tummytime.models import Baby
 from tummytime.schemas import AlbumPhotoSummaryOut
 
 router = APIRouter(prefix="/api/lupa", tags=["lupa"])
@@ -133,25 +128,14 @@ def lupa_album_export(
     db: Session = Depends(get_db),
 ) -> dict:
     """Start Lupa album, upload milestone photos via ticket API, and finish."""
-    strategy = AlbumExportCatalog.default().get("lupa_mcp")
     try:
-        outcome = strategy.export(
-            AlbumExportRequest(
-                db=db,
-                user_id=ctx.user.id,
-                baby_id=baby.id,
-                baby_name=baby.name,
-                media_root=Path(get_settings().media_local_root),
-                avatar_storage_key=baby.avatar_storage_key,
-            )
+        return MilestoneService(db).export_album_lupa_mcp(
+            baby=baby, user_id=ctx.user.id
         )
     except LupaMcpError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except (httpx.HTTPError, RuntimeError, OSError, ValueError) as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
-    if not isinstance(outcome, OnlineAlbumExport):
-        raise HTTPException(status_code=500, detail="Unexpected export outcome")
-    return outcome.payload
 
 
 @router.get("/babies/{baby_id}/album/photo-summary", response_model=AlbumPhotoSummaryOut)
@@ -161,18 +145,4 @@ def lupa_album_photo_summary(
     ctx: AuthContext = Depends(require(Permission.MILESTONES_READ)),
     db: Session = Depends(get_db),
 ) -> AlbumPhotoSummaryOut:
-    """Count image media so the UI can set expectations before MCP upload."""
-    rows = (
-        db.query(Milestone)
-        .options(joinedload(Milestone.media))
-        .filter(Milestone.baby_id == baby_id, Milestone.achieved_at.is_not(None))
-        .all()
-    )
-    images = 0
-    for m in rows:
-        for media in m.media:
-            if not media.include_in_album:
-                continue
-            if media.content_type.startswith("image/"):
-                images += 1
-    return AlbumPhotoSummaryOut(milestone_count=len(rows), image_count=images)
+    return MilestoneService(db).album_photo_summary(baby_id)
