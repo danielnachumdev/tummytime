@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from tummytime.api.album_shares.album_share_service import AlbumShareService
+from tummytime.album_shares.service import AlbumShareService
 from tummytime.auth.rbac.permissions import Permission
 from tummytime.config import get_settings
 from tummytime.deps import AuthContext, family_baby, get_db, require

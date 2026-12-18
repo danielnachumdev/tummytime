@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from tummytime.api.album_shares.album_share_gateway import AlbumShareGateway
+from tummytime.album_shares.gateway import AlbumShareGateway
 from tummytime.models import AlbumShareLink, Baby, Milestone, MilestoneMedia
 from tummytime.security import api_token_hasher
 

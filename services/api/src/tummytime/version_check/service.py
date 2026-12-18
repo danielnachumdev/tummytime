@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import httpx
 
 from tummytime import __version__
-from tummytime.version_check.github_releases_gateway import GithubReleasesGateway
+from tummytime.version_check.gateway import GithubReleasesGateway
 from tummytime.version_check.version_compare import is_newer, normalize_version
 
 
