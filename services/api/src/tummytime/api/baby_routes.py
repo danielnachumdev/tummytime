@@ -11,8 +11,15 @@ from fastapi.responses import FileResponse, Response
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
+from tummytime.auth.rbac.permissions import Permission
 from tummytime.config import get_settings
-from tummytime.deps import AuthContext, baby_age_days, get_db, require_baby, require_perm
+from tummytime.deps import (
+    AuthContext,
+    baby_age_days,
+    family_baby,
+    get_db,
+    require,
+)
 from tummytime.measurement_time import noon_utc_on
 from tummytime.models import (
     Baby,
@@ -215,7 +222,7 @@ def _baby_out(baby: Baby) -> BabyOut:
 
 @router.get("/babies", response_model=list[BabyOut])
 def list_babies(
-    ctx: AuthContext = Depends(require_perm("babies:read")),
+    ctx: AuthContext = Depends(require(Permission.BABIES_READ)),
     db: Session = Depends(get_db),
 ) -> list[BabyOut]:
     babies = (
@@ -230,7 +237,7 @@ def list_babies(
 @router.post("/babies", response_model=BabyOut)
 def create_baby(
     body: BabyCreate,
-    ctx: AuthContext = Depends(require_perm("babies:write")),
+    ctx: AuthContext = Depends(require(Permission.BABIES_WRITE)),
     db: Session = Depends(get_db),
 ) -> BabyOut:
     baby = Baby(
@@ -264,20 +271,21 @@ def create_baby(
 @router.get("/babies/{baby_id}", response_model=BabyOut)
 def get_baby(
     baby_id: int,
-    ctx: AuthContext = Depends(require_perm("babies:read")),
+    baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require(Permission.BABIES_READ)),
     db: Session = Depends(get_db),
 ) -> BabyOut:
-    return _baby_out(require_baby(baby_id, ctx, db))
+    return _baby_out(baby)
 
 
 @router.patch("/babies/{baby_id}", response_model=BabyOut)
 def update_baby(
     baby_id: int,
     body: BabyUpdate,
-    ctx: AuthContext = Depends(require_perm("babies:write")),
+    baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require(Permission.BABIES_WRITE)),
     db: Session = Depends(get_db),
 ) -> BabyOut:
-    baby = require_baby(baby_id, ctx, db)
     if body.name is not None:
         baby.name = body.name.strip()
     if body.birth_date is not None:
@@ -301,11 +309,11 @@ def update_baby(
 @router.post("/babies/{baby_id}/avatar", response_model=BabyOut)
 async def upload_baby_avatar(
     baby_id: int,
+    baby: Baby = Depends(family_baby),
     file: UploadFile = File(...),
-    ctx: AuthContext = Depends(require_perm("babies:write")),
+    ctx: AuthContext = Depends(require(Permission.BABIES_WRITE)),
     db: Session = Depends(get_db),
 ) -> BabyOut:
-    baby = require_baby(baby_id, ctx, db)
     data = await file.read()
     if not data:
         raise HTTPException(
@@ -335,10 +343,10 @@ async def upload_baby_avatar(
 @router.get("/babies/{baby_id}/avatar")
 def get_baby_avatar(
     baby_id: int,
-    ctx: AuthContext = Depends(require_perm("babies:read")),
+    baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require(Permission.BABIES_READ)),
     db: Session = Depends(get_db),
 ):
-    baby = require_baby(baby_id, ctx, db)
     if not baby.avatar_storage_key:
         raise HTTPException(status_code=404, detail="Avatar not set")
     path = _media_root() / baby.avatar_storage_key
@@ -356,10 +364,10 @@ def get_baby_avatar(
 @router.delete("/babies/{baby_id}/avatar", response_model=BabyOut)
 def delete_baby_avatar(
     baby_id: int,
-    ctx: AuthContext = Depends(require_perm("babies:write")),
+    baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require(Permission.BABIES_WRITE)),
     db: Session = Depends(get_db),
 ) -> BabyOut:
-    baby = require_baby(baby_id, ctx, db)
     _clear_avatar_file(baby)
     baby.avatar_storage_key = None
     baby.avatar_content_type = None
@@ -372,10 +380,10 @@ def delete_baby_avatar(
 def create_event(
     baby_id: int,
     body: CareEventCreate,
-    ctx: AuthContext = Depends(require_perm("care:write")),
+    baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require(Permission.CARE_WRITE)),
     db: Session = Depends(get_db),
 ) -> CareEventOut:
-    baby = require_baby(baby_id, ctx, db)
     recorded = body.recorded_at or datetime.now(UTC)
     event = CareEvent(
         baby_id=baby_id,
@@ -400,10 +408,10 @@ def update_event(
     baby_id: int,
     event_id: int,
     body: CareEventUpdate,
-    ctx: AuthContext = Depends(require_perm("care:write")),
+    baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require(Permission.CARE_WRITE)),
     db: Session = Depends(get_db),
 ) -> CareEventOut:
-    baby = require_baby(baby_id, ctx, db)
     event = db.get(CareEvent, event_id)
     if event is None or event.baby_id != baby_id:
         raise HTTPException(status_code=404, detail="Event not found")
@@ -428,11 +436,11 @@ def update_event(
 @router.get("/babies/{baby_id}/events", response_model=list[CareEventOut])
 def list_events(
     baby_id: int,
+    _baby: Baby = Depends(family_baby),
     limit: int = 100,
-    ctx: AuthContext = Depends(require_perm("care:read")),
+    ctx: AuthContext = Depends(require(Permission.CARE_READ)),
     db: Session = Depends(get_db),
 ) -> list[CareEventOut]:
-    require_baby(baby_id, ctx, db)
     limit = max(1, min(limit, 500))
     events = (
         db.query(CareEvent)
@@ -449,7 +457,8 @@ def export_events_csv(
     baby_id: int,
     from_: datetime | None = Query(default=None, alias="from"),
     to: datetime | None = Query(default=None),
-    ctx: AuthContext = Depends(require_perm("care:read")),
+    _baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require(Permission.CARE_READ)),
     db: Session = Depends(get_db),
 ) -> Response:
     """Export care events as CSV.
@@ -457,7 +466,6 @@ def export_events_csv(
     Columns: id, recorded_at (ISO-8601 UTC), kind, duration_seconds, notes.
     Optional query params ``from`` / ``to`` filter by recorded_at (inclusive).
     """
-    require_baby(baby_id, ctx, db)
     query = db.query(CareEvent).filter(CareEvent.baby_id == baby_id)
     if from_ is not None:
         start = from_ if from_.tzinfo else from_.replace(tzinfo=UTC)
@@ -494,8 +502,9 @@ def export_events_csv(
 @router.post("/babies/{baby_id}/events/import", response_model=CareEventImportResult)
 async def import_events_csv(
     baby_id: int,
+    baby: Baby = Depends(family_baby),
     file: UploadFile = File(...),
-    ctx: AuthContext = Depends(require_perm("care:write")),
+    ctx: AuthContext = Depends(require(Permission.CARE_WRITE)),
     db: Session = Depends(get_db),
 ) -> CareEventImportResult:
     """Import care events from CSV for backfill / restore.
@@ -506,7 +515,6 @@ async def import_events_csv(
       skipped (no duplicate created).
     - Invalid kinds / timestamps are reported in ``errors`` and not imported.
     """
-    require_baby(baby_id, ctx, db)
     raw = await file.read()
     if not raw:
         raise HTTPException(status_code=400, detail="Empty CSV file")
@@ -606,10 +614,10 @@ async def import_events_csv(
 def delete_event(
     baby_id: int,
     event_id: int,
-    ctx: AuthContext = Depends(require_perm("care:write")),
+    _baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require(Permission.CARE_WRITE)),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
-    require_baby(baby_id, ctx, db)
     event = db.get(CareEvent, event_id)
     if event is None or event.baby_id != baby_id:
         raise HTTPException(status_code=404, detail="Event not found")
@@ -621,10 +629,10 @@ def delete_event(
 @router.get("/babies/{baby_id}/tummytime-timer", response_model=TummytimeTimerStatusOut)
 def get_tummytime_timer(
     baby_id: int,
-    ctx: AuthContext = Depends(require_perm("care:read")),
+    _baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require(Permission.CARE_READ)),
     db: Session = Depends(get_db),
 ) -> TummytimeTimerStatusOut:
-    require_baby(baby_id, ctx, db)
     timer = _active_timer(db, baby_id)
     return TummytimeTimerStatusOut(timer=_timer_out(db, timer) if timer else None)
 
@@ -632,11 +640,11 @@ def get_tummytime_timer(
 @router.post("/babies/{baby_id}/tummytime-timer/start", response_model=TummytimeTimerOut)
 def start_tummytime_timer(
     baby_id: int,
+    _baby: Baby = Depends(family_baby),
     body: TummytimeTimerStart = Body(default_factory=TummytimeTimerStart),
-    ctx: AuthContext = Depends(require_perm("care:write")),
+    ctx: AuthContext = Depends(require(Permission.CARE_WRITE)),
     db: Session = Depends(get_db),
 ) -> TummytimeTimerOut:
-    require_baby(baby_id, ctx, db)
     existing = _active_timer(db, baby_id)
     if existing is not None:
         raise HTTPException(status_code=409, detail="Tummy time timer already running")
@@ -655,10 +663,10 @@ def start_tummytime_timer(
 @router.post("/babies/{baby_id}/tummytime-timer/stop", response_model=CareEventOut)
 def stop_tummytime_timer(
     baby_id: int,
-    ctx: AuthContext = Depends(require_perm("care:write")),
+    baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require(Permission.CARE_WRITE)),
     db: Session = Depends(get_db),
 ) -> CareEventOut:
-    baby = require_baby(baby_id, ctx, db)
     timer = _active_timer(db, baby_id)
     if timer is None:
         raise HTTPException(status_code=404, detail="No tummy time timer running")
@@ -690,11 +698,11 @@ def stop_tummytime_timer(
 @router.get("/babies/{baby_id}/stats", response_model=CareStatsOut)
 def care_stats(
     baby_id: int,
+    _baby: Baby = Depends(family_baby),
     window: str = "today",
-    ctx: AuthContext = Depends(require_perm("care:read")),
+    ctx: AuthContext = Depends(require(Permission.CARE_READ)),
     db: Session = Depends(get_db),
 ) -> CareStatsOut:
-    require_baby(baby_id, ctx, db)
     now = datetime.now(UTC)
     if window == "7d":
         since = now.timestamp() - 7 * 86400
@@ -741,12 +749,12 @@ def care_stats(
 @router.get("/babies/{baby_id}/brief", response_model=BabyBriefOut)
 def baby_brief(
     baby_id: int,
+    baby: Baby = Depends(family_baby),
     recent_limit: int = Query(default=10, ge=1, le=50),
-    ctx: AuthContext = Depends(require_perm("care:read")),
+    ctx: AuthContext = Depends(require(Permission.CARE_READ)),
     db: Session = Depends(get_db),
 ) -> BabyBriefOut:
     """Agent-friendly snapshot: last-by-kind, recent events, optional reminders."""
-    baby = require_baby(baby_id, ctx, db)
     now = datetime.now(UTC)
     kinds = CARE_EVENT_KIND_ORDER
 
@@ -774,7 +782,7 @@ def baby_brief(
     recent = [_event_out(db, e) for e in events[:recent_limit]]
 
     reminders: list[BabyBriefReminderOut] | None = None
-    if "reminders:manage" in ctx.permissions:
+    if Permission.REMINDERS_MANAGE in ctx.permissions:
         rows = (
             db.query(ReminderRule)
             .filter(ReminderRule.family_id == ctx.family_id)
@@ -810,13 +818,13 @@ def baby_brief(
 @router.get("/babies/{baby_id}/wrapped", response_model=WrappedReportOut)
 def baby_wrapped(
     baby_id: int,
+    baby: Baby = Depends(family_baby),
     year: int | None = Query(default=None, ge=2000, le=2100),
     tz_offset_minutes: int = Query(default=0, ge=-840, le=840),
-    ctx: AuthContext = Depends(require_perm("care:read")),
+    ctx: AuthContext = Depends(require(Permission.CARE_READ)),
     db: Session = Depends(get_db),
 ) -> WrappedReportOut:
     """Calendar-year (or all-time fallback) story stats for one baby."""
-    baby = require_baby(baby_id, ctx, db)
 
     events = (
         db.query(CareEvent)

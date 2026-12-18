@@ -8,8 +8,15 @@ from datetime import UTC, date, datetime
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from tummytime.deps import AuthContext, baby_age_days, get_db, require_baby, require_perm
-from tummytime.models import RoutineDayCheck, RoutineItem
+from tummytime.auth.rbac.permissions import Permission
+from tummytime.deps import (
+    AuthContext,
+    baby_age_days,
+    family_baby,
+    get_db,
+    require,
+)
+from tummytime.models import Baby, RoutineDayCheck, RoutineItem
 from tummytime.routine_seed import age_band_for, seed_routine_items
 from tummytime.schemas import (
     RoutineCheckBody,
@@ -63,11 +70,11 @@ def _item_out(item: RoutineItem, *, checked: bool, use_he: bool) -> RoutineItemO
 @router.get("/babies/{baby_id}/routine/today", response_model=RoutineTodayOut)
 def routine_today(
     baby_id: int,
+    baby: Baby = Depends(family_baby),
     locale: str = "en",
-    ctx: AuthContext = Depends(require_perm("milestones:read")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_READ)),
     db: Session = Depends(get_db),
 ) -> RoutineTodayOut:
-    baby = require_baby(baby_id, ctx, db)
     _ensure_catalog(db)
     age = baby_age_days(baby.birth_date)
     # Align with baby_age_days / tips: host local calendar date (not per-family TZ).
@@ -114,11 +121,11 @@ def routine_check(
     baby_id: int,
     item_key: str,
     body: RoutineCheckBody,
+    baby: Baby = Depends(family_baby),
     locale: str = "en",
-    ctx: AuthContext = Depends(require_perm("milestones:write")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_WRITE)),
     db: Session = Depends(get_db),
 ) -> RoutineItemOut:
-    baby = require_baby(baby_id, ctx, db)
     _ensure_catalog(db)
     age = baby_age_days(baby.birth_date)
     local_date = date.today()
