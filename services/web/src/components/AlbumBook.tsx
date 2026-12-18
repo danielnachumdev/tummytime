@@ -162,8 +162,10 @@ export function AlbumBook({
       setFlipArmed(false)
       return
     }
-    const id = window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => setFlipArmed(true))
+    let innerRaf = 0
+    const outerRaf = window.requestAnimationFrame(() => {
+      // Paint the leaf at rest first, then arm `is-turning` so the transition runs.
+      innerRaf = window.requestAnimationFrame(() => setFlipArmed(true))
     })
     flipTimer.current = window.setTimeout(() => {
       setFlip(null)
@@ -171,7 +173,8 @@ export function AlbumBook({
       flipTimer.current = null
     }, TURN_MS + 40)
     return () => {
-      window.cancelAnimationFrame(id)
+      window.cancelAnimationFrame(outerRaf)
+      window.cancelAnimationFrame(innerRaf)
       if (flipTimer.current != null) {
         window.clearTimeout(flipTimer.current)
         flipTimer.current = null
@@ -254,8 +257,10 @@ export function AlbumBook({
   }
 
   const display = flip?.under ?? shown
-  const isCoverView = !single && display.length === 1
   const pair = display.length > 1
+  // pageIndex advances when the turn starts, so cover-open keeps stage geometry via flip.front.
+  const coverOpenTurn = Boolean(flip && flip.direction === 'forward' && flip.front?.type === 'cover')
+  const isCoverView = !single && (viewIndex === 0 || coverOpenTurn)
   const numbers = (flip ? shown : display)
     .filter((p): p is AlbumPage => p != null)
     .map((p) => p.number)
@@ -272,7 +277,7 @@ export function AlbumBook({
       : t('albumPageOf', { page: settledNumbers[0] ?? numbers[0] ?? 1, total })
 
   return (
-    <div className="album" role="region" aria-label={t('albumBookLabel')}>
+    <div className="album" role="region" aria-label={t('albumBookLabel')} dir={dir}>
       <div
         ref={bookRef}
         className={[
@@ -289,7 +294,8 @@ export function AlbumBook({
           className={[
             'album-stage',
             pair || flip?.mode === 'spread' ? 'album-stage-spread' : 'album-stage-solo',
-            isCoverView && !flip && 'album-stage-cover',
+            // Full-width stage with end-aligned cover so opening into a spread does not jump.
+            isCoverView && 'album-stage-cover',
           ]
             .filter(Boolean)
             .join(' ')}
