@@ -1,10 +1,18 @@
-"""Public registration is open only on an empty install; then invite-only."""
+"""Public registration — Authn / Api layers."""
+
+from __future__ import annotations
 
 from tests.unit.auth.base import AuthTestCase
 from tummytime.schemas import ErrorBody, RegistrationOpenOut, UserOut
 
 
-class TestRegistrationInviteOnly(AuthTestCase):
+class TestRegistrationAuthn(AuthTestCase):
+    def test_registration_open_is_public(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        self.assert_public("GET", "/api/auth/registration-open")
+
+
+class TestRegistrationApi(AuthTestCase):
     def test_registration_open_then_closed_and_invite_still_works(
         self, tmp_path, monkeypatch
     ) -> None:

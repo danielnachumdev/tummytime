@@ -1,3 +1,7 @@
+"""Family invite accept flow — Db / Authn / Api layers."""
+
+from __future__ import annotations
+
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
@@ -10,7 +14,60 @@ from tummytime.security import api_token_hasher
 INVITEE_PASSWORD = "password1234"
 
 
-class TestFamilyInvites(AuthTestCase):
+class TestInviteDb(AuthTestCase):
+    def test_create_invite_hashes_tokens(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch, with_baby=False):
+            open_body = self.create_invite()
+            bound_body = self.create_invite(email="partner@example.com")
+            with self.db_session() as db:
+                rows = list(db.scalars(select(FamilyInvite)))
+                assert len(rows) == 2
+                hashes = {row.token_hash for row in rows}
+                assert api_token_hasher.hash(open_body.token) in hashes
+                assert api_token_hasher.hash(bound_body.token) in hashes
+                assert all(row.token_hash != open_body.token for row in rows)
+
+
+class TestInviteAuthn(AuthTestCase):
+    def test_preview_is_public(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch, with_baby=False):
+            invite = self.create_invite()
+            self.assert_public("GET", f"/api/auth/invites/{invite.token}")
+
+    def test_accept_is_public(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        self.assert_public(
+            "POST",
+            "/api/auth/accept-invite",
+            json={
+                "token": "bogus",
+                "email": "x@example.com",
+                "display_name": "X",
+                "password": INVITEE_PASSWORD,
+            },
+        )
+
+
+class TestInviteAuthz(AuthTestCase):
+    def test_non_admin_cannot_mint_admin_invite(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch, with_baby=False) as fam:
+            invite = self.create_invite()
+            self.logout()
+            partner_client, _partner = self.accept_invite(
+                token=invite.token,
+                email="co-parent@example.com",
+                display_name="Co Parent",
+            )
+            partner_http = self.http_for(partner_client)
+            self.assert_forbidden(
+                partner_http,
+                "POST",
+                "/api/admin/invites",
+                json={"family_id": fam.user.family_id, "role": "parent"},
+            )
+
+
+class TestInviteApi(AuthTestCase):
     def test_create_invite_with_and_without_email(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch, with_baby=False):
             open_body = self.create_invite()
@@ -20,16 +77,6 @@ class TestFamilyInvites(AuthTestCase):
             bound_body = self.create_invite(email="partner@example.com")
             assert bound_body.email == "partner@example.com"
             assert bound_body.token != open_body.token
-            db = self.open_db()
-            try:
-                rows = list(db.scalars(select(FamilyInvite)))
-                assert len(rows) == 2
-                hashes = {row.token_hash for row in rows}
-                assert api_token_hasher.hash(open_body.token) in hashes
-                assert api_token_hasher.hash(bound_body.token) in hashes
-                assert all(row.token_hash != open_body.token for row in rows)
-            finally:
-                db.close()
 
     def test_preview_prefills_and_accept_enforces_bound_email(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch, with_baby=False):

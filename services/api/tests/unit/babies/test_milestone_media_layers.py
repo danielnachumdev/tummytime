@@ -1,3 +1,7 @@
+"""Milestone media — Db / Authn / Authz / Api layers."""
+
+from __future__ import annotations
+
 from datetime import date
 from io import BytesIO
 from typing import ClassVar
@@ -7,6 +11,7 @@ from PIL import Image
 from tests.shared.media import PNG_1X1
 from tests.unit.babies.base import BabiesTestCase
 from tests.unit.base.exif_jpeg import jpeg_with_datetime_original, jpeg_without_exif
+from tummytime.models import MilestoneMedia
 from tummytime.schemas import (
     AlbumPhotoSummaryOut,
     ErrorBody,
@@ -16,7 +21,82 @@ from tummytime.schemas import (
 )
 
 
-class TestMilestoneMedia(BabiesTestCase):
+class TestMilestoneMediaDb(BabiesTestCase):
+    def test_upload_and_delete_persist(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            mid = self.create_milestone(baby_id, title="Photo", achieved_at="2026-05-01").id
+            media = self.upload_milestone_media(baby_id, mid, content=PNG_1X1)
+            row = self.assert_row_exists(MilestoneMedia, id=media.id)
+            self.assert_columns(row, milestone_id=mid)
+            self.http.delete(f"/api/babies/{baby_id}/milestones/{mid}/media/{media.id}")
+            self.assert_row_absent(MilestoneMedia, id=media.id)
+
+
+class TestMilestoneMediaAuthn(BabiesTestCase):
+    def test_upload_requires_auth(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        self.assert_requires_auth("POST", "/api/babies/1/milestones/1/media")
+
+    def test_delete_requires_auth(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        self.assert_requires_auth("DELETE", "/api/babies/1/milestones/1/media/1")
+
+    def test_reorder_requires_auth(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        self.assert_requires_auth(
+            "PUT",
+            "/api/babies/1/milestones/1/media/reorder",
+            json={"media_ids": [1]},
+        )
+
+    def test_patch_requires_auth(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        self.assert_requires_auth(
+            "PATCH",
+            "/api/babies/1/milestones/1/media/1",
+            json={"include_in_album": False},
+        )
+
+
+class TestMilestoneMediaAuthz(BabiesTestCase):
+    def test_agent_readonly_cannot_upload(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            mid = self.create_milestone(baby_id, title="Photo", achieved_at="2026-05-01").id
+            bearer = self.as_bearer_role("agent_readonly")
+            bearer.post(
+                f"/api/babies/{baby_id}/milestones/{mid}/media",
+                files={"file": ("shot.png", BytesIO(PNG_1X1), "image/png")},
+                expect_status=403,
+            )
+            self.assert_row_count(MilestoneMedia, 0, milestone_id=mid)
+
+    def test_other_family_not_found(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(
+            tmp_path,
+            monkeypatch,
+            email="media-a@example.com",
+            family_name="Media A",
+            display_name="Media Parent A",
+            baby_name="Media Baby A",
+        ) as fam:
+            baby_a = fam.baby_id
+            assert baby_a is not None
+            mid = self.create_milestone(baby_a, title="Photo", achieved_at="2026-05-01").id
+            media = self.upload_milestone_media(baby_a, mid, content=PNG_1X1)
+            with self.other_family(email="media-b@example.com"):
+                self.assert_not_found(
+                    self.http,
+                    "DELETE",
+                    f"/api/babies/{baby_a}/milestones/{mid}/media/{media.id}",
+                )
+            self.assert_row_exists(MilestoneMedia, id=media.id)
+
+
+class TestMilestoneMediaApi(BabiesTestCase):
     _media_family: ClassVar[dict[str, str]] = {
         "email": "media-parent@example.com",
         "password": "password123",
@@ -49,8 +129,6 @@ class TestMilestoneMedia(BabiesTestCase):
             content = self.http.get(media.content_url)
             assert content.raw.content == PNG_1X1
             assert "image/png" in content.headers.get("content-type", "")
-            # Tiny fixture PNG may not decode for resize; endpoint still 200
-            # (JPEG thumb or graceful original fallback).
             thumb = self.http.get(media.thumb_url)
             assert thumb.headers.get("content-type", "").startswith("image/")
             assert len(thumb.raw.content) > 0
@@ -128,7 +206,7 @@ class TestMilestoneMedia(BabiesTestCase):
             baby_id = fam.baby_id
             assert baby_id is not None
             milestone_id = self.create_milestone(baby_id, achieved_at="2023-01-10").id
-            jpeg = jpeg_with_datetime_original("2024:06:15 14:30:00")
+            jpeg = jpeg_with_datetime_original("2024:06-15 14:30:00")
             self.upload_milestone_media(
                 baby_id, milestone_id, filename="shot.jpg", content=jpeg, content_type="image/jpeg"
             )

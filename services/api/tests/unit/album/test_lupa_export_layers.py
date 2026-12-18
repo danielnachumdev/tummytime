@@ -1,4 +1,6 @@
-"""Lupa `.epb` album export — Open-path ZipCrypto pack."""
+"""Lupa `.epb` album export — Authn / Authz / Api layers."""
+
+from __future__ import annotations
 
 import re
 from datetime import date
@@ -11,7 +13,36 @@ from tummytime.lupa.export import AlbumExportInput, AlbumExportMilestone, build_
 from tummytime.lupa.zip_crypto import DEFAULT_PASSWORD, verify_epb
 
 
-class TestLupaExport(AlbumTestCase):
+class TestLupaExportAuthn(AlbumTestCase):
+    def test_export_requires_auth(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        self.assert_requires_auth("GET", "/api/babies/1/album/export.epb")
+
+
+class TestLupaExportAuthz(AlbumTestCase):
+    def test_other_family_not_found(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(
+            tmp_path,
+            monkeypatch,
+            email="epb-a@example.com",
+            family_name="Epb A",
+            display_name="Epb Parent A",
+            baby_name="Epb Baby A",
+        ) as fam:
+            baby_a = fam.baby_id
+            assert baby_a is not None
+            with self.other_family(email="epb-b@example.com"):
+                self.assert_not_found(self.http, "GET", f"/api/babies/{baby_a}/album/export.epb")
+
+    def test_agent_care_cannot_export(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            bearer = self.as_bearer_role("agent_care")
+            self.assert_forbidden(bearer, "GET", f"/api/babies/{baby_id}/album/export.epb")
+
+
+class TestLupaExportApi(AlbumTestCase):
     def test_build_album_epb_round_trip(self, tmp_path: Path) -> None:
         out = tmp_path / "demo-album.epb"
         build_album_epb(

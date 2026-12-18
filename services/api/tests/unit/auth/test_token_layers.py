@@ -1,3 +1,7 @@
+"""API tokens — Db / Authn / Authz / Api layers."""
+
+from __future__ import annotations
+
 from datetime import date
 
 from tests.unit.auth.base import AuthTestCase
@@ -6,7 +10,69 @@ from tummytime.schemas import ApiTokenOut, BabyOut, ErrorBody, RoleOut, UserOut
 from tummytime.security import api_token_hasher
 
 
-class TestApiTokens(AuthTestCase):
+class TestTokenDb(AuthTestCase):
+    def test_mint_and_revoke_persist(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch):
+            minted = self.mint_named_token(name="layer-agent")
+            row = self.assert_row_exists(ApiToken, id=minted.id)
+            self.assert_columns(row, name="layer-agent")
+            assert row.revoked_at is None
+            self.http.post(f"/api/tokens/{minted.id}/revoke")
+            revoked = self.assert_row_exists(ApiToken, id=minted.id)
+            assert revoked.revoked_at is not None
+            self.bearer_http(minted.token).get("/api/babies", expect_status=401)
+
+
+class TestTokenAuthn(AuthTestCase):
+    def test_list_requires_auth(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        self.assert_requires_auth("GET", "/api/tokens")
+
+    def test_create_requires_auth(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        self.assert_requires_auth("POST", "/api/tokens", json={"name": "x"})
+
+
+class TestTokenAuthz(AuthTestCase):
+    def test_cross_family_bearer_isolation(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(
+            tmp_path,
+            monkeypatch,
+            email="tok-a@example.com",
+            display_name="Token Parent A",
+            family_name="Token Family A",
+            baby_name="Token Baby A",
+        ) as fam:
+            baby_a = fam.baby_id
+            assert baby_a is not None
+            minted = self.mint_named_token(name="agent-a")
+            baby_b = self.seed_other_family_with_baby()
+            self.logout()
+            bearer = self.bearer_http(minted.token)
+            self.assert_not_found(bearer, "GET", f"/api/babies/{baby_b}")
+            bearer.get(f"/api/babies/{baby_a}")
+
+    def test_agent_readonly_cannot_manage_tokens(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch):
+            bearer = self.as_bearer_role("agent_readonly")
+            self.assert_forbidden(bearer, "GET", "/api/tokens")
+            self.assert_forbidden(bearer, "POST", "/api/tokens", json={"name": "x"})
+
+    def test_agent_care_cannot_write_growth(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            bearer = self.as_bearer_role("agent_care")
+            bearer.post(f"/api/babies/{baby_id}/events", json={"kind": "poop"})
+            self.assert_forbidden(
+                bearer,
+                "POST",
+                f"/api/babies/{baby_id}/measurements",
+                json={"weight_kg": 4.0},
+            )
+
+
+class TestTokenApi(AuthTestCase):
     def test_token_mint_list_revoke_and_bearer_auth(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch, with_baby=False):
             role_names = {
@@ -22,7 +88,8 @@ class TestApiTokens(AuthTestCase):
             assert body.role_name == "agent_worker"
             assert body.revoked_at is None
             token_id = body.id
-            self._assert_token_hashed(token_id, raw)
+            row = self.assert_row_exists(ApiToken, id=token_id)
+            assert row.token_hash == api_token_hasher.hash(raw)
             rows = self.http.get("/api/tokens").parse_list(ApiTokenOut)
             assert len(rows) == 1
             assert not hasattr(rows[0], "token") or "token" not in rows[0].model_dump()
@@ -32,9 +99,8 @@ class TestApiTokens(AuthTestCase):
             assert revoked.revoked_at is not None
             self._assert_revoked_token_dead(raw)
 
-    def test_token_rejects_unassignable_role_and_requires_auth(self, tmp_path, monkeypatch) -> None:
+    def test_token_rejects_unassignable_role(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch, with_baby=False):
-            self.http_for(self.fresh_client()).get("/api/tokens", expect_status=401)
             bogus = self.http.post(
                 "/api/tokens", json={"name": "x", "role_id": 999999}, expect_status=400
             )
@@ -47,16 +113,6 @@ class TestApiTokens(AuthTestCase):
     def test_revoke_unknown_token_is_404(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch, with_baby=False):
             self.http.post("/api/tokens/999/revoke", expect_status=404)
-
-    def _assert_token_hashed(self, token_id: int, raw: str) -> None:
-        session = self.open_db()
-        try:
-            stored = session.get(ApiToken, token_id)
-            assert stored is not None
-            assert stored.token_hash == api_token_hasher.hash(raw)
-            assert stored.token_hash != raw
-        finally:
-            session.close()
 
     def _assert_bearer_can_log_care(self, raw: str) -> None:
         bearer = self.bearer_http(raw)
