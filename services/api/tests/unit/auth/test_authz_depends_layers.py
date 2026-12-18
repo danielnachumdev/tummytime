@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
+from tests.unit.auth.base import AuthTestCase
 from tummytime.auth.rbac.permissions import (
     PERMISSION_DESCRIPTIONS,
     Permission,
     permission_codes,
 )
 from tummytime.seed.rbac_seeder import PERMISSIONS
-
-from tests.unit.auth.base import AuthTestCase
 
 
 class TestPermissionCatalogDb(AuthTestCase):
