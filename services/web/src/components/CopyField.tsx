@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from './Button'
 import { useToast } from './Toast'
+/* Reuse Field input chrome (.input) — shared Field primitive, not a style dump. */
 import './Field.css'
 import './CopyField.css'
 
