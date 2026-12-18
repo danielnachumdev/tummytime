@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from tummytime.api.album_shares.album_share_service import AlbumShareService
 from tummytime.config import get_settings
-from tummytime.deps import AuthContext, get_db, require_baby, require_perm
+from tummytime.deps import AuthContext, family_baby, get_db, require_read, require_write
 from tummytime.media_thumbs import ensure_thumb_file
 from tummytime.models import AlbumShareLink, Baby, Milestone, MilestoneMedia
 from tummytime.schemas import (
@@ -118,10 +118,10 @@ def _milestone_out(raw_token: str, milestone: Milestone) -> MilestoneOut:
 )
 def list_album_shares(
     baby_id: int,
-    ctx: AuthContext = Depends(require_perm("milestones:read")),
+    baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_read("milestones")),
     db: Session = Depends(get_db),
 ) -> list[AlbumShareOut]:
-    baby = require_baby(baby_id, ctx, db)
     service = AlbumShareService(db)
     return [_share_out(link, service) for link in service.list_for_baby(baby.id, baby.family_id)]
 
@@ -134,10 +134,10 @@ def list_album_shares(
 def create_album_share(
     baby_id: int,
     body: AlbumShareCreate,
-    ctx: AuthContext = Depends(require_perm("milestones:write")),
+    baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_write("milestones")),
     db: Session = Depends(get_db),
 ) -> AlbumShareCreatedOut:
-    baby = require_baby(baby_id, ctx, db)
     service = AlbumShareService(db)
     minted = service.mint(
         baby=baby,
@@ -160,10 +160,10 @@ def create_album_share(
 def revoke_album_share(
     baby_id: int,
     share_id: int,
-    ctx: AuthContext = Depends(require_perm("milestones:write")),
+    baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_write("milestones")),
     db: Session = Depends(get_db),
 ) -> AlbumShareOut:
-    baby = require_baby(baby_id, ctx, db)
     service = AlbumShareService(db)
     link = service.revoke(share_id=share_id, baby_id=baby.id, family_id=baby.family_id)
     return _share_out(link, service)

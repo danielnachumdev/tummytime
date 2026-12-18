@@ -17,11 +17,11 @@ from tummytime.album_export import (
     OnlineAlbumExport,
 )
 from tummytime.config import get_settings
-from tummytime.deps import AuthContext, auth_ctx, get_db, require_baby, require_perm
+from tummytime.deps import AuthContext, family_baby, get_db, require_read
 from tummytime.lupa_mcp import oauth as lupa_oauth
 from tummytime.lupa_mcp.client import LupaMcpError
 from tummytime.lupa_mcp.service import LupaMcpService
-from tummytime.models import Milestone
+from tummytime.models import Baby, Milestone
 from tummytime.schemas import AlbumPhotoSummaryOut
 
 router = APIRouter(prefix="/api/lupa", tags=["lupa"])
@@ -44,7 +44,7 @@ class LupaAuthorizeOut(BaseModel):
 
 @router.get("/status", response_model=LupaStatusOut)
 def lupa_status(
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_read("family")),
     db: Session = Depends(get_db),
 ) -> LupaStatusOut:
     return LupaStatusOut(**LupaMcpService(db).connection_status(ctx.user.id))
@@ -61,7 +61,7 @@ def lupa_oauth_client_metadata() -> dict:
 
 @router.post("/oauth/start", response_model=LupaAuthorizeOut)
 def lupa_oauth_start(
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_read("family")),
     db: Session = Depends(get_db),
 ) -> LupaAuthorizeOut:
     if not get_settings().lupa_oauth_is_available:
@@ -103,7 +103,7 @@ def lupa_oauth_callback(
 
 @router.post("/oauth/disconnect")
 def lupa_oauth_disconnect(
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_read("family")),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     LupaMcpService(db).disconnect(ctx.user.id)
@@ -112,7 +112,7 @@ def lupa_oauth_disconnect(
 
 @router.get("/tools")
 def lupa_list_tools(
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(require_read("family")),
     db: Session = Depends(get_db),
 ) -> dict[str, list[str]]:
     try:
@@ -127,11 +127,11 @@ def lupa_list_tools(
 @router.post("/babies/{baby_id}/album/export")
 def lupa_album_export(
     baby_id: int,
-    ctx: AuthContext = Depends(require_perm("milestones:read")),
+    baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_read("milestones")),
     db: Session = Depends(get_db),
 ) -> dict:
     """Start Lupa album, upload milestone photos via ticket API, and finish."""
-    baby = require_baby(baby_id, ctx, db)
     strategy = AlbumExportCatalog.default().get("lupa_mcp")
     try:
         outcome = strategy.export(
@@ -156,11 +156,11 @@ def lupa_album_export(
 @router.get("/babies/{baby_id}/album/photo-summary", response_model=AlbumPhotoSummaryOut)
 def lupa_album_photo_summary(
     baby_id: int,
-    ctx: AuthContext = Depends(require_perm("milestones:read")),
+    _baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_read("milestones")),
     db: Session = Depends(get_db),
 ) -> AlbumPhotoSummaryOut:
     """Count image media so the UI can set expectations before MCP upload."""
-    require_baby(baby_id, ctx, db)
     rows = (
         db.query(Milestone)
         .options(joinedload(Milestone.media))

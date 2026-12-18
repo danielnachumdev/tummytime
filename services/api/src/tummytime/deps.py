@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
+from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
@@ -123,7 +125,7 @@ def auth_ctx(
     )
 
 
-def require_perm(permission: str):
+def require_perm(permission: str) -> Callable[..., AuthContext]:
     """FastAPI dependency factory: authenticated family member with permission."""
 
     def _dep(ctx: AuthContext = Depends(auth_ctx)) -> AuthContext:
@@ -135,6 +137,21 @@ def require_perm(permission: str):
         return ctx
 
     return _dep
+
+
+def require_read(resource: str) -> Callable[..., AuthContext]:
+    """Raft-style shorthand: ``Depends(require_read(\"babies\"))`` → ``babies:read``."""
+    return require_perm(f"{resource}:read")
+
+
+def require_write(resource: str) -> Callable[..., AuthContext]:
+    """Raft-style shorthand: ``Depends(require_write(\"care\"))`` → ``care:write``."""
+    return require_perm(f"{resource}:write")
+
+
+def require_manage(resource: str) -> Callable[..., AuthContext]:
+    """Shorthand for ``*:manage`` codes (reminders, push, tokens)."""
+    return require_perm(f"{resource}:manage")
 
 
 def require_app_admin(request: Request, db: Session = Depends(get_db)) -> User:
@@ -156,10 +173,23 @@ def require_app_admin(request: Request, db: Session = Depends(get_db)) -> User:
 
 
 def require_baby(baby_id: int, ctx: AuthContext, db: Session) -> Baby:
+    """Family-scope a baby id (body/query). Prefer ``family_baby`` for path params."""
     baby = db.get(Baby, baby_id)
     if baby is None or baby.family_id != ctx.family_id:
         raise HTTPException(status_code=404, detail="Baby not found")
     return baby
+
+
+def family_baby(
+    baby_id: int,
+    ctx: AuthContext = Depends(auth_ctx),
+    db: Session = Depends(get_db),
+) -> Baby:
+    """Path ``baby_id`` scoped to the caller's family (404 if missing/other family)."""
+    return require_baby(baby_id, ctx, db)
+
+
+FamilyBaby = Annotated[Baby, Depends(family_baby)]
 
 
 def baby_age_days(birth_date: date, on: date | None = None) -> int:

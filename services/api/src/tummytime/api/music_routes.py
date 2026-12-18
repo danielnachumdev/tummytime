@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from tummytime.config import get_settings
-from tummytime.deps import AuthContext, get_db, require_perm
+from tummytime.deps import AuthContext, get_db, require_read, require_write
 from tummytime.models import Track
 from tummytime.schemas import TrackCreateExternal, TrackOut
 
@@ -40,7 +40,7 @@ def _media_root() -> Path:
 
 @router.get("/tracks", response_model=list[TrackOut])
 def list_tracks(
-    ctx: AuthContext = Depends(require_perm("music:read")),
+    ctx: AuthContext = Depends(require_read("music")),
     db: Session = Depends(get_db),
 ) -> list[TrackOut]:
     rows = (
@@ -55,7 +55,7 @@ def list_tracks(
 @router.post("/tracks/external", response_model=TrackOut)
 def create_external(
     body: TrackCreateExternal,
-    ctx: AuthContext = Depends(require_perm("music:write")),
+    ctx: AuthContext = Depends(require_write("music")),
     db: Session = Depends(get_db),
 ) -> TrackOut:
     track = Track(
@@ -75,7 +75,7 @@ def create_external(
 async def upload_track(
     title: str = Form(...),
     file: UploadFile = File(...),
-    ctx: AuthContext = Depends(require_perm("music:write")),
+    ctx: AuthContext = Depends(require_write("music")),
     db: Session = Depends(get_db),
 ) -> TrackOut:
     settings = get_settings()
@@ -108,7 +108,7 @@ async def upload_track(
 @router.get("/tracks/{track_id}/content")
 def track_content(
     track_id: int,
-    ctx: AuthContext = Depends(require_perm("music:read")),
+    ctx: AuthContext = Depends(require_read("music")),
     db: Session = Depends(get_db),
 ):
     track = db.get(Track, track_id)
@@ -129,7 +129,7 @@ def track_content(
 @router.delete("/tracks/{track_id}")
 def delete_track(
     track_id: int,
-    ctx: AuthContext = Depends(require_perm("music:write")),
+    ctx: AuthContext = Depends(require_write("music")),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     track = db.get(Track, track_id)

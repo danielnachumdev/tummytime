@@ -4,11 +4,11 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from tummytime.api.tokens.api_token_service import ApiTokenService
-from tummytime.deps import AuthContext, get_db, require_perm
+from tummytime.deps import AuthContext, get_db, require_manage
 from tummytime.models import ApiToken
 from tummytime.schemas import ApiTokenCreate, ApiTokenCreatedOut, ApiTokenOut, RoleOut
 
-CanManageTokens = Annotated[AuthContext, Depends(require_perm("tokens:manage"))]
+CanManageTokens = Annotated[AuthContext, Depends(require_manage("tokens"))]
 
 router = APIRouter(prefix="/api/tokens", tags=["tokens"])
 

@@ -11,10 +11,17 @@ from starlette.background import BackgroundTask
 
 from tummytime.album_export import AlbumExportCatalog, AlbumExportRequest, FileAlbumExport
 from tummytime.config import get_settings
-from tummytime.deps import AuthContext, baby_age_days, get_db, require_baby, require_perm
+from tummytime.deps import (
+    AuthContext,
+    baby_age_days,
+    family_baby,
+    get_db,
+    require_read,
+    require_write,
+)
 from tummytime.media_exif import parse_image_size, parse_image_taken_at
 from tummytime.media_thumbs import ensure_thumb_file, thumb_storage_key_for, write_thumb_beside
-from tummytime.models import Measurement, Milestone, MilestoneMedia
+from tummytime.models import Baby, Measurement, Milestone, MilestoneMedia
 from tummytime.schemas import (
     CatalogMilestoneOut,
     MeasurementCreate,
@@ -221,10 +228,10 @@ def _measurement_out(m: Measurement, birth_date, sex: str | None) -> Measurement
 def create_measurement(
     baby_id: int,
     body: MeasurementCreate,
-    ctx: AuthContext = Depends(require_perm("growth:write")),
+    baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_write("growth")),
     db: Session = Depends(get_db),
 ) -> MeasurementOut:
-    baby = require_baby(baby_id, ctx, db)
     if body.weight_kg is None and body.height_cm is None:
         raise HTTPException(status_code=400, detail="Provide weight_kg and/or height_cm")
     m = Measurement(
@@ -244,10 +251,10 @@ def create_measurement(
 @router.get("/babies/{baby_id}/measurements", response_model=list[MeasurementOut])
 def list_measurements(
     baby_id: int,
-    ctx: AuthContext = Depends(require_perm("growth:read")),
+    baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_read("growth")),
     db: Session = Depends(get_db),
 ) -> list[MeasurementOut]:
-    baby = require_baby(baby_id, ctx, db)
     rows = (
         db.query(Measurement)
         .filter(Measurement.baby_id == baby_id)
@@ -269,10 +276,10 @@ def update_measurement(
     baby_id: int,
     measurement_id: int,
     body: MeasurementUpdate,
-    ctx: AuthContext = Depends(require_perm("growth:write")),
+    baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_write("growth")),
     db: Session = Depends(get_db),
 ) -> MeasurementOut:
-    baby = require_baby(baby_id, ctx, db)
     m = _get_measurement(baby_id, measurement_id, db)
     data = body.model_dump(exclude_unset=True)
     if "recorded_at" in data and data["recorded_at"] is not None:
@@ -294,10 +301,10 @@ def update_measurement(
 def delete_measurement(
     baby_id: int,
     measurement_id: int,
-    ctx: AuthContext = Depends(require_perm("growth:write")),
+    _baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_write("growth")),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
-    require_baby(baby_id, ctx, db)
     m = _get_measurement(baby_id, measurement_id, db)
     db.delete(m)
     db.commit()
@@ -317,11 +324,11 @@ def memory_catalog() -> list[CatalogMilestoneOut]:
 @router.get("/babies/{baby_id}/milestones", response_model=list[MilestoneOut])
 def list_milestones(
     baby_id: int,
+    _baby: Baby = Depends(family_baby),
     kind: MilestoneKind | None = Query(None),
-    ctx: AuthContext = Depends(require_perm("milestones:read")),
+    ctx: AuthContext = Depends(require_read("milestones")),
     db: Session = Depends(get_db),
 ) -> list[MilestoneOut]:
-    require_baby(baby_id, ctx, db)
     q = (
         db.query(Milestone)
         .options(joinedload(Milestone.media))
@@ -337,10 +344,10 @@ def list_milestones(
 def create_milestone(
     baby_id: int,
     body: MilestoneCreate,
-    ctx: AuthContext = Depends(require_perm("milestones:write")),
+    _baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_write("milestones")),
     db: Session = Depends(get_db),
 ) -> MilestoneOut:
-    require_baby(baby_id, ctx, db)
     title = body.title.strip()
     cat, _catalog_kind = _resolve_catalog_row(body.catalog_key)
     if cat is not None:
@@ -376,10 +383,10 @@ def update_milestone(
     baby_id: int,
     milestone_id: int,
     body: MilestoneUpdate,
-    ctx: AuthContext = Depends(require_perm("milestones:write")),
+    _baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_write("milestones")),
     db: Session = Depends(get_db),
 ) -> MilestoneOut:
-    require_baby(baby_id, ctx, db)
     m = _get_milestone(baby_id, milestone_id, db)
     data = body.model_dump(exclude_unset=True)
     if "title" in data:
@@ -407,10 +414,10 @@ def update_milestone(
 def delete_milestone(
     baby_id: int,
     milestone_id: int,
-    ctx: AuthContext = Depends(require_perm("milestones:write")),
+    _baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_write("milestones")),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
-    require_baby(baby_id, ctx, db)
     m = _get_milestone(baby_id, milestone_id, db)
     for media in list(m.media):
         _unlink_media_files(media)
@@ -426,11 +433,11 @@ def delete_milestone(
 async def upload_milestone_media(
     baby_id: int,
     milestone_id: int,
+    baby: Baby = Depends(family_baby),
     file: UploadFile = File(...),
-    ctx: AuthContext = Depends(require_perm("milestones:write")),
+    ctx: AuthContext = Depends(require_write("milestones")),
     db: Session = Depends(get_db),
 ) -> MilestoneMediaOut:
-    baby = require_baby(baby_id, ctx, db)
     m = _get_milestone(baby_id, milestone_id, db)
     settings = get_settings()
     data = await file.read()
@@ -486,10 +493,10 @@ def update_milestone_media(
     milestone_id: int,
     media_id: int,
     body: MilestoneMediaUpdate,
-    ctx: AuthContext = Depends(require_perm("milestones:write")),
+    _baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_write("milestones")),
     db: Session = Depends(get_db),
 ) -> MilestoneMediaOut:
-    require_baby(baby_id, ctx, db)
     m = _get_milestone(baby_id, milestone_id, db)
     media = next((row for row in m.media if row.id == media_id), None)
     if media is None:
@@ -509,10 +516,10 @@ def reorder_milestone_media(
     baby_id: int,
     milestone_id: int,
     body: MediaReorderIn,
-    ctx: AuthContext = Depends(require_perm("milestones:write")),
+    _baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_write("milestones")),
     db: Session = Depends(get_db),
 ) -> MilestoneOut:
-    require_baby(baby_id, ctx, db)
     m = _get_milestone(baby_id, milestone_id, db)
     existing = {row.id for row in m.media}
     ordered_ids = body.media_ids
@@ -530,10 +537,10 @@ def milestone_media_content(
     baby_id: int,
     milestone_id: int,
     media_id: int,
-    ctx: AuthContext = Depends(require_perm("milestones:read")),
+    _baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_read("milestones")),
     db: Session = Depends(get_db),
 ):
-    require_baby(baby_id, ctx, db)
     m = _get_milestone(baby_id, milestone_id, db)
     media = next((row for row in m.media if row.id == media_id), None)
     if media is None:
@@ -554,11 +561,11 @@ def milestone_media_thumb(
     baby_id: int,
     milestone_id: int,
     media_id: int,
-    ctx: AuthContext = Depends(require_perm("milestones:read")),
+    _baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_read("milestones")),
     db: Session = Depends(get_db),
 ):
     """Serve a JPEG preview; lazy-generate for older image uploads when missing."""
-    require_baby(baby_id, ctx, db)
     m = _get_milestone(baby_id, milestone_id, db)
     media = next((row for row in m.media if row.id == media_id), None)
     if media is None:
@@ -589,10 +596,10 @@ def delete_milestone_media(
     baby_id: int,
     milestone_id: int,
     media_id: int,
-    ctx: AuthContext = Depends(require_perm("milestones:write")),
+    _baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_write("milestones")),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
-    require_baby(baby_id, ctx, db)
     m = _get_milestone(baby_id, milestone_id, db)
     media = next((row for row in m.media if row.id == media_id), None)
     if media is None:
@@ -606,11 +613,11 @@ def delete_milestone_media(
 @router.get("/babies/{baby_id}/album/export.epb")
 def export_album_epb(
     baby_id: int,
-    ctx: AuthContext = Depends(require_perm("milestones:read")),
+    baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require_read("milestones")),
     db: Session = Depends(get_db),
 ):
     """Download a Lupa Classic Plus `.epb` (backup-shaped; open via File → Open)."""
-    baby = require_baby(baby_id, ctx, db)
     strategy = AlbumExportCatalog.default().get("epb")
     outcome = strategy.export(
         AlbumExportRequest(
@@ -635,13 +642,13 @@ def export_album_epb(
 @router.get("/babies/{baby_id}/tips", response_model=list[TipOut])
 def list_tips(
     baby_id: int,
+    baby: Baby = Depends(family_baby),
     locale: str = "en",
-    ctx: AuthContext = Depends(require_perm("milestones:read")),
+    ctx: AuthContext = Depends(require_read("milestones")),
     db: Session = Depends(get_db),
 ) -> list[TipOut]:
     from tummytime.models import Tip
 
-    baby = require_baby(baby_id, ctx, db)
     age = baby_age_days(baby.birth_date)
     tips = db.query(Tip).order_by(Tip.days_from).all()
     out: list[TipOut] = []
@@ -665,13 +672,13 @@ def list_tips(
 @router.get("/babies/{baby_id}/tips/today", response_model=TipOut | None)
 def today_tip(
     baby_id: int,
+    baby: Baby = Depends(family_baby),
     locale: str = "en",
-    ctx: AuthContext = Depends(require_perm("milestones:read")),
+    ctx: AuthContext = Depends(require_read("milestones")),
     db: Session = Depends(get_db),
 ) -> TipOut | None:
     from tummytime.models import Tip
 
-    baby = require_baby(baby_id, ctx, db)
     age = baby_age_days(baby.birth_date)
     tip = (
         db.query(Tip)
