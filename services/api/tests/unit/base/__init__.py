@@ -9,9 +9,11 @@ from tests.unit.base.media_uploader import MediaUploader
 from tests.unit.base.migrated_sqlite_template import MigratedSqliteTemplate
 from tests.unit.base.milestone_creator import MilestoneCreator
 from tests.unit.base.other_family_seeder import OtherFamilySeeder
+from tests.unit.base.route_matrix import ROUTE_MATRIX, RouteSpec, probe_path
 from tests.unit.base.session_login import SessionLogin
 
 __all__ = [
+    "ROUTE_MATRIX",
     "AdditionalFamilySeeder",
     "ApiTestCase",
     "AppAdminFixture",
@@ -21,5 +23,7 @@ __all__ = [
     "MigratedSqliteTemplate",
     "MilestoneCreator",
     "OtherFamilySeeder",
+    "RouteSpec",
     "SessionLogin",
+    "probe_path",
 ]

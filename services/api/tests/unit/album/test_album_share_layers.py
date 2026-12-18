@@ -1,3 +1,7 @@
+"""Album shares — Db / Authn / Authz / Api layers."""
+
+from __future__ import annotations
+
 from datetime import UTC, datetime, timedelta
 
 from tests.shared.media import PNG_1X1
@@ -7,7 +11,89 @@ from tummytime.schemas import AlbumShareOut, PublicAlbumShareOut
 from tummytime.security import api_token_hasher
 
 
-class TestAlbumShareLinks(AlbumTestCase):
+class TestAlbumShareDb(AlbumTestCase):
+    def test_create_and_revoke_persist(self, tmp_path, monkeypatch) -> None:
+        with self.share_session(tmp_path, monkeypatch) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            created = self.create_share(baby_id, name="Grandma")
+            row = self.assert_row_exists(AlbumShareLink, id=created.id)
+            self.assert_columns(row, name="Grandma", baby_id=baby_id)
+            assert row.revoked_at is None
+            self.http.post(f"/api/babies/{baby_id}/album/shares/{created.id}/revoke")
+            revoked = self.assert_row_exists(AlbumShareLink, id=created.id)
+            assert revoked.revoked_at is not None
+
+    def test_token_stored_hashed(self, tmp_path, monkeypatch) -> None:
+        with self.share_session(tmp_path, monkeypatch) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            created = self.create_share(baby_id, name="Grandma")
+            raw = created.token
+            row = self.assert_row_exists(AlbumShareLink, id=created.id)
+            assert row.token_hash == api_token_hasher.hash(raw)
+            assert row.token_hash != raw
+
+
+class TestAlbumShareAuthn(AlbumTestCase):
+    def test_list_requires_auth(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        self.assert_requires_auth("GET", "/api/babies/1/album/shares")
+
+    def test_create_requires_auth(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        self.assert_requires_auth(
+            "POST", "/api/babies/1/album/shares", json={"name": "Grandma"}
+        )
+
+    def test_public_share_is_public(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        self.assert_public("GET", "/api/public/album-shares/probe-token")
+
+
+class TestAlbumShareAuthz(AlbumTestCase):
+    def test_other_family_not_found(self, tmp_path, monkeypatch) -> None:
+        with self.share_session(
+            tmp_path,
+            monkeypatch,
+            email="share-a@example.com",
+            family_name="Share A",
+            display_name="Share Parent A",
+            baby_name="Share Baby A",
+        ) as fam:
+            baby_a = fam.baby_id
+            assert baby_a is not None
+            share = self.create_share(baby_a, name="Keep")
+            with self.other_family(email="share-b@example.com"):
+                self.assert_not_found(self.http, "GET", f"/api/babies/{baby_a}/album/shares")
+                self.assert_not_found(
+                    self.http,
+                    "POST",
+                    f"/api/babies/{baby_a}/album/shares",
+                    json={"name": "Nope"},
+                )
+                self.assert_not_found(
+                    self.http,
+                    "POST",
+                    f"/api/babies/{baby_a}/album/shares/{share.id}/revoke",
+                )
+            self.assert_row_exists(AlbumShareLink, id=share.id)
+            assert self.assert_row_exists(AlbumShareLink, id=share.id).revoked_at is None
+
+    def test_agent_readonly_cannot_create(self, tmp_path, monkeypatch) -> None:
+        with self.share_session(tmp_path, monkeypatch) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            bearer = self.as_bearer_role("agent_readonly")
+            self.assert_forbidden(
+                bearer,
+                "POST",
+                f"/api/babies/{baby_id}/album/shares",
+                json={"name": "Nope"},
+            )
+
+
+class TestAlbumShareApi(AlbumTestCase):
     def test_create_lists_without_token_and_public_view(self, tmp_path, monkeypatch) -> None:
         with self.share_session(tmp_path, monkeypatch) as fam:
             baby_id = fam.baby_id
@@ -20,8 +106,6 @@ class TestAlbumShareLinks(AlbumTestCase):
             assert created.active is True
             assert created.share_path == f"/share/album/{raw}"
             assert created.token_prefix
-            assert created.token
-            self._assert_token_hashed(created.id, raw)
             listed = self.http.get(f"/api/babies/{baby_id}/album/shares").parse_list(AlbumShareOut)
             assert len(listed) == 1
             assert listed[0].token_prefix == created.token_prefix
@@ -102,35 +186,6 @@ class TestAlbumShareLinks(AlbumTestCase):
                 f"/api/public/album-shares/{raw}/media/{other_media_id}/content", expect_status=404
             )
 
-    def test_auth_required_and_cross_family_isolation(self, tmp_path, monkeypatch) -> None:
-        with self.share_session(tmp_path, monkeypatch) as fam:
-            baby_id = fam.baby_id
-            assert baby_id is not None
-            share = self.create_share(baby_id, name="Aunt")
-            stranger = self.fresh_client()
-            self.http_for(stranger).get(f"/api/babies/{baby_id}/album/shares", expect_status=401)
-            self.http_for(stranger).post(
-                f"/api/babies/{baby_id}/album/shares", json={"name": "Nope"}, expect_status=401
-            )
-            from tests.unit.base.additional_family_seeder import AdditionalFamilySeeder
-
-            AdditionalFamilySeeder().seed(
-                email="other-parent@example.com",
-                password=self.default_password,
-                display_name="Other Parent",
-                family_name="Other Family",
-            )
-            other = self.fresh_client()
-            self.login(other, email="other-parent@example.com")
-            other_http = self.http_for(other)
-            other_http.get(f"/api/babies/{baby_id}/album/shares", expect_status=404)
-            other_http.post(
-                f"/api/babies/{baby_id}/album/shares", json={"name": "Stolen"}, expect_status=404
-            )
-            other_http.post(
-                f"/api/babies/{baby_id}/album/shares/{share.id}/revoke", expect_status=404
-            )
-
     def test_public_share_omits_internal_only_media(self, tmp_path, monkeypatch) -> None:
         with self.share_session(tmp_path, monkeypatch) as fam:
             baby_id = fam.baby_id
@@ -146,13 +201,3 @@ class TestAlbumShareLinks(AlbumTestCase):
             public = bare.get(f"/api/public/album-shares/{raw}").parse(PublicAlbumShareOut)
             assert public.milestones[0].media == []
             bare.get(f"/api/public/album-shares/{raw}/media/{media_id}/content", expect_status=404)
-
-    def _assert_token_hashed(self, share_id: int, raw: str) -> None:
-        session = self.open_db()
-        try:
-            stored = session.get(AlbumShareLink, share_id)
-            assert stored is not None
-            assert stored.token_hash == api_token_hasher.hash(raw)
-            assert stored.token_hash != raw
-        finally:
-            session.close()

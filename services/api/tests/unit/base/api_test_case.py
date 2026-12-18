@@ -4,9 +4,10 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from tests.shared.http import HttpClient
 from tests.unit.base.family_scene import FamilyScene
@@ -26,6 +27,10 @@ from tummytime.schemas import (
     MilestoneOut,
     UserOut,
 )
+
+from . import authn_helpers, authz_helpers, db_assertions
+
+T = TypeVar("T")
 
 
 class ApiTestCase:
@@ -60,6 +65,7 @@ class ApiTestCase:
         token_pepper: str = "test-pepper",
         extra_env: dict[str, str] | None = None,
     ) -> TestClient:
+        self._close_client()
         db_path = tmp_path / "test.db"
         self._configure_env(tmp_path, monkeypatch, token_pepper=token_pepper, extra_env=extra_env)
         self._dispose_engine()
@@ -210,6 +216,7 @@ class ApiTestCase:
             yield scene
         finally:
             self.logout()
+            self._close_client()
 
     @contextmanager
     def as_client(self, client: TestClient) -> Iterator[HttpClient]:
@@ -521,15 +528,84 @@ class ApiTestCase:
         self.http_for(target).post("/api/auth/logout")
         target.cookies.clear()
 
-    def open_db(self):
+    def open_db(self) -> Session:
         from tummytime.db import database
 
         return database.SessionLocal()
+
+    @contextmanager
+    def db_session(self) -> Iterator[Session]:
+        """Open a SQLAlchemy session and close it when the block exits."""
+        db = self.open_db()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    def assert_row_count(self, model: type[T], expected: int, **filters: Any) -> None:
+        with self.db_session() as db:
+            db_assertions.assert_row_count(db, model, expected, **filters)
+
+    def assert_row_exists(self, model: type[T], **filters: Any) -> T:
+        with self.db_session() as db:
+            row = db_assertions.assert_row_exists(db, model, **filters)
+            db.expunge(row)
+            return row
+
+    def assert_row_absent(self, model: type[T], **filters: Any) -> None:
+        with self.db_session() as db:
+            db_assertions.assert_row_absent(db, model, **filters)
+
+    def assert_columns(self, row: Any, **expected: Any) -> None:
+        db_assertions.assert_columns(row, **expected)
+
+    def anon_http(self) -> HttpClient:
+        return authn_helpers.anon_http(self)
+
+    def assert_requires_auth(self, method: str, path: str, **request_kwargs: Any) -> None:
+        authn_helpers.assert_requires_auth(self, method, path, **request_kwargs)
+
+    def assert_public(self, method: str, path: str, **request_kwargs: Any) -> None:
+        authn_helpers.assert_public(self, method, path, **request_kwargs)
+
+    def assert_bad_bearer_rejected(self, method: str, path: str, **request_kwargs: Any) -> None:
+        authn_helpers.assert_bad_bearer_rejected(self, method, path, **request_kwargs)
+
+    def assert_forbidden(
+        self, http: HttpClient, method: str, path: str, **request_kwargs: Any
+    ) -> None:
+        authz_helpers.assert_forbidden(http, method, path, **request_kwargs)
+
+    def assert_not_found(
+        self, http: HttpClient, method: str, path: str, **request_kwargs: Any
+    ) -> None:
+        authz_helpers.assert_not_found(http, method, path, **request_kwargs)
+
+    def as_bearer_role(self, role_name: str | None, *, token_name: str = "agent") -> HttpClient:
+        return authz_helpers.as_bearer_role(self, role_name, token_name=token_name)
+
+    def mint_named_token(
+        self, *, name: str = "agent", role_name: str | None = None
+    ) -> ApiTokenCreatedOut:
+        return authz_helpers.mint_named_token(self, name=name, role_name=role_name)
+
+    def token_role_id(self, name: str) -> int:
+        return authz_helpers.token_role_id(self, name)
 
     def _attach_client(self, client: TestClient) -> TestClient:
         self.client = client
         self.http = HttpClient(client)
         return client
+
+    def _close_client(self) -> None:
+        client = getattr(self, "client", None)
+        if client is None:
+            return
+        close = getattr(client, "close", None)
+        if callable(close):
+            close()
+        self.client = None  # type: ignore[assignment]
+        self.http = None  # type: ignore[assignment]
 
     def _configure_env(
         self,

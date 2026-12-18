@@ -1,4 +1,4 @@
-"""Album export strategy registry — open/closed wiring."""
+"""Album export strategy registry — Api layer."""
 
 import pytest
 
@@ -24,7 +24,7 @@ class _StubStrategy(AlbumExportStrategy):
         raise NotImplementedError
 
 
-class TestAlbumExportRegistry:
+class TestAlbumExportRegistryApi:
     def test_default_catalog_registers_epb_and_lupa_mcp(self) -> None:
         registry = AlbumExportCatalog.default()
         assert registry.type_ids() == ["epb", "lupa_mcp"]
