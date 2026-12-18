@@ -415,3 +415,38 @@ class TestVersionCheckServiceApi:
         clock["now"] = 120.0
         service.status()
         assert gateway.calls == 1
+
+
+class TestRequestLoggingApi(ApiTestCase):
+    def test_access_log_includes_method_path_status(self, tmp_path, monkeypatch) -> None:
+        from unittest.mock import patch
+
+        self.boot_client(tmp_path, monkeypatch)
+        with patch("tummytime.request_logging_middleware.logger") as access_log:
+            self.http.get("/api/milestone-catalog", expect_status=200)
+        assert access_log.log.called
+        args = access_log.log.call_args[0]
+        # logger.log(level, "%s %s → %s %.1fms", method, path, status, duration)
+        assert args[1] == "%s %s → %s %.1fms"
+        assert args[2] == "GET"
+        assert args[3] == "/api/milestone-catalog"
+        assert args[4] == 200
+
+
+class TestUnhandledExceptionApi:
+    def test_unhandled_error_returns_generic_500_and_logs(self, caplog) -> None:
+        from tummytime.exception_handlers import register_exception_handlers
+
+        app = FastAPI()
+        register_exception_handlers(app)
+
+        @app.get("/boom")
+        def boom() -> None:
+            raise RuntimeError("explode")
+
+        with caplog.at_level(logging.ERROR, logger="tummytime.errors"):
+            client = TestClient(app, raise_server_exceptions=False)
+            resp = client.get("/boom")
+        assert resp.status_code == 500
+        assert resp.json() == {"detail": "Internal server error"}
+        assert any("Unhandled error" in record.getMessage() for record in caplog.records)
