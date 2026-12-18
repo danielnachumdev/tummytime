@@ -12,7 +12,7 @@ from starlette.background import BackgroundTask
 from tummytime.album_export import AlbumExportCatalog, AlbumExportRequest, FileAlbumExport
 from tummytime.config import get_settings
 from tummytime.deps import AuthContext, baby_age_days, get_db, require_baby, require_perm
-from tummytime.media_exif import parse_image_taken_at
+from tummytime.media_exif import parse_image_size, parse_image_taken_at
 from tummytime.models import Measurement, Milestone, MilestoneMedia
 from tummytime.schemas import (
     CatalogMilestoneOut,
@@ -47,6 +47,28 @@ def _is_allowed_media_type(content_type: str) -> bool:
     return content_type.startswith(_ALLOWED_MEDIA_PREFIXES) or content_type in _ALLOWED_MEDIA_EXACT
 
 
+# Parent-overridable album page templates (must match SPA albumLayout catalog).
+_ALBUM_LAYOUT_IDS = frozenset(
+    {
+        "empty",
+        "hero",
+        "heroBleed",
+        "pairH",
+        "pairV",
+        "heroLeft2",
+        "heroTop2",
+        "row3",
+        "grid2x2",
+        "heroLeft3",
+        "heroTop3",
+        "heroPlus4",
+        "twoThree",
+        "grid2x3",
+        "heroPlus5",
+    }
+)
+
+
 def _media_out(baby_id: int, media: MilestoneMedia) -> MilestoneMediaOut:
     return MilestoneMediaOut(
         id=media.id,
@@ -57,6 +79,8 @@ def _media_out(baby_id: int, media: MilestoneMedia) -> MilestoneMediaOut:
             f"/api/babies/{baby_id}/milestones/{media.milestone_id}/media/{media.id}/content"
         ),
         taken_at=media.taken_at,
+        width=media.width,
+        height=media.height,
         sort_index=media.sort_index,
         include_in_album=media.include_in_album,
         created_at=media.created_at,
@@ -74,6 +98,7 @@ def _milestone_out(m: Milestone) -> MilestoneOut:
         title=m.title,
         achieved_at=m.achieved_at,
         notes=m.notes,
+        album_layout=m.album_layout,
         media=[_media_out(m.baby_id, row) for row in media_rows],
     )
 
@@ -331,6 +356,13 @@ def update_milestone(
         m.achieved_at = data["achieved_at"]
     if "notes" in data:
         m.notes = data["notes"]
+    if "album_layout" in data:
+        layout = data["album_layout"]
+        if layout is not None:
+            layout = str(layout).strip() or None
+        if layout is not None and layout not in _ALBUM_LAYOUT_IDS:
+            raise HTTPException(status_code=400, detail="Unknown album layout")
+        m.album_layout = layout
     db.commit()
     db.refresh(m)
     return _milestone_out(_get_milestone(baby_id, milestone_id, db))
@@ -377,9 +409,9 @@ async def upload_milestone_media(
             status_code=400,
             detail="Expected an image, video, or audio file",
         )
-    taken_at = (
-        parse_image_taken_at(data) if content_type.startswith("image/") else None
-    )
+    is_image = content_type.startswith("image/")
+    taken_at = parse_image_taken_at(data) if is_image else None
+    size = parse_image_size(data) if is_image else None
     # Soft-fill empty moment date from photo capture time; never overwrite.
     if m.achieved_at is None and taken_at is not None:
         m.achieved_at = taken_at.date()
@@ -393,6 +425,8 @@ async def upload_milestone_media(
         content_type=content_type,
         original_filename=file.filename,
         taken_at=taken_at,
+        width=size[0] if size else None,
+        height=size[1] if size else None,
         sort_index=0,
         created_by_user_id=ctx.user.id,
     )

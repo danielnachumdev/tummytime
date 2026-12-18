@@ -8,9 +8,11 @@ import { ageDaysAt, parseApiDate } from './format'
 export const ALBUM_PAGE_ASPECT = { width: 4, height: 5 } as const
 
 /** Most media slots drawn on one page; the rest are summarised as "+N". */
-export const ALBUM_MAX_SLOTS = 4
+export const ALBUM_MAX_SLOTS = 6
 
 export type AlbumMediaKind = 'image' | 'video' | 'audio'
+
+export type AlbumSlotRole = 'hero' | 'wide' | 'tall' | 'square'
 
 /**
  * A filled slot keeps a stable media reference so an exporter can render images
@@ -23,14 +25,111 @@ export type AlbumMediaSlot = {
   url: string
   contentType: string
   filename: string | null
+  width: number | null
+  height: number | null
 }
 
 export type AlbumEmptySlot = { kind: 'empty'; milestoneId: number }
 
 export type AlbumSlot = AlbumMediaSlot | AlbumEmptySlot
 
-/** empty = placeholder frame, hero = 1, pair = 2 side by side, collage = 3–4. */
-export type AlbumLayout = 'empty' | 'hero' | 'pair' | 'collage'
+export type AlbumLayoutId =
+  | 'empty'
+  | 'hero'
+  | 'heroBleed'
+  | 'pairH'
+  | 'pairV'
+  | 'heroLeft2'
+  | 'heroTop2'
+  | 'row3'
+  | 'grid2x2'
+  | 'heroLeft3'
+  | 'heroTop3'
+  | 'heroPlus4'
+  | 'twoThree'
+  | 'grid2x3'
+  | 'heroPlus5'
+
+/** @deprecated Prefer AlbumLayoutId; kept as an alias for call sites. */
+export type AlbumLayout = AlbumLayoutId
+
+export type AlbumTemplate = {
+  id: AlbumLayoutId
+  slotCount: number
+  /** CSS class suffix: `album-slots-${cssClass}`. */
+  cssClass: string
+  slotRoles?: AlbumSlotRole[]
+}
+
+export const ALBUM_TEMPLATES: readonly AlbumTemplate[] = [
+  { id: 'empty', slotCount: 0, cssClass: 'empty' },
+  { id: 'hero', slotCount: 1, cssClass: 'hero', slotRoles: ['hero'] },
+  { id: 'heroBleed', slotCount: 1, cssClass: 'heroBleed', slotRoles: ['hero'] },
+  { id: 'pairH', slotCount: 2, cssClass: 'pairH', slotRoles: ['wide', 'wide'] },
+  { id: 'pairV', slotCount: 2, cssClass: 'pairV', slotRoles: ['tall', 'tall'] },
+  {
+    id: 'heroLeft2',
+    slotCount: 3,
+    cssClass: 'heroLeft2',
+    slotRoles: ['hero', 'square', 'square'],
+  },
+  {
+    id: 'heroTop2',
+    slotCount: 3,
+    cssClass: 'heroTop2',
+    slotRoles: ['wide', 'square', 'square'],
+  },
+  {
+    id: 'row3',
+    slotCount: 3,
+    cssClass: 'row3',
+    slotRoles: ['tall', 'tall', 'tall'],
+  },
+  {
+    id: 'grid2x2',
+    slotCount: 4,
+    cssClass: 'grid2x2',
+    slotRoles: ['square', 'square', 'square', 'square'],
+  },
+  {
+    id: 'heroLeft3',
+    slotCount: 4,
+    cssClass: 'heroLeft3',
+    slotRoles: ['hero', 'square', 'square', 'square'],
+  },
+  {
+    id: 'heroTop3',
+    slotCount: 4,
+    cssClass: 'heroTop3',
+    slotRoles: ['wide', 'square', 'square', 'square'],
+  },
+  {
+    id: 'heroPlus4',
+    slotCount: 5,
+    cssClass: 'heroPlus4',
+    slotRoles: ['hero', 'square', 'square', 'square', 'square'],
+  },
+  {
+    id: 'twoThree',
+    slotCount: 5,
+    cssClass: 'twoThree',
+    slotRoles: ['tall', 'tall', 'square', 'square', 'square'],
+  },
+  {
+    id: 'grid2x3',
+    slotCount: 6,
+    cssClass: 'grid2x3',
+    slotRoles: ['square', 'square', 'square', 'square', 'square', 'square'],
+  },
+  {
+    id: 'heroPlus5',
+    slotCount: 6,
+    cssClass: 'heroPlus5',
+    slotRoles: ['hero', 'square', 'square', 'square', 'square', 'square'],
+  },
+] as const
+
+const TEMPLATE_BY_ID = new Map(ALBUM_TEMPLATES.map((t) => [t.id, t]))
 
 export type AlbumCoverPage = {
   type: 'cover'
@@ -54,7 +153,9 @@ export type AlbumMilestonePage = {
   achievedAt: string
   ageDays: number
   notes: string | null
-  layout: AlbumLayout
+  layout: AlbumLayoutId
+  /** True when layout came from milestones.album_layout rather than auto-pick. */
+  layoutOverridden: boolean
   slots: AlbumSlot[]
   /** Media not drawn because of ALBUM_MAX_SLOTS. */
   overflow: number
@@ -67,6 +168,21 @@ export type AlbumSpread = AlbumPage[]
 
 type AlbumBaby = Pick<Baby, 'id' | 'name' | 'birth_date' | 'avatar_url'> & { sex?: string | null }
 
+type PhotoOrientation = 'portrait' | 'landscape' | 'square' | 'neutral'
+
+type PhotoFeatures = {
+  area: number
+  orientation: PhotoOrientation
+  known: boolean
+}
+
+const ROLE_RANK: Record<AlbumSlotRole, number> = {
+  hero: 4,
+  wide: 3,
+  tall: 3,
+  square: 1,
+}
+
 export function albumMediaKind(contentType: string): AlbumMediaKind | null {
   if (contentType.startsWith('image/')) return 'image'
   if (contentType.startsWith('video/')) return 'video'
@@ -74,11 +190,132 @@ export function albumMediaKind(contentType: string): AlbumMediaKind | null {
   return null
 }
 
-export function layoutForCount(count: number): AlbumLayout {
+export function albumTemplate(id: AlbumLayoutId | string | null | undefined): AlbumTemplate | null {
+  if (!id) return null
+  return TEMPLATE_BY_ID.get(id as AlbumLayoutId) ?? null
+}
+
+export function templatesForSlotCount(count: number): AlbumTemplate[] {
+  return ALBUM_TEMPLATES.filter((t) => t.slotCount === count)
+}
+
+function photoFeatures(slot: AlbumMediaSlot): PhotoFeatures {
+  if (slot.kind !== 'image' || slot.width == null || slot.height == null || slot.width <= 0 || slot.height <= 0) {
+    return { area: 0, orientation: 'neutral', known: false }
+  }
+  const { width: w, height: h } = slot
+  const ratio = w / h
+  let orientation: PhotoOrientation = 'square'
+  if (ratio > 1.1) orientation = 'landscape'
+  else if (ratio < 1 / 1.1) orientation = 'portrait'
+  return { area: w * h, orientation, known: true }
+}
+
+function roleMatchScore(role: AlbumSlotRole, photo: PhotoFeatures, isLargest: boolean): number {
+  let score = 0
+  if (role === 'hero') {
+    if (isLargest) score += 10
+    else if (photo.known) score += 2
+  } else if (role === 'wide') {
+    if (photo.orientation === 'landscape') score += 8
+    else if (photo.orientation === 'neutral') score += 1
+    else if (photo.orientation === 'square') score += 2
+    else score -= 3
+  } else if (role === 'tall') {
+    if (photo.orientation === 'portrait') score += 8
+    else if (photo.orientation === 'neutral') score += 1
+    else if (photo.orientation === 'square') score += 2
+    else score -= 3
+  } else if (role === 'square') {
+    if (photo.orientation === 'square') score += 5
+    else if (photo.orientation === 'neutral') score += 1
+    else score += 1
+  }
+  return score
+}
+
+/** Score how well photos fit a template's slot roles (higher is better). */
+export function scoreAlbumTemplate(template: AlbumTemplate, slots: AlbumMediaSlot[]): number {
+  const roles = template.slotRoles ?? []
+  if (roles.length !== slots.length) return Number.NEGATIVE_INFINITY
+
+  const features = slots.map(photoFeatures)
+  const maxArea = features.reduce((m, f) => Math.max(m, f.area), 0)
+
+  const roleOrder = roles
+    .map((role, index) => ({ role, index, rank: ROLE_RANK[role] }))
+    .sort((a, b) => b.rank - a.rank || a.index - b.index)
+
+  const photoOrder = features
+    .map((f, index) => ({ f, index }))
+    .sort((a, b) => b.f.area - a.f.area || a.index - b.index)
+
+  let score = 0
+  const used = new Set<number>()
+  for (let i = 0; i < roleOrder.length; i += 1) {
+    const { role } = roleOrder[i]
+    const photo = photoOrder[i]
+    used.add(photo.index)
+    const isLargest = photo.f.known && maxArea > 0 && photo.f.area === maxArea
+    score += roleMatchScore(role, photo.f, isLargest)
+  }
+  // Prefer templates whose role ranks align with photo area order.
+  for (let i = 0; i < roleOrder.length; i += 1) {
+    score += ROLE_RANK[roleOrder[i].role] * 0.01 * (features.length - i)
+  }
+  void used
+  return score
+}
+
+export type PickAlbumLayoutInput = {
+  slots: AlbumMediaSlot[]
+  /** Persisted parent override; ignored when it does not match slot count. */
+  overrideId?: string | null
+}
+
+/**
+ * Choose a layout template for the visible media slots.
+ * Override wins when it matches slotCount; otherwise score among candidates
+ * (orientation + resolution), with stable id tie-break.
+ */
+export function pickAlbumLayout({ slots, overrideId }: PickAlbumLayoutInput): AlbumLayoutId {
+  const count = slots.length
   if (count <= 0) return 'empty'
-  if (count === 1) return 'hero'
-  if (count === 2) return 'pair'
-  return 'collage'
+
+  const candidates = templatesForSlotCount(count)
+  if (!candidates.length) return 'hero'
+
+  if (overrideId) {
+    const override = albumTemplate(overrideId)
+    if (override && override.slotCount === count) return override.id
+  }
+
+  let best = candidates[0]
+  let bestScore = scoreAlbumTemplate(best, slots)
+  for (let i = 1; i < candidates.length; i += 1) {
+    const candidate = candidates[i]
+    const score = scoreAlbumTemplate(candidate, slots)
+    if (score > bestScore || (score === bestScore && candidate.id.localeCompare(best.id) < 0)) {
+      best = candidate
+      bestScore = score
+    }
+  }
+  return best.id
+}
+
+/** @deprecated Use pickAlbumLayout; returns a stable default per count. */
+export function layoutForCount(count: number): AlbumLayoutId {
+  if (count <= 0) return 'empty'
+  return pickAlbumLayout({ slots: Array.from({ length: Math.min(count, ALBUM_MAX_SLOTS) }, (_, i) => ({
+    kind: 'image',
+    mediaId: i,
+    milestoneId: 0,
+    url: '',
+    contentType: 'image/jpeg',
+    filename: null,
+    width: null,
+    height: null,
+  })) })
 }
 
 function mediaSlots(milestone: Milestone): AlbumMediaSlot[] {
@@ -96,6 +333,8 @@ function mediaSlots(milestone: Milestone): AlbumMediaSlot[] {
         url: item.content_url,
         contentType: item.content_type,
         filename: item.original_filename,
+        width: item.width ?? null,
+        height: item.height ?? null,
       }
     })
     .filter((slot): slot is AlbumMediaSlot => slot != null)
@@ -131,6 +370,14 @@ export function buildAlbumPages(baby: AlbumBaby, milestones: Milestone[]): Album
     const all = mediaSlots(m)
     const visible = all.slice(0, ALBUM_MAX_SLOTS)
     const slots: AlbumSlot[] = visible.length ? visible : [{ kind: 'empty', milestoneId: m.id }]
+    const overrideId = m.album_layout ?? null
+    const layout = pickAlbumLayout({
+      slots: visible,
+      overrideId,
+    })
+    const layoutOverridden = Boolean(
+      overrideId && albumTemplate(overrideId)?.slotCount === visible.length,
+    )
     pages.push({
       type: 'milestone',
       key: `milestone-${m.id}`,
@@ -140,7 +387,8 @@ export function buildAlbumPages(baby: AlbumBaby, milestones: Milestone[]): Album
       achievedAt: m.achieved_at,
       ageDays: ageDaysAt(baby.birth_date, m.achieved_at),
       notes: m.notes?.trim() ? m.notes.trim() : null,
-      layout: layoutForCount(all.length),
+      layout,
+      layoutOverridden,
       slots,
       overflow: all.length - visible.length,
     })

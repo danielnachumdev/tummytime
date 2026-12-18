@@ -434,6 +434,8 @@ class MilestoneUpdate(BaseModel):
     title: str | None = None
     achieved_at: date | None = None
     notes: str | None = None
+    # Null clears a parent override (auto layout). Omit to leave unchanged.
+    album_layout: str | None = None
 
 
 class MilestoneMediaOut(BaseModel):
@@ -443,6 +445,8 @@ class MilestoneMediaOut(BaseModel):
     original_filename: str | None
     content_url: str
     taken_at: datetime | None = None
+    width: int | None = None
+    height: int | None = None
     sort_index: int = 0
     include_in_album: bool = True
     created_at: datetime
@@ -464,6 +468,7 @@ class MilestoneOut(BaseModel):
     title: str
     achieved_at: date | None
     notes: str | None
+    album_layout: str | None = None
     media: list[MilestoneMediaOut] = []
 
 

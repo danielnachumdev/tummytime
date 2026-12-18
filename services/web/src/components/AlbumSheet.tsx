@@ -7,6 +7,7 @@ import type {
   AlbumPage,
   AlbumSlot,
 } from '../lib/albumLayout'
+import { albumTemplate } from '../lib/albumLayout'
 import { formatAge, formatDate } from '../lib/format'
 import { BabyAvatar } from './BabyAvatar'
 import { Icon } from './Icon'
@@ -83,6 +84,7 @@ function MilestoneSheet({
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const lastIndex = page.slots.length - 1
+  const layoutClass = albumTemplate(page.layout)?.cssClass ?? page.layout
   return (
     <section className="album-sheet album-sheet-milestone" aria-label={page.title}>
       <header className="album-sheet-header">
@@ -94,8 +96,9 @@ function MilestoneSheet({
         </p>
       </header>
       <div
-        className={`album-slots album-slots-${page.layout}`}
+        className={`album-slots album-slots-${layoutClass}`}
         data-count={page.slots.length}
+        data-layout={page.layout}
       >
         {page.slots.map((slot, index) => (
           <SlotView

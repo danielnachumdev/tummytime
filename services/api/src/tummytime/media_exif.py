@@ -1,4 +1,4 @@
-"""Parse capture timestamps from image bytes (EXIF / light XMP)."""
+"""Parse capture timestamps and display size from image bytes (EXIF / light XMP)."""
 
 from __future__ import annotations
 
@@ -8,6 +8,9 @@ from io import BytesIO
 
 from PIL import Image, UnidentifiedImageError
 from PIL.ExifTags import IFD, Base
+
+# EXIF orientations that rotate 90°/270° (swap display width/height).
+_ORIENT_SWAP_AXES = frozenset({5, 6, 7, 8})
 
 _EXIF_DT = re.compile(
     r"^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})"
@@ -68,3 +71,25 @@ def parse_image_taken_at(data: bytes) -> datetime | None:
     except (OSError, UnidentifiedImageError, ValueError, TypeError):
         return None
     return None
+
+
+def parse_image_size(data: bytes) -> tuple[int, int] | None:
+    """Return display (width, height) after applying EXIF orientation, else None.
+
+    Uses header size + Orientation tag (no pixel decode) so truncated/minimal
+    images still report dimensions.
+    """
+    try:
+        with Image.open(BytesIO(data)) as im:
+            width, height = im.size
+            if width <= 0 or height <= 0:
+                return None
+            try:
+                orientation = im.getexif().get(Base.Orientation)
+            except (OSError, ValueError, TypeError, KeyError):
+                orientation = None
+            if orientation in _ORIENT_SWAP_AXES:
+                width, height = height, width
+            return (int(width), int(height))
+    except (OSError, UnidentifiedImageError, ValueError, TypeError):
+        return None
