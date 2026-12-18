@@ -5,7 +5,6 @@ import { BabyAvatarField } from './BabyAvatarField'
 import { Button } from './Button'
 import { FieldRow, SelectField, TextField } from './Field'
 import { errorMessage, Notice } from './Feedback'
-import './Field.css'
 
 export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | Promise<void> }) {
   const { t } = useTranslation()

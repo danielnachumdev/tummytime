@@ -1,4 +1,5 @@
-/* ---------- Forms ---------- */
+/* Shared form / field primitives for Field.tsx and callers that reuse
+   .form / .input / .field-* (intentional shared UI chrome, not a mega-sheet). */
 
 .form {
   display: grid;
