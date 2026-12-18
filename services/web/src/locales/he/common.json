@@ -502,6 +502,7 @@
   "releaseNotes": "הערות גרסה",
   "openAlbum": "פתיחת האלבום",
   "albumTitle": "האלבום של {{name}}",
+  "albumLanguageLabel": "שפת האלבום",
   "albumEyebrow": "אלבום אבני דרך",
   "albumCoverEyebrow": "הרגעים שלנו",
   "albumCoverRange": "{{from}} – {{to}}",

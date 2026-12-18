@@ -1,21 +1,42 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api, type PublicAlbumShare } from '../api'
 import { AlbumBook } from '../components/AlbumBook'
+import { AlbumLanguageControl } from '../components/AlbumLanguageControl'
+import { AlbumLocaleProvider } from '../components/AlbumLocaleContext'
 import { AlbumMediaViewer } from '../components/AlbumMediaViewer'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { PageHeader } from '../components/PageHeader'
 import { buildAlbumPages, type AlbumMediaSlot, type AlbumPage } from '../lib/albumLayout'
+import {
+  albumDir,
+  catalogTitleMap,
+  milestonesForAlbumLocale,
+  normalizeAlbumLang,
+  type AlbumLang,
+  type CatalogTitleRow,
+} from '../lib/albumLocale'
 import './PublicAlbumSharePage.css'
 
 export function PublicAlbumSharePage() {
   const { token = '' } = useParams()
-  const { t } = useTranslation()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const { t, i18n } = useTranslation()
   const [share, setShare] = useState<PublicAlbumShare | null>(null)
+  const [catalogByKey, setCatalogByKey] = useState<Map<string, CatalogTitleRow>>(() => new Map())
   const [error, setError] = useState('')
   const [pageIndex, setPageIndex] = useState(0)
   const [viewing, setViewing] = useState<{ slot: AlbumMediaSlot; title: string } | null>(null)
+
+  const albumLang = normalizeAlbumLang(searchParams.get('lang') ?? i18n.language)
+  const tAlbum = useMemo(() => i18n.getFixedT(albumLang), [i18n, albumLang])
+
+  function setAlbumLang(lang: AlbumLang) {
+    const next = new URLSearchParams(searchParams)
+    next.set('lang', lang)
+    setSearchParams(next, { replace: true })
+  }
 
   useEffect(() => {
     if (!token) {
@@ -40,47 +61,78 @@ export function PublicAlbumSharePage() {
     }
   }, [token, t])
 
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([api.milestoneCatalog(), api.memoryCatalog()])
+      .then(([milestonesCat, memoriesCat]) => {
+        if (cancelled) return
+        setCatalogByKey(catalogTitleMap([...milestonesCat, ...memoriesCat]))
+      })
+      .catch(() => {
+        if (!cancelled) setCatalogByKey(new Map())
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   const baby = share?.baby
   const milestones = share?.milestones ?? []
+  const localizedMilestones = useMemo(
+    () => milestonesForAlbumLocale(milestones, albumLang, catalogByKey),
+    [milestones, albumLang, catalogByKey],
+  )
   const pages = useMemo<AlbumPage[]>(
-    () => (baby ? buildAlbumPages(baby, milestones) : []),
-    [baby, milestones],
+    () => (baby ? buildAlbumPages(baby, localizedMilestones) : []),
+    [baby, localizedMilestones],
   )
   const total = pages.length
 
   if (!share || !baby) {
     return (
-      <div className="public-album-share">
-        <PageHeader title={t('albumSharePublicTitle')} />
-        {error ? <Notice tone="error">{error}</Notice> : <LoadingState />}
-      </div>
+      <AlbumLocaleProvider lang={albumLang}>
+        <div className="public-album-share" dir={albumDir(albumLang)} lang={albumLang}>
+          <PageHeader
+            title={tAlbum('albumSharePublicTitle')}
+            actions={<AlbumLanguageControl value={albumLang} onChange={setAlbumLang} />}
+          />
+          {error ? <Notice tone="error">{error}</Notice> : <LoadingState />}
+        </div>
+      </AlbumLocaleProvider>
     )
   }
 
   return (
-    <div className="public-album-share">
-      <PageHeader
-        eyebrow={t('albumSharePublicEyebrow')}
-        title={t('albumTitle', { name: baby.name })}
-      />
+    <AlbumLocaleProvider lang={albumLang}>
+      <div className="public-album-share" dir={albumDir(albumLang)} lang={albumLang}>
+        <PageHeader
+          eyebrow={tAlbum('albumSharePublicEyebrow')}
+          title={tAlbum('albumTitle', { name: baby.name })}
+          actions={<AlbumLanguageControl value={albumLang} onChange={setAlbumLang} />}
+        />
 
-      <AlbumBook
-        pages={pages}
-        babyId={baby.id}
-        pageIndex={pageIndex}
-        onPageIndexChange={setPageIndex}
-        readOnly
-        navigationPaused={viewing != null}
-        onOpenMedia={(slot, p) => setViewing({ slot, title: p.title })}
-      />
+        <AlbumBook
+          pages={pages}
+          babyId={baby.id}
+          pageIndex={pageIndex}
+          onPageIndexChange={setPageIndex}
+          readOnly
+          navigationPaused={viewing != null}
+          onOpenMedia={(slot, p) => setViewing({ slot, title: p.title })}
+        />
 
-      {total <= 1 && (
-        <EmptyState icon="star" title={t('albumShareEmptyTitle')} body={t('albumShareEmptyBody')} />
-      )}
+        {total <= 1 && (
+          <EmptyState
+            icon="star"
+            title={tAlbum('albumShareEmptyTitle')}
+            body={tAlbum('albumShareEmptyBody')}
+          />
+        )}
 
-      {viewing && (
-        <AlbumMediaViewer slot={viewing.slot} title={viewing.title} onClose={() => setViewing(null)} />
-      )}
-    </div>
+        {viewing && (
+          <AlbumMediaViewer slot={viewing.slot} title={viewing.title} onClose={() => setViewing(null)} />
+        )}
+      </div>
+    </AlbumLocaleProvider>
   )
 }

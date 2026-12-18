@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import type {
   AlbumCoverPage,
@@ -9,6 +8,7 @@ import type {
 } from '../lib/albumLayout'
 import { albumTemplate } from '../lib/albumLayout'
 import { formatAge, formatDate } from '../lib/format'
+import { useAlbumLocale } from './AlbumLocaleContext'
 import { BabyAvatar } from './BabyAvatar'
 import { Icon } from './Icon'
 import './AlbumSheet.css'
@@ -42,8 +42,7 @@ export function AlbumSheet({ page, babyId, onOpenMedia, readOnly = false }: Prop
 }
 
 function CoverSheet({ page }: { page: AlbumCoverPage }) {
-  const { t, i18n } = useTranslation()
-  const lang = i18n.language
+  const { t, lang } = useAlbumLocale()
   const range =
     page.firstDate && page.lastDate
       ? page.firstDate === page.lastDate
@@ -81,8 +80,7 @@ function MilestoneSheet({
   onOpenMedia: Props['onOpenMedia']
   readOnly: boolean
 }) {
-  const { t, i18n } = useTranslation()
-  const lang = i18n.language
+  const { t, lang } = useAlbumLocale()
   const lastIndex = page.slots.length - 1
   const layoutClass = albumTemplate(page.layout)?.cssClass ?? page.layout
   return (
@@ -133,7 +131,7 @@ function SlotView({
   onOpen: (slot: AlbumMediaSlot) => void
   readOnly: boolean
 }) {
-  const { t } = useTranslation()
+  const { t } = useAlbumLocale()
 
   if (slot.kind === 'empty') {
     return (

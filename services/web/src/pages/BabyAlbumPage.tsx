@@ -12,6 +12,8 @@ import { useTranslation } from 'react-i18next'
 import { api, type Baby, type Milestone } from '../api'
 import { useRouteBaby } from '../babies'
 import { AlbumBook } from '../components/AlbumBook'
+import { AlbumLanguageControl } from '../components/AlbumLanguageControl'
+import { AlbumLocaleProvider } from '../components/AlbumLocaleContext'
 import { AlbumMediaViewer } from '../components/AlbumMediaViewer'
 import { AlbumSharePanel } from '../components/AlbumSharePanel'
 import { Button, ButtonLink } from '../components/Button'
@@ -32,6 +34,14 @@ import {
   type AlbumMilestonePage,
   type AlbumPage,
 } from '../lib/albumLayout'
+import {
+  albumDir,
+  catalogTitleMap,
+  milestonesForAlbumLocale,
+  normalizeAlbumLang,
+  type AlbumLang,
+  type CatalogTitleRow,
+} from '../lib/albumLocale'
 import './BabyAlbumPage.css'
 
 /** Keep the Share & export menu inside the visual viewport on narrow screens. */
@@ -85,6 +95,7 @@ export function BabyAlbumPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [baby, setBaby] = useState<Baby | null>(null)
   const [milestones, setMilestones] = useState<Milestone[]>([])
+  const [catalogByKey, setCatalogByKey] = useState<Map<string, CatalogTitleRow>>(() => new Map())
   const [error, setError] = useState('')
   const [pageIndex, setPageIndex] = useState(() => Math.max(0, Number(searchParams.get('page') || 1) - 1))
   const [viewing, setViewing] = useState<{ slot: AlbumMediaSlot; title: string } | null>(null)
@@ -105,10 +116,18 @@ export function BabyAlbumPage() {
   const exportMenuRef = useRef<HTMLDivElement>(null)
   const exportMenuPanelRef = useRef<HTMLDivElement>(null)
   const exportMenuId = useId()
-  const rtl = i18n.dir(i18n.language) === 'rtl'
+  const albumLang = normalizeAlbumLang(searchParams.get('lang') ?? i18n.language)
+  const rtl = albumDir(albumLang) === 'rtl'
+  const tAlbum = useMemo(() => i18n.getFixedT(albumLang), [i18n, albumLang])
   const [exportMenuPlacement, setExportMenuPlacement] = useState<MenuPlacement | null>(null)
   const [layoutBusy, setLayoutBusy] = useState(false)
   const anyExportBusy = exportBusy || mcpBusy
+
+  function setAlbumLang(lang: AlbumLang) {
+    const next = new URLSearchParams(searchParams)
+    next.set('lang', lang)
+    setSearchParams(next, { replace: true })
+  }
 
   async function exportLupa() {
     setExportBusy(true)
@@ -196,6 +215,21 @@ export function BabyAlbumPage() {
   }, [id, t])
 
   useEffect(() => {
+    let cancelled = false
+    Promise.all([api.milestoneCatalog(), api.memoryCatalog()])
+      .then(([milestonesCat, memoriesCat]) => {
+        if (cancelled) return
+        setCatalogByKey(catalogTitleMap([...milestonesCat, ...memoriesCat]))
+      })
+      .catch(() => {
+        if (!cancelled) setCatalogByKey(new Map())
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
     if (!exportMenuOpen) return
     function onPointer(e: MouseEvent) {
       if (exportMenuRef.current?.contains(e.target as Node)) return
@@ -212,7 +246,14 @@ export function BabyAlbumPage() {
     }
   }, [exportMenuOpen])
 
-  const pages = useMemo<AlbumPage[]>(() => (baby ? buildAlbumPages(baby, milestones) : []), [baby, milestones])
+  const localizedMilestones = useMemo(
+    () => milestonesForAlbumLocale(milestones, albumLang, catalogByKey),
+    [milestones, albumLang, catalogByKey],
+  )
+  const pages = useMemo<AlbumPage[]>(
+    () => (baby ? buildAlbumPages(baby, localizedMilestones) : []),
+    [baby, localizedMilestones],
+  )
   const total = pages.length
   const current = total ? Math.min(pageIndex, total - 1) : 0
   const currentPage = total ? pages[current] : null
@@ -294,12 +335,15 @@ export function BabyAlbumPage() {
   if (!baby) return error ? <Notice tone="error">{error}</Notice> : <LoadingState />
 
   return (
-    <>
+    <AlbumLocaleProvider lang={albumLang}>
+      <div className="album-page" dir={albumDir(albumLang)} lang={albumLang}>
       <PageHeader
-        eyebrow={t('albumEyebrow')}
-        title={t('albumTitle', { name: baby.name })}
+        eyebrow={tAlbum('albumEyebrow')}
+        title={tAlbum('albumTitle', { name: baby.name })}
         backTo={`/babies/${id}`}
         actions={
+          <>
+            <AlbumLanguageControl value={albumLang} onChange={setAlbumLang} />
           <div className="album-export" ref={exportMenuRef}>
             <Button
               variant="secondary"
@@ -312,7 +356,7 @@ export function BabyAlbumPage() {
               aria-haspopup="menu"
               onClick={() => setExportMenuOpen((open) => !open)}
             >
-              {t('albumExport')}
+              {tAlbum('albumExport')}
             </Button>
             {exportMenuOpen && (
               <div
@@ -320,7 +364,7 @@ export function BabyAlbumPage() {
                 ref={exportMenuPanelRef}
                 className="album-export-menu"
                 role="menu"
-                aria-label={t('albumExportMenuLabel')}
+                aria-label={tAlbum('albumExportMenuLabel')}
                 style={
                   exportMenuPlacement
                     ? ({
@@ -344,8 +388,8 @@ export function BabyAlbumPage() {
                         className="album-export-option album-export-option-blocked"
                         role="none"
                       >
-                        <p className="album-export-option-label">{t(option.labelKey)}</p>
-                        <p className="album-export-option-hint">{t('albumExportNeedsPages')}</p>
+                        <p className="album-export-option-label">{tAlbum(option.labelKey)}</p>
+                        <p className="album-export-option-hint">{tAlbum('albumExportNeedsPages')}</p>
                       </div>
                     )
                   }
@@ -357,19 +401,19 @@ export function BabyAlbumPage() {
                         role="none"
                       >
                         <p className="album-export-option-label">
-                          {t(option.labelKey)} · {t('lupaTbd')}
+                          {tAlbum(option.labelKey)} · {tAlbum('lupaTbd')}
                         </p>
-                        <p className="album-export-option-hint">{t('albumLupaTbdHint')}</p>
+                        <p className="album-export-option-hint">{tAlbum('albumLupaTbdHint')}</p>
                       </div>
                     )
                   }
                   if (needsConnect) {
                     return (
                       <div key={option.id} className="album-export-option album-export-option-blocked" role="none">
-                        <p className="album-export-option-label">{t(option.labelKey)}</p>
-                        <p className="album-export-option-hint">{t('albumLupaConnectHint')}</p>
+                        <p className="album-export-option-label">{tAlbum(option.labelKey)}</p>
+                        <p className="album-export-option-hint">{tAlbum('albumLupaConnectHint')}</p>
                         <ButtonLink variant="ghost" size="sm" icon="link" to="/settings#lupa">
-                          {t('albumLupaConnect')}
+                          {tAlbum('albumLupaConnect')}
                         </ButtonLink>
                       </div>
                     )
@@ -383,47 +427,48 @@ export function BabyAlbumPage() {
                       disabled={anyExportBusy}
                       onClick={() => chooseExportOption(option.id)}
                     >
-                      <span className="album-export-option-label">{t(option.labelKey)}</span>
-                      <span className="album-export-option-hint">{t(option.hintKey)}</span>
+                      <span className="album-export-option-label">{tAlbum(option.labelKey)}</span>
+                      <span className="album-export-option-hint">{tAlbum(option.hintKey)}</span>
                     </button>
                   )
                 })}
               </div>
             )}
           </div>
+          </>
         }
       />
       {error && <Notice tone="error">{error}</Notice>}
       {exportError && <Notice tone="error">{exportError}</Notice>}
       {mcpBusy && (
-        <Notice tone="info" title={t('albumLupaOnlineWorking')}>
+        <Notice tone="info" title={tAlbum('albumLupaOnlineWorking')}>
           {mcpPhase === 'finishing'
-            ? t('albumLupaOnlinePhaseFinish')
+            ? tAlbum('albumLupaOnlinePhaseFinish')
             : mcpPhase === 'uploading'
-              ? t('albumLupaOnlinePhaseUpload')
-              : t('albumLupaOnlinePhaseStart')}
+              ? tAlbum('albumLupaOnlinePhaseUpload')
+              : tAlbum('albumLupaOnlinePhaseStart')}
         </Notice>
       )}
       {mcpDone && !mcpBusy && (
         <div className="album-lupa-online">
-          <Notice tone="success" title={t('albumLupaOnlineDoneTitle')}>
-            {mcpDone.hint} {t('albumLupaOnlineUploaded', { count: mcpDone.uploaded })}
+          <Notice tone="success" title={tAlbum('albumLupaOnlineDoneTitle')}>
+            {mcpDone.hint} {tAlbum('albumLupaOnlineUploaded', { count: mcpDone.uploaded })}
           </Notice>
           {mcpDone.openUrl ? (
             <p>
               <a href={mcpDone.openUrl} target="_blank" rel="noreferrer">
-                {t('albumLupaOnlineOpen')}
+                {tAlbum('albumLupaOnlineOpen')}
               </a>
             </p>
           ) : (
-            <p className="album-export-hint">{t('albumLupaOnlineOpenFallback')}</p>
+            <p className="album-export-hint">{tAlbum('albumLupaOnlineOpenFallback')}</p>
           )}
         </div>
       )}
 
       {layoutPage && (
-        <div className="album-layout-bar" role="group" aria-label={t('albumLayoutLabel')}>
-          <span className="album-layout-bar-label">{t('albumLayoutLabel')}</span>
+        <div className="album-layout-bar" role="group" aria-label={tAlbum('albumLayoutLabel')}>
+          <span className="album-layout-bar-label">{tAlbum('albumLayoutLabel')}</span>
           <div className="album-layout-bar-controls">
             <Button
               variant={layoutPage.layoutOverridden ? 'secondary' : 'primary'}
@@ -431,7 +476,7 @@ export function BabyAlbumPage() {
               disabled={layoutBusy}
               onClick={() => void setPageLayout(layoutPage, null)}
             >
-              {t('albumLayoutAuto')}
+              {tAlbum('albumLayoutAuto')}
             </Button>
             <Button
               variant="secondary"
@@ -441,12 +486,12 @@ export function BabyAlbumPage() {
               disabled={layoutBusy || templatesForSlotCount(
                 layoutPage.slots.filter((s) => s.kind !== 'empty').length,
               ).length < 2}
-              aria-label={t('albumLayoutPrev')}
+              aria-label={tAlbum('albumLayoutPrev')}
               onClick={() => cycleLayout(layoutPage, -1)}
             />
             <span className="album-layout-bar-name" aria-live="polite">
-              {t(`albumLayout_${layoutPage.layout}`)}
-              {!layoutPage.layoutOverridden ? ` · ${t('albumLayoutAuto')}` : ''}
+              {tAlbum(`albumLayout_${layoutPage.layout}`)}
+              {!layoutPage.layoutOverridden ? ` · ${tAlbum('albumLayoutAuto')}` : ''}
             </span>
             <Button
               variant="secondary"
@@ -456,7 +501,7 @@ export function BabyAlbumPage() {
               disabled={layoutBusy || templatesForSlotCount(
                 layoutPage.slots.filter((s) => s.kind !== 'empty').length,
               ).length < 2}
-              aria-label={t('albumLayoutNext')}
+              aria-label={tAlbum('albumLayoutNext')}
               onClick={() => cycleLayout(layoutPage, 1)}
             />
           </div>
@@ -475,11 +520,11 @@ export function BabyAlbumPage() {
       {total <= 1 && (
         <EmptyState
           icon="star"
-          title={t('milestonesTimelineEmpty')}
-          body={t('albumEmptyHint')}
+          title={tAlbum('milestonesTimelineEmpty')}
+          body={tAlbum('albumEmptyHint')}
           action={
             <ButtonLink to={`/babies/${id}#milestones`} variant="primary" icon="star">
-              {t('milestones')}
+              {tAlbum('milestones')}
             </ButtonLink>
           }
         />
@@ -493,15 +538,16 @@ export function BabyAlbumPage() {
 
       <ConfirmDialog
         open={mcpConfirmOpen}
-        title={t('albumLupaOnlineConfirmTitle')}
-        message={t('albumLupaOnlineConfirm')}
-        confirmLabel={t('albumLupaOnlineConfirmAction')}
+        title={tAlbum('albumLupaOnlineConfirmTitle')}
+        message={tAlbum('albumLupaOnlineConfirm')}
+        confirmLabel={tAlbum('albumLupaOnlineConfirmAction')}
         onCancel={() => setMcpConfirmOpen(false)}
         onConfirm={() => {
           setMcpConfirmOpen(false)
           void exportLupaOnline()
         }}
       />
-    </>
+      </div>
+    </AlbumLocaleProvider>
   )
 }
