@@ -315,6 +315,7 @@ export function layoutForCount(count: number): AlbumLayoutId {
     mediaId: i,
     milestoneId: 0,
     url: '',
+    previewUrl: '',
     contentType: 'image/jpeg',
     filename: null,
     width: null,
