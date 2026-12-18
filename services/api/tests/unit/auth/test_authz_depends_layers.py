@@ -2,7 +2,22 @@
 
 from __future__ import annotations
 
+from tummytime.auth.rbac.permissions import (
+    PERMISSION_DESCRIPTIONS,
+    Permission,
+    permission_codes,
+)
+from tummytime.seed.rbac_seeder import PERMISSIONS
+
 from tests.unit.auth.base import AuthTestCase
+
+
+class TestPermissionCatalogDb(AuthTestCase):
+    def test_permission_strenum_is_seed_source_of_truth(self) -> None:
+        assert set(Permission) == set(PERMISSION_DESCRIPTIONS)
+        assert set(permission_codes()) == {code for code, _ in PERMISSIONS}
+        assert Permission.BABIES_READ == "babies:read"
+        assert Permission.APP_ADMIN == "app:admin"
 
 
 class TestFamilyBabyAuthz(AuthTestCase):

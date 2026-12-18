@@ -1,16 +1,15 @@
-"""Attach read/write/manage RBAC Depends lists to FastAPI routes (Raft-style)."""
+"""Attach RBAC Depends lists to FastAPI routes."""
 
 from __future__ import annotations
 
 from fastapi import Depends
 
-from tummytime.deps import require_manage, require_read, require_write
+from tummytime.auth.rbac.permissions import Permission
+from tummytime.deps import require
 
 
 class RouteRbacDeps:
-    """``RouteRbacDeps(\"babies\").read`` / ``.write`` for ``dependencies=[…]``."""
+    """``RouteRbacDeps(Permission.BABIES_READ).required`` for ``dependencies=[…]``."""
 
-    def __init__(self, resource: str) -> None:
-        self.read = [Depends(require_read(resource))]
-        self.write = [Depends(require_write(resource))]
-        self.manage = [Depends(require_manage(resource))]
+    def __init__(self, permission: Permission) -> None:
+        self.required = [Depends(require(permission))]

@@ -8,13 +8,13 @@ from datetime import UTC, date, datetime
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from tummytime.auth.rbac.permissions import Permission
 from tummytime.deps import (
     AuthContext,
     baby_age_days,
     family_baby,
     get_db,
-    require_read,
-    require_write,
+    require,
 )
 from tummytime.models import Baby, RoutineDayCheck, RoutineItem
 from tummytime.routine_seed import age_band_for, seed_routine_items
@@ -72,7 +72,7 @@ def routine_today(
     baby_id: int,
     baby: Baby = Depends(family_baby),
     locale: str = "en",
-    ctx: AuthContext = Depends(require_read("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_READ)),
     db: Session = Depends(get_db),
 ) -> RoutineTodayOut:
     _ensure_catalog(db)
@@ -123,7 +123,7 @@ def routine_check(
     body: RoutineCheckBody,
     baby: Baby = Depends(family_baby),
     locale: str = "en",
-    ctx: AuthContext = Depends(require_write("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_WRITE)),
     db: Session = Depends(get_db),
 ) -> RoutineItemOut:
     _ensure_catalog(db)

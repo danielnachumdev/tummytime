@@ -10,14 +10,14 @@ from sqlalchemy.orm import Session, joinedload
 from starlette.background import BackgroundTask
 
 from tummytime.album_export import AlbumExportCatalog, AlbumExportRequest, FileAlbumExport
+from tummytime.auth.rbac.permissions import Permission
 from tummytime.config import get_settings
 from tummytime.deps import (
     AuthContext,
     baby_age_days,
     family_baby,
     get_db,
-    require_read,
-    require_write,
+    require,
 )
 from tummytime.media_exif import parse_image_size, parse_image_taken_at
 from tummytime.media_thumbs import ensure_thumb_file, thumb_storage_key_for, write_thumb_beside
@@ -229,7 +229,7 @@ def create_measurement(
     baby_id: int,
     body: MeasurementCreate,
     baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require_write("growth")),
+    ctx: AuthContext = Depends(require(Permission.GROWTH_WRITE)),
     db: Session = Depends(get_db),
 ) -> MeasurementOut:
     if body.weight_kg is None and body.height_cm is None:
@@ -252,7 +252,7 @@ def create_measurement(
 def list_measurements(
     baby_id: int,
     baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require_read("growth")),
+    ctx: AuthContext = Depends(require(Permission.GROWTH_READ)),
     db: Session = Depends(get_db),
 ) -> list[MeasurementOut]:
     rows = (
@@ -277,7 +277,7 @@ def update_measurement(
     measurement_id: int,
     body: MeasurementUpdate,
     baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require_write("growth")),
+    ctx: AuthContext = Depends(require(Permission.GROWTH_WRITE)),
     db: Session = Depends(get_db),
 ) -> MeasurementOut:
     m = _get_measurement(baby_id, measurement_id, db)
@@ -302,7 +302,7 @@ def delete_measurement(
     baby_id: int,
     measurement_id: int,
     _baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require_write("growth")),
+    ctx: AuthContext = Depends(require(Permission.GROWTH_WRITE)),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     m = _get_measurement(baby_id, measurement_id, db)
@@ -326,7 +326,7 @@ def list_milestones(
     baby_id: int,
     _baby: Baby = Depends(family_baby),
     kind: MilestoneKind | None = Query(None),
-    ctx: AuthContext = Depends(require_read("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_READ)),
     db: Session = Depends(get_db),
 ) -> list[MilestoneOut]:
     q = (
@@ -345,7 +345,7 @@ def create_milestone(
     baby_id: int,
     body: MilestoneCreate,
     _baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require_write("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_WRITE)),
     db: Session = Depends(get_db),
 ) -> MilestoneOut:
     title = body.title.strip()
@@ -384,7 +384,7 @@ def update_milestone(
     milestone_id: int,
     body: MilestoneUpdate,
     _baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require_write("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_WRITE)),
     db: Session = Depends(get_db),
 ) -> MilestoneOut:
     m = _get_milestone(baby_id, milestone_id, db)
@@ -415,7 +415,7 @@ def delete_milestone(
     baby_id: int,
     milestone_id: int,
     _baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require_write("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_WRITE)),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     m = _get_milestone(baby_id, milestone_id, db)
@@ -435,7 +435,7 @@ async def upload_milestone_media(
     milestone_id: int,
     baby: Baby = Depends(family_baby),
     file: UploadFile = File(...),
-    ctx: AuthContext = Depends(require_write("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_WRITE)),
     db: Session = Depends(get_db),
 ) -> MilestoneMediaOut:
     m = _get_milestone(baby_id, milestone_id, db)
@@ -494,7 +494,7 @@ def update_milestone_media(
     media_id: int,
     body: MilestoneMediaUpdate,
     _baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require_write("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_WRITE)),
     db: Session = Depends(get_db),
 ) -> MilestoneMediaOut:
     m = _get_milestone(baby_id, milestone_id, db)
@@ -517,7 +517,7 @@ def reorder_milestone_media(
     milestone_id: int,
     body: MediaReorderIn,
     _baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require_write("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_WRITE)),
     db: Session = Depends(get_db),
 ) -> MilestoneOut:
     m = _get_milestone(baby_id, milestone_id, db)
@@ -538,7 +538,7 @@ def milestone_media_content(
     milestone_id: int,
     media_id: int,
     _baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require_read("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_READ)),
     db: Session = Depends(get_db),
 ):
     m = _get_milestone(baby_id, milestone_id, db)
@@ -562,7 +562,7 @@ def milestone_media_thumb(
     milestone_id: int,
     media_id: int,
     _baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require_read("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_READ)),
     db: Session = Depends(get_db),
 ):
     """Serve a JPEG preview; lazy-generate for older image uploads when missing."""
@@ -597,7 +597,7 @@ def delete_milestone_media(
     milestone_id: int,
     media_id: int,
     _baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require_write("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_WRITE)),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     m = _get_milestone(baby_id, milestone_id, db)
@@ -614,7 +614,7 @@ def delete_milestone_media(
 def export_album_epb(
     baby_id: int,
     baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require_read("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_READ)),
     db: Session = Depends(get_db),
 ):
     """Download a Lupa Classic Plus `.epb` (backup-shaped; open via File → Open)."""
@@ -644,7 +644,7 @@ def list_tips(
     baby_id: int,
     baby: Baby = Depends(family_baby),
     locale: str = "en",
-    ctx: AuthContext = Depends(require_read("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_READ)),
     db: Session = Depends(get_db),
 ) -> list[TipOut]:
     from tummytime.models import Tip
@@ -674,7 +674,7 @@ def today_tip(
     baby_id: int,
     baby: Baby = Depends(family_baby),
     locale: str = "en",
-    ctx: AuthContext = Depends(require_read("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_READ)),
     db: Session = Depends(get_db),
 ) -> TipOut | None:
     from tummytime.models import Tip

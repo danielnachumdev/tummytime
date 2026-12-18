@@ -5,8 +5,9 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from tummytime.api.album_shares.album_share_service import AlbumShareService
+from tummytime.auth.rbac.permissions import Permission
 from tummytime.config import get_settings
-from tummytime.deps import AuthContext, family_baby, get_db, require_read, require_write
+from tummytime.deps import AuthContext, family_baby, get_db, require
 from tummytime.media_thumbs import ensure_thumb_file
 from tummytime.models import AlbumShareLink, Baby, Milestone, MilestoneMedia
 from tummytime.schemas import (
@@ -119,7 +120,7 @@ def _milestone_out(raw_token: str, milestone: Milestone) -> MilestoneOut:
 def list_album_shares(
     baby_id: int,
     baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require_read("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_READ)),
     db: Session = Depends(get_db),
 ) -> list[AlbumShareOut]:
     service = AlbumShareService(db)
@@ -135,7 +136,7 @@ def create_album_share(
     baby_id: int,
     body: AlbumShareCreate,
     baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require_write("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_WRITE)),
     db: Session = Depends(get_db),
 ) -> AlbumShareCreatedOut:
     service = AlbumShareService(db)
@@ -161,7 +162,7 @@ def revoke_album_share(
     baby_id: int,
     share_id: int,
     baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require_write("milestones")),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_WRITE)),
     db: Session = Depends(get_db),
 ) -> AlbumShareOut:
     service = AlbumShareService(db)

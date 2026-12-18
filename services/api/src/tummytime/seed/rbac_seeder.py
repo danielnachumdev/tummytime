@@ -1,62 +1,54 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from tummytime.models import Permission, Role, RolePermission
+from tummytime.auth.rbac.permissions import (
+    PERMISSION_DESCRIPTIONS,
+    Permission,
+    permission_codes,
+)
+from tummytime.models import Permission as PermissionRow
+from tummytime.models import Role, RolePermission
 
 PERMISSIONS: list[tuple[str, str]] = [
-    ("family:read", "Read family profile and preferences"),
-    ("babies:read", "List and view babies"),
-    ("babies:write", "Create and update babies and avatars"),
-    ("care:read", "Read care events and stats"),
-    ("care:write", "Create, import, and delete care events"),
-    ("growth:read", "Read measurements and percentiles"),
-    ("growth:write", "Create and delete measurements"),
-    ("milestones:read", "Read milestones, media, and tips"),
-    ("milestones:write", "Create and update milestones and media"),
-    ("music:read", "List and play family music tracks"),
-    ("music:write", "Add and delete music tracks"),
-    ("reminders:manage", "Manage reminder rules and notifications"),
-    ("push:manage", "Manage Web Push subscriptions"),
-    ("tokens:manage", "Create and revoke API tokens"),
-    ("app:admin", "Manage users, roles, families, and invites across the app"),
+    (code.value, PERMISSION_DESCRIPTIONS[code]) for code in Permission
 ]
 
-_ALL_CODES = [code for code, _ in PERMISSIONS]
+_ALL_CODES = list(permission_codes())
 
 _PARENT_CODES = [code for code in _ALL_CODES if not code.startswith("app:")]
 
 _AGENT_CORE = [
-    "family:read",
-    "babies:read",
-    "babies:write",
-    "care:read",
-    "care:write",
-    "growth:read",
-    "growth:write",
-    "milestones:read",
-    "milestones:write",
-    "music:read",
-    "music:write",
+    Permission.FAMILY_READ,
+    Permission.BABIES_READ,
+    Permission.BABIES_WRITE,
+    Permission.CARE_READ,
+    Permission.CARE_WRITE,
+    Permission.GROWTH_READ,
+    Permission.GROWTH_WRITE,
+    Permission.MILESTONES_READ,
+    Permission.MILESTONES_WRITE,
+    Permission.MUSIC_READ,
+    Permission.MUSIC_WRITE,
 ]
 
 _AGENT_READONLY = [
-    "family:read",
-    "babies:read",
-    "care:read",
-    "growth:read",
-    "milestones:read",
-    "music:read",
+    Permission.FAMILY_READ,
+    Permission.BABIES_READ,
+    Permission.CARE_READ,
+    Permission.GROWTH_READ,
+    Permission.MILESTONES_READ,
+    Permission.MUSIC_READ,
 ]
 
 _AGENT_CARE = [
-    "family:read",
-    "babies:read",
-    "care:read",
-    "care:write",
+    Permission.FAMILY_READ,
+    Permission.BABIES_READ,
+    Permission.CARE_READ,
+    Permission.CARE_WRITE,
 ]
 
 APP_ADMIN_ROLE = "app_admin"
-APP_ADMIN_PERMISSION = "app:admin"
+APP_ADMIN_PERMISSION = Permission.APP_ADMIN
 
 ROLES: dict[str, tuple[str, list[str]]] = {
     "parent": (
@@ -65,19 +57,19 @@ ROLES: dict[str, tuple[str, list[str]]] = {
     ),
     "agent_worker": (
         "Read/write babies, care, growth, milestones, and music; no reminders, push, or tokens",
-        _AGENT_CORE,
+        [p.value for p in _AGENT_CORE],
     ),
     "agent_readonly": (
         "Read-only family, babies, care, growth, milestones, and music",
-        _AGENT_READONLY,
+        [p.value for p in _AGENT_READONLY],
     ),
     "agent_care": (
         "Read family/babies and read/write care events only",
-        _AGENT_CARE,
+        [p.value for p in _AGENT_CARE],
     ),
     APP_ADMIN_ROLE: (
         "App-wide administrator (users, roles, families, invites)",
-        [APP_ADMIN_PERMISSION],
+        [APP_ADMIN_PERMISSION.value],
     ),
 }
 
@@ -88,7 +80,7 @@ TOKEN_ROLE_NAMES = frozenset({"agent_worker", "agent_readonly", "agent_care"})
 APP_ROLE_NAMES = frozenset({APP_ADMIN_ROLE})
 
 # Permissions that only apply to signed-in sessions (never via API tokens).
-APP_PERMISSION_CODES = frozenset({APP_ADMIN_PERMISSION})
+APP_PERMISSION_CODES = frozenset({APP_ADMIN_PERMISSION.value})
 
 DEFAULT_MEMBERSHIP_ROLE = "parent"
 
@@ -112,7 +104,7 @@ class RbacSeeder:
 
     def _drop_obsolete_permissions(self, session: Session) -> None:
         wanted = set(_ALL_CODES)
-        for perm in session.scalars(select(Permission)).all():
+        for perm in session.scalars(select(PermissionRow)).all():
             if perm.code in wanted:
                 continue
             for link in session.scalars(
@@ -122,12 +114,14 @@ class RbacSeeder:
             session.delete(perm)
         session.flush()
 
-    def _ensure_permissions(self, session: Session) -> dict[str, Permission]:
-        perm_by_code: dict[str, Permission] = {}
+    def _ensure_permissions(self, session: Session) -> dict[str, PermissionRow]:
+        perm_by_code: dict[str, PermissionRow] = {}
         for code, description in PERMISSIONS:
-            existing = session.scalar(select(Permission).where(Permission.code == code))
+            existing = session.scalar(
+                select(PermissionRow).where(PermissionRow.code == code)
+            )
             if existing is None:
-                existing = Permission(code=code, description=description)
+                existing = PermissionRow(code=code, description=description)
                 session.add(existing)
                 session.flush()
             else:
@@ -136,7 +130,7 @@ class RbacSeeder:
         return perm_by_code
 
     def _ensure_roles(
-        self, session: Session, perm_by_code: dict[str, Permission]
+        self, session: Session, perm_by_code: dict[str, PermissionRow]
     ) -> None:
         for name, (description, codes) in ROLES.items():
             role = session.scalar(select(Role).where(Role.name == name))
@@ -153,7 +147,7 @@ class RbacSeeder:
         session: Session,
         role: Role,
         codes: list[str],
-        perm_by_code: dict[str, Permission],
+        perm_by_code: dict[str, PermissionRow],
     ) -> None:
         wanted = set(codes)
         for code in codes:
@@ -173,7 +167,7 @@ class RbacSeeder:
             select(RolePermission).where(RolePermission.role_id == role.id)
         ).all()
         for link in existing_links:
-            perm = session.get(Permission, link.permission_id)
+            perm = session.get(PermissionRow, link.permission_id)
             if perm is None or perm.code not in wanted:
                 session.delete(link)
 

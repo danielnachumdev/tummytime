@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from tummytime.auth.principal import Principal
+from tummytime.auth.rbac.permissions import Permission
 from tummytime.auth.rbac.rbac_service import RbacService
 from tummytime.db import database
 from tummytime.models import ApiToken, Baby, FamilyMembership, Role, User
@@ -36,7 +37,7 @@ class AuthContext:
     membership: FamilyMembership
     family_id: int
     principal: Principal
-    permissions: set[str] = field(default_factory=set)
+    permissions: set[Permission] = field(default_factory=set)
 
 
 def _user_from_session(request: Request, db: Session) -> User | None:
@@ -125,8 +126,8 @@ def auth_ctx(
     )
 
 
-def require_perm(permission: str) -> Callable[..., AuthContext]:
-    """FastAPI dependency factory: authenticated family member with permission."""
+def require(permission: Permission) -> Callable[..., AuthContext]:
+    """FastAPI dependency: ``Depends(require(Permission.BABIES_READ))``."""
 
     def _dep(ctx: AuthContext = Depends(auth_ctx)) -> AuthContext:
         if permission not in ctx.permissions:
@@ -139,25 +140,8 @@ def require_perm(permission: str) -> Callable[..., AuthContext]:
     return _dep
 
 
-def require_read(resource: str) -> Callable[..., AuthContext]:
-    """Raft-style shorthand: ``Depends(require_read(\"babies\"))`` → ``babies:read``."""
-    return require_perm(f"{resource}:read")
-
-
-def require_write(resource: str) -> Callable[..., AuthContext]:
-    """Raft-style shorthand: ``Depends(require_write(\"care\"))`` → ``care:write``."""
-    return require_perm(f"{resource}:write")
-
-
-def require_manage(resource: str) -> Callable[..., AuthContext]:
-    """Shorthand for ``*:manage`` codes (reminders, push, tokens)."""
-    return require_perm(f"{resource}:manage")
-
-
 def require_app_admin(request: Request, db: Session = Depends(get_db)) -> User:
     """Signed-in app administrator. API tokens never grant app-admin access."""
-    from tummytime.seed.rbac_seeder import APP_ADMIN_PERMISSION
-
     principal = resolve_principal(request, db)
     if principal is None:
         raise HTTPException(status_code=401, detail="Not authenticated")
@@ -167,7 +151,7 @@ def require_app_admin(request: Request, db: Session = Depends(get_db)) -> User:
             detail="App admin actions require a signed-in session, not an API token",
         )
     _ensure_rbac(db)
-    if not RbacService(db).principal_has_permission(principal, APP_ADMIN_PERMISSION):
+    if not RbacService(db).principal_has_permission(principal, Permission.APP_ADMIN):
         raise HTTPException(status_code=403, detail="App admin only")
     return principal.user
 
