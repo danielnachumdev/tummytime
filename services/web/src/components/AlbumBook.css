@@ -5,6 +5,8 @@
   --album-turn-ms: 900ms;
   /* Ease-in-out with enough early motion that the turn reads as a flip, not a settle. */
   --album-turn-ease: cubic-bezier(0.4, 0.0, 0.2, 1);
+  /* Horizontal stage shift couples to the turn with ease-out (settle into place). */
+  --album-stage-shift-ease: cubic-bezier(0, 0, 0.2, 1);
   display: grid;
   gap: 0.75rem;
 }
@@ -29,6 +31,7 @@
   display: flex;
   justify-content: center;
   width: var(--album-spread-w);
+  transform: translate3d(0, 0, 0);
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
 }
@@ -38,8 +41,9 @@
 }
 
 /*
- * Cover keeps full spread width with the leaf on the inline-end half so opening
- * into a two-page spread does not jump the stage from half → full width mid-turn.
+ * Cover / last-page staging keep full spread width so turns never jump half→full.
+ * Cover leaf sits on the inline-end half; closed cover is centered via translateX(-25%).
+ * Last spread uses translateX(+25%) (back-cover staging). Open book is translateX(0).
  */
 .album-stage-cover {
   width: var(--album-spread-w);
@@ -50,6 +54,32 @@
   margin-inline-start: auto;
 }
 
+/* Desktop horizontal staging (percent of stage width = half page). */
+.album-stage-shift-cover {
+  transform: translate3d(-25%, 0, 0);
+}
+
+.album-stage-shift-open {
+  transform: translate3d(0, 0, 0);
+}
+
+.album-stage-shift-back {
+  transform: translate3d(25%, 0, 0);
+}
+
+[dir='rtl'] .album-stage-shift-cover {
+  transform: translate3d(25%, 0, 0);
+}
+
+[dir='rtl'] .album-stage-shift-back {
+  transform: translate3d(-25%, 0, 0);
+}
+
+/* Only transition X while a turn is in progress (avoids idle jumps / Home-End). */
+.album-stage-shifting {
+  transition: transform var(--album-turn-ms) var(--album-stage-shift-ease);
+}
+
 .album-book-single .album-stage-solo,
 .album-book-single .album-stage-cover {
   width: min(100%, 28rem, calc((100dvh - 19rem) * 0.8));
@@ -58,6 +88,14 @@
 .album-book-single .album-stage-cover .album-spread-solo {
   width: 100%;
   margin-inline-start: 0;
+}
+
+.album-book-single .album-stage-shift-cover,
+.album-book-single .album-stage-shift-open,
+.album-book-single .album-stage-shift-back,
+.album-book-single .album-stage-shifting {
+  transform: none;
+  transition: none;
 }
 
 .album-spread {
@@ -289,6 +327,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .album-flip-leaf {
+    transition: none;
+  }
+
+  .album-stage-shifting {
     transition: none;
   }
 
