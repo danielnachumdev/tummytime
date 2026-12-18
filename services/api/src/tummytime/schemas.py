@@ -79,6 +79,14 @@ class StatusOkOut(BaseModel):
     status: str = "ok"
 
 
+class AdminBackupImportOut(BaseModel):
+    status: str = "ok"
+    format_version: int
+    created_at: str
+    app_version: str
+    message: str = "Backup restored. Sign in again if your session no longer works."
+
+
 class HealthOut(BaseModel):
     status: str
     version: str

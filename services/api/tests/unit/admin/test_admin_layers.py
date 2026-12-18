@@ -99,6 +99,8 @@ ADMIN_ENDPOINTS = [
     ("POST", "/api/admin/roles", {"name": "viewer", "permissions": []}),
     ("PATCH", "/api/admin/roles/1", {"description": "x"}),
     ("DELETE", "/api/admin/roles/1", None),
+    ("GET", "/api/admin/backup/export", None),
+    ("POST", "/api/admin/backup/import", None),
 ]
 
 

@@ -4,9 +4,11 @@ import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from starlette.background import BackgroundTask
 
 from tummytime.admin import custom_roles
 from tummytime.admin.account_access import (
@@ -16,6 +18,7 @@ from tummytime.admin.account_access import (
     set_user_app_admin,
     user_is_app_admin,
 )
+from tummytime.admin.backup import BackupError, BackupExporter, BackupImporter
 from tummytime.admin.family_purge import purge_family
 from tummytime.auth.rbac.rbac_gateway import RbacGateway
 from tummytime.deps import get_db, require_app_admin
@@ -31,6 +34,7 @@ from tummytime.models import (
 )
 from tummytime.reminder_engine import ensure_default_rules
 from tummytime.schemas import (
+    AdminBackupImportOut,
     AdminFamilyCreate,
     AdminFamilyDeleteBody,
     AdminFamilyOut,
@@ -467,3 +471,43 @@ def delete_role(role_id: int, _admin: AppAdmin, db: Session = Depends(get_db)) -
     custom_roles.require_custom(role)
     custom_roles.delete_custom_role(db, role)
     db.commit()
+
+
+# ---------- backup ----------
+
+
+@router.get("/backup/export")
+def export_backup(_admin: AppAdmin, db: Session = Depends(get_db)) -> FileResponse:
+    """Download a zip of the full SQLite database plus media tree."""
+    db.close()
+    try:
+        outcome = BackupExporter().export()
+    except BackupError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return FileResponse(
+        outcome.path,
+        media_type=outcome.media_type,
+        filename=outcome.filename,
+        background=BackgroundTask(outcome.path.unlink, missing_ok=True),
+    )
+
+
+@router.post("/backup/import", response_model=AdminBackupImportOut)
+async def import_backup(
+    _admin: AppAdmin,
+    db: Session = Depends(get_db),
+    file: UploadFile = File(...),
+) -> AdminBackupImportOut:
+    """Replace-all restore from a tummytime backup zip (destructive)."""
+    payload = await file.read()
+    db.close()
+    try:
+        result = BackupImporter().import_bytes(payload)
+    except BackupError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return AdminBackupImportOut(
+        status="ok",
+        format_version=result.manifest.format_version,
+        created_at=result.manifest.created_at,
+        app_version=result.manifest.app_version,
+    )
