@@ -13,6 +13,7 @@ from tummytime.album_export import AlbumExportCatalog, AlbumExportRequest, FileA
 from tummytime.config import get_settings
 from tummytime.deps import AuthContext, baby_age_days, get_db, require_baby, require_perm
 from tummytime.media_exif import parse_image_size, parse_image_taken_at
+from tummytime.media_thumbs import ensure_thumb_file, thumb_storage_key_for, write_thumb_beside
 from tummytime.models import Measurement, Milestone, MilestoneMedia
 from tummytime.schemas import (
     CatalogMilestoneOut,
@@ -69,15 +70,20 @@ _ALBUM_LAYOUT_IDS = frozenset(
 )
 
 
+def _media_base_url(baby_id: int, media: MilestoneMedia) -> str:
+    return f"/api/babies/{baby_id}/milestones/{media.milestone_id}/media/{media.id}"
+
+
 def _media_out(baby_id: int, media: MilestoneMedia) -> MilestoneMediaOut:
+    base = _media_base_url(baby_id, media)
+    is_image = media.content_type.startswith("image/")
     return MilestoneMediaOut(
         id=media.id,
         milestone_id=media.milestone_id,
         content_type=media.content_type,
         original_filename=media.original_filename,
-        content_url=(
-            f"/api/babies/{baby_id}/milestones/{media.milestone_id}/media/{media.id}/content"
-        ),
+        content_url=f"{base}/content",
+        thumb_url=f"{base}/thumb" if is_image else None,
         taken_at=media.taken_at,
         width=media.width,
         height=media.height,
@@ -85,6 +91,35 @@ def _media_out(baby_id: int, media: MilestoneMedia) -> MilestoneMediaOut:
         include_in_album=media.include_in_album,
         created_at=media.created_at,
     )
+
+
+def _unlink_media_files(media: MilestoneMedia) -> None:
+    root = _media_root()
+    for key in (media.storage_key, media.thumb_storage_key):
+        if not key:
+            continue
+        path = root / key
+        if path.is_file():
+            path.unlink()
+    # Convention sibling in case DB never recorded the thumb key.
+    sibling = root / thumb_storage_key_for(media.storage_key)
+    if sibling.is_file():
+        sibling.unlink()
+
+
+def _resolve_thumb_path(db: Session, media: MilestoneMedia) -> Path | None:
+    """Ensure a thumb exists on disk (lazy for older uploads) and return its path."""
+    if not media.content_type.startswith("image/"):
+        return None
+    key = ensure_thumb_file(_media_root(), media.storage_key, media.thumb_storage_key)
+    if key is None:
+        return None
+    if media.thumb_storage_key != key:
+        media.thumb_storage_key = key
+        db.add(media)
+        db.commit()
+        db.refresh(media)
+    return _media_root() / key
 
 
 def _milestone_out(m: Milestone) -> MilestoneOut:
@@ -378,9 +413,7 @@ def delete_milestone(
     require_baby(baby_id, ctx, db)
     m = _get_milestone(baby_id, milestone_id, db)
     for media in list(m.media):
-        path = _media_root() / media.storage_key
-        if path.is_file():
-            path.unlink()
+        _unlink_media_files(media)
     db.delete(m)
     db.commit()
     return {"status": "ok"}
@@ -419,9 +452,15 @@ async def upload_milestone_media(
     path = _media_root() / key
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
+    thumb_key: str | None = None
+    if content_type.startswith("image/"):
+        written = write_thumb_beside(path, data)
+        if written is not None:
+            thumb_key = thumb_storage_key_for(key)
     media = MilestoneMedia(
         milestone_id=m.id,
         storage_key=key,
+        thumb_storage_key=thumb_key,
         content_type=content_type,
         original_filename=file.filename,
         taken_at=taken_at,
@@ -510,6 +549,41 @@ def milestone_media_content(
     )
 
 
+@router.get("/babies/{baby_id}/milestones/{milestone_id}/media/{media_id}/thumb")
+def milestone_media_thumb(
+    baby_id: int,
+    milestone_id: int,
+    media_id: int,
+    ctx: AuthContext = Depends(require_perm("milestones:read")),
+    db: Session = Depends(get_db),
+):
+    """Serve a JPEG preview; lazy-generate for older image uploads when missing."""
+    require_baby(baby_id, ctx, db)
+    m = _get_milestone(baby_id, milestone_id, db)
+    media = next((row for row in m.media if row.id == media_id), None)
+    if media is None:
+        raise HTTPException(status_code=404, detail="Media not found")
+    if not media.content_type.startswith("image/"):
+        raise HTTPException(status_code=404, detail="No thumbnail for this media")
+    path = _resolve_thumb_path(db, media)
+    if path is None or not path.is_file():
+        # Graceful degrade: fall back to the original file.
+        original = _media_root() / media.storage_key
+        if not original.is_file():
+            raise HTTPException(status_code=404, detail="File missing on disk")
+        filename = media.original_filename or f"milestone-{media.id}"
+        return FileResponse(
+            original,
+            media_type=media.content_type,
+            filename=filename,
+        )
+    return FileResponse(
+        path,
+        media_type="image/jpeg",
+        filename=f"milestone-{media.id}-thumb.jpg",
+    )
+
+
 @router.delete("/babies/{baby_id}/milestones/{milestone_id}/media/{media_id}")
 def delete_milestone_media(
     baby_id: int,
@@ -523,9 +597,7 @@ def delete_milestone_media(
     media = next((row for row in m.media if row.id == media_id), None)
     if media is None:
         raise HTTPException(status_code=404, detail="Media not found")
-    path = _media_root() / media.storage_key
-    if path.is_file():
-        path.unlink()
+    _unlink_media_files(media)
     db.delete(media)
     db.commit()
     return {"status": "ok"}

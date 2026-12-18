@@ -261,6 +261,8 @@ export type MilestoneMedia = {
   content_type: string
   original_filename: string | null
   content_url: string
+  /** JPEG preview for images; null for video/audio. Prefer for grids; use content_url for full view. */
+  thumb_url: string | null
   taken_at: string | null
   /** Display size after EXIF orientation; null for video/audio or unknown. */
   width: number | null
@@ -269,6 +271,11 @@ export type MilestoneMedia = {
   /** When false, stays on the milestone but is omitted from album preview/exports. */
   include_in_album: boolean
   created_at: string
+}
+
+/** Grid/list preview URL: thumb when present, else full content. */
+export function mediaPreviewUrl(media: Pick<MilestoneMedia, 'content_url' | 'thumb_url'>): string {
+  return media.thumb_url || media.content_url
 }
 
 export type MilestoneKind = 'developmental' | 'memory'

@@ -1,4 +1,4 @@
-import type { Baby, Milestone, MilestoneMedia } from '../api'
+import { mediaPreviewUrl, type Baby, type Milestone, type MilestoneMedia } from '../api'
 import { ageDaysAt, parseApiDate } from './format'
 
 /**
@@ -16,13 +16,17 @@ export type AlbumSlotRole = 'hero' | 'wide' | 'tall' | 'square'
 
 /**
  * A filled slot keeps a stable media reference so an exporter can render images
- * directly and turn video/audio into a QR code pointing at `url`.
+ * directly and turn video/audio into a QR code pointing at `url` (full file).
+ * Album grids use `previewUrl` (thumb when available).
  */
 export type AlbumMediaSlot = {
   kind: AlbumMediaKind
   mediaId: number
   milestoneId: number
+  /** Full-resolution / original file URL (viewer, download, export QR). */
   url: string
+  /** Grid/slot preview; thumb for images when the API provides one. */
+  previewUrl: string
   contentType: string
   filename: string | null
   width: number | null
@@ -311,6 +315,7 @@ export function layoutForCount(count: number): AlbumLayoutId {
     mediaId: i,
     milestoneId: 0,
     url: '',
+    previewUrl: '',
     contentType: 'image/jpeg',
     filename: null,
     width: null,
@@ -331,6 +336,7 @@ function mediaSlots(milestone: Milestone): AlbumMediaSlot[] {
         mediaId: item.id,
         milestoneId: milestone.id,
         url: item.content_url,
+        previewUrl: mediaPreviewUrl(item),
         contentType: item.content_type,
         filename: item.original_filename,
         width: item.width ?? null,

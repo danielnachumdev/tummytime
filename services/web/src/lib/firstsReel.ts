@@ -1,8 +1,11 @@
+import { mediaPreviewUrl } from '../api'
+
 /** Achieved milestones only, chronological firsts reel. */
 
 export type FirstsMediaLike = {
   content_type: string
   content_url: string
+  thumb_url?: string | null
 }
 
 export type FirstsMilestoneLike = {
@@ -33,7 +36,9 @@ export function buildFirstsSlides(milestones: FirstsMilestoneLike[]): FirstsSlid
       id: m.id,
       title: m.title,
       achieved_at: m.achieved_at,
-      imageUrl: image?.content_url ?? null,
+      imageUrl: image
+        ? mediaPreviewUrl({ content_url: image.content_url, thumb_url: image.thumb_url ?? null })
+        : null,
     }
   })
 }

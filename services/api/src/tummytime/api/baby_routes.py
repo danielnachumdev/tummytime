@@ -847,8 +847,9 @@ def baby_wrapped(
         image_urls: list[str] = []
         for media in sorted(m.media, key=lambda row: (row.created_at, row.id)):
             if media.content_type.startswith("image/"):
+                # Thumbs for highlight cards; full originals stay on content_url elsewhere.
                 image_urls.append(
-                    f"/api/babies/{baby_id}/milestones/{m.id}/media/{media.id}/content"
+                    f"/api/babies/{baby_id}/milestones/{m.id}/media/{media.id}/thumb"
                 )
         milestone_rows.append(
             MilestoneRow(

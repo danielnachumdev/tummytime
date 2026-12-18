@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import {
   api,
+  mediaPreviewUrl,
   type Baby,
   type CatalogMilestone,
   type Measurement,
@@ -283,7 +284,7 @@ function MilestoneMediaGallery({
                     onClick={() => setPreview(item)}
                     aria-label={item.original_filename || t('milestoneMediaView')}
                   >
-                    <img src={item.content_url} alt="" loading="lazy" />
+                    <img src={mediaPreviewUrl(item)} alt="" loading="lazy" />
                   </button>
                 ) : kind === 'video' ? (
                   <video className="milestone-media-player" src={item.content_url} controls playsInline />
