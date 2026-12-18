@@ -17,12 +17,13 @@
     "test:media-upload": "npx --yes tsx scripts/test-media-upload.mjs",
     "test:avatar-crop": "npx --yes tsx scripts/test-avatar-crop.mjs",
     "test:album-layout": "npx --yes tsx scripts/test-album-layout.mjs",
+    "test:album-locale": "npx --yes tsx scripts/test-album-locale.mjs",
     "test:wrapped-slides": "npx --yes tsx scripts/test-wrapped-slides.mjs",
     "test:growth-story": "npx --yes tsx scripts/test-growth-story.mjs",
     "test:firsts-reel": "npx --yes tsx scripts/test-firsts-reel.mjs",
     "test:story-player": "npx --yes tsx scripts/test-story-player.mjs",
     "test:week-sheet": "npx --yes tsx scripts/test-week-sheet.mjs",
-    "test": "npm run check:locales && tsc -b && npm run test:music-embed && npm run test:diary-groups && npm run test:build-refresh && npm run test:theme && npm run test:app-version && npm run test:compress-image && npm run test:media-upload && npm run test:avatar-crop && npm run test:album-layout && npm run test:wrapped-slides && npm run test:growth-story && npm run test:firsts-reel && npm run test:story-player && npm run test:week-sheet",
+    "test": "npm run check:locales && tsc -b && npm run test:music-embed && npm run test:diary-groups && npm run test:build-refresh && npm run test:theme && npm run test:app-version && npm run test:compress-image && npm run test:media-upload && npm run test:avatar-crop && npm run test:album-layout && npm run test:album-locale && npm run test:wrapped-slides && npm run test:growth-story && npm run test:firsts-reel && npm run test:story-player && npm run test:week-sheet",
     "preview": "vite preview"
   },
   "dependencies": {

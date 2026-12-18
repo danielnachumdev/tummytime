@@ -502,6 +502,7 @@
   "releaseNotes": "Release notes",
   "openAlbum": "Open album",
   "albumTitle": "{{name}}'s album",
+  "albumLanguageLabel": "Album language",
   "albumEyebrow": "Milestone album",
   "albumCoverEyebrow": "Our moments",
   "albumCoverRange": "{{from}} – {{to}}",

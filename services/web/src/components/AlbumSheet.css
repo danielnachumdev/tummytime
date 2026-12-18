@@ -63,13 +63,9 @@
   -webkit-box-orient: vertical;
 }
 
-/* User text resolves its own bidi direction but stays aligned with the UI language. */
+/* Follow album (or page) direction; user text still uses dir=auto for mixed scripts. */
 .album-sheet-milestone [dir='auto'] {
-  text-align: left;
-}
-
-html[dir='rtl'] .album-sheet-milestone [dir='auto'] {
-  text-align: right;
+  text-align: start;
 }
 
 .album-sheet-folio {

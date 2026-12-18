@@ -6,7 +6,6 @@ import {
   type RefObject,
   type TouchEvent,
 } from 'react'
-import { useTranslation } from 'react-i18next'
 import {
   buildAlbumSpreads,
   firstPageOfSpread,
@@ -15,6 +14,7 @@ import {
   type AlbumMilestonePage,
   type AlbumPage,
 } from '../lib/albumLayout'
+import { useAlbumLocale } from './AlbumLocaleContext'
 import { AlbumSheet } from './AlbumSheet'
 import { Button } from './Button'
 import './AlbumBook.css'
@@ -130,13 +130,13 @@ export function AlbumBook({
   readOnly = false,
   navigationPaused = false,
 }: Props) {
-  const { t, i18n } = useTranslation()
+  const { t, dir } = useAlbumLocale()
   const bookRef = useRef<HTMLDivElement>(null)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const flipTimer = useRef<number | null>(null)
   const [flip, setFlip] = useState<Flip | null>(null)
   const [flipArmed, setFlipArmed] = useState(false)
-  const rtl = i18n.dir(i18n.language) === 'rtl'
+  const rtl = dir === 'rtl'
   const single = useSinglePage(bookRef, pages.length > 0)
   const spreads = buildAlbumSpreads(pages)
   const total = pages.length
