@@ -1,3 +1,30 @@
+.album-share-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: max(1rem, var(--safe-top)) max(1rem, var(--safe-right))
+    max(1rem, var(--safe-bottom)) max(1rem, var(--safe-left));
+  background: color-mix(in srgb, #000 55%, transparent);
+}
+
+.album-share-dialog-panel {
+  width: min(100%, 28rem);
+  max-height: min(90vh, 40rem);
+  overflow: auto;
+  padding: 1rem 1rem 1.1rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface-solid);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+  outline: none;
+}
+
+.album-share-dialog-panel .section {
+  margin: 0;
+}
+
 .album-share-hint {
   margin: 0 0 1rem;
   color: var(--tt-muted, #667);

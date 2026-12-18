@@ -1,7 +1,7 @@
 /**
  * SPA catalog of album share/export strategies (header menu).
  * Export ids (`epb`, `lupa_mcp`) align with API `AlbumExportCatalog` type_ids.
- * `share` is SPA-only (opens in-page share management).
+ * `share` is SPA-only (opens share-link management dialog).
  */
 export type AlbumExportOptionId = 'share' | 'epb' | 'lupa_mcp'
 
