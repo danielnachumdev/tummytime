@@ -29,7 +29,9 @@ jobs:
       working-directory: services/api
       python-versions: '["3.12","3.13"]'
       sync-args: "--group dev"
-      pytest-command: "sh -c 'ruff check src tests && pytest'"
+      # Meta (import-graph / bootstrap) first so cold-import failures fail fast
+      # before the full unit suite; ignore meta on the second pass to avoid double-run.
+      pytest-command: "sh -c 'ruff check src tests && pytest tests/unit/meta && pytest --ignore=tests/unit/meta'"
       paths: |
         services/api/**
 
