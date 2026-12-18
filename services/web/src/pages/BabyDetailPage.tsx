@@ -524,8 +524,8 @@ export function BabyDetailPage() {
   }, [load])
 
   function startEdit(m: Measurement) {
+    setMeasureFormOpen(false)
     setEditingId(m.id)
-    setMeasureFormOpen(true)
     setWeight(m.weight_kg != null ? String(m.weight_kg) : '')
     setHeight(m.height_cm != null ? String(m.height_cm) : '')
     setNotes(m.notes ?? '')
@@ -533,7 +533,12 @@ export function BabyDetailPage() {
     const dateOnly = isNoonUtcTimestamp(m.recorded_at)
     setRecordedDate(dateOnly ? toUtcDateInputValue(at) : toDateInputValue(at))
     setRecordedTime(dateOnly ? '' : toTimeInputValue(at))
-    document.getElementById('growth')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    requestAnimationFrame(() => {
+      document.getElementById(`measurement-${m.id}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+      })
+    })
   }
 
   async function onMeasure(e: FormEvent) {
@@ -615,7 +620,12 @@ export function BabyDetailPage() {
     setMsTitle(m.title)
     setMsDate(m.achieved_at ?? toDateInputValue())
     setMsNotes(m.notes ?? '')
-    document.getElementById('milestones')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    requestAnimationFrame(() => {
+      document.getElementById(`milestone-${m.id}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+      })
+    })
   }
 
   function startAddCustomMemory() {
@@ -960,11 +970,11 @@ export function BabyDetailPage() {
               <Button
                 variant="primary"
                 type="submit"
-                icon={editingId != null ? 'check' : 'plus'}
+                icon="plus"
                 busy={saving}
                 disabled={!weight && !height}
               >
-                {editingId != null ? t('saveMeasurement') : t('addMeasurement')}
+                {t('addMeasurement')}
               </Button>
               <Button type="button" variant="ghost" onClick={resetMeasureForm}>
                 {t('cancel')}
@@ -976,7 +986,9 @@ export function BabyDetailPage() {
         {measurements.length > 0 && (
           <>
             <List label={t('measurementHistory')}>
-              {visibleMeasurements.map((m) => (
+              {visibleMeasurements.map((m) => {
+                const isEditing = editingId === m.id
+                return (
                 <ListRow
                   key={m.id}
                   icon="scale"
@@ -996,7 +1008,7 @@ export function BabyDetailPage() {
                         iconOnly
                         aria-label={t('edit')}
                         title={t('edit')}
-                        onClick={() => startEdit(m)}
+                        onClick={() => (isEditing ? resetMeasureForm() : startEdit(m))}
                       />
                       <Button
                         variant="ghost"
@@ -1008,6 +1020,71 @@ export function BabyDetailPage() {
                         onClick={() => void removeMeasurement(m)}
                       />
                     </>
+                  }
+                  below={
+                    isEditing ? (
+                      <form
+                        id={`measurement-${m.id}`}
+                        className="form inline-form inline-edit-form"
+                        onSubmit={onMeasure}
+                      >
+                        <FieldRow>
+                          <TextField
+                            label={t('weightKg')}
+                            type="number"
+                            inputMode="decimal"
+                            step="0.01"
+                            min="0"
+                            value={weight}
+                            onChange={(e) => setWeight(e.target.value)}
+                          />
+                          <TextField
+                            label={t('heightCm')}
+                            type="number"
+                            inputMode="decimal"
+                            step="0.1"
+                            min="0"
+                            value={height}
+                            onChange={(e) => setHeight(e.target.value)}
+                          />
+                        </FieldRow>
+                        <FieldRow>
+                          <TextField
+                            label={t('measurementDate')}
+                            type="date"
+                            required
+                            value={recordedDate}
+                            onChange={(e) => setRecordedDate(e.target.value)}
+                          />
+                          <TextField
+                            label={t('measurementTime')}
+                            type="time"
+                            value={recordedTime}
+                            onChange={(e) => setRecordedTime(e.target.value)}
+                            hint={t('measurementTimeHint')}
+                          />
+                        </FieldRow>
+                        <TextField
+                          label={t('notes')}
+                          value={notes}
+                          onChange={(e) => setNotes(e.target.value)}
+                        />
+                        <div className="form-actions">
+                          <Button
+                            variant="primary"
+                            type="submit"
+                            icon="check"
+                            busy={saving}
+                            disabled={!weight && !height}
+                          >
+                            {t('saveMeasurement')}
+                          </Button>
+                          <Button type="button" variant="ghost" onClick={resetMeasureForm}>
+                            {t('cancel')}
+                          </Button>
+                        </div>
+                      </form>
+                    ) : undefined
                   }
                 >
                   {(m.weight_percentile != null || m.height_percentile != null) && (
@@ -1027,7 +1104,8 @@ export function BabyDetailPage() {
                     </span>
                   )}
                 </ListRow>
-              ))}
+                )
+              })}
             </List>
             {hasHiddenMeasurements && (
               <div className="form-actions">
@@ -1076,45 +1154,9 @@ export function BabyDetailPage() {
           ]}
         />
 
-        {editingMilestoneId != null && (
-          <form className="form inline-form" onSubmit={onSaveMilestone}>
-            <TextField
-              label={t('milestoneTitle')}
-              value={msTitle}
-              onChange={(e) => setMsTitle(e.target.value)}
-              required
-            />
-            <TextField
-              label={t('milestoneDate')}
-              type="date"
-              value={msDate}
-              onChange={(e) => setMsDate(e.target.value)}
-            />
-            <TextField
-              label={t('notes')}
-              value={msNotes}
-              onChange={(e) => setMsNotes(e.target.value)}
-            />
-            <div className="form-actions">
-              <Button
-                variant="primary"
-                type="submit"
-                icon="check"
-                busy={msSaving}
-                disabled={!msTitle.trim()}
-              >
-                {t(isMemory ? 'saveMemory' : 'saveMilestone')}
-              </Button>
-              <Button type="button" variant="ghost" onClick={resetMilestoneForm}>
-                {t('cancel')}
-              </Button>
-            </div>
-          </form>
-        )}
-
         {addingMoment && (
           <div className="moment-composer">
-            {isMemory && !addingCustomMemory && editingMilestoneId == null && (
+            {isMemory && !addingCustomMemory && (
               <div className="form-actions">
                 <Button type="button" variant="secondary" icon="plus" onClick={startAddCustomMemory}>
                   {t('addCustomMemory')}
@@ -1221,6 +1263,8 @@ export function BabyDetailPage() {
                   : null
                 const note = notesSnippet(m.notes)
                 const editLabel = m.kind === 'memory' ? t('editMemory') : t('editMilestone')
+                const isEditing = editingMilestoneId === m.id
+                const saveLabel = m.kind === 'memory' ? t('saveMemory') : t('saveMilestone')
                 return (
                   <li
                     key={m.id}
@@ -1248,7 +1292,9 @@ export function BabyDetailPage() {
                             iconOnly
                             aria-label={editLabel}
                             title={editLabel}
-                            onClick={() => startEditMilestone(m)}
+                            onClick={() =>
+                              isEditing ? resetMilestoneForm() : startEditMilestone(m)
+                            }
                           />
                           <Button
                             variant="ghost"
@@ -1261,8 +1307,49 @@ export function BabyDetailPage() {
                           />
                         </div>
                       </div>
-                      {ageLabel && <p className="milestone-timeline-meta">{ageLabel}</p>}
-                      {note && <p className="milestone-timeline-notes">{note}</p>}
+                      {isEditing ? (
+                        <form
+                          className="form inline-form inline-edit-form"
+                          onSubmit={onSaveMilestone}
+                        >
+                          <TextField
+                            label={t('milestoneTitle')}
+                            value={msTitle}
+                            onChange={(e) => setMsTitle(e.target.value)}
+                            required
+                          />
+                          <TextField
+                            label={t('milestoneDate')}
+                            type="date"
+                            value={msDate}
+                            onChange={(e) => setMsDate(e.target.value)}
+                          />
+                          <TextField
+                            label={t('notes')}
+                            value={msNotes}
+                            onChange={(e) => setMsNotes(e.target.value)}
+                          />
+                          <div className="form-actions">
+                            <Button
+                              variant="primary"
+                              type="submit"
+                              icon="check"
+                              busy={msSaving}
+                              disabled={!msTitle.trim()}
+                            >
+                              {saveLabel}
+                            </Button>
+                            <Button type="button" variant="ghost" onClick={resetMilestoneForm}>
+                              {t('cancel')}
+                            </Button>
+                          </div>
+                        </form>
+                      ) : (
+                        <>
+                          {ageLabel && <p className="milestone-timeline-meta">{ageLabel}</p>}
+                          {note && <p className="milestone-timeline-notes">{note}</p>}
+                        </>
+                      )}
                       <MilestoneMediaGallery babyId={id} milestone={m} onChanged={load} />
                     </div>
                   </li>

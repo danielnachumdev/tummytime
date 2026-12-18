@@ -20,9 +20,21 @@ type ListRowProps = {
   trailing?: ReactNode
   to?: string
   children?: ReactNode
+  /** Optional panel rendered under the row (e.g. inline edit form). */
+  below?: ReactNode
 }
 
-export function ListRow({ title, meta, icon, leading, tone, trailing, to, children }: ListRowProps) {
+export function ListRow({
+  title,
+  meta,
+  icon,
+  leading,
+  tone,
+  trailing,
+  to,
+  children,
+  below,
+}: ListRowProps) {
   const body = (
     <>
       {leading ??
@@ -39,7 +51,7 @@ export function ListRow({ title, meta, icon, leading, tone, trailing, to, childr
     </>
   )
   return (
-    <li className="list-row">
+    <li className={below != null ? 'list-row has-below' : 'list-row'}>
       {to ? (
         <Link to={to} className="list-main list-link">
           {body}
@@ -49,6 +61,7 @@ export function ListRow({ title, meta, icon, leading, tone, trailing, to, childr
         <div className="list-main">{body}</div>
       )}
       {trailing && <div className="list-trailing">{trailing}</div>}
+      {below != null && <div className="list-row-below">{below}</div>}
     </li>
   )
 }

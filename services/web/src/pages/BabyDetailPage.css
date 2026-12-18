@@ -44,6 +44,10 @@
   background: var(--surface-2);
 }
 
+.inline-edit-form {
+  margin-top: 0.55rem;
+}
+
 .measure-badges {
   display: flex;
   flex-wrap: wrap;

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CareEvent } from '../api'
 import { CARE_KINDS, careKindMeta, type CareKind } from '../lib/careKinds'
@@ -46,6 +46,16 @@ export function DiaryTimeline({ events, onDelete, onSave }: Props) {
   const [editDuration, setEditDuration] = useState('')
   const [editNotes, setEditNotes] = useState('')
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (editingId == null) return
+    requestAnimationFrame(() => {
+      document.getElementById(`diary-event-${editingId}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+      })
+    })
+  }, [editingId])
 
   function isOpen(key: string, date: Date): boolean {
     if (key in openByKey) return openByKey[key]!
@@ -170,95 +180,98 @@ export function DiaryTimeline({ events, onDelete, onSave }: Props) {
                         ? t('reportedBy', { name: event.reporter_display_name })
                         : null,
                     ].filter(Boolean)
+                    const isEditing = editingId === event.id
                     return (
-                      <div key={event.id} className="diary-event-block">
-                        <ListRow
-                          icon={meta?.icon ?? 'clock'}
-                          tone={meta?.tone}
-                          title={meta ? t(meta.labelKey) : event.kind}
-                          meta={metaParts.join(' · ')}
-                          trailing={
-                            <span className="diary-event-actions">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                icon="edit"
-                                iconOnly
-                                aria-label={t('edit')}
-                                title={t('edit')}
-                                onClick={() =>
-                                  editingId === event.id ? setEditingId(null) : startEdit(event)
-                                }
-                              />
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                icon="trash"
-                                iconOnly
-                                aria-label={t('delete')}
-                                title={t('delete')}
-                                onClick={() => onDelete(event)}
-                              />
-                            </span>
-                          }
-                        />
-                        {editingId === event.id && (
-                          <form
-                            className="diary-event-edit"
-                            onSubmit={(e) => {
-                              e.preventDefault()
-                              void saveEdit(event)
-                            }}
-                          >
-                            <SelectField
-                              label={t('kind')}
-                              value={editKind}
-                              onChange={(e) => setEditKind(e.target.value as CareKind)}
+                      <ListRow
+                        key={event.id}
+                        icon={meta?.icon ?? 'clock'}
+                        tone={meta?.tone}
+                        title={meta ? t(meta.labelKey) : event.kind}
+                        meta={metaParts.join(' · ')}
+                        trailing={
+                          <span className="diary-event-actions">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              icon="edit"
+                              iconOnly
+                              aria-label={t('edit')}
+                              title={t('edit')}
+                              onClick={() =>
+                                isEditing ? setEditingId(null) : startEdit(event)
+                              }
+                            />
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              icon="trash"
+                              iconOnly
+                              aria-label={t('delete')}
+                              title={t('delete')}
+                              onClick={() => onDelete(event)}
+                            />
+                          </span>
+                        }
+                        below={
+                          isEditing ? (
+                            <form
+                              id={`diary-event-${event.id}`}
+                              className="diary-event-edit"
+                              onSubmit={(e) => {
+                                e.preventDefault()
+                                void saveEdit(event)
+                              }}
                             >
-                              {CARE_KINDS.map((k) => (
-                                <option key={k.kind} value={k.kind}>
-                                  {t(k.labelKey)}
-                                </option>
-                              ))}
-                            </SelectField>
-                            <TextField
-                              label={t('recordedAt')}
-                              type="datetime-local"
-                              value={editRecordedAt}
-                              onChange={(e) => setEditRecordedAt(e.target.value)}
-                              required
-                            />
-                            <TextField
-                              label={t('durationSeconds')}
-                              type="number"
-                              min={0}
-                              step={1}
-                              value={editDuration}
-                              onChange={(e) => setEditDuration(e.target.value)}
-                              hint={t('durationSecondsHint')}
-                            />
-                            <TextAreaField
-                              label={t('notes')}
-                              value={editNotes}
-                              onChange={(e) => setEditNotes(e.target.value)}
-                              rows={2}
-                            />
-                            <div className="form-actions">
-                              <Button type="submit" icon="check" disabled={saving}>
-                                {t('save')}
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                disabled={saving}
-                                onClick={() => setEditingId(null)}
+                              <SelectField
+                                label={t('kind')}
+                                value={editKind}
+                                onChange={(e) => setEditKind(e.target.value as CareKind)}
                               >
-                                {t('cancel')}
-                              </Button>
-                            </div>
-                          </form>
-                        )}
-                      </div>
+                                {CARE_KINDS.map((k) => (
+                                  <option key={k.kind} value={k.kind}>
+                                    {t(k.labelKey)}
+                                  </option>
+                                ))}
+                              </SelectField>
+                              <TextField
+                                label={t('recordedAt')}
+                                type="datetime-local"
+                                value={editRecordedAt}
+                                onChange={(e) => setEditRecordedAt(e.target.value)}
+                                required
+                              />
+                              <TextField
+                                label={t('durationSeconds')}
+                                type="number"
+                                min={0}
+                                step={1}
+                                value={editDuration}
+                                onChange={(e) => setEditDuration(e.target.value)}
+                                hint={t('durationSecondsHint')}
+                              />
+                              <TextAreaField
+                                label={t('notes')}
+                                value={editNotes}
+                                onChange={(e) => setEditNotes(e.target.value)}
+                                rows={2}
+                              />
+                              <div className="form-actions">
+                                <Button type="submit" icon="check" disabled={saving}>
+                                  {t('save')}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  disabled={saving}
+                                  onClick={() => setEditingId(null)}
+                                >
+                                  {t('cancel')}
+                                </Button>
+                              </div>
+                            </form>
+                          ) : undefined
+                        }
+                      />
                     )
                   })}
                 </List>
