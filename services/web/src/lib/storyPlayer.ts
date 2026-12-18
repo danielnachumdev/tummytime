@@ -7,7 +7,9 @@ export const DEFAULT_STORY_DURATION_MS = 5500
 /** Left (LTR) / trailing (RTL) fraction that means “previous”. */
 export const STORY_TAP_ZONE = 0.33
 /** Press shorter than this (without a swipe) counts as a tap navigate. */
-export const STORY_HOLD_NAV_MAX_MS = 350
+export const STORY_HOLD_NAV_MAX_MS = 450
+/** Finger jitter above this cancels tap-zone navigate (still allows swipe). */
+export const STORY_TAP_MOVE_MAX_PX = 18
 export const STORY_SWIPE_MIN_PX = 48
 
 export function clampStoryIndex(index: number, count: number): number {

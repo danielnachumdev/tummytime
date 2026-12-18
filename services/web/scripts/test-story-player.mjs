@@ -8,6 +8,8 @@ import {
   storySegmentFill,
   storySwipeDelta,
   storyTapDelta,
+  STORY_HOLD_NAV_MAX_MS,
+  STORY_TAP_MOVE_MAX_PX,
   STORY_TAP_ZONE,
 } from '../src/lib/storyPlayer.ts'
 
@@ -27,6 +29,8 @@ assert(storyTapDelta(200, 300, false) === 1, 'ltr right → next')
 assert(storyTapDelta(290, 300, true) === -1, 'rtl trailing third → prev')
 assert(storyTapDelta(50, 300, true) === 1, 'rtl leading → next')
 assert(STORY_TAP_ZONE === 0.33, 'tap zone fraction')
+assert(STORY_HOLD_NAV_MAX_MS === 450, 'hold nav window')
+assert(STORY_TAP_MOVE_MAX_PX === 18, 'tap move tolerance')
 
 assert(storySwipeDelta(-60, 5, false) === 1, 'ltr swipe left → next')
 assert(storySwipeDelta(60, 5, false) === -1, 'ltr swipe right → prev')
