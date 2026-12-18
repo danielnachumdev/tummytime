@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { api, type AlbumShare } from '../api'
 import { Badge } from './Badge'
@@ -15,6 +16,8 @@ import './AlbumSharePanel.css'
 
 type Props = {
   babyId: number
+  open: boolean
+  onClose: () => void
 }
 
 function absoluteShareUrl(sharePath: string): string {
@@ -30,16 +33,18 @@ function shareStatus(
   return 'active'
 }
 
-export function AlbumSharePanel({ babyId }: Props) {
+export function AlbumSharePanel({ babyId, open, onClose }: Props) {
   const { t, i18n } = useTranslation()
   const toast = useToast()
   const { confirm, dialog: confirmDialog } = useConfirmDialog()
+  const panelRef = useRef<HTMLDivElement>(null)
   const [shares, setShares] = useState<AlbumShare[] | null>(null)
   const [name, setName] = useState('')
   const [expiresLocal, setExpiresLocal] = useState('')
   const [createdUrl, setCreatedUrl] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   const load = useCallback(async () => {
     const rows = await api.listAlbumShares(babyId)
@@ -47,8 +52,36 @@ export function AlbumSharePanel({ babyId }: Props) {
   }, [babyId])
 
   useEffect(() => {
+    if (!open) return
+    setError('')
+    setCreatedUrl(null)
+    setShares(null)
     void load().catch((err: unknown) => setError(errorMessage(err, t('albumShareLoadFailed'))))
-  }, [load, t])
+  }, [load, open, t])
+
+  useEffect(() => {
+    if (!open) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    panelRef.current
+      ?.querySelector<HTMLButtonElement>('.album-share-dialog-close')
+      ?.focus()
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return
+      if (confirmOpen) return
+      e.preventDefault()
+      onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose, confirmOpen])
 
   async function run(action: () => Promise<void>) {
     setError('')
@@ -84,12 +117,14 @@ export function AlbumSharePanel({ babyId }: Props) {
 
   function onRevoke(share: AlbumShare) {
     void (async () => {
+      setConfirmOpen(true)
       const ok = await confirm({
         title: t('albumShareRevokeTitle'),
         message: t('albumShareRevokeBody', { name: share.name }),
         confirmLabel: t('revoke'),
         danger: true,
       })
+      setConfirmOpen(false)
       if (!ok) return
       await run(async () => {
         await api.revokeAlbumShare(babyId, share.id)
@@ -99,92 +134,128 @@ export function AlbumSharePanel({ babyId }: Props) {
     })()
   }
 
-  return (
+  if (!open) return null
+
+  return createPortal(
     <>
       {confirmDialog}
-      <Section title={t('albumShareTitle')} icon="link" id="album-share">
-        <p className="album-share-hint">{t('albumShareHint')}</p>
-        {error && <Notice tone="error">{error}</Notice>}
-
-        {createdUrl && (
-          <Notice tone="success" title={t('albumShareRevealTitle')}>
-            <p>{t('albumShareRevealHint')}</p>
-            <CopyField
-              value={createdUrl}
-              label={t('albumShareRevealTitle')}
-              copiedMessage={t('albumShareCopied')}
-            >
-              <Button variant="ghost" icon="x" onClick={() => setCreatedUrl(null)}>
-                {t('dismiss')}
-              </Button>
-            </CopyField>
-          </Notice>
-        )}
-
-        <form className="form album-share-form" onSubmit={onCreate}>
-          <TextField
-            label={t('albumShareName')}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={t('albumShareNamePlaceholder')}
-            required
-            maxLength={120}
-          />
-          <TextField
-            label={t('albumShareExpires')}
-            type="datetime-local"
-            value={expiresLocal}
-            onChange={(e) => setExpiresLocal(e.target.value)}
-            hint={t('albumShareExpiresHint')}
-          />
-          <Button variant="primary" type="submit" icon="link" busy={busy} disabled={!name.trim()}>
-            {t('albumShareCreate')}
-          </Button>
-        </form>
-
-        {shares == null ? (
-          <LoadingState />
-        ) : shares.length === 0 ? (
-          <EmptyState
+      <div
+        className="album-share-dialog"
+        role="presentation"
+        onClick={() => {
+          if (!confirmOpen) onClose()
+        }}
+      >
+        <div
+          ref={panelRef}
+          className="album-share-dialog-panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="album-share-title"
+          tabIndex={-1}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Section
+            title={t('albumShareTitle')}
             icon="link"
-            title={t('albumShareEmptyListTitle')}
-            body={t('albumShareEmptyListHint')}
-          />
-        ) : (
-          <List>
-            {shares.map((share) => {
-              const status = shareStatus(share)
-              const expiresLabel = share.expires_at
-                ? formatDate(parseApiDate(share.expires_at), i18n.language)
-                : t('albumShareNoExpiry')
-              return (
-                <ListRow
-                  key={share.id}
-                  title={share.name}
-                  meta={`${t('albumSharePrefix', { prefix: share.token_prefix })} · ${expiresLabel}`}
-                  trailing={
-                    <div className="album-share-row-actions">
-                      <Badge variant="tag" tone={status === 'active' ? 'brand' : undefined}>
-                        {t(`albumShareStatus_${status}`)}
-                      </Badge>
-                      {status === 'active' && (
-                        <Button
-                          variant="danger"
-                          size="sm"
-                          onClick={() => onRevoke(share)}
-                          disabled={busy}
-                        >
-                          {t('revoke')}
-                        </Button>
-                      )}
-                    </div>
-                  }
-                />
-              )
-            })}
-          </List>
-        )}
-      </Section>
-    </>
+            id="album-share"
+            action={
+              <Button
+                type="button"
+                variant="ghost"
+                icon="x"
+                iconOnly
+                className="album-share-dialog-close"
+                aria-label={t('close')}
+                onClick={onClose}
+              />
+            }
+          >
+            <p className="album-share-hint">{t('albumShareHint')}</p>
+            {error && <Notice tone="error">{error}</Notice>}
+
+            {createdUrl && (
+              <Notice tone="success" title={t('albumShareRevealTitle')}>
+                <p>{t('albumShareRevealHint')}</p>
+                <CopyField
+                  value={createdUrl}
+                  label={t('albumShareRevealTitle')}
+                  copiedMessage={t('albumShareCopied')}
+                >
+                  <Button variant="ghost" icon="x" onClick={() => setCreatedUrl(null)}>
+                    {t('dismiss')}
+                  </Button>
+                </CopyField>
+              </Notice>
+            )}
+
+            <form className="form album-share-form" onSubmit={onCreate}>
+              <TextField
+                label={t('albumShareName')}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t('albumShareNamePlaceholder')}
+                required
+                maxLength={120}
+              />
+              <TextField
+                label={t('albumShareExpires')}
+                type="datetime-local"
+                value={expiresLocal}
+                onChange={(e) => setExpiresLocal(e.target.value)}
+                hint={t('albumShareExpiresHint')}
+              />
+              <Button variant="primary" type="submit" icon="link" busy={busy} disabled={!name.trim()}>
+                {t('albumShareCreate')}
+              </Button>
+            </form>
+
+            {shares == null ? (
+              <LoadingState />
+            ) : shares.length === 0 ? (
+              <EmptyState
+                icon="link"
+                title={t('albumShareEmptyListTitle')}
+                body={t('albumShareEmptyListHint')}
+              />
+            ) : (
+              <List>
+                {shares.map((share) => {
+                  const status = shareStatus(share)
+                  const expiresLabel = share.expires_at
+                    ? formatDate(parseApiDate(share.expires_at), i18n.language)
+                    : t('albumShareNoExpiry')
+                  return (
+                    <ListRow
+                      key={share.id}
+                      title={share.name}
+                      meta={`${t('albumSharePrefix', { prefix: share.token_prefix })} · ${expiresLabel}`}
+                      trailing={
+                        <div className="album-share-row-actions">
+                          <Badge variant="tag" tone={status === 'active' ? 'brand' : undefined}>
+                            {t(`albumShareStatus_${status}`)}
+                          </Badge>
+                          {status === 'active' && (
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              onClick={() => onRevoke(share)}
+                              disabled={busy}
+                            >
+                              {t('revoke')}
+                            </Button>
+                          )}
+                        </div>
+                      }
+                    />
+                  )
+                })}
+              </List>
+            )}
+          </Section>
+        </div>
+      </div>
+    </>,
+    document.body,
   )
 }

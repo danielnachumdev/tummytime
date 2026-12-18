@@ -102,6 +102,7 @@ export function BabyAlbumPage() {
   const [exportBusy, setExportBusy] = useState(false)
   const [exportError, setExportError] = useState('')
   const [exportMenuOpen, setExportMenuOpen] = useState(false)
+  const [sharePanelOpen, setSharePanelOpen] = useState(false)
   const [lupaConnected, setLupaConnected] = useState(false)
   const [lupaOauthAvailable, setLupaOauthAvailable] = useState(true)
   const [mcpBusy, setMcpBusy] = useState(false)
@@ -180,7 +181,7 @@ export function BabyAlbumPage() {
   function chooseExportOption(optionId: AlbumExportOptionId) {
     setExportMenuOpen(false)
     if (optionId === 'share') {
-      document.getElementById('album-share')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      setSharePanelOpen(true)
       return
     }
     if (optionId === 'epb') {
@@ -534,7 +535,11 @@ export function BabyAlbumPage() {
         <AlbumMediaViewer slot={viewing.slot} title={viewing.title} onClose={() => setViewing(null)} />
       )}
 
-      <AlbumSharePanel babyId={id} />
+      <AlbumSharePanel
+        babyId={id}
+        open={sharePanelOpen}
+        onClose={() => setSharePanelOpen(false)}
+      />
 
       <ConfirmDialog
         open={mcpConfirmOpen}
