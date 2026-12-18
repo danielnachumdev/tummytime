@@ -12,7 +12,7 @@
 .firsts-slides {
   position: relative;
   flex: 1;
-  min-height: 24rem;
+  min-height: 0;
   width: 100%;
 }
 
@@ -33,6 +33,10 @@
 }
 
 .firsts-slide.is-active {
+  /* In-flow so photo + caption set stage height instead of clipping. */
+  position: relative;
+  inset: auto;
+  width: 100%;
   opacity: 1;
   transform: translateX(0);
   pointer-events: auto;
@@ -90,6 +94,28 @@ html[dir='rtl'] .firsts-slide.is-exit-back {
 .firsts-body {
   margin: 0;
   color: var(--muted);
+}
+
+
+@media (max-width: 899px) {
+  .firsts-slide {
+    justify-content: flex-start;
+    gap: 0.5rem;
+    max-width: none;
+  }
+
+  .firsts-photo {
+    width: min(100%, 16.5rem);
+    max-height: min(42svh, 16.5rem);
+  }
+
+  .firsts-heading {
+    font-size: clamp(1.45rem, 7vw, 2rem);
+  }
+
+  .firsts-body {
+    font-size: 0.95rem;
+  }
 }
 
 @media (min-width: 900px) {

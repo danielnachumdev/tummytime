@@ -53,6 +53,10 @@ export function useStoryPlayer(options: UseStoryPlayerOptions): StoryPlayer {
     () => typeof document !== 'undefined' && document.visibilityState === 'hidden',
   )
 
+  // Declared with other refs/state so hook order stays stable across HMR.
+  const progressRef = useRef(0)
+  progressRef.current = progress
+
   const setIndex = useCallback(
     (next: number) => {
       const clamped = clampStoryIndex(next, count)
@@ -77,7 +81,10 @@ export function useStoryPlayer(options: UseStoryPlayerOptions): StoryPlayer {
   )
 
   // Reset progress whenever the active slide changes.
+  // Sync the ref immediately so the animation effect (below) does not resume
+  // from a stale ~1.0 and skip the next segment on the first rAF tick.
   useEffect(() => {
+    progressRef.current = 0
     setProgress(0)
   }, [index, count])
 
@@ -104,9 +111,6 @@ export function useStoryPlayer(options: UseStoryPlayerOptions): StoryPlayer {
     disableAutoAdvance ||
     count <= 0
 
-  const progressRef = useRef(progress)
-  progressRef.current = progress
-
   useEffect(() => {
     if (paused) return
     // Last slide: fill to end then stop (no loop).
@@ -117,6 +121,7 @@ export function useStoryPlayer(options: UseStoryPlayerOptions): StoryPlayer {
 
     const tick = (now: number) => {
       const next = Math.min(1, (now - startedAt) / durationMs)
+      progressRef.current = next
       setProgress(next)
       if (next >= 1) {
         if (index < count - 1) {

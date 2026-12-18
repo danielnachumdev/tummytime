@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import {
   STORY_HOLD_NAV_MAX_MS,
   STORY_SWIPE_MIN_PX,
+  STORY_TAP_MOVE_MAX_PX,
   storySegmentFill,
   storySwipeDelta,
   storyTapDelta,
@@ -112,12 +113,12 @@ export function StoryReel({
     if (!start || start.id !== e.pointerId) return
     const dx = e.clientX - start.x
     const dy = e.clientY - start.y
-    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+    if (Math.abs(dx) > STORY_TAP_MOVE_MAX_PX || Math.abs(dy) > STORY_TAP_MOVE_MAX_PX) {
       start.moved = true
     }
   }
 
-  const finishPointer = (e: ReactPointerEvent<HTMLDivElement>) => {
+  const releasePointer = (e: ReactPointerEvent<HTMLDivElement>, navigate: boolean) => {
     const start = pointerRef.current
     if (!start || start.id !== e.pointerId) return
     pointerRef.current = null
@@ -127,6 +128,8 @@ export function StoryReel({
     } catch {
       /* ignore */
     }
+
+    if (!navigate) return
 
     const dx = e.clientX - start.x
     const dy = e.clientY - start.y
@@ -164,15 +167,18 @@ export function StoryReel({
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={finishPointer}
-        onPointerCancel={finishPointer}
+        onPointerUp={(e) => releasePointer(e, true)}
+        onPointerCancel={(e) => releasePointer(e, false)}
       >
         <div className="story-reel-progress" aria-hidden>
           {Array.from({ length: count }, (_, i) => {
             const fill = storySegmentFill(i, player.index, player.progress)
             return (
               <span key={i} className="story-reel-segment">
-                <span className="story-reel-segment-fill" style={{ width: `${fill * 100}%` }} />
+                <span
+                  className="story-reel-segment-fill"
+                  style={{ transform: `scaleX(${fill})` }}
+                />
               </span>
             )
           })}
