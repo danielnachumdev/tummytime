@@ -526,6 +526,35 @@ export const api = {
       }),
     deleteRole: (roleId: number) =>
       request<void>(`/api/admin/roles/${roleId}`, { method: 'DELETE' }),
+
+    exportBackup: async () => {
+      const res = await fetch('/api/admin/backup/export', { credentials: 'include' })
+      if (!res.ok) {
+        let detail = res.statusText
+        try {
+          const body = await res.json()
+          detail = body.detail || detail
+        } catch {
+          /* ignore */
+        }
+        throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail))
+      }
+      const blob = await res.blob()
+      const disposition = res.headers.get('Content-Disposition') || ''
+      const match = /filename="([^"]+)"/.exec(disposition)
+      const filename = match?.[1] ?? 'tummytime-backup.zip'
+      return { blob, filename }
+    },
+    importBackup: async (file: File) => {
+      const form = await formDataWithFile('file', file)
+      return request<{
+        status: string
+        format_version: number
+        created_at: string
+        app_version: string
+        message: string
+      }>('/api/admin/backup/import', { method: 'POST', body: form })
+    },
   },
 
   listBabies: () => request<Baby[]>('/api/babies'),

@@ -72,5 +72,5 @@ export function useAdminConsole() {
     [reload, t, toast],
   )
 
-  return { data, error, busy, run }
+  return { data, error, setError, busy, setBusy, run }
 }

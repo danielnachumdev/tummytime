@@ -41,6 +41,8 @@ def probe_path(path: str) -> str:
 
 
 ROUTE_MATRIX: tuple[RouteSpec, ...] = (
+    RouteSpec('GET', '/api/admin/backup/export', 'required', 'app:admin', False, False),
+    RouteSpec('POST', '/api/admin/backup/import', 'required', 'app:admin', True, False),
     RouteSpec('GET', '/api/admin/families', 'required', 'app:admin', False, False),
     RouteSpec('POST', '/api/admin/families', 'required', 'app:admin', True, False),
     RouteSpec('DELETE', '/api/admin/families/{family_id}', 'required', 'app:admin', True, False),

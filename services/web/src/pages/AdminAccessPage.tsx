@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { User } from '../api'
@@ -5,6 +6,7 @@ import { useAuth } from '../auth'
 import { LoadingState, Notice } from '../components/Feedback'
 import { PageHeader } from '../components/PageHeader'
 import { SegmentedControl } from '../components/SegmentedControl'
+import { AdminBackupSection } from './admin/AdminBackupSection'
 import { AdminFamiliesSection } from './admin/AdminFamiliesSection'
 import { AdminInvitesSection } from './admin/AdminInvitesSection'
 import { AdminRolesSection } from './admin/AdminRolesSection'
@@ -13,7 +15,7 @@ import { useAdminConsole } from './admin/useAdminConsole'
 import '../components/Field.css'
 import './AdminAccessPage.css'
 
-const TABS = ['users', 'roles', 'families', 'invites'] as const
+const TABS = ['users', 'roles', 'families', 'invites', 'backup'] as const
 type Tab = (typeof TABS)[number]
 
 function asTab(value: string | null): Tab {
@@ -31,13 +33,15 @@ function AdminConsole({ user }: { user: User }) {
   const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
   const tab = asTab(params.get('tab'))
-  const { data, error, busy, run } = useAdminConsole()
+  const { data, error, setError, busy, setBusy, run } = useAdminConsole()
+  const [backupError, setBackupError] = useState('')
 
   function selectTab(next: Tab) {
     setParams(next === 'users' ? {} : { tab: next }, { replace: true })
   }
 
   const section = data && { data, busy, run }
+  const pageError = tab === 'backup' ? backupError : error
 
   return (
     <>
@@ -53,11 +57,21 @@ function AdminConsole({ user }: { user: User }) {
             { value: 'roles', label: t('adminTabRoles') },
             { value: 'families', label: t('adminTabFamilies') },
             { value: 'invites', label: t('adminTabInvites') },
+            { value: 'backup', label: t('adminTabBackup') },
           ]}
         />
       </div>
-      {error && <Notice tone="error">{error}</Notice>}
-      {!section ? (
+      {pageError && <Notice tone="error">{pageError}</Notice>}
+      {tab === 'backup' ? (
+        <AdminBackupSection
+          busy={busy}
+          setExternalBusy={setBusy}
+          onError={(message) => {
+            setBackupError(message)
+            setError('')
+          }}
+        />
+      ) : !section ? (
         <LoadingState />
       ) : tab === 'users' ? (
         <AdminUsersSection {...section} currentUserId={user.id} />
