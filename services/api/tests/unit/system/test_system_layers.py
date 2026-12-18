@@ -434,7 +434,9 @@ class TestRequestLoggingApi(ApiTestCase):
 
 
 class TestUnhandledExceptionApi:
-    def test_unhandled_error_returns_generic_500_and_logs(self, caplog) -> None:
+    def test_unhandled_error_returns_generic_500_and_logs(self) -> None:
+        from unittest.mock import patch
+
         from tummytime.exception_handlers import register_exception_handlers
 
         app = FastAPI()
@@ -444,9 +446,10 @@ class TestUnhandledExceptionApi:
         def boom() -> None:
             raise RuntimeError("explode")
 
-        with caplog.at_level(logging.ERROR, logger="tummytime.errors"):
+        with patch("tummytime.exception_handlers.logger") as err_log:
             client = TestClient(app, raise_server_exceptions=False)
             resp = client.get("/boom")
         assert resp.status_code == 500
         assert resp.json() == {"detail": "Internal server error"}
-        assert any("Unhandled error" in record.getMessage() for record in caplog.records)
+        assert err_log.exception.called
+        assert "Unhandled error" in err_log.exception.call_args[0][0]

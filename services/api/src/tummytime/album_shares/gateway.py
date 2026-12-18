@@ -56,8 +56,15 @@ class AlbumShareGateway:
             .where(Milestone.baby_id == baby_id, MilestoneMedia.id == media_id)
         )
 
+    def add_entity(self, obj: object) -> None:
+        self._db.add(obj)
+
     def commit(self) -> None:
         self._db.commit()
 
     def refresh(self, obj: object) -> None:
+        self._db.refresh(obj)
+
+    def commit_refresh(self, obj: object) -> None:
+        self._db.commit()
         self._db.refresh(obj)
