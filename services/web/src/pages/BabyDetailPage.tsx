@@ -136,10 +136,13 @@ function MilestoneMediaGallery({
   babyId,
   milestone,
   onChanged,
+  editMode = false,
 }: {
   babyId: number
   milestone: Milestone
   onChanged: () => Promise<void>
+  /** Reorder / delete / album / upload chrome — only while the parent event is editing. */
+  editMode?: boolean
 }) {
   const { t } = useTranslation()
   const toast = useToast()
@@ -294,126 +297,132 @@ function MilestoneMediaGallery({
                 {!inAlbum && (
                   <span className="milestone-media-album-badge">{t('mediaAlbumExcludedBadge')}</span>
                 )}
-                <div className="milestone-media-order">
-                  <button
-                    type="button"
-                    className="milestone-media-order-btn"
-                    onClick={() => void onMove(item, -1)}
-                    disabled={busy || index === 0}
-                    aria-label={t('moveMediaEarlier')}
-                  >
-                    <Icon name="chevronLeft" size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className="milestone-media-order-btn"
-                    onClick={() => void onMove(item, 1)}
-                    disabled={busy || index === media.length - 1}
-                    aria-label={t('moveMediaLater')}
-                  >
-                    <Icon name="chevronRight" size={14} />
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  className={[
-                    'milestone-media-album-toggle',
-                    inAlbum ? 'is-included' : 'is-excluded',
-                  ].join(' ')}
-                  onClick={() => void onToggleAlbum(item)}
-                  disabled={busy}
-                  aria-pressed={inAlbum}
-                  aria-label={inAlbum ? t('excludeMediaFromAlbum') : t('includeMediaInAlbum')}
-                  title={inAlbum ? t('excludeMediaFromAlbum') : t('includeMediaInAlbum')}
-                >
-                  <Icon name="book" size={14} />
-                </button>
-                <button
-                  type="button"
-                  className="milestone-media-remove"
-                  onClick={() => void onRemove(item)}
-                  disabled={busy}
-                  aria-label={t('removeMilestoneMedia')}
-                >
-                  <Icon name="trash" size={14} />
-                </button>
+                {editMode && (
+                  <>
+                    <div className="milestone-media-order">
+                      <button
+                        type="button"
+                        className="milestone-media-order-btn"
+                        onClick={() => void onMove(item, -1)}
+                        disabled={busy || index === 0}
+                        aria-label={t('moveMediaEarlier')}
+                      >
+                        <Icon name="chevronLeft" size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="milestone-media-order-btn"
+                        onClick={() => void onMove(item, 1)}
+                        disabled={busy || index === media.length - 1}
+                        aria-label={t('moveMediaLater')}
+                      >
+                        <Icon name="chevronRight" size={14} />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className={[
+                        'milestone-media-album-toggle',
+                        inAlbum ? 'is-included' : 'is-excluded',
+                      ].join(' ')}
+                      onClick={() => void onToggleAlbum(item)}
+                      disabled={busy}
+                      aria-pressed={inAlbum}
+                      aria-label={inAlbum ? t('excludeMediaFromAlbum') : t('includeMediaInAlbum')}
+                      title={inAlbum ? t('excludeMediaFromAlbum') : t('includeMediaInAlbum')}
+                    >
+                      <Icon name="book" size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="milestone-media-remove"
+                      onClick={() => void onRemove(item)}
+                      disabled={busy}
+                      aria-label={t('removeMilestoneMedia')}
+                    >
+                      <Icon name="trash" size={14} />
+                    </button>
+                  </>
+                )}
               </div>
             )
           })}
         </div>
       )}
-      <div className="milestone-media-actions">
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*,video/*,audio/*"
-          multiple
-          hidden
-          disabled={busy}
-          onChange={(e) => void onPick(e)}
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          icon="upload"
-          busy={busy}
-          onClick={() => {
-            if (!busy) inputRef.current?.click()
-          }}
-        >
-          {upload ? t('mediaUploading') : t('attachMilestoneMedia')}
-        </Button>
-        {upload && (
-          <div
-            className="milestone-media-upload"
-            role="status"
-            aria-live="polite"
-            aria-busy="true"
+      {editMode && (
+        <div className="milestone-media-actions">
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/*,video/*,audio/*"
+            multiple
+            hidden
+            disabled={busy}
+            onChange={(e) => void onPick(e)}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            icon="upload"
+            busy={busy}
+            onClick={() => {
+              if (!busy) inputRef.current?.click()
+            }}
           >
-            <span className="spinner" aria-hidden="true" />
-            <div className="milestone-media-upload-body">
-              <p className="milestone-media-upload-label">
-                {upload.phase === 'preparing'
-                  ? t('mediaUploadPreparing')
-                  : t('mediaUploadUploading')}
-                {upload.total > 1
-                  ? ` · ${t('mediaUploadFileOf', {
-                      current: upload.index + 1,
-                      total: upload.total,
-                    })}`
-                  : null}
-              </p>
-              <div
-                className="milestone-media-upload-track"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={uploadPercent}
-                aria-label={t('mediaUploading')}
-              >
+            {upload ? t('mediaUploading') : t('attachMilestoneMedia')}
+          </Button>
+          {upload && (
+            <div
+              className="milestone-media-upload"
+              role="status"
+              aria-live="polite"
+              aria-busy="true"
+            >
+              <span className="spinner" aria-hidden="true" />
+              <div className="milestone-media-upload-body">
+                <p className="milestone-media-upload-label">
+                  {upload.phase === 'preparing'
+                    ? t('mediaUploadPreparing')
+                    : t('mediaUploadUploading')}
+                  {upload.total > 1
+                    ? ` · ${t('mediaUploadFileOf', {
+                        current: upload.index + 1,
+                        total: upload.total,
+                      })}`
+                    : null}
+                </p>
                 <div
-                  className={[
-                    'milestone-media-upload-fill',
-                    uploadPercent === 0 &&
-                      (upload.phase === 'preparing' || upload.ratio == null) &&
-                      'is-indeterminate',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  style={
-                    uploadPercent === 0 &&
-                    (upload.phase === 'preparing' || upload.ratio == null)
-                      ? undefined
-                      : { width: `${Math.max(uploadPercent, 2)}%` }
-                  }
-                />
+                  className="milestone-media-upload-track"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={uploadPercent}
+                  aria-label={t('mediaUploading')}
+                >
+                  <div
+                    className={[
+                      'milestone-media-upload-fill',
+                      uploadPercent === 0 &&
+                        (upload.phase === 'preparing' || upload.ratio == null) &&
+                        'is-indeterminate',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    style={
+                      uploadPercent === 0 &&
+                      (upload.phase === 'preparing' || upload.ratio == null)
+                        ? undefined
+                        : { width: `${Math.max(uploadPercent, 2)}%` }
+                    }
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        )}
-        {!upload && <p className="field-hint">{t('milestoneMediaHint')}</p>}
-      </div>
+          )}
+          {!upload && <p className="field-hint">{t('milestoneMediaHint')}</p>}
+        </div>
+      )}
       {preview && mediaKind(preview.content_type) === 'image' && (
         <div
           className="milestone-media-lightbox"
@@ -1350,7 +1359,12 @@ export function BabyDetailPage() {
                           {note && <p className="milestone-timeline-notes">{note}</p>}
                         </>
                       )}
-                      <MilestoneMediaGallery babyId={id} milestone={m} onChanged={load} />
+                      <MilestoneMediaGallery
+                        babyId={id}
+                        milestone={m}
+                        onChanged={load}
+                        editMode={isEditing}
+                      />
                     </div>
                   </li>
                 )
