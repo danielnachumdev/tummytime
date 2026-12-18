@@ -35,6 +35,8 @@ class TestMilestoneMedia(BabiesTestCase):
             assert media.original_filename == "first-smile.png"
             assert media.content_url.endswith(f"/media/{media.id}/content")
             assert media.taken_at is None
+            assert media.width == 1
+            assert media.height == 1
             assert media.sort_index == 0
             rows = self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(MilestoneOut)
             assert len(rows) == 1
@@ -70,6 +72,8 @@ class TestMilestoneMedia(BabiesTestCase):
             )
             assert media.taken_at is not None
             assert media.taken_at.isoformat().startswith("2024-06-15T14:30:00")
+            assert media.width == 8
+            assert media.height == 8
             assert media.sort_index == 0
 
     def test_upload_soft_fills_achieved_at_when_null(self, tmp_path, monkeypatch) -> None:

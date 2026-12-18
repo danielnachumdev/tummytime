@@ -23,7 +23,15 @@ import {
   ALBUM_EXPORT_OPTIONS,
   type AlbumExportOptionId,
 } from '../lib/albumExportOptions'
-import { buildAlbumPages, type AlbumMediaSlot, type AlbumPage } from '../lib/albumLayout'
+import {
+  buildAlbumPages,
+  pickAlbumLayout,
+  templatesForSlotCount,
+  type AlbumLayoutId,
+  type AlbumMediaSlot,
+  type AlbumMilestonePage,
+  type AlbumPage,
+} from '../lib/albumLayout'
 import './BabyAlbumPage.css'
 
 /** Keep the Share & export menu inside the visual viewport on narrow screens. */
@@ -99,6 +107,7 @@ export function BabyAlbumPage() {
   const exportMenuId = useId()
   const rtl = i18n.dir(i18n.language) === 'rtl'
   const [exportMenuPlacement, setExportMenuPlacement] = useState<MenuPlacement | null>(null)
+  const [layoutBusy, setLayoutBusy] = useState(false)
   const anyExportBusy = exportBusy || mcpBusy
 
   async function exportLupa() {
@@ -206,6 +215,35 @@ export function BabyAlbumPage() {
   const pages = useMemo<AlbumPage[]>(() => (baby ? buildAlbumPages(baby, milestones) : []), [baby, milestones])
   const total = pages.length
   const current = total ? Math.min(pageIndex, total - 1) : 0
+  const currentPage = total ? pages[current] : null
+  const layoutPage =
+    currentPage?.type === 'milestone' && currentPage.slots.some((s) => s.kind !== 'empty')
+      ? currentPage
+      : null
+
+  async function setPageLayout(page: AlbumMilestonePage, next: AlbumLayoutId | null) {
+    setLayoutBusy(true)
+    try {
+      const updated = await api.updateMilestone(id, page.milestoneId, { album_layout: next })
+      setMilestones((rows) => rows.map((m) => (m.id === updated.id ? updated : m)))
+    } catch (err) {
+      toast({ message: errorMessage(err, t('genericError')), tone: 'error' })
+    } finally {
+      setLayoutBusy(false)
+    }
+  }
+
+  function cycleLayout(page: AlbumMilestonePage, direction: -1 | 1) {
+    const mediaSlots = page.slots.filter((s): s is AlbumMediaSlot => s.kind !== 'empty')
+    const options = templatesForSlotCount(mediaSlots.length)
+    if (!options.length) return
+    const autoId = pickAlbumLayout({ slots: mediaSlots, overrideId: null })
+    const ids = options.map((o) => o.id)
+    const currentId = page.layoutOverridden ? page.layout : autoId
+    const idx = Math.max(0, ids.indexOf(currentId))
+    const next = ids[(idx + direction + ids.length) % ids.length]
+    void setPageLayout(page, next)
+  }
 
   useLayoutEffect(() => {
     if (!exportMenuOpen) {
@@ -380,6 +418,48 @@ export function BabyAlbumPage() {
           ) : (
             <p className="album-export-hint">{t('albumLupaOnlineOpenFallback')}</p>
           )}
+        </div>
+      )}
+
+      {layoutPage && (
+        <div className="album-layout-bar" role="group" aria-label={t('albumLayoutLabel')}>
+          <span className="album-layout-bar-label">{t('albumLayoutLabel')}</span>
+          <div className="album-layout-bar-controls">
+            <Button
+              variant={layoutPage.layoutOverridden ? 'secondary' : 'primary'}
+              size="sm"
+              disabled={layoutBusy}
+              onClick={() => void setPageLayout(layoutPage, null)}
+            >
+              {t('albumLayoutAuto')}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="chevronLeft"
+              iconOnly
+              disabled={layoutBusy || templatesForSlotCount(
+                layoutPage.slots.filter((s) => s.kind !== 'empty').length,
+              ).length < 2}
+              aria-label={t('albumLayoutPrev')}
+              onClick={() => cycleLayout(layoutPage, -1)}
+            />
+            <span className="album-layout-bar-name" aria-live="polite">
+              {t(`albumLayout_${layoutPage.layout}`)}
+              {!layoutPage.layoutOverridden ? ` · ${t('albumLayoutAuto')}` : ''}
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="chevronRight"
+              iconOnly
+              disabled={layoutBusy || templatesForSlotCount(
+                layoutPage.slots.filter((s) => s.kind !== 'empty').length,
+              ).length < 2}
+              aria-label={t('albumLayoutNext')}
+              onClick={() => cycleLayout(layoutPage, 1)}
+            />
+          </div>
         </div>
       )}
 

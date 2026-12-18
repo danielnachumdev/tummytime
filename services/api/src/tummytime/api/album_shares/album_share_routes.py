@@ -64,6 +64,8 @@ def _media_out(raw_token: str, media: MilestoneMedia) -> MilestoneMediaOut:
         original_filename=media.original_filename,
         content_url=_public_media_url(raw_token, media.id),
         taken_at=media.taken_at,
+        width=media.width,
+        height=media.height,
         sort_index=media.sort_index,
         include_in_album=media.include_in_album,
         created_at=media.created_at,
@@ -84,6 +86,7 @@ def _milestone_out(raw_token: str, milestone: Milestone) -> MilestoneOut:
         title=milestone.title,
         achieved_at=milestone.achieved_at,
         notes=milestone.notes,
+        album_layout=milestone.album_layout,
         media=[_media_out(raw_token, row) for row in media_rows],
     )
 

@@ -262,6 +262,9 @@ export type MilestoneMedia = {
   original_filename: string | null
   content_url: string
   taken_at: string | null
+  /** Display size after EXIF orientation; null for video/audio or unknown. */
+  width: number | null
+  height: number | null
   sort_index: number
   /** When false, stays on the milestone but is omitted from album preview/exports. */
   include_in_album: boolean
@@ -278,6 +281,8 @@ export type Milestone = {
   title: string
   achieved_at: string | null
   notes: string | null
+  /** Parent album page layout override; null = auto-pick from photo shapes. */
+  album_layout: string | null
   media: MilestoneMedia[]
 }
 
@@ -727,7 +732,12 @@ export const api = {
   updateMilestone: (
     babyId: number,
     id: number,
-    body: { title?: string; achieved_at?: string | null; notes?: string | null },
+    body: {
+      title?: string
+      achieved_at?: string | null
+      notes?: string | null
+      album_layout?: string | null
+    },
   ) =>
     request<Milestone>(`/api/babies/${babyId}/milestones/${id}`, {
       method: 'PATCH',

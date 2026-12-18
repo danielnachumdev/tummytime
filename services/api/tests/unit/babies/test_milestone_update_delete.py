@@ -48,6 +48,30 @@ class TestMilestoneUpdateDelete(BabiesTestCase):
             )
             assert "Title" in str(bad.parse(ErrorBody).detail)
 
+    def test_update_milestone_album_layout(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            mid = self.create_milestone(baby_id, title="Album page", achieved_at="2026-04-01").id
+            listed = self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(MilestoneOut)
+            assert listed[0].album_layout is None
+            set_layout = self.http.patch(
+                f"/api/babies/{baby_id}/milestones/{mid}",
+                json={"album_layout": "pairV"},
+            ).parse(MilestoneOut)
+            assert set_layout.album_layout == "pairV"
+            cleared = self.http.patch(
+                f"/api/babies/{baby_id}/milestones/{mid}",
+                json={"album_layout": None},
+            ).parse(MilestoneOut)
+            assert cleared.album_layout is None
+            bad = self.http.patch(
+                f"/api/babies/{baby_id}/milestones/{mid}",
+                json={"album_layout": "not-a-layout"},
+                expect_status=400,
+            )
+            assert "layout" in str(bad.parse(ErrorBody).detail).lower()
+
     def test_delete_milestone_removes_media_files(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch) as fam:
             baby_id = fam.baby_id
