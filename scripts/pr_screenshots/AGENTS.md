@@ -56,7 +56,8 @@ scripts/pr_screenshots/screenshots.sh --list-shots
 | ---- | ---- | ----- |
 | `login` | `/login` | Logged-out; theme-neutral, once |
 | `register` | `/register` | Logged-out; theme-neutral, once |
-| `home` | `/` | Babies list |
+| `landing` | `/` | Logged-out product landing; theme-neutral, once |
+| `home` | `/` | Signed-in babies list |
 | `babies` | `/` | Alias of `home` |
 | `log` | `/babies/<id>/log` | Needs seed `primary_baby_id` |
 | `growth` | `/babies/<id>` | Baby detail / growth |

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth'
 import { BabiesProvider } from './babies'
@@ -15,19 +14,33 @@ import { BabyRoutinePage } from './pages/BabyRoutinePage'
 import { BabyWrappedPage } from './pages/wrapped'
 import { HomePage } from './pages/HomePage'
 import { InvitePage } from './pages/InvitePage'
+import { LandingPage } from './pages/LandingPage'
 import { MusicPage } from './pages/music'
 import { AdminAccessPage } from './pages/AdminAccessPage'
 import { PublicAlbumSharePage } from './pages/PublicAlbumSharePage'
 import { SettingsPage } from './pages/settings'
 import { TokensPage } from './pages/TokensPage'
 
-function Protected({ children }: { children: ReactNode }) {
+function SignedInApp() {
   const { user, loading } = useAuth()
   if (loading) {
     return <LoadingState fullscreen />
   }
   if (!user) return <Navigate to="/login" replace />
-  return <BabiesProvider key={user.id}>{children}</BabiesProvider>
+  return (
+    <BabiesProvider key={user.id}>
+      <AppLayout />
+    </BabiesProvider>
+  )
+}
+
+function HomeRoute() {
+  const { user, loading } = useAuth()
+  if (loading) {
+    return <LoadingState fullscreen />
+  }
+  if (!user) return <LandingPage />
+  return <SignedInApp />
 }
 
 export default function App() {
@@ -37,14 +50,10 @@ export default function App() {
       <Route path="/register" element={<AuthPage mode="register" />} />
       <Route path="/invite/:token" element={<InvitePage />} />
       <Route path="/share/album/:token" element={<PublicAlbumSharePage />} />
-      <Route
-        element={
-          <Protected>
-            <AppLayout />
-          </Protected>
-        }
-      >
-        <Route path="/" element={<HomePage />} />
+      <Route path="/" element={<HomeRoute />}>
+        <Route index element={<HomePage />} />
+      </Route>
+      <Route element={<SignedInApp />}>
         <Route path="/babies/:babyId" element={<BabyDetailPage />} />
         <Route path="/babies/:babyId/log" element={<BabyLogPage />} />
         <Route path="/babies/:babyId/week" element={<BabyWeekSheetPage />} />

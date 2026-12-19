@@ -11,7 +11,8 @@
 # Built-in shot names → paths (see --list-shots for the live table):
 #   login          /login                 (logged-out; theme-neutral, once)
 #   register       /register              (logged-out; theme-neutral, once)
-#   home           /                      (babies list)
+#   landing        /                      (logged-out product landing; theme-neutral, once)
+#   home           /                      (signed-in babies list)
 #   babies         /                      (alias of home)
 #   log            /babies/<id>/log       (needs seed primary_baby_id)
 #   growth         /babies/<id>           (baby detail / growth; needs seed id)
@@ -80,6 +81,7 @@ Built-in --shots catalog (pick only surfaces this PR changes):
   --------------  --------------------------------
   login           /login
   register        /register
+  landing         /                          (logged-out)
   home            /
   babies          /                          (alias of home)
   log             /babies/${id_path}/log
@@ -104,7 +106,7 @@ EOF
 }
 
 builtin_shot_names() {
-  echo "login register home babies log growth baby-detail week album firsts growth-story wrapped routine music settings tokens admin"
+  echo "login register landing home babies log growth baby-detail week album firsts growth-story wrapped routine music settings tokens admin"
 }
 
 is_baby_scoped() {
@@ -265,6 +267,7 @@ path_for_shot() {
 IFS=',' read -r -a SHOT_NAMES <<<"$SHOTS_CSV"
 NEED_LOGIN_PAGE=0
 NEED_REGISTER_PAGE=0
+NEED_LANDING_PAGE=0
 NEED_AUTH=0
 ROUTES=()
 for name in "${SHOT_NAMES[@]}"; do
@@ -275,6 +278,10 @@ for name in "${SHOT_NAMES[@]}"; do
   fi
   if [[ "$name" == "register" ]]; then
     NEED_REGISTER_PAGE=1
+    continue
+  fi
+  if [[ "$name" == "landing" ]]; then
+    NEED_LANDING_PAGE=1
     continue
   fi
   if is_baby_scoped "$name" && [[ -z "$BABY_ID" ]]; then
@@ -326,6 +333,9 @@ login_spa() {
     && ! ab snapshot -i 2>/dev/null | grep -Eqi 'Welcome back|ברוכים השבים|Log in|התחברות'; then
     return 0
   fi
+  # Signed-out `/` is the product landing page; the login form lives at `/login`.
+  ab open "$WEB/login" >/dev/null
+  ab wait 1500 >/dev/null
   prefer_english_ui
   local snap
   snap=$(ab snapshot -i 2>/dev/null || true)
@@ -362,6 +372,12 @@ if [[ "$NEED_REGISTER_PAGE" -eq 1 ]]; then
   capture_logged_out /register
   ab screenshot --full "$OUT/register.png" >/dev/null
   echo "wrote $OUT/register.png"
+fi
+
+if [[ "$NEED_LANDING_PAGE" -eq 1 ]]; then
+  capture_logged_out /
+  ab screenshot --full "$OUT/landing.png" >/dev/null
+  echo "wrote $OUT/landing.png"
 fi
 
 if [[ "$NEED_AUTH" -eq 1 ]]; then

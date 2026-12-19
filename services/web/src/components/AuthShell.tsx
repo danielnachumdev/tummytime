@@ -18,7 +18,7 @@ export function AuthShell({ title, subtitle, footer, children }: Props) {
   return (
     <div className="auth-shell">
       <div className="auth-topline">
-        <Brand static />
+        <Brand />
         <LanguageToggle />
       </div>
       <div className="auth-grid">
