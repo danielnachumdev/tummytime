@@ -1,3 +1,5 @@
+import { uiString } from './uiString'
+
 /** Match API `AVATAR_MAX_BYTES` / nginx `client_max_body_size 5m`. */
 export const AVATAR_UPLOAD_MAX_BYTES = 5 * 1024 * 1024
 
@@ -18,7 +20,7 @@ function canvasToBlob(
   }
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Image encode failed'))),
+      (blob) => (blob ? resolve(blob) : reject(new Error(uiString('imageEncodeFailed')))),
       type,
       quality,
     )
@@ -35,7 +37,7 @@ function drawScaled(
   if (typeof OffscreenCanvas !== 'undefined') {
     const canvas = new OffscreenCanvas(w, h)
     const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('Canvas unavailable')
+    if (!ctx) throw new Error(uiString('canvasUnavailable'))
     ctx.drawImage(source, 0, 0, w, h)
     return canvas
   }
@@ -43,7 +45,7 @@ function drawScaled(
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Canvas unavailable')
+  if (!ctx) throw new Error(uiString('canvasUnavailable'))
   ctx.drawImage(source, 0, 0, w, h)
   return canvas
 }
@@ -78,5 +80,5 @@ export async function compressImageIfTooLarge(
   } finally {
     bitmap.close()
   }
-  throw new Error('Image is still too large after compression')
+  throw new Error(uiString('imageCompressFailed'))
 }

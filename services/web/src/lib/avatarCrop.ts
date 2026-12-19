@@ -1,3 +1,5 @@
+import { uiString } from './uiString'
+
 /** Pure helpers for square avatar crop (pan + zoom). */
 
 export const AVATAR_CROP_OUTPUT_SIZE = 512
@@ -89,7 +91,7 @@ function canvasToBlob(
   }
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Image encode failed'))),
+      (blob) => (blob ? resolve(blob) : reject(new Error(uiString('imageEncodeFailed')))),
       type,
       quality,
     )
@@ -111,7 +113,7 @@ function naturalSize(
   if (typeof OffscreenCanvas !== 'undefined' && source instanceof OffscreenCanvas) {
     return { width: source.width, height: source.height }
   }
-  throw new Error('Unsupported image source')
+  throw new Error(uiString('imageUnsupported'))
 }
 
 /**
@@ -130,7 +132,7 @@ export async function exportCroppedAvatarFile(
   },
 ): Promise<File> {
   const { width: imageWidth, height: imageHeight } = naturalSize(source)
-  if (imageWidth < 1 || imageHeight < 1) throw new Error('Image has no dimensions')
+  if (imageWidth < 1 || imageHeight < 1) throw new Error(uiString('imageNoDimensions'))
 
   const outputSize = opts.outputSize ?? AVATAR_CROP_OUTPUT_SIZE
   const { sx, sy, sw, sh } = sourceCropRect(
@@ -151,7 +153,7 @@ export async function exportCroppedAvatarFile(
     canvas.height = outputSize
   }
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Canvas unavailable')
+  if (!ctx) throw new Error(uiString('canvasUnavailable'))
   ctx.drawImage(source, sx, sy, sw, sh, 0, 0, outputSize, outputSize)
 
   const blob = await canvasToBlob(canvas, 'image/jpeg', 0.92)

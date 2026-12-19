@@ -738,5 +738,16 @@
   "routineShowDetail": "Show how-to",
   "routineHideDetail": "Hide how-to",
   "categorySensory": "Sensory",
-  "categoryCare": "Care"
+  "categoryCare": "Care",
+  "staleBuildNotice": "A newer Tummytime build is live — reload the page to update.",
+  "uploadFailed": "Upload failed",
+  "uploadInvalidResponse": "Invalid upload response",
+  "networkError": "Network error",
+  "uploadCancelled": "Upload cancelled",
+  "imageCompressFailed": "Image is still too large after compression",
+  "imageEncodeFailed": "Image encode failed",
+  "canvasUnavailable": "Canvas unavailable",
+  "imageExportFailed": "Could not export image",
+  "imageUnsupported": "Unsupported image source",
+  "imageNoDimensions": "Image has no dimensions"
 }

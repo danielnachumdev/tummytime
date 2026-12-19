@@ -20,19 +20,9 @@ from tummytime.models import (
     PushSubscription,
     User,
 )
+from tummytime.notification_copy import NotificationCopy, UserLocale
 
 logger = logging.getLogger(__name__)
-
-_CARE_KIND_LABELS = {
-    "poop": "Poop",
-    "pee": "Pee",
-    "feed_left": "Left feed",
-    "feed_right": "Right feed",
-    "feed_bottle": "Bottle feed",
-    "sleep": "Sleep",
-    "wakeup": "Wakeup",
-    "tummytime": "Tummy time",
-}
 
 
 class VapidKeyStore:
@@ -158,10 +148,6 @@ def notify_care_event_activity(
     action: str = "logged",
 ) -> int:
     """Push co-parent activity updates; never notify the reporter. Returns recipient count."""
-    kind_label = _CARE_KIND_LABELS.get(event.kind, event.kind)
-    verb = "updated" if action == "updated" else "logged"
-    title = f"{baby.name} · {kind_label}"
-    body = f"{reporter.display_name} {verb} a {kind_label.lower()}."
     url = f"/babies/{baby.id}/log"
 
     members = (
@@ -176,6 +162,13 @@ def notify_care_event_activity(
             continue
         if not _activity_updates_enabled(user):
             continue
+        title, body = NotificationCopy.care_activity(
+            baby_name=baby.name,
+            reporter_name=reporter.display_name,
+            kind=event.kind,
+            action=action,
+            locale=UserLocale.for_user(user),
+        )
         notify_user(
             db,
             user_id=user.id,

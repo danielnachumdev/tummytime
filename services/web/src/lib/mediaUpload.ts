@@ -1,3 +1,5 @@
+import { uiString } from './uiString'
+
 /** Progress reported while preparing (compress) or uploading one media file. */
 export type MediaUploadProgress = {
   phase: 'preparing' | 'uploading'
@@ -28,7 +30,7 @@ function parseErrorDetail(statusText: string, bodyText: string): string {
   } catch {
     /* ignore */
   }
-  return bodyText.trim() || statusText || 'Upload failed'
+  return bodyText.trim() || statusText || uiString('uploadFailed')
 }
 
 /**
@@ -66,12 +68,12 @@ export function postMultipartWithProgress<T>(
       try {
         resolve(JSON.parse(text) as T)
       } catch {
-        reject(new Error('Invalid upload response'))
+        reject(new Error(uiString('uploadInvalidResponse')))
       }
     }
 
-    xhr.onerror = () => reject(new Error('Network error'))
-    xhr.onabort = () => reject(new Error('Upload cancelled'))
+    xhr.onerror = () => reject(new Error(uiString('networkError')))
+    xhr.onabort = () => reject(new Error(uiString('uploadCancelled')))
     xhr.send(form)
   })
 }

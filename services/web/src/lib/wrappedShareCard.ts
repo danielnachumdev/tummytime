@@ -4,6 +4,7 @@
  */
 
 import type { WrappedReport } from '../api'
+import { uiString } from './uiString'
 
 type ShareLabels = {
   brand: string
@@ -42,7 +43,7 @@ export function drawWrappedShareCard(
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Canvas unavailable')
+  if (!ctx) throw new Error(uiString('canvasUnavailable'))
 
   const grad = ctx.createLinearGradient(0, 0, 0, height)
   grad.addColorStop(0, '#1f5444')
@@ -116,7 +117,7 @@ export async function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob) resolve(blob)
-      else reject(new Error('Could not export image'))
+      else reject(new Error(uiString('imageExportFailed')))
     }, 'image/png')
   })
 }
