@@ -6,7 +6,7 @@ export function Logo() {
   return <img className="logo" src="/favicon.svg" alt="" width={32} height={32} draggable={false} />
 }
 
-/** Logo + wordmark. Links home unless `static` (e.g. signed-out shells). */
+/** Logo + wordmark. Links home unless `static`. */
 export function Brand({ static: isStatic = false }: { static?: boolean }) {
   const { t } = useTranslation()
   const content = (

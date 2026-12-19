@@ -67,6 +67,7 @@ describe('page chrome', () => {
       </MemoryRouter>,
     )
     expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: 'Tummytime' }).length).toBeGreaterThan(0)
     expect(screen.getByRole('img', { name: 'Avatar for Demo Baby' })).toBeTruthy()
     expect(document.querySelector('img[src="/demo.jpg"]')).toBeTruthy()
   })
