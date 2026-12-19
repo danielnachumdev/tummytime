@@ -31,7 +31,7 @@ jobs:
       sync-args: "--group dev"
       # Meta (import-graph / bootstrap) first so cold-import failures fail fast
       # before the full unit suite; ignore meta on the second pass to avoid double-run.
-      pytest-command: "sh -c 'ruff check src tests && pytest tests/unit/meta && pytest --ignore=tests/unit/meta'"
+      pytest-command: "sh -c 'ruff check src tests && pytest tests/unit/meta -n0 --no-cov && pytest --ignore=tests/unit/meta'"
       paths: |
         services/api/**
 
