@@ -1,4 +1,5 @@
 import { api } from '../api'
+import { uiString } from './uiString'
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
@@ -29,9 +30,9 @@ export function pushSupported(): boolean {
 }
 
 export async function enableWebPush(): Promise<void> {
-  if (!pushSupported()) throw new Error('Web Push is not supported')
+  if (!pushSupported()) throw new Error(uiString('pushUnsupported'))
   const permission = await Notification.requestPermission()
-  if (permission !== 'granted') throw new Error('Notification permission was not granted')
+  if (permission !== 'granted') throw new Error(uiString('pushDenied'))
   const registration = await navigator.serviceWorker.ready
   const { public_key: publicKey } = await api.vapidPublicKey()
   const existing = await registration.pushManager.getSubscription()

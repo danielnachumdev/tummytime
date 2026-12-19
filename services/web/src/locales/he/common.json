@@ -738,5 +738,16 @@
   "routineShowDetail": "הצגת איך לעשות",
   "routineHideDetail": "הסתרת איך לעשות",
   "categorySensory": "חושי",
-  "categoryCare": "טיפול"
+  "categoryCare": "טיפול",
+  "staleBuildNotice": "גרסה חדשה של Tummytime זמינה — רעננו את הדף כדי לעדכן.",
+  "uploadFailed": "ההעלאה נכשלה",
+  "uploadInvalidResponse": "תגובת העלאה לא תקינה",
+  "networkError": "שגיאת רשת",
+  "uploadCancelled": "ההעלאה בוטלה",
+  "imageCompressFailed": "התמונה עדיין גדולה מדי אחרי הדחיסה",
+  "imageEncodeFailed": "קידוד התמונה נכשל",
+  "canvasUnavailable": "לוח הציור אינו זמין",
+  "imageExportFailed": "לא ניתן לייצא את התמונה",
+  "imageUnsupported": "מקור תמונה לא נתמך",
+  "imageNoDimensions": "לתמונה אין מידות"
 }

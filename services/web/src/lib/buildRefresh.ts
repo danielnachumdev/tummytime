@@ -11,6 +11,8 @@
  * Pattern adapted from raft ``src/spa/src/shared/api/buildRefresh.ts``.
  */
 
+import { uiString } from './uiString'
+
 export const BUILD_HEADER = 'X-Tummytime-Build'
 const ATTEMPT_KEY = 'tummytime-build-refresh-for'
 const NOTICE_MS = 20_000
@@ -143,7 +145,7 @@ function showStaleNotice(): void {
   const el = doc.createElement('div')
   el.id = 'tummytime-stale-build-notice'
   el.setAttribute('role', 'status')
-  el.textContent = 'A newer Tummytime build is live — reload the page to update.'
+  el.textContent = uiString('staleBuildNotice')
   el.style.cssText =
     'position:fixed;z-index:9999;left:1rem;right:1rem;bottom:1rem;padding:0.75rem 1rem;' +
     'border-radius:0.75rem;background:#1f3d34;color:#f3f6f4;font:500 0.9rem/1.4 system-ui,sans-serif;' +

@@ -77,7 +77,13 @@ export function HomePage() {
     return () => {
       cancelled = true
     }
-  }, [babyId, user?.preferences?.nudges_enabled, user?.preferences?.nudges_in_app])
+  }, [
+    babyId,
+    i18n.language,
+    user?.preferences?.locale,
+    user?.preferences?.nudges_enabled,
+    user?.preferences?.nudges_in_app,
+  ])
 
   function dismissNudge(key: string) {
     setDismissed((prev) => {

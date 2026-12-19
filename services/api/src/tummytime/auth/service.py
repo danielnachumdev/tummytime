@@ -14,6 +14,7 @@ from tummytime.auth.rbac.rbac_service import RbacService
 from tummytime.care_nudges import collect_active_nudges, nudge_prefs
 from tummytime.config import get_settings
 from tummytime.models import Family, FamilyInvite, FamilyMembership, User
+from tummytime.notification_copy import UserLocale
 from tummytime.reminder_engine import ensure_default_rules
 from tummytime.schemas import (
     AcceptInviteBody,
@@ -122,7 +123,10 @@ class AuthService:
         if membership is None:
             return CareNudgesOut(nudges=[])
         active = collect_active_nudges(
-            self._db, family_id=membership.family_id, prefs=prefs
+            self._db,
+            family_id=membership.family_id,
+            prefs=prefs,
+            locale=UserLocale.for_user(user),
         )
         return CareNudgesOut(
             nudges=[

@@ -316,6 +316,7 @@ class TestNudgeApi(CareTestCase):
             patched = self.http.patch(
                 "/api/me/preferences",
                 json={
+                    "locale": "en",
                     "nudges_enabled": True,
                     "nudges_in_app": True,
                     "nudge_feed_gap": True,

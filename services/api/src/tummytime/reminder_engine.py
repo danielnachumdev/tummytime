@@ -13,7 +13,9 @@ from tummytime.models import (
     Measurement,
     ReminderRule,
     Tip,
+    User,
 )
+from tummytime.notification_copy import NotificationCopy, UserLocale
 from tummytime.push import notify_user
 
 logger = logging.getLogger(__name__)
@@ -37,13 +39,14 @@ def _in_quiet_hours(now: datetime, start: int | None, end: int | None) -> bool:
     return hour >= start or hour < end
 
 
-def _family_user_ids(db: Session, family_id: int) -> list[int]:
+def _family_users(db: Session, family_id: int) -> list[User]:
     rows = (
-        db.query(FamilyMembership.user_id)
+        db.query(User)
+        .join(FamilyMembership, FamilyMembership.user_id == User.id)
         .filter(FamilyMembership.family_id == family_id)
         .all()
     )
-    return [r[0] for r in rows]
+    return list(rows)
 
 
 def _last_event_at(db: Session, baby_id: int, kinds: tuple[str, ...]) -> datetime | None:
@@ -95,88 +98,144 @@ def _babies_for_rule(db: Session, rule: ReminderRule) -> list[Baby]:
 
 
 def _maybe_fire(db: Session, rule: ReminderRule, baby: Baby, now: datetime) -> bool:
-    title = ""
-    body = ""
-    url = f"/babies/{baby.id}"
-    kind = rule.kind
-
-    if kind == "feed_gap":
-        threshold = rule.threshold_hours if rule.threshold_hours is not None else 3.0
-        hours = _hours_since(_last_event_at(db, baby.id, FEED_KINDS), now)
-        if hours is None or hours < threshold:
-            return False
-        title = f"Feeding reminder · {baby.name}"
-        body = f"Last feed was about {hours:.1f} hours ago."
-        url = f"/babies/{baby.id}/log"
-    elif kind == "diaper_gap":
-        threshold = rule.threshold_hours if rule.threshold_hours is not None else 4.0
-        hours = _hours_since(_last_event_at(db, baby.id, DIAPER_KINDS), now)
-        if hours is None or hours < threshold:
-            return False
-        title = f"Diaper reminder · {baby.name}"
-        body = f"Last diaper was about {hours:.1f} hours ago."
-        url = f"/babies/{baby.id}/log"
-    elif kind == "daily_tip":
-        if rule.last_fired_at:
-            last = rule.last_fired_at
-            if last.tzinfo is None:
-                last = last.replace(tzinfo=UTC)
-            if (now - last).total_seconds() < 20 * 3600:
-                return False
-        age = baby_age_days(baby.birth_date)
-        tip = (
-            db.query(Tip)
-            .filter(Tip.days_from <= age, Tip.days_to >= age)
-            .order_by(Tip.days_from.desc())
-            .first()
-        )
-        if tip is None:
-            return False
-        title = tip.title_en
-        body = tip.body_en
-        url = f"/babies/{baby.id}/tips"
-    elif kind == "measurement_cadence":
-        cadence = rule.cadence_days if rule.cadence_days is not None else 7
-        last_m = (
-            db.query(Measurement)
-            .filter(Measurement.baby_id == baby.id)
-            .order_by(Measurement.recorded_at.desc())
-            .first()
-        )
-        if last_m is not None:
-            recorded = last_m.recorded_at
-            if recorded.tzinfo is None:
-                recorded = recorded.replace(tzinfo=UTC)
-            if (now - recorded).days < cadence:
-                return False
-        title = f"Measure {baby.name}"
-        body = f"Time for a weight/height check (every {cadence} days)."
-        url = f"/babies/{baby.id}/growth"
-    elif kind == "custom":
-        if rule.fire_at is None:
-            return False
-        fire_at = rule.fire_at
-        if fire_at.tzinfo is None:
-            fire_at = fire_at.replace(tzinfo=UTC)
-        if now < fire_at:
-            return False
-        if rule.last_fired_at is not None:
-            return False
-        title = rule.custom_title or "Reminder"
-        body = rule.custom_body or ""
-    else:
+    hit = _reminder_hit(db, rule, baby, now)
+    if hit is None:
         return False
-
-    for user_id in _family_user_ids(db, rule.family_id):
+    url, hours, cadence, tip = hit
+    for user in _family_users(db, rule.family_id):
+        title, body = _reminder_copy(rule, baby, user, hours=hours, cadence=cadence, tip=tip)
         notify_user(
             db,
-            user_id=user_id,
-            kind=kind,
+            user_id=user.id,
+            kind=rule.kind,
             title=title,
             body=body,
             url=url,
         )
     return True
+
+
+def _reminder_hit(
+    db: Session, rule: ReminderRule, baby: Baby, now: datetime
+) -> tuple[str, float | None, int | None, Tip | None] | None:
+    kind = rule.kind
+    if kind == "feed_gap":
+        return _gap_hit(db, baby, now, FEED_KINDS, rule.threshold_hours, 3.0)
+    if kind == "diaper_gap":
+        return _gap_hit(db, baby, now, DIAPER_KINDS, rule.threshold_hours, 4.0)
+    if kind == "daily_tip":
+        return _daily_tip_hit(db, rule, baby, now)
+    if kind == "measurement_cadence":
+        return _measurement_hit(db, rule, baby, now)
+    if kind == "custom":
+        return _custom_hit(rule, baby, now)
+    return None
+
+
+def _gap_hit(
+    db: Session,
+    baby: Baby,
+    now: datetime,
+    kinds: tuple[str, ...],
+    threshold_hours: float | None,
+    default_hours: float,
+) -> tuple[str, float | None, int | None, Tip | None] | None:
+    threshold = threshold_hours if threshold_hours is not None else default_hours
+    hours = _hours_since(_last_event_at(db, baby.id, kinds), now)
+    if hours is None or hours < threshold:
+        return None
+    return f"/babies/{baby.id}/log", hours, None, None
+
+
+def _daily_tip_hit(
+    db: Session, rule: ReminderRule, baby: Baby, now: datetime
+) -> tuple[str, float | None, int | None, Tip | None] | None:
+    if rule.last_fired_at:
+        last = rule.last_fired_at
+        if last.tzinfo is None:
+            last = last.replace(tzinfo=UTC)
+        if (now - last).total_seconds() < 20 * 3600:
+            return None
+    age = baby_age_days(baby.birth_date)
+    tip = (
+        db.query(Tip)
+        .filter(Tip.days_from <= age, Tip.days_to >= age)
+        .order_by(Tip.days_from.desc())
+        .first()
+    )
+    if tip is None:
+        return None
+    return f"/babies/{baby.id}/tips", None, None, tip
+
+
+def _measurement_hit(
+    db: Session, rule: ReminderRule, baby: Baby, now: datetime
+) -> tuple[str, float | None, int | None, Tip | None] | None:
+    cadence = rule.cadence_days if rule.cadence_days is not None else 7
+    last_m = (
+        db.query(Measurement)
+        .filter(Measurement.baby_id == baby.id)
+        .order_by(Measurement.recorded_at.desc())
+        .first()
+    )
+    if last_m is not None:
+        recorded = last_m.recorded_at
+        if recorded.tzinfo is None:
+            recorded = recorded.replace(tzinfo=UTC)
+        if (now - recorded).days < cadence:
+            return None
+    return f"/babies/{baby.id}/growth", None, cadence, None
+
+
+def _custom_hit(
+    rule: ReminderRule, baby: Baby, now: datetime
+) -> tuple[str, float | None, int | None, Tip | None] | None:
+    if rule.fire_at is None:
+        return None
+    fire_at = rule.fire_at
+    if fire_at.tzinfo is None:
+        fire_at = fire_at.replace(tzinfo=UTC)
+    if now < fire_at:
+        return None
+    if rule.last_fired_at is not None:
+        return None
+    return f"/babies/{baby.id}", None, None, None
+
+
+def _reminder_copy(
+    rule: ReminderRule,
+    baby: Baby,
+    user: User,
+    *,
+    hours: float | None,
+    cadence: int | None,
+    tip: Tip | None,
+) -> tuple[str, str]:
+    locale = UserLocale.for_user(user)
+    kind = rule.kind
+    if kind == "feed_gap":
+        return NotificationCopy.feed_gap_reminder(
+            baby_name=baby.name, hours=hours or 0.0, locale=locale
+        )
+    if kind == "diaper_gap":
+        return NotificationCopy.diaper_gap_reminder(
+            baby_name=baby.name, hours=hours or 0.0, locale=locale
+        )
+    if kind == "daily_tip" and tip is not None:
+        return NotificationCopy.daily_tip(
+            title_en=tip.title_en,
+            body_en=tip.body_en,
+            title_he=tip.title_he,
+            body_he=tip.body_he,
+            locale=locale,
+        )
+    if kind == "measurement_cadence":
+        return NotificationCopy.measurement_reminder(
+            baby_name=baby.name, cadence_days=cadence or 7, locale=locale
+        )
+    return NotificationCopy.custom_reminder(
+        title=rule.custom_title, body=rule.custom_body, locale=locale
+    )
 
 
 def ensure_default_rules(db: Session, family_id: int) -> None:

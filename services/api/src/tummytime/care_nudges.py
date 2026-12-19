@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy.orm import Session
 
 from tummytime.models import Baby, CareEvent, FamilyMembership, Measurement, ReminderRule, User
+from tummytime.notification_copy import NotificationCopy, UserLocale
 from tummytime.push import notify_user
 
 logger = logging.getLogger(__name__)
@@ -135,6 +136,7 @@ def collect_active_nudges(
     family_id: int,
     prefs: dict[str, bool],
     now: datetime | None = None,
+    locale: str = UserLocale.DEFAULT,
 ) -> list[ActiveNudge]:
     if not prefs.get("nudges_enabled"):
         return []
@@ -153,14 +155,17 @@ def collect_active_nudges(
             if last is not None:
                 hours = (now - _aware(last)).total_seconds() / 3600.0
                 if hours >= feed_h:
+                    title, body = NotificationCopy.feed_nudge(
+                        baby_name=baby.name, hours=hours, locale=locale
+                    )
                     out.append(
                         ActiveNudge(
                             key=f"feed_gap:{baby.id}",
                             kind="feed_gap",
                             baby_id=baby.id,
                             baby_name=baby.name,
-                            title=f"Feed log gap · {baby.name}",
-                            body=f"No feed logged in about {hours:.1f} hours.",
+                            title=title,
+                            body=body,
                             url=f"/babies/{baby.id}/log",
                         )
                     )
@@ -169,14 +174,17 @@ def collect_active_nudges(
             if last is not None:
                 hours = (now - _aware(last)).total_seconds() / 3600.0
                 if hours >= diaper_h:
+                    title, body = NotificationCopy.diaper_nudge(
+                        baby_name=baby.name, hours=hours, locale=locale
+                    )
                     out.append(
                         ActiveNudge(
                             key=f"diaper_gap:{baby.id}",
                             kind="diaper_gap",
                             baby_id=baby.id,
                             baby_name=baby.name,
-                            title=f"Diaper log gap · {baby.name}",
-                            body=f"No diaper logged in about {hours:.1f} hours.",
+                            title=title,
+                            body=body,
                             url=f"/babies/{baby.id}/log",
                         )
                     )
@@ -185,14 +193,17 @@ def collect_active_nudges(
             if last is not None:
                 days = (now - _aware(last)).total_seconds() / 86400.0
                 if days >= measure_d:
+                    title, body = NotificationCopy.measurement_nudge(
+                        baby_name=baby.name, days=int(days), locale=locale
+                    )
                     out.append(
                         ActiveNudge(
                             key=f"measurement_gap:{baby.id}",
                             kind="measurement_gap",
                             baby_id=baby.id,
                             baby_name=baby.name,
-                            title=f"Growth check-in · {baby.name}",
-                            body=f"No measurement logged in about {int(days)} days.",
+                            title=title,
+                            body=body,
                             url=f"/babies/{baby.id}",
                         )
                     )
@@ -223,7 +234,13 @@ def evaluate_care_nudges(db: Session) -> int:
             last_map = raw.get("nudge_last")
             if not isinstance(last_map, dict):
                 last_map = {}
-            active = collect_active_nudges(db, family_id=family_id, prefs=prefs, now=now)
+            active = collect_active_nudges(
+                db,
+                family_id=family_id,
+                prefs=prefs,
+                now=now,
+                locale=UserLocale.for_user(user),
+            )
             changed = False
             for nudge in active:
                 prev = last_map.get(nudge.key)
