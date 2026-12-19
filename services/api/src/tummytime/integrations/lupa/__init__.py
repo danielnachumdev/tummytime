@@ -1,5 +1,6 @@
 """Lupa Classic Plus `.epb` album export (desktop File → Open path)."""
 
-from .export import AlbumExportInput, AlbumExportMilestone, build_album_epb
+from .album_input import AlbumExportInput, AlbumExportMilestone
+from .epb_builder import LupaEpbBuilder
 
-__all__ = ["AlbumExportInput", "AlbumExportMilestone", "build_album_epb"]
+__all__ = ["AlbumExportInput", "AlbumExportMilestone", "LupaEpbBuilder"]

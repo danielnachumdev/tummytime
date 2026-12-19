@@ -12,8 +12,8 @@ from ...auth.rbac.permissions import Permission
 from ...config import get_settings
 from ...db.models import Baby
 from ...db.session import get_db
-from ...integrations.lupa_mcp.client import LupaMcpError
-from ...integrations.lupa_mcp.oauth import client_metadata_document
+from ...gateways.lupa_mcp import LupaMcpError
+from ...integrations.lupa_mcp.oauth_client import LupaOAuthClient
 from ...integrations.lupa_mcp.service import LupaMcpService
 from ...schemas import AlbumPhotoSummaryOut, LupaAuthorizeOut, LupaStatusOut
 from ...services.milestones import MilestoneService
@@ -35,7 +35,7 @@ def lupa_oauth_client_metadata() -> dict:
 
     No auth — the AS fetches this URL when ``client_id`` is the document URL.
     """
-    return client_metadata_document()
+    return LupaOAuthClient().client_metadata_document()
 
 
 @router.post("/oauth/start", response_model=LupaAuthorizeOut)
@@ -112,9 +112,7 @@ def lupa_album_export(
 ) -> dict:
     """Start Lupa album, upload milestone photos via ticket API, and finish."""
     try:
-        return MilestoneService(db).export_album_lupa_mcp(
-            baby=baby, user_id=ctx.user.id
-        )
+        return MilestoneService(db).export_album_lupa_mcp(baby=baby, user_id=ctx.user.id)
     except LupaMcpError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except (httpx.HTTPError, RuntimeError, OSError, ValueError) as exc:

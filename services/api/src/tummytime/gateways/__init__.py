@@ -7,7 +7,10 @@ from .babies import BabyGateway
 from .base import BaseGateway
 from .care import CareGateway
 from .growth import GrowthGateway
+from .lupa_auth import LupaAuthGateway
+from .lupa_mcp import LupaMcpError, LupaMcpGateway
 from .lupa_oauth import LupaOAuthGateway
+from .lupa_upload import LupaUploadGateway
 from .milestones import MilestoneGateway
 from .music import MusicGateway
 from .reminders import ReminderGateway
@@ -26,7 +29,11 @@ __all__ = [
     "CareGateway",
     "GithubReleasesGateway",
     "GrowthGateway",
+    "LupaAuthGateway",
+    "LupaMcpError",
+    "LupaMcpGateway",
     "LupaOAuthGateway",
+    "LupaUploadGateway",
     "MilestoneGateway",
     "MusicGateway",
     "ReminderGateway",

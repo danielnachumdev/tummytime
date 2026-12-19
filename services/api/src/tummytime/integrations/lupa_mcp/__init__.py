@@ -1,7 +1,7 @@
 """Official Lupa remote MCP (app/online albums) — OAuth + tool calls."""
 
-from .client import LupaMcpError
-from .oauth import client_metadata_document
+from ...gateways.lupa_mcp import LupaMcpError
+from .oauth_client import LupaOAuthClient
 from .service import LupaMcpService
 
-__all__ = ["LupaMcpError", "LupaMcpService", "client_metadata_document"]
+__all__ = ["LupaMcpError", "LupaMcpService", "LupaOAuthClient"]

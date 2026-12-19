@@ -36,7 +36,7 @@ class AlbumTestCase(ApiTestCase):
     @contextmanager
     def mock_lupa_pack(self, return_value: bytes = b"PK\x03\x04demo") -> Iterator[Any]:
         with patch(
-            "tummytime.integrations.album_export.strategies.epb_export.pack_album_epb",
+            "tummytime.integrations.lupa.epb_builder.LupaEpbBuilder.build",
             return_value=return_value,
         ) as mocked:
             yield mocked

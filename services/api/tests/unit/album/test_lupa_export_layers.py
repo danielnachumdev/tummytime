@@ -9,12 +9,10 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from tests.unit.album.base import AlbumTestCase
-from tummytime.integrations.lupa.export import (
-    AlbumExportInput,
-    AlbumExportMilestone,
-    build_album_epb,
-)
-from tummytime.integrations.lupa.zip_crypto import DEFAULT_PASSWORD, verify_epb
+from tummytime.integrations.lupa.album_input import AlbumExportInput, AlbumExportMilestone
+from tummytime.integrations.lupa.epb_builder import LupaEpbBuilder
+from tummytime.integrations.lupa.zip_crypto.epb_archive import LupaEpbArchive
+from tummytime.integrations.lupa.zip_crypto.passwords import DEFAULT_PASSWORD
 
 
 class TestLupaExportAuthn(AlbumTestCase):
@@ -49,7 +47,7 @@ class TestLupaExportAuthz(AlbumTestCase):
 class TestLupaExportApi(AlbumTestCase):
     def test_build_album_epb_round_trip(self, tmp_path: Path) -> None:
         out = tmp_path / "demo-album.epb"
-        build_album_epb(
+        LupaEpbBuilder().build(
             AlbumExportInput(
                 baby_name="Demo Baby",
                 milestones=[
@@ -71,7 +69,7 @@ class TestLupaExportApi(AlbumTestCase):
         )
         assert out.is_file()
         assert out.stat().st_size > 10000
-        verify_epb(out)
+        LupaEpbArchive().verify(out)
         with ZipFile(out, "r") as zf:
             names = set(zf.namelist())
             assert "project.dat" in names
@@ -104,7 +102,9 @@ class TestLupaExportApi(AlbumTestCase):
                 baby_id, title="Social smile", achieved_at=date.today(), notes="demo:export"
             )
 
-            def _fake_build(album: AlbumExportInput, out_path: Path | str) -> Path:
+            def _fake_build(
+                self: LupaEpbBuilder, album: AlbumExportInput, out_path: Path | str
+            ) -> Path:
                 path = Path(out_path)
                 assert album.baby_name == "Demo Baby"
                 assert len(album.milestones) == 1
@@ -113,7 +113,8 @@ class TestLupaExportApi(AlbumTestCase):
                 return path
 
             with patch(
-                "tummytime.integrations.album_export.strategies.epb_export.build_album_epb",
+                "tummytime.integrations.lupa.epb_builder.LupaEpbBuilder.build",
+                autospec=True,
                 side_effect=_fake_build,
             ):
                 res = self.http.get(f"/api/v1/babies/{baby_id}/album/export.epb")

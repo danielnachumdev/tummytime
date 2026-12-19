@@ -1,5 +1,6 @@
 """External album and media integrations."""
 
+from ..gateways.lupa_mcp import LupaMcpError
 from .album_export.album_export import (
     AlbumExportOutcome,
     AlbumExportRegistry,
@@ -9,9 +10,8 @@ from .album_export.album_export import (
     OnlineAlbumExport,
 )
 from .album_export.catalog import AlbumExportCatalog
-from .lupa.export import AlbumExportInput, AlbumExportMilestone, build_album_epb
-from .lupa_mcp.client import LupaMcpError
-from .lupa_mcp.oauth import client_metadata_document
+from .lupa.album_input import AlbumExportInput, AlbumExportMilestone
+from .lupa.epb_builder import LupaEpbBuilder
 from .lupa_mcp.service import LupaMcpService
 
 __all__ = [
@@ -23,9 +23,8 @@ __all__ = [
     "AlbumExportRequest",
     "AlbumExportStrategy",
     "FileAlbumExport",
+    "LupaEpbBuilder",
     "LupaMcpError",
     "LupaMcpService",
     "OnlineAlbumExport",
-    "build_album_epb",
-    "client_metadata_document",
 ]
