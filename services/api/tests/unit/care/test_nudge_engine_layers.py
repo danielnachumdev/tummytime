@@ -46,7 +46,6 @@ class TestNudgeEngineApi(CareTestCase):
         user = User(
             email="nudge@example.com",
             display_name="Nudge",
-            password_hash="x",
             preferences_json="{not-json",
         )
         assert CareNudgePrefs.raw(user) == {}
