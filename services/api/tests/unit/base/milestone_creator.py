@@ -31,7 +31,7 @@ class MilestoneCreator:
         else:
             when = date.fromisoformat(achieved_at)
         return http.post(
-            f"/api/babies/{baby_id}/milestones",
+            f"/api/v1/babies/{baby_id}/milestones",
             json=MilestoneCreate(title=title, achieved_at=when, notes=notes),
             expect_status=expect_status,
         ).parse(MilestoneOut)

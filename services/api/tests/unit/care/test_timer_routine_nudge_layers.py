@@ -6,8 +6,7 @@ import json
 from datetime import UTC, date, datetime, timedelta
 
 from tests.unit.care.base import CareTestCase
-from tummytime.care_nudges import collect_active_nudges, nudge_prefs
-from tummytime.models import RoutineDayCheck, TummytimeTimer, User
+from tummytime.db.models import RoutineDayCheck, TummytimeTimer, User
 from tummytime.schemas import (
     CareEventOut,
     CareEventUpdate,
@@ -21,6 +20,8 @@ from tummytime.schemas import (
     TummytimeTimerStatusOut,
     UserOut,
 )
+from tummytime.services.care_nudges.prefs import CareNudgePrefs
+from tummytime.services.care_nudges.service import CareNudgeService
 
 
 class TestTummytimeTimerDb(CareTestCase):
@@ -28,20 +29,20 @@ class TestTummytimeTimerDb(CareTestCase):
         with self.family_session(tmp_path, monkeypatch) as fam:
             baby_id = fam.baby_id
             assert baby_id is not None
-            self.http.post(f"/api/babies/{baby_id}/tummytime-timer/start")
+            self.http.post(f"/api/v1/babies/{baby_id}/tummytime-timer/start")
             self.assert_row_count(TummytimeTimer, 1, baby_id=baby_id)
-            self.http.post(f"/api/babies/{baby_id}/tummytime-timer/stop")
+            self.http.post(f"/api/v1/babies/{baby_id}/tummytime-timer/stop")
             self.assert_row_count(TummytimeTimer, 0, baby_id=baby_id)
 
 
 class TestTummytimeTimerAuthn(CareTestCase):
     def test_get_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("GET", "/api/babies/1/tummytime-timer")
+        self.assert_requires_auth("GET", "/api/v1/babies/1/tummytime-timer")
 
     def test_start_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("POST", "/api/babies/1/tummytime-timer/start")
+        self.assert_requires_auth("POST", "/api/v1/babies/1/tummytime-timer/start")
 
 
 class TestTummytimeTimerAuthz(CareTestCase):
@@ -58,7 +59,7 @@ class TestTummytimeTimerAuthz(CareTestCase):
             assert baby_a is not None
             with self.other_family(email="timer-b@example.com"):
                 self.assert_not_found(
-                    self.http, "POST", f"/api/babies/{baby_a}/tummytime-timer/start"
+                    self.http, "POST", f"/api/v1/babies/{baby_a}/tummytime-timer/start"
                 )
             self.assert_row_count(TummytimeTimer, 0, baby_id=baby_a)
 
@@ -67,9 +68,7 @@ class TestTummytimeTimerAuthz(CareTestCase):
             baby_id = fam.baby_id
             assert baby_id is not None
             bearer = self.as_bearer_role("agent_readonly")
-            self.assert_forbidden(
-                bearer, "POST", f"/api/babies/{baby_id}/tummytime-timer/start"
-            )
+            self.assert_forbidden(bearer, "POST", f"/api/v1/babies/{baby_id}/tummytime-timer/start")
 
 
 class TestTummytimeTimerApi(CareTestCase):
@@ -85,19 +84,19 @@ class TestTummytimeTimerApi(CareTestCase):
             baby_id = fam.baby_id
             assert baby_id is not None
             assert (
-                self.http.get(f"/api/babies/{baby_id}/tummytime-timer")
+                self.http.get(f"/api/v1/babies/{baby_id}/tummytime-timer")
                 .parse(TummytimeTimerStatusOut)
                 .timer
                 is None
             )
             started = self.http.post(
-                f"/api/babies/{baby_id}/tummytime-timer/start",
+                f"/api/v1/babies/{baby_id}/tummytime-timer/start",
                 json=TummytimeTimerStart(),
             ).parse(TummytimeTimerOut)
             assert started.baby_id == baby_id
             assert started.started_by_display_name == "Owner Parent"
             self.http.post(
-                f"/api/babies/{baby_id}/tummytime-timer/start",
+                f"/api/v1/babies/{baby_id}/tummytime-timer/start",
                 json=TummytimeTimerStart(),
                 expect_status=409,
             )
@@ -109,7 +108,7 @@ class TestTummytimeTimerApi(CareTestCase):
                 display_name="Co Parent",
             )
             coparent_http = self.http_for(coparent)
-            seen = coparent_http.get(f"/api/babies/{baby_id}/tummytime-timer").parse(
+            seen = coparent_http.get(f"/api/v1/babies/{baby_id}/tummytime-timer").parse(
                 TummytimeTimerStatusOut
             )
             timer = seen.timer
@@ -122,7 +121,7 @@ class TestTummytimeTimerApi(CareTestCase):
                 db.commit()
             finally:
                 db.close()
-            event = coparent_http.post(f"/api/babies/{baby_id}/tummytime-timer/stop").parse(
+            event = coparent_http.post(f"/api/v1/babies/{baby_id}/tummytime-timer/stop").parse(
                 CareEventOut
             )
             assert event.kind == "tummytime"
@@ -130,19 +129,19 @@ class TestTummytimeTimerApi(CareTestCase):
             assert event.duration_seconds >= 90
             assert event.reporter_display_name == "Co Parent"
             assert (
-                self.http.get(f"/api/babies/{baby_id}/tummytime-timer")
+                self.http.get(f"/api/v1/babies/{baby_id}/tummytime-timer")
                 .parse(TummytimeTimerStatusOut)
                 .timer
                 is None
             )
-            self.http.post(f"/api/babies/{baby_id}/tummytime-timer/stop", expect_status=404)
+            self.http.post(f"/api/v1/babies/{baby_id}/tummytime-timer/stop", expect_status=404)
             event_id = event.id
             updated = self.http.patch(
-                f"/api/babies/{baby_id}/events/{event_id}",
+                f"/api/v1/babies/{baby_id}/events/{event_id}",
                 json=CareEventUpdate(duration_seconds=100, notes="edited"),
             ).parse(CareEventOut)
             assert updated.duration_seconds == 100
-            self.http.delete(f"/api/babies/{baby_id}/events/{event_id}")
+            self.http.delete(f"/api/v1/babies/{baby_id}/events/{event_id}")
 
 
 class TestRoutineDb(CareTestCase):
@@ -150,10 +149,10 @@ class TestRoutineDb(CareTestCase):
         with self.family_session(tmp_path, monkeypatch) as fam:
             baby_id = fam.baby_id
             assert baby_id is not None
-            today = self.http.get(f"/api/babies/{baby_id}/routine/today").parse(RoutineTodayOut)
+            today = self.http.get(f"/api/v1/babies/{baby_id}/routine/today").parse(RoutineTodayOut)
             item_key = today.items[0].key
             self.http.post(
-                f"/api/babies/{baby_id}/routine/today/{item_key}/check",
+                f"/api/v1/babies/{baby_id}/routine/today/{item_key}/check",
                 json=RoutineCheckBody(checked=True),
             )
             self.assert_row_count(RoutineDayCheck, 1, baby_id=baby_id, item_key=item_key)
@@ -162,11 +161,11 @@ class TestRoutineDb(CareTestCase):
 class TestRoutineAuthn(CareTestCase):
     def test_today_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("GET", "/api/babies/1/routine/today")
+        self.assert_requires_auth("GET", "/api/v1/babies/1/routine/today")
 
     def test_check_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("POST", "/api/babies/1/routine/today/1/check")
+        self.assert_requires_auth("POST", "/api/v1/babies/1/routine/today/1/check")
 
 
 class TestRoutineAuthz(CareTestCase):
@@ -174,13 +173,13 @@ class TestRoutineAuthz(CareTestCase):
         with self.family_session(tmp_path, monkeypatch) as fam:
             baby_id = fam.baby_id
             assert baby_id is not None
-            today = self.http.get(f"/api/babies/{baby_id}/routine/today").parse(RoutineTodayOut)
+            today = self.http.get(f"/api/v1/babies/{baby_id}/routine/today").parse(RoutineTodayOut)
             item_key = today.items[0].key
             bearer = self.as_bearer_role("agent_readonly")
             self.assert_forbidden(
                 bearer,
                 "POST",
-                f"/api/babies/{baby_id}/routine/today/{item_key}/check",
+                f"/api/v1/babies/{baby_id}/routine/today/{item_key}/check",
                 json=RoutineCheckBody(checked=True),
             )
 
@@ -194,7 +193,7 @@ class TestRoutineApi(CareTestCase):
                 birth_date=date.today() - timedelta(days=600),
                 sex="male",
             )
-            nb_data = self.http.get(f"/api/babies/{newborn_id}/routine/today?locale=en").parse(
+            nb_data = self.http.get(f"/api/v1/babies/{newborn_id}/routine/today?locale=en").parse(
                 RoutineTodayOut
             )
             assert nb_data.baby_id == newborn_id
@@ -208,7 +207,7 @@ class TestRoutineApi(CareTestCase):
             assert "ball_kick_roll" not in nb_keys
             assert all(item.checked is False for item in nb_data.items)
             assert any(item.media for item in nb_data.items)
-            td_data = self.http.get(f"/api/babies/{toddler_id}/routine/today?locale=he").parse(
+            td_data = self.http.get(f"/api/v1/babies/{toddler_id}/routine/today?locale=he").parse(
                 RoutineTodayOut
             )
             assert td_data.age_band == "18_24"
@@ -217,7 +216,7 @@ class TestRoutineApi(CareTestCase):
             assert "active_play_outdoors" in td_keys
             assert "special_playtime" in td_keys
             he_title = next(i.title for i in td_data.items if i.key == "share_books")
-            en = self.http.get(f"/api/babies/{toddler_id}/routine/today?locale=en").parse(
+            en = self.http.get(f"/api/v1/babies/{toddler_id}/routine/today?locale=en").parse(
                 RoutineTodayOut
             )
             en_title = next(i.title for i in en.items if i.key == "share_books")
@@ -227,24 +226,24 @@ class TestRoutineApi(CareTestCase):
         with self.family_session(tmp_path, monkeypatch) as fam:
             baby_id = fam.baby_id
             assert baby_id is not None
-            today = self.http.get(f"/api/babies/{baby_id}/routine/today").parse(RoutineTodayOut)
+            today = self.http.get(f"/api/v1/babies/{baby_id}/routine/today").parse(RoutineTodayOut)
             key = today.items[0].key
             checked = self.http.post(
-                f"/api/babies/{baby_id}/routine/today/{key}/check",
+                f"/api/v1/babies/{baby_id}/routine/today/{key}/check",
                 json=RoutineCheckBody(checked=True),
             ).parse(RoutineItemOut)
             assert checked.key == key
             assert checked.checked is True
-            again = self.http.get(f"/api/babies/{baby_id}/routine/today").parse(RoutineTodayOut)
+            again = self.http.get(f"/api/v1/babies/{baby_id}/routine/today").parse(RoutineTodayOut)
             item = next(i for i in again.items if i.key == key)
             assert item.checked is True
             assert again.checked_count >= 1
             unchecked = self.http.post(
-                f"/api/babies/{baby_id}/routine/today/{key}/check",
+                f"/api/v1/babies/{baby_id}/routine/today/{key}/check",
                 json=RoutineCheckBody(checked=False),
             ).parse(RoutineItemOut)
             assert unchecked.checked is False
-            final = self.http.get(f"/api/babies/{baby_id}/routine/today").parse(RoutineTodayOut)
+            final = self.http.get(f"/api/v1/babies/{baby_id}/routine/today").parse(RoutineTodayOut)
             item = next(i for i in final.items if i.key == key)
             assert item.checked is False
 
@@ -253,7 +252,7 @@ class TestRoutineApi(CareTestCase):
             baby_id = fam.baby_id
             assert baby_id is not None
             self.http.post(
-                f"/api/babies/{baby_id}/routine/today/ball_kick_roll/check",
+                f"/api/v1/babies/{baby_id}/routine/today/ball_kick_roll/check",
                 json=RoutineCheckBody(checked=True),
                 expect_status=404,
             )
@@ -263,7 +262,7 @@ class TestNudgePreferencesDb(CareTestCase):
     def test_patch_preferences_persists(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch) as fam:
             self.http.patch(
-                "/api/me/preferences",
+                "/api/v1/me/preferences",
                 json=PreferencesPatch(locale="he", theme="dark").model_dump(exclude_none=True),
             )
             row = self.assert_row_exists(User, id=fam.user.id)
@@ -283,7 +282,7 @@ class TestNudgeDb(CareTestCase):
                     "nudge_diaper_gap": True,
                     "nudge_measurement_gap": True,
                 }
-                assert collect_active_nudges(db, family_id=1, prefs=prefs) == []
+                assert CareNudgeService(db).collect_active(family_id=1, prefs=prefs) == []
             finally:
                 db.close()
 
@@ -291,11 +290,11 @@ class TestNudgeDb(CareTestCase):
 class TestNudgeAuthn(CareTestCase):
     def test_nudges_require_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("GET", "/api/me/nudges")
+        self.assert_requires_auth("GET", "/api/v1/me/nudges")
 
     def test_preferences_require_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("PATCH", "/api/me/preferences", json={"locale": "en"})
+        self.assert_requires_auth("PATCH", "/api/v1/me/preferences", json={"locale": "en"})
 
 
 class TestNudgeApi(CareTestCase):
@@ -303,7 +302,7 @@ class TestNudgeApi(CareTestCase):
         user = User(
             email="x@example.com", display_name="X", password_hash="x", preferences_json="{}"
         )
-        prefs = nudge_prefs(user)
+        prefs = CareNudgePrefs.public(user)
         assert prefs["nudges_enabled"] is False
 
     def test_me_nudges_respects_prefs_and_gaps(self, tmp_path, monkeypatch) -> None:
@@ -312,9 +311,9 @@ class TestNudgeApi(CareTestCase):
             assert baby_id is not None
             old = (datetime.now(UTC) - timedelta(hours=5)).isoformat().replace("+00:00", "Z")
             self.log_care_event(baby_id, "feed_left", recorded_at=old)
-            assert self.http.get("/api/me/nudges").parse(CareNudgesOut).nudges == []
+            assert self.http.get("/api/v1/me/nudges").parse(CareNudgesOut).nudges == []
             patched = self.http.patch(
-                "/api/me/preferences",
+                "/api/v1/me/preferences",
                 json={
                     "locale": "en",
                     "nudges_enabled": True,
@@ -325,7 +324,7 @@ class TestNudgeApi(CareTestCase):
                 },
             ).parse(UserOut)
             assert patched.preferences.nudges_enabled is True
-            nudges = self.http.get("/api/me/nudges").parse(CareNudgesOut).nudges
+            nudges = self.http.get("/api/v1/me/nudges").parse(CareNudgesOut).nudges
             assert len(nudges) == 1
             assert nudges[0].kind == "feed_gap"
             assert "No feed logged" in nudges[0].body

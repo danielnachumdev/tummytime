@@ -1,12 +1,10 @@
 """Canonical RBAC permission codes (typed call sites + seed catalog)."""
 
-from __future__ import annotations
-
 from enum import StrEnum
 
 
 class Permission(StrEnum):
-    """Every grantable permission code. Use at Depends(require(...)) call sites."""
+    """Every grantable permission code. Use at Depends(AuthDeps.require(...)) call sites."""
 
     FAMILY_READ = "family:read"
     BABIES_READ = "babies:read"
@@ -53,3 +51,9 @@ def try_parse_permission(code: str) -> Permission | None:
         return Permission(code)
     except ValueError:
         return None
+
+
+APP_ADMIN_PERMISSION = Permission.APP_ADMIN
+
+# Permissions that only apply to signed-in sessions (never via API tokens).
+APP_PERMISSION_CODES = frozenset({APP_ADMIN_PERMISSION.value})

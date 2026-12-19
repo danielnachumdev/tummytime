@@ -95,8 +95,8 @@ When a PR adds a new SPA route on `main`, add a permanent `--shots` name in `scr
 
 ## Notes
 
-- **Auth:** session cookie. Seed registers `parent@example.com` / `password1234` when missing; otherwise logs in. Invitee `partner@example.com` via `/api/admin/invites` (owner is the first user → app admin) + accept-invite when missing. Also seeds admin console extras: family `Sample Household`, custom role `sitter`, `sitter@example.com`, and a pending invite for `grandparent@example.com`. Override with `TUMMYTIME_DEMO_*` env vars.
-- **Themes:** `TUMMYTIME_THEMES` or `--themes light dark`. SPA key `localStorage['tummytime.theme']`; shots also `PATCH /api/me/preferences`.
+- **Auth:** session cookie. Seed registers `parent@example.com` / `password1234` when missing; otherwise logs in. Invitee `partner@example.com` via `/api/v1/admin/invites` (owner is the first user → app admin) + accept-invite when missing. Also seeds admin console extras: family `Sample Household`, custom role `sitter`, `sitter@example.com`, and a pending invite for `grandparent@example.com`. Override with `TUMMYTIME_DEMO_*` env vars.
+- **Themes:** `TUMMYTIME_THEMES` or `--themes light dark`. SPA key `localStorage['tummytime.theme']`; shots also `PATCH /api/v1/me/preferences`.
 - **WSL / agent-browser:** `screenshots.sh` rewrites unwritable `XDG_RUNTIME_DIR` to `/tmp/tummytime-ab-runtime`.
 - **Compose UI:** `TUMMYTIME_WEB_URL=http://127.0.0.1:8088`.
 - If login fails on an already-used local DB, use matching demo credentials or a throwaway SQLite — do not wipe prod.

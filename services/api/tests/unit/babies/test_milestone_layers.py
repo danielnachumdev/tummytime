@@ -6,7 +6,7 @@ from datetime import date
 from pathlib import Path
 
 from tests.unit.babies.base import BabiesTestCase
-from tummytime.models import Milestone
+from tummytime.db.models import Milestone
 from tummytime.schemas import ErrorBody, MilestoneCreate, MilestoneOut, StatusOkOut
 
 
@@ -28,7 +28,7 @@ class TestMilestoneDb(BabiesTestCase):
             assert baby_id is not None
             mid = self.create_milestone(baby_id, title="First smile", achieved_at="2026-03-01").id
             self.http.patch(
-                f"/api/babies/{baby_id}/milestones/{mid}",
+                f"/api/v1/babies/{baby_id}/milestones/{mid}",
                 json={"title": "First big smile", "notes": "at grandma"},
             )
             row = self.assert_row_exists(Milestone, id=mid)
@@ -39,7 +39,7 @@ class TestMilestoneDb(BabiesTestCase):
             baby_id = fam.baby_id
             assert baby_id is not None
             mid = self.create_milestone(baby_id, title="Rolls over", achieved_at="2026-04-01").id
-            self.http.delete(f"/api/babies/{baby_id}/milestones/{mid}")
+            self.http.delete(f"/api/v1/babies/{baby_id}/milestones/{mid}")
             self.assert_row_absent(Milestone, id=mid)
             self.assert_row_count(Milestone, 0, baby_id=baby_id)
 
@@ -47,25 +47,23 @@ class TestMilestoneDb(BabiesTestCase):
 class TestMilestoneAuthn(BabiesTestCase):
     def test_list_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("GET", "/api/babies/1/milestones")
+        self.assert_requires_auth("GET", "/api/v1/babies/1/milestones")
 
     def test_create_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
         self.assert_requires_auth(
             "POST",
-            "/api/babies/1/milestones",
+            "/api/v1/babies/1/milestones",
             json={"title": "x", "achieved_at": "2026-01-01"},
         )
 
     def test_update_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth(
-            "PATCH", "/api/babies/1/milestones/1", json={"title": "x"}
-        )
+        self.assert_requires_auth("PATCH", "/api/v1/babies/1/milestones/1", json={"title": "x"})
 
     def test_delete_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("DELETE", "/api/babies/1/milestones/1")
+        self.assert_requires_auth("DELETE", "/api/v1/babies/1/milestones/1")
 
 
 class TestMilestoneAuthz(BabiesTestCase):
@@ -85,22 +83,22 @@ class TestMilestoneAuthz(BabiesTestCase):
                 self.assert_not_found(
                     self.http,
                     "POST",
-                    f"/api/babies/{baby_a}/milestones",
+                    f"/api/v1/babies/{baby_a}/milestones",
                     json={"title": "Hijack", "achieved_at": "2026-06-02"},
                 )
                 self.assert_not_found(
                     self.http,
                     "PATCH",
-                    f"/api/babies/{baby_a}/milestones/{mid}",
+                    f"/api/v1/babies/{baby_a}/milestones/{mid}",
                     json={"title": "Hijacked"},
                 )
                 self.assert_not_found(
-                    self.http, "DELETE", f"/api/babies/{baby_a}/milestones/{mid}"
+                    self.http, "DELETE", f"/api/v1/babies/{baby_a}/milestones/{mid}"
                 )
                 self.assert_not_found(
                     self.http,
                     "PATCH",
-                    f"/api/babies/{baby_b}/milestones/{mid}",
+                    f"/api/v1/babies/{baby_b}/milestones/{mid}",
                     json={"title": "Hijacked"},
                 )
             self.assert_row_exists(Milestone, id=mid, title="Sits up")
@@ -113,7 +111,7 @@ class TestMilestoneAuthz(BabiesTestCase):
             self.assert_forbidden(
                 bearer,
                 "POST",
-                f"/api/babies/{baby_id}/milestones",
+                f"/api/v1/babies/{baby_id}/milestones",
                 json={"title": "Nope", "achieved_at": "2026-01-01"},
             )
             self.assert_row_count(Milestone, 0, baby_id=baby_id)
@@ -127,7 +125,7 @@ class TestMilestoneAuthz(BabiesTestCase):
             self.assert_forbidden(
                 bearer,
                 "PATCH",
-                f"/api/babies/{baby_id}/milestones/{mid}",
+                f"/api/v1/babies/{baby_id}/milestones/{mid}",
                 json={"title": "Nope"},
             )
             self.assert_columns(self.assert_row_exists(Milestone, id=mid), title="Wave")
@@ -138,7 +136,7 @@ class TestMilestoneAuthz(BabiesTestCase):
             assert baby_id is not None
             bearer = self.as_bearer_role("agent_worker")
             body = bearer.post(
-                f"/api/babies/{baby_id}/milestones",
+                f"/api/v1/babies/{baby_id}/milestones",
                 json={"title": "Worker smile", "achieved_at": "2026-02-01"},
             ).json()
             self.assert_row_exists(Milestone, id=body["id"], title="Worker smile")
@@ -155,7 +153,7 @@ class TestMilestoneApi(BabiesTestCase):
                 baby_id, title="First smile", achieved_at="2026-03-01", notes="at home"
             ).id
             body = self.http.patch(
-                f"/api/babies/{baby_id}/milestones/{mid}",
+                f"/api/v1/babies/{baby_id}/milestones/{mid}",
                 json={
                     "title": "First big smile",
                     "achieved_at": "2026-03-05",
@@ -167,18 +165,20 @@ class TestMilestoneApi(BabiesTestCase):
             assert body.achieved_at.isoformat() == "2026-03-05"
             assert body.notes == "at grandma"
             cleared = self.http.patch(
-                f"/api/babies/{baby_id}/milestones/{mid}", json={"notes": None}
+                f"/api/v1/babies/{baby_id}/milestones/{mid}", json={"notes": None}
             ).parse(MilestoneOut)
             assert cleared.notes is None
             assert cleared.title == "First big smile"
-            listed = self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(MilestoneOut)
+            listed = self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(MilestoneOut)
             assert len(listed) == 1
             assert listed[0].title == "First big smile"
-            deleted = self.http.delete(f"/api/babies/{baby_id}/milestones/{mid}").parse(StatusOkOut)
+            deleted = self.http.delete(f"/api/v1/babies/{baby_id}/milestones/{mid}").parse(
+                StatusOkOut
+            )
             assert deleted.status == "ok"
-            after = self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(MilestoneOut)
+            after = self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(MilestoneOut)
             assert after == []
-            self.http.delete(f"/api/babies/{baby_id}/milestones/{mid}", expect_status=404)
+            self.http.delete(f"/api/v1/babies/{baby_id}/milestones/{mid}", expect_status=404)
 
     def test_update_milestone_rejects_blank_title(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch) as fam:
@@ -186,7 +186,9 @@ class TestMilestoneApi(BabiesTestCase):
             assert baby_id is not None
             mid = self.create_milestone(baby_id, title="Rolls over", achieved_at="2026-04-01").id
             bad = self.http.patch(
-                f"/api/babies/{baby_id}/milestones/{mid}", json={"title": "   "}, expect_status=400
+                f"/api/v1/babies/{baby_id}/milestones/{mid}",
+                json={"title": "   "},
+                expect_status=400,
             )
             assert "Title" in str(bad.parse(ErrorBody).detail)
 
@@ -195,20 +197,20 @@ class TestMilestoneApi(BabiesTestCase):
             baby_id = fam.baby_id
             assert baby_id is not None
             mid = self.create_milestone(baby_id, title="Album page", achieved_at="2026-04-01").id
-            listed = self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(MilestoneOut)
+            listed = self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(MilestoneOut)
             assert listed[0].album_layout is None
             set_layout = self.http.patch(
-                f"/api/babies/{baby_id}/milestones/{mid}",
+                f"/api/v1/babies/{baby_id}/milestones/{mid}",
                 json={"album_layout": "pairV"},
             ).parse(MilestoneOut)
             assert set_layout.album_layout == "pairV"
             cleared = self.http.patch(
-                f"/api/babies/{baby_id}/milestones/{mid}",
+                f"/api/v1/babies/{baby_id}/milestones/{mid}",
                 json={"album_layout": None},
             ).parse(MilestoneOut)
             assert cleared.album_layout is None
             bad = self.http.patch(
-                f"/api/babies/{baby_id}/milestones/{mid}",
+                f"/api/v1/babies/{baby_id}/milestones/{mid}",
                 json={"album_layout": "not-a-layout"},
                 expect_status=400,
             )
@@ -222,12 +224,12 @@ class TestMilestoneApi(BabiesTestCase):
             mid = self.create_milestone(baby_id, title="First steps", achieved_at="2026-05-01").id
             media = self.upload_milestone_media(baby_id, mid, filename="steps.png")
             content_url = media.content_url
-            listed = self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(MilestoneOut)
+            listed = self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(MilestoneOut)
             assert len(listed[0].media) == 1
             files_before = list(media_root.rglob("*"))
             assert any(p.is_file() for p in files_before)
-            self.http.delete(f"/api/babies/{baby_id}/milestones/{mid}")
-            after = self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(MilestoneOut)
+            self.http.delete(f"/api/v1/babies/{baby_id}/milestones/{mid}")
+            after = self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(MilestoneOut)
             assert after == []
             self.http.get(content_url, expect_status=404)
             assert not any(p.is_file() for p in media_root.rglob("*"))
@@ -237,7 +239,7 @@ class TestMilestoneApi(BabiesTestCase):
             baby_id = fam.baby_id
             assert baby_id is not None
             row = self.http.post(
-                f"/api/babies/{baby_id}/milestones",
+                f"/api/v1/babies/{baby_id}/milestones",
                 json=MilestoneCreate(
                     title="My first photo",
                     catalog_key="first_photo",
@@ -253,7 +255,7 @@ class TestMilestoneApi(BabiesTestCase):
             baby_id = fam.baby_id
             assert baby_id is not None
             row = self.http.post(
-                f"/api/babies/{baby_id}/milestones",
+                f"/api/v1/babies/{baby_id}/milestones",
                 json=MilestoneCreate(
                     title="Meeting cousin Alex",
                     kind="memory",
@@ -270,7 +272,7 @@ class TestMilestoneApi(BabiesTestCase):
             baby_id = fam.baby_id
             assert baby_id is not None
             self.http.post(
-                f"/api/babies/{baby_id}/milestones",
+                f"/api/v1/babies/{baby_id}/milestones",
                 json=MilestoneCreate(
                     title="Social smile",
                     catalog_key="smiles",
@@ -278,19 +280,21 @@ class TestMilestoneApi(BabiesTestCase):
                 ),
             )
             self.http.post(
-                f"/api/babies/{baby_id}/milestones",
+                f"/api/v1/babies/{baby_id}/milestones",
                 json=MilestoneCreate(
                     title="Kiss from parent",
                     catalog_key="kiss_from_mom",
                     achieved_at=date(2026, 1, 3),
                 ),
             )
-            all_rows = self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(MilestoneOut)
+            all_rows = self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(
+                MilestoneOut
+            )
             memories = self.http.get(
-                f"/api/babies/{baby_id}/milestones", params={"kind": "memory"}
+                f"/api/v1/babies/{baby_id}/milestones", params={"kind": "memory"}
             ).parse_list(MilestoneOut)
             developmental = self.http.get(
-                f"/api/babies/{baby_id}/milestones", params={"kind": "developmental"}
+                f"/api/v1/babies/{baby_id}/milestones", params={"kind": "developmental"}
             ).parse_list(MilestoneOut)
             assert len(all_rows) >= 2
             assert all(r.kind == "memory" for r in memories)
@@ -303,7 +307,7 @@ class TestMilestoneApi(BabiesTestCase):
             baby_id = fam.baby_id
             assert baby_id is not None
             self.http.post(
-                f"/api/babies/{baby_id}/milestones",
+                f"/api/v1/babies/{baby_id}/milestones",
                 json=MilestoneCreate(
                     title="My first photo",
                     catalog_key="first_photo",

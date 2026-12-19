@@ -10,8 +10,8 @@ from PIL.ExifTags import Base
 
 from tests.shared.media import PNG_1X1
 from tests.unit.base.exif_jpeg import jpeg_with_datetime_original, jpeg_without_exif
-from tummytime.media_exif import parse_image_size, parse_image_taken_at
-from tummytime.media_thumbs import (
+from tummytime.utils.media_exif import parse_image_size, parse_image_taken_at
+from tummytime.utils.media_thumbs import (
     THUMB_LONG_EDGE,
     generate_thumb_jpeg,
     thumb_storage_key_for,

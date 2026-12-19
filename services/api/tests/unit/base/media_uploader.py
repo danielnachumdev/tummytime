@@ -23,7 +23,7 @@ class MediaUploader:
     ) -> MilestoneMediaOut:
         body = content if content is not None else PNG_1X1
         return http.post(
-            f"/api/babies/{baby_id}/milestones/{milestone_id}/media",
+            f"/api/v1/babies/{baby_id}/milestones/{milestone_id}/media",
             files={"file": (filename, BytesIO(body), content_type)},
             expect_status=expect_status,
         ).parse(MilestoneMediaOut)
@@ -43,13 +43,13 @@ class MediaUploader:
         files = {"file": (filename, BytesIO(body), content_type)}
         if method.upper() == "POST":
             res = http.post(
-                f"/api/babies/{baby_id}/avatar",
+                f"/api/v1/babies/{baby_id}/avatar",
                 files=files,
                 expect_status=expect_status,
             )
         else:
             res = http.put(
-                f"/api/babies/{baby_id}/avatar",
+                f"/api/v1/babies/{baby_id}/avatar",
                 files=files,
                 expect_status=expect_status,
             )

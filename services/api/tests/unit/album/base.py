@@ -28,7 +28,7 @@ class AlbumTestCase(ApiTestCase):
     ) -> AlbumShareCreatedOut:
         body = AlbumShareCreate.model_validate({"name": name, **json_extra})
         return self.http.post(
-            f"/api/babies/{baby_id}/album/shares",
+            f"/api/v1/babies/{baby_id}/album/shares",
             json=body,
             expect_status=201,
         ).parse(AlbumShareCreatedOut)
@@ -36,7 +36,7 @@ class AlbumTestCase(ApiTestCase):
     @contextmanager
     def mock_lupa_pack(self, return_value: bytes = b"PK\x03\x04demo") -> Iterator[Any]:
         with patch(
-            "tummytime.album_export.strategies.epb_export.pack_album_epb",
+            "tummytime.integrations.lupa.epb.epb_builder.LupaEpbBuilder.build",
             return_value=return_value,
         ) as mocked:
             yield mocked

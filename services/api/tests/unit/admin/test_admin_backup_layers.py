@@ -9,21 +9,21 @@ from io import BytesIO
 from pathlib import Path
 
 from tests.unit.admin.base import AdminTestCase
-from tummytime.admin.backup import DATABASE_NAME, MANIFEST_NAME, MEDIA_PREFIX
 from tummytime.config import get_settings
 from tummytime.schemas import AdminBackupImportOut, BabyOut, ErrorBody, MilestoneOut
+from tummytime.services.admin.backup import DATABASE_NAME, MANIFEST_NAME, MEDIA_PREFIX
 
 
 class TestAdminBackupAuthn(AdminTestCase):
     def test_export_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("GET", "/api/admin/backup/export")
+        self.assert_requires_auth("GET", "/api/v1/admin/backup/export")
 
     def test_import_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
         self.assert_requires_auth(
             "POST",
-            "/api/admin/backup/import",
+            "/api/v1/admin/backup/import",
             files={"file": ("bad.zip", BytesIO(b"nope"), "application/zip")},
         )
 
@@ -31,11 +31,11 @@ class TestAdminBackupAuthn(AdminTestCase):
 class TestAdminBackupAuthz(AdminTestCase):
     def test_non_admin_parent_forbidden(self, tmp_path, monkeypatch) -> None:
         with self.admin_with_parent(tmp_path, monkeypatch):
-            self.assert_forbidden(self.parent_http, "GET", "/api/admin/backup/export")
+            self.assert_forbidden(self.parent_http, "GET", "/api/v1/admin/backup/export")
             self.assert_forbidden(
                 self.parent_http,
                 "POST",
-                "/api/admin/backup/import",
+                "/api/v1/admin/backup/import",
                 files={"file": ("bad.zip", BytesIO(b"nope"), "application/zip")},
             )
 
@@ -43,11 +43,11 @@ class TestAdminBackupAuthz(AdminTestCase):
         with self.admin_session(tmp_path, monkeypatch):
             token = self.mint_admin_token(name="backup-agent")
             bearer = self.bearer_http(token)
-            self.assert_forbidden(bearer, "GET", "/api/admin/backup/export")
+            self.assert_forbidden(bearer, "GET", "/api/v1/admin/backup/export")
             self.assert_forbidden(
                 bearer,
                 "POST",
-                "/api/admin/backup/import",
+                "/api/v1/admin/backup/import",
                 files={"file": ("bad.zip", BytesIO(b"nope"), "application/zip")},
             )
 
@@ -56,13 +56,13 @@ class TestAdminBackupApi(AdminTestCase):
     def test_round_trip_preserves_data_and_media(self, tmp_path, monkeypatch) -> None:
         with self.admin_session(tmp_path, monkeypatch):
             seeded = self._seed_backup_fixture()
-            export = self.admin_http.get("/api/admin/backup/export")
+            export = self.admin_http.get("/api/v1/admin/backup/export")
             assert export.raw.headers["content-type"].startswith("application/zip")
             zip_bytes = export.raw.content
             self._assert_archive_shape(zip_bytes, expected_media=seeded["media_keys"])
 
             self.admin_http.post(
-                "/api/babies",
+                "/api/v1/babies",
                 json={"name": "Should Vanish", "birth_date": date.today().isoformat()},
             )
             media_root = Path(get_settings().media_local_root)
@@ -70,14 +70,14 @@ class TestAdminBackupApi(AdminTestCase):
                 (media_root / key).unlink(missing_ok=True)
 
             restored = self.admin_http.post(
-                "/api/admin/backup/import",
+                "/api/v1/admin/backup/import",
                 files={"file": ("tummytime-backup.zip", BytesIO(zip_bytes), "application/zip")},
             ).parse(AdminBackupImportOut)
             assert restored.status == "ok"
             assert restored.format_version == 1
             assert restored.app_version
 
-            babies = self.admin_http.get("/api/babies").parse_list(BabyOut)
+            babies = self.admin_http.get("/api/v1/babies").parse_list(BabyOut)
             names = {b.name for b in babies}
             assert "Backup Baby" in names
             assert "Should Vanish" not in names
@@ -88,7 +88,7 @@ class TestAdminBackupApi(AdminTestCase):
     def test_import_rejects_bad_archive(self, tmp_path, monkeypatch) -> None:
         with self.admin_session(tmp_path, monkeypatch):
             err = self.admin_http.post(
-                "/api/admin/backup/import",
+                "/api/v1/admin/backup/import",
                 files={"file": ("not-a-backup.zip", BytesIO(b"hello"), "application/zip")},
                 expect_status=400,
             ).parse(ErrorBody)
@@ -99,7 +99,7 @@ class TestAdminBackupApi(AdminTestCase):
                 zf.writestr("readme.txt", "nope")
             incomplete.seek(0)
             err2 = self.admin_http.post(
-                "/api/admin/backup/import",
+                "/api/v1/admin/backup/import",
                 files={"file": ("incomplete.zip", incomplete, "application/zip")},
                 expect_status=400,
             ).parse(ErrorBody)
@@ -107,12 +107,12 @@ class TestAdminBackupApi(AdminTestCase):
 
     def _seed_backup_fixture(self) -> dict[str, object]:
         baby = self.admin_http.post(
-            "/api/babies",
+            "/api/v1/babies",
             json={"name": "Backup Baby", "birth_date": date.today().isoformat()},
         ).parse(BabyOut)
         self.upload_baby_avatar(baby.id, client=self.admin, method="POST")
         milestone = self.admin_http.post(
-            f"/api/babies/{baby.id}/milestones",
+            f"/api/v1/babies/{baby.id}/milestones",
             json={"title": "First smile"},
         ).parse(MilestoneOut)
         self.upload_milestone_media(baby.id, milestone.id, filename="smile.png", client=self.admin)

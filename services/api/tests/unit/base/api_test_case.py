@@ -28,7 +28,20 @@ from tummytime.schemas import (
     UserOut,
 )
 
-from . import authn_helpers, authz_helpers, db_assertions
+from .authn_helpers import (
+    anon_http,
+    assert_bad_bearer_rejected,
+    assert_public,
+    assert_requires_auth,
+)
+from .authz_helpers import (
+    as_bearer_role,
+    assert_forbidden,
+    assert_not_found,
+    mint_named_token,
+    token_role_id,
+)
+from .db_assertions import assert_columns, assert_row_absent, assert_row_count, assert_row_exists
 
 T = TypeVar("T")
 
@@ -290,7 +303,7 @@ class ApiTestCase:
         return (
             self._http(client)
             .post(
-                "/api/auth/register",
+                "/api/v1/auth/register",
                 json={
                     "email": email or self.default_email,
                     "password": password or self.default_password,
@@ -313,7 +326,7 @@ class ApiTestCase:
         return (
             self._http(client)
             .post(
-                "/api/babies",
+                "/api/v1/babies",
                 json={
                     "name": name or self.default_baby_name,
                     "birth_date": (birth_date or date.today()).isoformat(),
@@ -356,7 +369,7 @@ class ApiTestCase:
         return (
             self._http(client)
             .post(
-                "/api/tokens",
+                "/api/v1/tokens",
                 json={"name": name, "role_id": role_id},
                 expect_status=201,
             )
@@ -492,7 +505,7 @@ class ApiTestCase:
         return (
             self._http(client)
             .post(
-                f"/api/babies/{baby_id}/events",
+                f"/api/v1/babies/{baby_id}/events",
                 json={"kind": kind, **fields},
                 expect_status=expect_status,
             )
@@ -511,7 +524,7 @@ class ApiTestCase:
         user = (
             self.http_for(client)
             .post(
-                "/api/auth/accept-invite",
+                "/api/v1/auth/accept-invite",
                 json={
                     "token": token,
                     "email": email or self.default_partner_email,
@@ -525,11 +538,11 @@ class ApiTestCase:
 
     def logout(self, client: TestClient | None = None) -> None:
         target = client or self.client
-        self.http_for(target).post("/api/auth/logout")
+        self.http_for(target).post("/api/v1/auth/logout")
         target.cookies.clear()
 
     def open_db(self) -> Session:
-        from tummytime.db import database
+        from tummytime.db.session import database
 
         return database.SessionLocal()
 
@@ -544,53 +557,53 @@ class ApiTestCase:
 
     def assert_row_count(self, model: type[T], expected: int, **filters: Any) -> None:
         with self.db_session() as db:
-            db_assertions.assert_row_count(db, model, expected, **filters)
+            assert_row_count(db, model, expected, **filters)
 
     def assert_row_exists(self, model: type[T], **filters: Any) -> T:
         with self.db_session() as db:
-            row = db_assertions.assert_row_exists(db, model, **filters)
+            row = assert_row_exists(db, model, **filters)
             db.expunge(row)
             return row
 
     def assert_row_absent(self, model: type[T], **filters: Any) -> None:
         with self.db_session() as db:
-            db_assertions.assert_row_absent(db, model, **filters)
+            assert_row_absent(db, model, **filters)
 
     def assert_columns(self, row: Any, **expected: Any) -> None:
-        db_assertions.assert_columns(row, **expected)
+        assert_columns(row, **expected)
 
     def anon_http(self) -> HttpClient:
-        return authn_helpers.anon_http(self)
+        return anon_http(self)
 
     def assert_requires_auth(self, method: str, path: str, **request_kwargs: Any) -> None:
-        authn_helpers.assert_requires_auth(self, method, path, **request_kwargs)
+        assert_requires_auth(self, method, path, **request_kwargs)
 
     def assert_public(self, method: str, path: str, **request_kwargs: Any) -> None:
-        authn_helpers.assert_public(self, method, path, **request_kwargs)
+        assert_public(self, method, path, **request_kwargs)
 
     def assert_bad_bearer_rejected(self, method: str, path: str, **request_kwargs: Any) -> None:
-        authn_helpers.assert_bad_bearer_rejected(self, method, path, **request_kwargs)
+        assert_bad_bearer_rejected(self, method, path, **request_kwargs)
 
     def assert_forbidden(
         self, http: HttpClient, method: str, path: str, **request_kwargs: Any
     ) -> None:
-        authz_helpers.assert_forbidden(http, method, path, **request_kwargs)
+        assert_forbidden(http, method, path, **request_kwargs)
 
     def assert_not_found(
         self, http: HttpClient, method: str, path: str, **request_kwargs: Any
     ) -> None:
-        authz_helpers.assert_not_found(http, method, path, **request_kwargs)
+        assert_not_found(http, method, path, **request_kwargs)
 
     def as_bearer_role(self, role_name: str | None, *, token_name: str = "agent") -> HttpClient:
-        return authz_helpers.as_bearer_role(self, role_name, token_name=token_name)
+        return as_bearer_role(self, role_name, token_name=token_name)
 
     def mint_named_token(
         self, *, name: str = "agent", role_name: str | None = None
     ) -> ApiTokenCreatedOut:
-        return authz_helpers.mint_named_token(self, name=name, role_name=role_name)
+        return mint_named_token(self, name=name, role_name=role_name)
 
     def token_role_id(self, name: str) -> int:
-        return authz_helpers.token_role_id(self, name)
+        return token_role_id(self, name)
 
     def _attach_client(self, client: TestClient) -> TestClient:
         self.client = client
@@ -622,13 +635,13 @@ class ApiTestCase:
             monkeypatch.setenv(key, value)
 
     def _dispose_engine(self) -> None:
-        from tummytime.db import database
+        from tummytime.db.session import database
 
         database.engine.dispose()
 
     def _rebind_database(self) -> None:
         from tummytime.config import get_settings
-        from tummytime.db import database
+        from tummytime.db.session import database
 
         get_settings.cache_clear()
         database.rebind()

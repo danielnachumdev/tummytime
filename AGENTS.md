@@ -35,14 +35,14 @@ Public GitHub must never contain real family data. Apply to **code, fixtures, sc
 - **Default label is `bumpPatch`.** Use it for almost every PR (fixes, small features, UI polish, migrations that are not a large product surface). Reserve `bumpMinor` for clearly user-visible capability expansions worth a minor semver, `bumpMajor` for breaking changes, and `noBump` only when the release must not bump (docs/CI-only with no ship). Do not default new feature PRs to `bumpMinor`.
 - CD builds a wheel with `scripts/release/build_release_wheel.sh` (required by semver-cd) then pushes GHCR images.
 - Do not replace `build-command` with a bare `echo` — releases will fail after resolving the next version.
-- **Bake into images:** CD passes release semver as `TUMMYTIME_VERSION` (API image ENV + `/app/TUMMYTIME_VERSION`) for Settings / `GET /api/version`. Git SHA stays in `TUMMYTIME_BUILD_ID` for stale-SW refresh only — never use a SHA as the human version. On `noBump`, bake the latest `vX.Y.Z` tag (not the commit short SHA). Local/dev without bake falls back to package `__version__`.
+- **Bake into images:** CD passes release semver as `TUMMYTIME_VERSION` (API image ENV + `/app/TUMMYTIME_VERSION`) for Settings / `GET /api/v1/version`. Git SHA stays in `TUMMYTIME_BUILD_ID` for stale-SW refresh only — never use a SHA as the human version. On `noBump`, bake the latest `vX.Y.Z` tag (not the commit short SHA). Local/dev without bake falls back to package `__version__`.
 
 ## Auth model
 
-- Register creates a **family** + `parent` membership; the **first** registered user gets the system RBAC role `app_admin` (`user_roles` → permission `app:admin`, exposed on `GET /api/auth/me` as `permissions` / derived `is_app_admin`)
+- Register creates a **family** + `parent` membership; the **first** registered user gets the system RBAC role `app_admin` (`user_roles` → permission `app:admin`, exposed on `GET /api/v1/auth/me` as `permissions` / derived `is_app_admin`)
 - One family per user; every membership holds a membership role (`parent` system role or an admin-defined custom role). App-scoped roles (`app_admin`) are assigned via `user_roles`, not a users table flag
-- **App admin** (Settings → Admin console, `/api/admin/*`): gated by `app:admin`; users + membership role assignment, app-admin promote/demote via RBAC (never the last enabled admin), custom roles (system roles read-only; custom deletable only when unassigned), families (create / rename / move users / delete with all data + media), disable accounts (blocks login, revokes sessions, tokens, push)
-- **Invites are app-admin only** (`/api/admin/invites`: family + role + optional email); parents cannot invite. Existing-account emails are rejected — move the user instead
+- **App admin** (Settings → Admin console, `/api/v1/admin/*`): gated by `app:admin`; users + membership role assignment, app-admin promote/demote via RBAC (never the last enabled admin), custom roles (system roles read-only; custom deletable only when unassigned), families (create / rename / move users / delete with all data + media), disable accounts (blocks login, revokes sessions, tokens, push)
+- **Invites are app-admin only** (`/api/v1/admin/invites`: family + role + optional email); parents cannot invite. Existing-account emails are rejected — move the user instead
 - Admin endpoints require a **session cookie**; API tokens never receive `app:admin` (403)
 - Multiple **babies** per family; all parents share full access
 - Session cookie auth (`tummytime_session`) for the SPA; cookie carries `users.session_epoch` so disabling an account invalidates live sessions
@@ -50,8 +50,8 @@ Public GitHub must never contain real family data. Apply to **code, fixtures, sc
   - Prefix `tt_`; stored hashed with `TOKEN_PEPPER` (plaintext shown once at create)
   - Optional downscope role: `agent_worker`, `agent_readonly`, `agent_care` (or full = same as parent)
   - `Authorization: Bearer <token>` accepted on protected family APIs alongside cookies
-  - Endpoints: `GET|POST /api/tokens`, `GET /api/tokens/roles`, `POST /api/tokens/{id}/revoke`
-  - Example: `curl -H "Authorization: Bearer tt_…" http://127.0.0.1:8000/api/babies`
+  - Endpoints: `GET|POST /api/v1/tokens`, `GET /api/v1/tokens/roles`, `POST /api/v1/tokens/{id}/revoke`
+  - Example: `curl -H "Authorization: Bearer tt_…" http://127.0.0.1:8000/api/v1/babies`
 
 ## Web Push
 

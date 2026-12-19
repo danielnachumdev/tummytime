@@ -58,13 +58,13 @@ class CareTestCase(ApiTestCase):
         expect_status: int | None = 200,
     ) -> CareEventImportResult:
         return self.http.post(
-            f"/api/babies/{baby_id}/events/import",
+            f"/api/v1/babies/{baby_id}/events/import",
             files={"file": (filename, BytesIO(csv_text.encode("utf-8")), "text/csv")},
             expect_status=expect_status,
         ).parse(CareEventImportResult)
 
     def export_events_csv(self, baby_id: int, *, params: dict | None = None) -> HttpResponse:
         return self.http.get(
-            f"/api/babies/{baby_id}/events/export.csv",
+            f"/api/v1/babies/{baby_id}/events/export.csv",
             params=params,
         )

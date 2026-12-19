@@ -293,6 +293,14 @@ export type Milestone = {
   media: MilestoneMedia[]
 }
 
+export type AlbumExportCatalogRow = {
+  type_id: string
+  label: string
+  kind: string
+  requires_lupa_oauth: boolean
+  requires_pages: boolean
+}
+
 export type AlbumShare = {
   id: number
   baby_id: number
@@ -430,28 +438,28 @@ async function formDataWithFile(field: string, file: File): Promise<FormData> {
 }
 
 export const api = {
-  me: () => request<User | null>('/api/auth/me'),
+  me: () => request<User | null>('/api/v1/auth/me'),
   registrationOpen: () =>
-    request<{ open: boolean }>('/api/auth/registration-open'),
+    request<{ open: boolean }>('/api/v1/auth/registration-open'),
   register: (body: {
     email: string
     password: string
     display_name: string
     family_name: string
   }) =>
-    request<User>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+    request<User>('/api/v1/auth/register', { method: 'POST', body: JSON.stringify(body) }),
   login: (body: { email: string; password: string }) =>
-    request<User>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
-  logout: () => request<{ status: string }>('/api/auth/logout', { method: 'POST' }),
+    request<User>('/api/v1/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  logout: () => request<{ status: string }>('/api/v1/auth/logout', { method: 'POST' }),
   acceptInvite: (body: {
     token: string
     email: string
     password: string
     display_name: string
   }) =>
-    request<User>('/api/auth/accept-invite', { method: 'POST', body: JSON.stringify(body) }),
+    request<User>('/api/v1/auth/accept-invite', { method: 'POST', body: JSON.stringify(body) }),
   previewInvite: (token: string) =>
-    request<InvitePreview>(`/api/auth/invites/${encodeURIComponent(token)}`),
+    request<InvitePreview>(`/api/v1/auth/invites/${encodeURIComponent(token)}`),
   patchPreferences: (body: {
     theme?: string
     locale?: string
@@ -462,73 +470,73 @@ export const api = {
     nudge_feed_gap?: boolean
     nudge_diaper_gap?: boolean
     nudge_measurement_gap?: boolean
-  }) => request<User>('/api/me/preferences', { method: 'PATCH', body: JSON.stringify(body) }),
-  listNudges: () => request<CareNudgesResponse>('/api/me/nudges'),
+  }) => request<User>('/api/v1/me/preferences', { method: 'PATCH', body: JSON.stringify(body) }),
+  listNudges: () => request<CareNudgesResponse>('/api/v1/me/nudges'),
 
   admin: {
-    listUsers: () => request<AdminUser[]>('/api/admin/users'),
+    listUsers: () => request<AdminUser[]>('/api/v1/admin/users'),
     setUserRole: (userId: number, role: string) =>
-      request<AdminUser>(`/api/admin/users/${userId}/role`, {
+      request<AdminUser>(`/api/v1/admin/users/${userId}/role`, {
         method: 'PATCH',
         body: JSON.stringify({ role }),
       }),
     moveUser: (userId: number, familyId: number, role?: string) =>
-      request<AdminUser>(`/api/admin/users/${userId}/move`, {
+      request<AdminUser>(`/api/v1/admin/users/${userId}/move`, {
         method: 'POST',
         body: JSON.stringify({ family_id: familyId, role: role ?? null }),
       }),
     setAppAdmin: (userId: number, isAppAdmin: boolean) =>
-      request<AdminUser>(`/api/admin/users/${userId}/app-admin`, {
+      request<AdminUser>(`/api/v1/admin/users/${userId}/app-admin`, {
         method: 'PATCH',
         body: JSON.stringify({ is_app_admin: isAppAdmin }),
       }),
     disableUser: (userId: number) =>
-      request<AdminUser>(`/api/admin/users/${userId}/disable`, { method: 'POST' }),
+      request<AdminUser>(`/api/v1/admin/users/${userId}/disable`, { method: 'POST' }),
     enableUser: (userId: number) =>
-      request<AdminUser>(`/api/admin/users/${userId}/enable`, { method: 'POST' }),
+      request<AdminUser>(`/api/v1/admin/users/${userId}/enable`, { method: 'POST' }),
     removeFromFamily: (userId: number) =>
-      request<AdminUser>(`/api/admin/users/${userId}/membership`, { method: 'DELETE' }),
+      request<AdminUser>(`/api/v1/admin/users/${userId}/membership`, { method: 'DELETE' }),
 
-    listFamilies: () => request<AdminFamily[]>('/api/admin/families'),
+    listFamilies: () => request<AdminFamily[]>('/api/v1/admin/families'),
     createFamily: (name: string) =>
-      request<AdminFamily>('/api/admin/families', {
+      request<AdminFamily>('/api/v1/admin/families', {
         method: 'POST',
         body: JSON.stringify({ name }),
       }),
     renameFamily: (familyId: number, name: string) =>
-      request<AdminFamily>(`/api/admin/families/${familyId}`, {
+      request<AdminFamily>(`/api/v1/admin/families/${familyId}`, {
         method: 'PATCH',
         body: JSON.stringify({ name }),
       }),
     deleteFamily: (familyId: number, confirmName: string) =>
-      request<void>(`/api/admin/families/${familyId}`, {
+      request<void>(`/api/v1/admin/families/${familyId}`, {
         method: 'DELETE',
         body: JSON.stringify({ confirm_name: confirmName }),
       }),
 
-    listInvites: () => request<AdminInvite[]>('/api/admin/invites'),
+    listInvites: () => request<AdminInvite[]>('/api/v1/admin/invites'),
     createInvite: (body: { family_id: number; role: string; email: string | null }) =>
-      request<AdminInviteCreated>('/api/admin/invites', {
+      request<AdminInviteCreated>('/api/v1/admin/invites', {
         method: 'POST',
         body: JSON.stringify(body),
       }),
     revokeInvite: (inviteId: number) =>
-      request<void>(`/api/admin/invites/${inviteId}`, { method: 'DELETE' }),
+      request<void>(`/api/v1/admin/invites/${inviteId}`, { method: 'DELETE' }),
 
-    listPermissions: () => request<Permission[]>('/api/admin/permissions'),
-    listRoles: () => request<AdminRole[]>('/api/admin/roles'),
+    listPermissions: () => request<Permission[]>('/api/v1/admin/permissions'),
+    listRoles: () => request<AdminRole[]>('/api/v1/admin/roles'),
     createRole: (body: AdminRoleInput) =>
-      request<AdminRole>('/api/admin/roles', { method: 'POST', body: JSON.stringify(body) }),
+      request<AdminRole>('/api/v1/admin/roles', { method: 'POST', body: JSON.stringify(body) }),
     updateRole: (roleId: number, body: Partial<AdminRoleInput>) =>
-      request<AdminRole>(`/api/admin/roles/${roleId}`, {
+      request<AdminRole>(`/api/v1/admin/roles/${roleId}`, {
         method: 'PATCH',
         body: JSON.stringify(body),
       }),
     deleteRole: (roleId: number) =>
-      request<void>(`/api/admin/roles/${roleId}`, { method: 'DELETE' }),
+      request<void>(`/api/v1/admin/roles/${roleId}`, { method: 'DELETE' }),
 
     exportBackup: async () => {
-      const res = await fetch('/api/admin/backup/export', { credentials: 'include' })
+      const res = await fetch('/api/v1/admin/backup/export', { credentials: 'include' })
       if (!res.ok) {
         let detail = res.statusText
         try {
@@ -553,11 +561,11 @@ export const api = {
         created_at: string
         app_version: string
         message: string
-      }>('/api/admin/backup/import', { method: 'POST', body: form })
+      }>('/api/v1/admin/backup/import', { method: 'POST', body: form })
     },
   },
 
-  listBabies: () => request<Baby[]>('/api/babies'),
+  listBabies: () => request<Baby[]>('/api/v1/babies'),
   createBaby: (body: {
     name: string
     birth_date: string
@@ -565,24 +573,24 @@ export const api = {
     birth_weight_kg?: number | null
     birth_height_cm?: number | null
     notes?: string | null
-  }) => request<Baby>('/api/babies', { method: 'POST', body: JSON.stringify(body) }),
-  getBaby: (id: number) => request<Baby>(`/api/babies/${id}`),
+  }) => request<Baby>('/api/v1/babies', { method: 'POST', body: JSON.stringify(body) }),
+  getBaby: (id: number) => request<Baby>(`/api/v1/babies/${id}`),
   updateBaby: (id: number, body: Partial<Baby>) =>
-    request<Baby>(`/api/babies/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+    request<Baby>(`/api/v1/babies/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   uploadBabyAvatar: async (id: number, file: File) => {
     const ready = await compressImageIfTooLarge(file)
     const form = await formDataWithFile('file', ready)
     // POST (not PUT): matches other media uploads and avoids Safari FormData+PUT quirks.
-    return request<Baby>(`/api/babies/${id}/avatar`, { method: 'POST', body: form })
+    return request<Baby>(`/api/v1/babies/${id}/avatar`, { method: 'POST', body: form })
   },
   deleteBabyAvatar: (id: number) =>
-    request<Baby>(`/api/babies/${id}/avatar`, { method: 'DELETE' }),
+    request<Baby>(`/api/v1/babies/${id}/avatar`, { method: 'DELETE' }),
 
   createEvent: (
     babyId: number,
     body: { kind: string; recorded_at?: string; duration_seconds?: number; notes?: string },
   ) =>
-    request<CareEvent>(`/api/babies/${babyId}/events`, {
+    request<CareEvent>(`/api/v1/babies/${babyId}/events`, {
       method: 'POST',
       body: JSON.stringify(body),
     }),
@@ -596,53 +604,55 @@ export const api = {
       notes?: string | null
     },
   ) =>
-    request<CareEvent>(`/api/babies/${babyId}/events/${eventId}`, {
+    request<CareEvent>(`/api/v1/babies/${babyId}/events/${eventId}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
     }),
   listEvents: (babyId: number, limit = 500) =>
-    request<CareEvent[]>(`/api/babies/${babyId}/events?limit=${Math.min(500, Math.max(1, limit))}`),
+    request<CareEvent[]>(`/api/v1/babies/${babyId}/events?limit=${Math.min(500, Math.max(1, limit))}`),
   deleteEvent: (babyId: number, eventId: number) =>
-    request<{ status: string }>(`/api/babies/${babyId}/events/${eventId}`, { method: 'DELETE' }),
+    request<{ status: string }>(`/api/v1/babies/${babyId}/events/${eventId}`, { method: 'DELETE' }),
   getTummytimeTimer: (babyId: number) =>
-    request<TummytimeTimerStatus>(`/api/babies/${babyId}/tummytime-timer`),
+    request<TummytimeTimerStatus>(`/api/v1/babies/${babyId}/tummytime-timer`),
   startTummytimeTimer: (babyId: number, notes?: string) =>
-    request<TummytimeTimer>(`/api/babies/${babyId}/tummytime-timer/start`, {
+    request<TummytimeTimer>(`/api/v1/babies/${babyId}/tummytime-timer/start`, {
       method: 'POST',
       body: JSON.stringify(notes != null ? { notes } : {}),
     }),
   stopTummytimeTimer: (babyId: number) =>
-    request<CareEvent>(`/api/babies/${babyId}/tummytime-timer/stop`, { method: 'POST' }),
+    request<CareEvent>(`/api/v1/babies/${babyId}/tummytime-timer/stop`, { method: 'POST' }),
   stats: (babyId: number, window = 'today') =>
-    request<CareStats>(`/api/babies/${babyId}/stats?window=${window}`),
+    request<CareStats>(`/api/v1/babies/${babyId}/stats?window=${window}`),
   brief: (babyId: number, recentLimit = 10) =>
     request<BabyBrief>(
-      `/api/babies/${babyId}/brief?recent_limit=${Math.min(50, Math.max(1, recentLimit))}`,
+      `/api/v1/babies/${babyId}/brief?recent_limit=${Math.min(50, Math.max(1, recentLimit))}`,
     ),
   wrapped: (babyId: number, year?: number, tzOffsetMinutes = new Date().getTimezoneOffset()) => {
     const params = new URLSearchParams()
     if (year != null) params.set('year', String(year))
     params.set('tz_offset_minutes', String(tzOffsetMinutes))
     const q = params.toString()
-    return request<WrappedReport>(`/api/babies/${babyId}/wrapped?${q}`)
+    return request<WrappedReport>(`/api/v1/babies/${babyId}/wrapped?${q}`)
   },
 
+  listAlbumExportOptions: (babyId: number) =>
+    request<AlbumExportCatalogRow[]>(`/api/v1/babies/${babyId}/album/export-options`),
   listAlbumShares: (babyId: number) =>
-    request<AlbumShare[]>(`/api/babies/${babyId}/album/shares`),
+    request<AlbumShare[]>(`/api/v1/babies/${babyId}/album/shares`),
   createAlbumShare: (babyId: number, body: { name: string; expires_at?: string | null }) =>
-    request<AlbumShareCreated>(`/api/babies/${babyId}/album/shares`, {
+    request<AlbumShareCreated>(`/api/v1/babies/${babyId}/album/shares`, {
       method: 'POST',
       body: JSON.stringify(body),
     }),
   revokeAlbumShare: (babyId: number, shareId: number) =>
-    request<AlbumShare>(`/api/babies/${babyId}/album/shares/${shareId}/revoke`, {
+    request<AlbumShare>(`/api/v1/babies/${babyId}/album/shares/${shareId}/revoke`, {
       method: 'POST',
     }),
   getPublicAlbumShare: (token: string) =>
-    request<PublicAlbumShare>(`/api/public/album-shares/${encodeURIComponent(token)}`),
+    request<PublicAlbumShare>(`/api/v1/public/album-shares/${encodeURIComponent(token)}`),
 
   exportAlbumEpb: async (babyId: number) => {
-    const res = await fetch(`/api/babies/${babyId}/album/export.epb`, { credentials: 'include' })
+    const res = await fetch(`/api/v1/babies/${babyId}/album/export.epb`, { credentials: 'include' })
     if (!res.ok) {
       let detail = res.statusText
       try {
@@ -668,13 +678,13 @@ export const api = {
       connected_at?: string | null
       updated_at?: string | null
       expires_at?: string | null
-    }>('/api/lupa/status'),
+    }>('/api/v1/lupa/status'),
   lupaOAuthStart: () =>
-    request<{ authorize_url: string; redirect_uri: string }>('/api/lupa/oauth/start', {
+    request<{ authorize_url: string; redirect_uri: string }>('/api/v1/lupa/oauth/start', {
       method: 'POST',
     }),
   lupaOAuthDisconnect: () =>
-    request<{ status: string }>('/api/lupa/oauth/disconnect', { method: 'POST' }),
+    request<{ status: string }>('/api/v1/lupa/oauth/disconnect', { method: 'POST' }),
   lupaAlbumExport: (babyId: number) =>
     request<{
       ok: boolean
@@ -687,10 +697,10 @@ export const api = {
       closed?: boolean
       album_status?: string | null
       hint: string
-    }>(`/api/lupa/babies/${babyId}/album/export`, { method: 'POST' }),
+    }>(`/api/v1/lupa/babies/${babyId}/album/export`, { method: 'POST' }),
 
   exportEventsCsv: async (babyId: number) => {
-    const res = await fetch(`/api/babies/${babyId}/events/export.csv`, { credentials: 'include' })
+    const res = await fetch(`/api/v1/babies/${babyId}/events/export.csv`, { credentials: 'include' })
     if (!res.ok) {
       let detail = res.statusText
       try {
@@ -710,19 +720,19 @@ export const api = {
   importEventsCsv: async (babyId: number, file: File) => {
     const form = new FormData()
     form.append('file', file)
-    return request<CareEventImportResult>(`/api/babies/${babyId}/events/import`, {
+    return request<CareEventImportResult>(`/api/v1/babies/${babyId}/events/import`, {
       method: 'POST',
       body: form,
     })
   },
 
   listMeasurements: (babyId: number) =>
-    request<Measurement[]>(`/api/babies/${babyId}/measurements`),
+    request<Measurement[]>(`/api/v1/babies/${babyId}/measurements`),
   createMeasurement: (
     babyId: number,
     body: { weight_kg?: number; height_cm?: number; recorded_at?: string; notes?: string },
   ) =>
-    request<Measurement>(`/api/babies/${babyId}/measurements`, {
+    request<Measurement>(`/api/v1/babies/${babyId}/measurements`, {
       method: 'POST',
       body: JSON.stringify(body),
     }),
@@ -736,20 +746,20 @@ export const api = {
       notes?: string | null
     },
   ) =>
-    request<Measurement>(`/api/babies/${babyId}/measurements/${measurementId}`, {
+    request<Measurement>(`/api/v1/babies/${babyId}/measurements/${measurementId}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
     }),
   deleteMeasurement: (babyId: number, measurementId: number) =>
-    request<{ status: string }>(`/api/babies/${babyId}/measurements/${measurementId}`, {
+    request<{ status: string }>(`/api/v1/babies/${babyId}/measurements/${measurementId}`, {
       method: 'DELETE',
     }),
 
-  milestoneCatalog: () => request<CatalogMilestone[]>('/api/milestone-catalog'),
-  memoryCatalog: () => request<CatalogMilestone[]>('/api/memory-catalog'),
+  milestoneCatalog: () => request<CatalogMilestone[]>('/api/v1/milestone-catalog'),
+  memoryCatalog: () => request<CatalogMilestone[]>('/api/v1/memory-catalog'),
   listMilestones: (babyId: number, kind?: MilestoneKind) => {
     const q = kind ? `?kind=${encodeURIComponent(kind)}` : ''
-    return request<Milestone[]>(`/api/babies/${babyId}/milestones${q}`)
+    return request<Milestone[]>(`/api/v1/babies/${babyId}/milestones${q}`)
   },
   createMilestone: (
     babyId: number,
@@ -761,7 +771,7 @@ export const api = {
       notes?: string
     },
   ) =>
-    request<Milestone>(`/api/babies/${babyId}/milestones`, {
+    request<Milestone>(`/api/v1/babies/${babyId}/milestones`, {
       method: 'POST',
       body: JSON.stringify(body),
     }),
@@ -775,12 +785,12 @@ export const api = {
       album_layout?: string | null
     },
   ) =>
-    request<Milestone>(`/api/babies/${babyId}/milestones/${id}`, {
+    request<Milestone>(`/api/v1/babies/${babyId}/milestones/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
     }),
   deleteMilestone: (babyId: number, milestoneId: number) =>
-    request<{ status: string }>(`/api/babies/${babyId}/milestones/${milestoneId}`, {
+    request<{ status: string }>(`/api/v1/babies/${babyId}/milestones/${milestoneId}`, {
       method: 'DELETE',
     }),
   uploadMilestoneMedia: async (
@@ -798,7 +808,7 @@ export const api = {
     const form = await formDataWithFile('file', ready)
     onProgress?.({ phase: 'uploading', ratio: 0 })
     return postMultipartWithProgress<MilestoneMedia>(
-      `/api/babies/${babyId}/milestones/${milestoneId}/media`,
+      `/api/v1/babies/${babyId}/milestones/${milestoneId}/media`,
       form,
       (loaded, total) => {
         onProgress?.({
@@ -810,7 +820,7 @@ export const api = {
   },
   deleteMilestoneMedia: (babyId: number, milestoneId: number, mediaId: number) =>
     request<{ status: string }>(
-      `/api/babies/${babyId}/milestones/${milestoneId}/media/${mediaId}`,
+      `/api/v1/babies/${babyId}/milestones/${milestoneId}/media/${mediaId}`,
       { method: 'DELETE' },
     ),
   updateMilestoneMedia: (
@@ -820,69 +830,69 @@ export const api = {
     body: { include_in_album?: boolean },
   ) =>
     request<MilestoneMedia>(
-      `/api/babies/${babyId}/milestones/${milestoneId}/media/${mediaId}`,
+      `/api/v1/babies/${babyId}/milestones/${milestoneId}/media/${mediaId}`,
       { method: 'PATCH', body: JSON.stringify(body) },
     ),
   reorderMilestoneMedia: (babyId: number, milestoneId: number, mediaIds: number[]) =>
-    request<Milestone>(`/api/babies/${babyId}/milestones/${milestoneId}/media/reorder`, {
+    request<Milestone>(`/api/v1/babies/${babyId}/milestones/${milestoneId}/media/reorder`, {
       method: 'PUT',
       body: JSON.stringify({ media_ids: mediaIds }),
     }),
 
   todayTip: (babyId: number, locale: string) =>
-    request<Tip | null>(`/api/babies/${babyId}/tips/today?locale=${locale}`),
+    request<Tip | null>(`/api/v1/babies/${babyId}/tips/today?locale=${locale}`),
   listTips: (babyId: number, locale: string) =>
-    request<Tip[]>(`/api/babies/${babyId}/tips?locale=${locale}`),
+    request<Tip[]>(`/api/v1/babies/${babyId}/tips?locale=${locale}`),
 
   routineToday: (babyId: number, locale: string) =>
-    request<RoutineToday>(`/api/babies/${babyId}/routine/today?locale=${encodeURIComponent(locale)}`),
+    request<RoutineToday>(`/api/v1/babies/${babyId}/routine/today?locale=${encodeURIComponent(locale)}`),
   routineCheck: (babyId: number, itemKey: string, checked: boolean, locale: string) =>
     request<RoutineItem>(
-      `/api/babies/${babyId}/routine/today/${encodeURIComponent(itemKey)}/check?locale=${encodeURIComponent(locale)}`,
+      `/api/v1/babies/${babyId}/routine/today/${encodeURIComponent(itemKey)}/check?locale=${encodeURIComponent(locale)}`,
       { method: 'POST', body: JSON.stringify({ checked }) },
     ),
 
-  listReminders: () => request<ReminderRule[]>('/api/reminders'),
+  listReminders: () => request<ReminderRule[]>('/api/v1/reminders'),
   createReminder: (body: Partial<ReminderRule> & { kind: string }) =>
-    request<ReminderRule>('/api/reminders', { method: 'POST', body: JSON.stringify(body) }),
+    request<ReminderRule>('/api/v1/reminders', { method: 'POST', body: JSON.stringify(body) }),
   updateReminder: (id: number, body: Partial<ReminderRule>) =>
-    request<ReminderRule>(`/api/reminders/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+    request<ReminderRule>(`/api/v1/reminders/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteReminder: (id: number) =>
-    request<{ status: string }>(`/api/reminders/${id}`, { method: 'DELETE' }),
+    request<{ status: string }>(`/api/v1/reminders/${id}`, { method: 'DELETE' }),
 
-  vapidPublicKey: () => request<{ public_key: string }>('/api/push/vapid-public-key'),
-  listPushSubs: () => request<{ id: number; endpoint: string }[]>('/api/me/push/subscriptions'),
+  vapidPublicKey: () => request<{ public_key: string }>('/api/v1/push/vapid-public-key'),
+  listPushSubs: () => request<{ id: number; endpoint: string }[]>('/api/v1/me/push/subscriptions'),
   subscribePush: (body: { endpoint: string; p256dh: string; auth: string }) =>
-    request<{ id: number; endpoint: string }>('/api/me/push/subscriptions', {
+    request<{ id: number; endpoint: string }>('/api/v1/me/push/subscriptions', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
 
-  listTracks: () => request<Track[]>('/api/tracks'),
+  listTracks: () => request<Track[]>('/api/v1/tracks'),
   createExternalTrack: (body: { title: string; external_url: string }) =>
-    request<Track>('/api/tracks/external', { method: 'POST', body: JSON.stringify(body) }),
+    request<Track>('/api/v1/tracks/external', { method: 'POST', body: JSON.stringify(body) }),
   uploadTrack: async (title: string, file: File) => {
     const form = new FormData()
     form.append('title', title)
     form.append('file', file)
-    const res = await fetch('/api/tracks/upload', { method: 'POST', credentials: 'include', body: form })
+    const res = await fetch('/api/v1/tracks/upload', { method: 'POST', credentials: 'include', body: form })
     if (!res.ok) throw new Error(await res.text())
     return res.json() as Promise<Track>
   },
   deleteTrack: (id: number) =>
-    request<{ status: string }>(`/api/tracks/${id}`, { method: 'DELETE' }),
+    request<{ status: string }>(`/api/v1/tracks/${id}`, { method: 'DELETE' }),
 
   listTokens: (includeRevoked = false) =>
-    request<ApiToken[]>(`/api/tokens?include_revoked=${includeRevoked}`),
-  listAssignableRoles: () => request<TokenRole[]>('/api/tokens/roles'),
+    request<ApiToken[]>(`/api/v1/tokens?include_revoked=${includeRevoked}`),
+  listAssignableRoles: () => request<TokenRole[]>('/api/v1/tokens/roles'),
   createToken: (body: { name: string; role_id?: number | null }) =>
-    request<ApiTokenCreated>('/api/tokens', {
+    request<ApiTokenCreated>('/api/v1/tokens', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
   revokeToken: (id: number) =>
-    request<ApiToken>(`/api/tokens/${id}/revoke`, { method: 'POST' }),
+    request<ApiToken>(`/api/v1/tokens/${id}/revoke`, { method: 'POST' }),
 
-  version: () => request<VersionStatus>('/api/version'),
+  version: () => request<VersionStatus>('/api/v1/version'),
 }
 

@@ -1,13 +1,15 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from tummytime.auth.rbac.permissions import (
+from ..auth.rbac.permissions import (
+    APP_ADMIN_PERMISSION,
     PERMISSION_DESCRIPTIONS,
     Permission,
     permission_codes,
 )
-from tummytime.models import Permission as PermissionRow
-from tummytime.models import Role, RolePermission
+from ..auth.rbac.roles import APP_ADMIN_ROLE
+from ..db.models import Permission as PermissionRow
+from ..db.models import Role, RolePermission
 
 PERMISSIONS: list[tuple[str, str]] = [
     (code.value, PERMISSION_DESCRIPTIONS[code]) for code in Permission
@@ -47,9 +49,6 @@ _AGENT_CARE = [
     Permission.CARE_WRITE,
 ]
 
-APP_ADMIN_ROLE = "app_admin"
-APP_ADMIN_PERMISSION = Permission.APP_ADMIN
-
 ROLES: dict[str, tuple[str, list[str]]] = {
     "parent": (
         "Full family access (babies, care, growth, milestones, music, reminders, push, tokens)",
@@ -72,25 +71,6 @@ ROLES: dict[str, tuple[str, list[str]]] = {
         [APP_ADMIN_PERMISSION.value],
     ),
 }
-
-# System roles that only downscope API tokens; never assignable to memberships.
-TOKEN_ROLE_NAMES = frozenset({"agent_worker", "agent_readonly", "agent_care"})
-
-# System roles assigned on the user (not a family membership).
-APP_ROLE_NAMES = frozenset({APP_ADMIN_ROLE})
-
-# Permissions that only apply to signed-in sessions (never via API tokens).
-APP_PERMISSION_CODES = frozenset({APP_ADMIN_PERMISSION.value})
-
-DEFAULT_MEMBERSHIP_ROLE = "parent"
-
-
-def is_token_role(name: str) -> bool:
-    return name in TOKEN_ROLE_NAMES
-
-
-def is_app_role(name: str) -> bool:
-    return name in APP_ROLE_NAMES
 
 
 class RbacSeeder:
@@ -117,9 +97,7 @@ class RbacSeeder:
     def _ensure_permissions(self, session: Session) -> dict[str, PermissionRow]:
         perm_by_code: dict[str, PermissionRow] = {}
         for code, description in PERMISSIONS:
-            existing = session.scalar(
-                select(PermissionRow).where(PermissionRow.code == code)
-            )
+            existing = session.scalar(select(PermissionRow).where(PermissionRow.code == code))
             if existing is None:
                 existing = PermissionRow(code=code, description=description)
                 session.add(existing)
@@ -129,9 +107,7 @@ class RbacSeeder:
             perm_by_code[code] = existing
         return perm_by_code
 
-    def _ensure_roles(
-        self, session: Session, perm_by_code: dict[str, PermissionRow]
-    ) -> None:
+    def _ensure_roles(self, session: Session, perm_by_code: dict[str, PermissionRow]) -> None:
         for name, (description, codes) in ROLES.items():
             role = session.scalar(select(Role).where(Role.name == name))
             if role is None:

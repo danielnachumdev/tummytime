@@ -11,7 +11,7 @@ from PIL import Image
 from tests.shared.media import PNG_1X1
 from tests.unit.babies.base import BabiesTestCase
 from tests.unit.base.exif_jpeg import jpeg_with_datetime_original, jpeg_without_exif
-from tummytime.models import MilestoneMedia
+from tummytime.db.models import MilestoneMedia
 from tummytime.schemas import (
     AlbumPhotoSummaryOut,
     ErrorBody,
@@ -30,24 +30,24 @@ class TestMilestoneMediaDb(BabiesTestCase):
             media = self.upload_milestone_media(baby_id, mid, content=PNG_1X1)
             row = self.assert_row_exists(MilestoneMedia, id=media.id)
             self.assert_columns(row, milestone_id=mid)
-            self.http.delete(f"/api/babies/{baby_id}/milestones/{mid}/media/{media.id}")
+            self.http.delete(f"/api/v1/babies/{baby_id}/milestones/{mid}/media/{media.id}")
             self.assert_row_absent(MilestoneMedia, id=media.id)
 
 
 class TestMilestoneMediaAuthn(BabiesTestCase):
     def test_upload_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("POST", "/api/babies/1/milestones/1/media")
+        self.assert_requires_auth("POST", "/api/v1/babies/1/milestones/1/media")
 
     def test_delete_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("DELETE", "/api/babies/1/milestones/1/media/1")
+        self.assert_requires_auth("DELETE", "/api/v1/babies/1/milestones/1/media/1")
 
     def test_reorder_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
         self.assert_requires_auth(
             "PUT",
-            "/api/babies/1/milestones/1/media/reorder",
+            "/api/v1/babies/1/milestones/1/media/reorder",
             json={"media_ids": [1]},
         )
 
@@ -55,7 +55,7 @@ class TestMilestoneMediaAuthn(BabiesTestCase):
         self.boot_client(tmp_path, monkeypatch)
         self.assert_requires_auth(
             "PATCH",
-            "/api/babies/1/milestones/1/media/1",
+            "/api/v1/babies/1/milestones/1/media/1",
             json={"include_in_album": False},
         )
 
@@ -68,7 +68,7 @@ class TestMilestoneMediaAuthz(BabiesTestCase):
             mid = self.create_milestone(baby_id, title="Photo", achieved_at="2026-05-01").id
             bearer = self.as_bearer_role("agent_readonly")
             bearer.post(
-                f"/api/babies/{baby_id}/milestones/{mid}/media",
+                f"/api/v1/babies/{baby_id}/milestones/{mid}/media",
                 files={"file": ("shot.png", BytesIO(PNG_1X1), "image/png")},
                 expect_status=403,
             )
@@ -91,7 +91,7 @@ class TestMilestoneMediaAuthz(BabiesTestCase):
                 self.assert_not_found(
                     self.http,
                     "DELETE",
-                    f"/api/babies/{baby_a}/milestones/{mid}/media/{media.id}",
+                    f"/api/v1/babies/{baby_a}/milestones/{mid}/media/{media.id}",
                 )
             self.assert_row_exists(MilestoneMedia, id=media.id)
 
@@ -122,7 +122,7 @@ class TestMilestoneMediaApi(BabiesTestCase):
             assert media.width == 1
             assert media.height == 1
             assert media.sort_index == 0
-            rows = self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(MilestoneOut)
+            rows = self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(MilestoneOut)
             assert len(rows) == 1
             assert len(rows[0].media) == 1
             assert rows[0].media[0].id == media.id
@@ -133,16 +133,16 @@ class TestMilestoneMediaApi(BabiesTestCase):
             assert thumb.headers.get("content-type", "").startswith("image/")
             assert len(thumb.raw.content) > 0
             rejected = self.http.post(
-                f"/api/babies/{baby_id}/milestones/{milestone_id}/media",
+                f"/api/v1/babies/{baby_id}/milestones/{milestone_id}/media",
                 files={"file": ("notes.txt", BytesIO(b"hello"), "text/plain")},
                 expect_status=400,
             )
             assert "image, video, or audio" in str(rejected.parse(ErrorBody).detail)
             deleted = self.http.delete(
-                f"/api/babies/{baby_id}/milestones/{milestone_id}/media/{media.id}"
+                f"/api/v1/babies/{baby_id}/milestones/{milestone_id}/media/{media.id}"
             ).parse(StatusOkOut)
             assert deleted.status == "ok"
-            listed_after = self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(
+            listed_after = self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(
                 MilestoneOut
             )
             assert listed_after[0].media == []
@@ -191,13 +191,13 @@ class TestMilestoneMediaApi(BabiesTestCase):
             baby_id = fam.baby_id
             assert baby_id is not None
             milestone_id = self.create_milestone(baby_id, title="Undated moment").id
-            before = self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(MilestoneOut)
+            before = self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(MilestoneOut)
             assert before[0].achieved_at is None
             jpeg = jpeg_with_datetime_original("2024:03:01 09:00:00")
             self.upload_milestone_media(
                 baby_id, milestone_id, filename="shot.jpg", content=jpeg, content_type="image/jpeg"
             )
-            after = self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(MilestoneOut)
+            after = self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(MilestoneOut)
             assert after[0].achieved_at is not None
             assert after[0].achieved_at.isoformat() == "2024-03-01"
 
@@ -210,7 +210,7 @@ class TestMilestoneMediaApi(BabiesTestCase):
             self.upload_milestone_media(
                 baby_id, milestone_id, filename="shot.jpg", content=jpeg, content_type="image/jpeg"
             )
-            after = self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(MilestoneOut)
+            after = self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(MilestoneOut)
             assert after[0].achieved_at is not None
             assert after[0].achieved_at.isoformat() == "2023-01-10"
 
@@ -259,7 +259,9 @@ class TestMilestoneMediaApi(BabiesTestCase):
                 content_type="image/jpeg",
             )
             listed = (
-                self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(MilestoneOut)[0].media
+                self.http.get(f"/api/v1/babies/{baby_id}/milestones")
+                .parse_list(MilestoneOut)[0]
+                .media
             )
             assert [m.id for m in listed] == [early.id, mid.id, late.id]
             assert [m.sort_index for m in listed] == [0, 1, 2]
@@ -272,13 +274,15 @@ class TestMilestoneMediaApi(BabiesTestCase):
             a = self.upload_milestone_media(baby_id, milestone_id, filename="a.png")
             b = self.upload_milestone_media(baby_id, milestone_id, filename="b.png")
             reordered = self.http.put(
-                f"/api/babies/{baby_id}/milestones/{milestone_id}/media/reorder",
+                f"/api/v1/babies/{baby_id}/milestones/{milestone_id}/media/reorder",
                 json={"media_ids": [b.id, a.id]},
             ).parse(MilestoneOut)
             assert [m.id for m in reordered.media] == [b.id, a.id]
             assert [m.sort_index for m in reordered.media] == [0, 1]
             listed = (
-                self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(MilestoneOut)[0].media
+                self.http.get(f"/api/v1/babies/{baby_id}/milestones")
+                .parse_list(MilestoneOut)[0]
+                .media
             )
             assert [m.id for m in listed] == [b.id, a.id]
 
@@ -289,7 +293,7 @@ class TestMilestoneMediaApi(BabiesTestCase):
             milestone_id = self.create_milestone(baby_id, achieved_at=date.today()).id
             a = self.upload_milestone_media(baby_id, milestone_id, filename="a.png")
             err = self.http.put(
-                f"/api/babies/{baby_id}/milestones/{milestone_id}/media/reorder",
+                f"/api/v1/babies/{baby_id}/milestones/{milestone_id}/media/reorder",
                 json={"media_ids": [a.id, 99999]},
                 expect_status=400,
             )
@@ -303,26 +307,28 @@ class TestMilestoneMediaApi(BabiesTestCase):
             media = self.upload_milestone_media(baby_id, milestone_id, filename="keep.png")
             assert media.include_in_album is True
             excluded = self.http.patch(
-                f"/api/babies/{baby_id}/milestones/{milestone_id}/media/{media.id}",
+                f"/api/v1/babies/{baby_id}/milestones/{milestone_id}/media/{media.id}",
                 json={"include_in_album": False},
             ).parse(MilestoneMediaOut)
             assert excluded.include_in_album is False
             listed = (
-                self.http.get(f"/api/babies/{baby_id}/milestones").parse_list(MilestoneOut)[0].media
+                self.http.get(f"/api/v1/babies/{baby_id}/milestones")
+                .parse_list(MilestoneOut)[0]
+                .media
             )
             assert listed[0].include_in_album is False
             self.http.get(media.content_url)
-            summary = self.http.get(f"/api/lupa/babies/{baby_id}/album/photo-summary").parse(
+            summary = self.http.get(f"/api/v1/lupa/babies/{baby_id}/album/photo-summary").parse(
                 AlbumPhotoSummaryOut
             )
             assert summary.image_count == 0
             included = self.http.patch(
-                f"/api/babies/{baby_id}/milestones/{milestone_id}/media/{media.id}",
+                f"/api/v1/babies/{baby_id}/milestones/{milestone_id}/media/{media.id}",
                 json={"include_in_album": True},
             ).parse(MilestoneMediaOut)
             assert included.include_in_album is True
             assert (
-                self.http.get(f"/api/lupa/babies/{baby_id}/album/photo-summary")
+                self.http.get(f"/api/v1/lupa/babies/{baby_id}/album/photo-summary")
                 .parse(AlbumPhotoSummaryOut)
                 .image_count
                 == 1

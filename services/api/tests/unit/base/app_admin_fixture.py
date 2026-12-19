@@ -67,7 +67,7 @@ class AppAdminFixture:
     def create_family(self, admin: TestClient | HttpClient, name: str) -> AdminFamilyOut:
         http = admin if isinstance(admin, HttpClient) else self.http_for(admin)
         return http.post(
-            "/api/admin/families",
+            "/api/v1/admin/families",
             json={"name": name},
             expect_status=201,
         ).parse(AdminFamilyOut)
@@ -89,6 +89,6 @@ class AppAdminFixture:
         return self._api.default_password
 
     def open_db(self):
-        from tummytime.db import database
+        from tummytime.db.session import database
 
         return database.SessionLocal()

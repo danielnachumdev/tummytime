@@ -1,8 +1,12 @@
+import type { AlbumExportCatalogRow } from '../api'
+
 /**
- * SPA catalog of album share/export strategies (header menu).
- * Export ids (`epb`, `lupa_mcp`) align with API `AlbumExportCatalog` type_ids.
- * `share` is SPA-only (opens share-link management dialog).
+ * SPA copy for album share/export strategies.
+ * Which options exist comes from GET .../album/export-options.
  */
+
+export type { AlbumExportCatalogRow }
+
 export type AlbumExportOptionId = 'share' | 'epb' | 'lupa_mcp'
 
 export type AlbumExportOption = {
@@ -17,26 +21,42 @@ export type AlbumExportOption = {
   requiresPages: boolean
 }
 
-export const ALBUM_EXPORT_OPTIONS: AlbumExportOption[] = [
-  {
-    id: 'share',
+const OPTION_COPY: Record<
+  AlbumExportOptionId,
+  { labelKey: string; hintKey: string }
+> = {
+  share: {
     labelKey: 'albumExportOptionShare',
     hintKey: 'albumExportShareHint',
-    requiresLupaOauth: false,
-    requiresPages: false,
   },
-  {
-    id: 'epb',
+  epb: {
     labelKey: 'albumExportOptionEpb',
     hintKey: 'albumExportLupaHint',
-    requiresLupaOauth: false,
-    requiresPages: true,
   },
-  {
-    id: 'lupa_mcp',
+  lupa_mcp: {
     labelKey: 'albumExportOptionOnline',
     hintKey: 'albumLupaOnlineHint',
-    requiresLupaOauth: true,
-    requiresPages: true,
   },
-]
+}
+
+export function albumExportOptionsFromCatalog(
+  rows: AlbumExportCatalogRow[],
+): AlbumExportOption[] {
+  const options: AlbumExportOption[] = []
+  for (const row of rows) {
+    if (!isAlbumExportOptionId(row.type_id)) continue
+    const copy = OPTION_COPY[row.type_id]
+    options.push({
+      id: row.type_id,
+      labelKey: copy.labelKey,
+      hintKey: copy.hintKey,
+      requiresLupaOauth: row.requires_lupa_oauth,
+      requiresPages: row.requires_pages,
+    })
+  }
+  return options
+}
+
+function isAlbumExportOptionId(value: string): value is AlbumExportOptionId {
+  return value === 'share' || value === 'epb' || value === 'lupa_mcp'
+}

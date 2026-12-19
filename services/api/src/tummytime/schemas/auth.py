@@ -1,0 +1,99 @@
+from datetime import datetime
+
+from pydantic import BaseModel, EmailStr, Field
+
+
+class RegisterBody(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=200)
+    display_name: str = Field(min_length=1, max_length=200)
+    family_name: str = Field(min_length=1, max_length=200)
+
+
+class RegistrationOpenOut(BaseModel):
+    open: bool
+
+
+class LoginBody(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class AcceptInviteBody(BaseModel):
+    token: str = Field(min_length=8, max_length=200)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=200)
+    display_name: str = Field(min_length=1, max_length=200)
+
+
+class UserPreferences(BaseModel):
+    """Client preferences stored in ``users.preferences_json``."""
+
+    model_config = {"extra": "allow"}
+
+    theme: str | None = None
+    locale: str | None = None
+    activity_updates: bool | None = None
+    nudges_enabled: bool | None = None
+    nudges_push: bool | None = None
+    nudges_in_app: bool | None = None
+    nudge_feed_gap: bool | None = None
+    nudge_diaper_gap: bool | None = None
+    nudge_measurement_gap: bool | None = None
+
+
+class UserOut(BaseModel):
+    id: int
+    email: str
+    display_name: str
+    family_id: int | None
+    family_name: str | None
+    role: str | None
+    preferences: UserPreferences
+    permissions: list[str] = []
+    is_app_admin: bool = False
+
+
+class PreferencesPatch(BaseModel):
+    theme: str | None = None
+    locale: str | None = None
+    activity_updates: bool | None = None
+    nudges_enabled: bool | None = None
+    nudges_push: bool | None = None
+    nudges_in_app: bool | None = None
+    nudge_feed_gap: bool | None = None
+    nudge_diaper_gap: bool | None = None
+    nudge_measurement_gap: bool | None = None
+
+
+class InvitePreviewOut(BaseModel):
+    valid: bool
+    email: str | None
+    email_bound: bool
+    expires_at: datetime
+    family_name: str | None = None
+
+
+class RoleOut(BaseModel):
+    id: int
+    name: str
+    description: str
+
+
+class ApiTokenCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    role_id: int | None = None
+
+
+class ApiTokenOut(BaseModel):
+    id: int
+    name: str
+    role_id: int | None
+    role_name: str | None = None
+    created_at: datetime
+    last_used_at: datetime | None
+    revoked_at: datetime | None
+
+
+class ApiTokenCreatedOut(ApiTokenOut):
+    token: str

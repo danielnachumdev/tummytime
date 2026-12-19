@@ -19,10 +19,10 @@ def pytest_configure(config: pytest.Config) -> None:
 @pytest.fixture(autouse=True)
 def _fast_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
     """Use a minimal Argon2 cost so register/login dominate less of wall time."""
-    import tummytime.security
+    import tummytime.auth.security
 
     monkeypatch.setattr(
-        tummytime.security,
+        tummytime.auth.security,
         "_password_hash",
         PasswordHash((Argon2Hasher(time_cost=1, memory_cost=8, parallelism=1),)),
     )
@@ -34,7 +34,7 @@ def _dispose_db_engine() -> None:
     yield
     import gc
 
-    from tummytime.db import database
+    from tummytime.db.session import database
 
     if getattr(database, "engine", None) is not None:
         database.engine.dispose()
