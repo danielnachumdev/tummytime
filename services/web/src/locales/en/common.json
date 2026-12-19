@@ -190,6 +190,7 @@
   "registrationInviteOnlyDetail": "Ask the app admin for an invite link, then open that link to create your login. Public signup is closed after the first family is created.",
   "registrationInviteOnlyHint": "Joining a family? Use the invite link you were sent.",
   "passwordHint": "At least 8 characters.",
+  "passwordLoginUnavailable": "Email and password sign-in is not available.",
   "inviteSubtitle": "You were invited to share a family space. Create your login to join.",
   "inviteSubtitleFamily": "Join {{family}}. Create your login to share care with your co-parent.",
   "inviteMissingToken": "This invite link is missing a token.",

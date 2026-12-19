@@ -20,19 +20,36 @@ export type InvitePreview = {
   family_name: string | null
 }
 
+export type LoginStrategy = {
+  id: string
+}
+
+export const PASSWORD_LOGIN_STRATEGY = 'password'
+
 export const authApi = {
   me: () => request<User | null>('/api/v1/auth/me'),
   registrationOpen: () =>
     request<{ open: boolean }>('/api/v1/auth/registration-open'),
+  loginStrategies: () =>
+    request<{ strategies: LoginStrategy[] }>('/api/v1/auth/login-strategies'),
   register: (body: {
     email: string
     password: string
     display_name: string
     family_name: string
   }) =>
-    request<User>('/api/v1/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+    request<User>('/api/v1/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ strategy: PASSWORD_LOGIN_STRATEGY, ...body }),
+    }),
   login: (body: { email: string; password: string }) =>
-    request<User>('/api/v1/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+    request<User>('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        strategy: PASSWORD_LOGIN_STRATEGY,
+        credentials: body,
+      }),
+    }),
   logout: () => request<{ status: string }>('/api/v1/auth/logout', { method: 'POST' }),
   acceptInvite: (body: {
     token: string
@@ -40,7 +57,10 @@ export const authApi = {
     password: string
     display_name: string
   }) =>
-    request<User>('/api/v1/auth/accept-invite', { method: 'POST', body: JSON.stringify(body) }),
+    request<User>('/api/v1/auth/accept-invite', {
+      method: 'POST',
+      body: JSON.stringify({ strategy: PASSWORD_LOGIN_STRATEGY, ...body }),
+    }),
   previewInvite: (token: string) =>
     request<InvitePreview>(`/api/v1/auth/invites/${encodeURIComponent(token)}`),
   patchPreferences: (body: {

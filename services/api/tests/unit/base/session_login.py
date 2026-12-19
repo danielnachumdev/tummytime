@@ -16,4 +16,10 @@ class SessionLogin:
         password: str,
     ) -> None:
         http = client if isinstance(client, HttpClient) else HttpClient(client)
-        http.post("/api/v1/auth/login", json={"email": email, "password": password})
+        http.post(
+            "/api/v1/auth/login",
+            json={
+                "strategy": "password",
+                "credentials": {"email": email, "password": password},
+            },
+        )

@@ -16,7 +16,8 @@ import { tokensApi } from './tokens'
 import { versionApi } from './version'
 
 export type { MediaUploadProgress } from './milestones'
-export type { User, InvitePreview } from './auth'
+export { PASSWORD_LOGIN_STRATEGY } from './auth'
+export type { User, InvitePreview, LoginStrategy } from './auth'
 export type {
   AdminFamily,
   AdminInvite,

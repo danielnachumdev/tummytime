@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { api, type InvitePreview } from '../api'
+import { api, PASSWORD_LOGIN_STRATEGY, type InvitePreview } from '../api'
 import { useAuth } from '../auth'
 import { AuthShell } from '../components/AuthShell'
 import { Button } from '../components/Button'
@@ -20,6 +20,7 @@ export function InvitePage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
+  const [passwordLogin, setPasswordLogin] = useState(true)
 
   useEffect(() => {
     if (!token) {
@@ -38,6 +39,16 @@ export function InvitePage() {
         if (cancelled) return
         setLoadError(errorMessage(err, t('inviteInvalid')))
       })
+    void api
+      .loginStrategies()
+      .then((body) => {
+        if (!cancelled) {
+          setPasswordLogin(body.strategies.some((item) => item.id === PASSWORD_LOGIN_STRATEGY))
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPasswordLogin(true)
+      })
     return () => {
       cancelled = true
     }
@@ -45,7 +56,7 @@ export function InvitePage() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!token || !preview) return
+    if (!token || !preview || !passwordLogin) return
     setError('')
     setBusy(true)
     try {
@@ -72,7 +83,8 @@ export function InvitePage() {
     <AuthShell title={t('acceptInvite')} subtitle={subtitle}>
       {loadError && <Notice tone="error">{loadError}</Notice>}
       {!loadError && !preview && <LoadingState />}
-      {preview && (
+      {preview && !passwordLogin && <Notice tone="info">{t('passwordLoginUnavailable')}</Notice>}
+      {preview && passwordLogin && (
         <form className="form" onSubmit={onSubmit}>
           <TextField
             label={t('displayName')}

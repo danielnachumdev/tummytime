@@ -6,6 +6,7 @@ from .base import Base
 from .care import CareEvent, Measurement, TummytimeTimer
 from .catalog import RoutineDayCheck, RoutineItem, Tip
 from .family import Family, FamilyInvite, FamilyMembership, User
+from .identity import AuthIdentity
 from .lupa import LupaOAuthConnection, LupaOAuthPending
 from .milestones import Milestone, MilestoneMedia
 from .music import Track
@@ -15,6 +16,7 @@ from .rbac import ApiToken, Permission, Role, RolePermission, UserRole
 __all__ = [
     "AlbumShareLink",
     "ApiToken",
+    "AuthIdentity",
     "Baby",
     "Base",
     "CareEvent",

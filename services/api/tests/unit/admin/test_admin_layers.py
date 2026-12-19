@@ -472,7 +472,13 @@ class TestAdminApi(AdminTestCase):
         fresh.get("/api/v1/babies", headers=bearer_headers, expect_status=401)
         login = fresh.post(
             "/api/v1/auth/login",
-            json={"email": "parent@example.com", "password": self.fx.default_password},
+            json={
+                "strategy": "password",
+                "credentials": {
+                    "email": "parent@example.com",
+                    "password": self.fx.default_password,
+                },
+            },
             expect_status=403,
         )
         assert login.parse(ErrorBody).detail == "Account disabled"
@@ -488,7 +494,13 @@ class TestAdminApi(AdminTestCase):
         fresh = self.http_for(self.fresh_client())
         fresh.post(
             "/api/v1/auth/login",
-            json={"email": "parent@example.com", "password": self.fx.default_password},
+            json={
+                "strategy": "password",
+                "credentials": {
+                    "email": "parent@example.com",
+                    "password": self.fx.default_password,
+                },
+            },
         )
         self.http_for(parent).get("/api/v1/babies", expect_status=401)
         fresh.get("/api/v1/babies")

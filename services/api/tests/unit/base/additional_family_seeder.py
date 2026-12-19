@@ -3,7 +3,7 @@
 from sqlalchemy import select
 
 from tummytime.auth.security import hash_password
-from tummytime.db.models import Family, FamilyMembership, Role, User
+from tummytime.db.models import AuthIdentity, Family, FamilyMembership, Role, User
 from tummytime.db.session import database
 from tummytime.seed.rbac_seeder import rbac_seeder
 from tummytime.services.admin.account_access import AccountAccess
@@ -46,12 +46,22 @@ class AdditionalFamilySeeder:
             rbac_seeder.seed(db)
 
     def _add_user(self, db, *, email: str, password: str, display_name: str) -> User:
+        normalized = email.lower().strip()
         user = User(
-            email=email.lower().strip(),
+            email=normalized,
             display_name=display_name.strip(),
-            password_hash=hash_password(password),
             preferences_json='{"locale":"he","theme":"light"}',
         )
         db.add(user)
+        db.flush()
+        db.add(
+            AuthIdentity(
+                user_id=user.id,
+                provider="password",
+                subject=normalized,
+                secret_hash=hash_password(password),
+                email=normalized,
+            )
+        )
         db.flush()
         return user

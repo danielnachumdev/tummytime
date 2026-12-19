@@ -299,9 +299,7 @@ class TestNudgeAuthn(CareTestCase):
 
 class TestNudgeApi(CareTestCase):
     def test_nudge_prefs_default_off(self) -> None:
-        user = User(
-            email="x@example.com", display_name="X", password_hash="x", preferences_json="{}"
-        )
+        user = User(email="x@example.com", display_name="X", preferences_json="{}")
         prefs = CareNudgePrefs.public(user)
         assert prefs["nudges_enabled"] is False
 

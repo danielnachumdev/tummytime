@@ -8,7 +8,7 @@ from ..auth.principal import Principal
 from ..auth.rbac.permissions import APP_ADMIN_PERMISSION
 from ..auth.rbac.rbac_service import RbacService
 from ..auth.rbac.roles import DEFAULT_MEMBERSHIP_ROLE
-from ..auth.security import api_token_hasher, hash_password, session_codec, verify_password
+from ..auth.security import api_token_hasher, session_codec
 from ..config import get_settings
 from ..db.models import Family, FamilyInvite, FamilyMembership, User
 from ..gateways.auth import AuthGateway
@@ -20,6 +20,8 @@ from ..schemas import (
     CareNudgesOut,
     InvitePreviewOut,
     LoginBody,
+    LoginStrategiesOut,
+    LoginStrategyOut,
     PreferencesPatch,
     RegisterBody,
     RegistrationOpenOut,
@@ -30,6 +32,7 @@ from ..seed.rbac_seeder import rbac_seeder
 from .admin.account_access import AccountAccess
 from .care_nudges.prefs import CareNudgePrefs
 from .care_nudges.service import CareNudgeService
+from .login.login_registry import LoginRegistry
 from .reminders.engine import ReminderEngine
 
 
@@ -41,6 +44,10 @@ class AuthService:
     def registration_open(self) -> RegistrationOpenOut:
         return RegistrationOpenOut(open=self._is_registration_open())
 
+    def login_strategies(self) -> LoginStrategiesOut:
+        ids = LoginRegistry(self._db).strategy_ids()
+        return LoginStrategiesOut(strategies=[LoginStrategyOut(id=item) for item in ids])
+
     def register(self, body: RegisterBody, response: Response) -> UserOut:
         if not self._is_registration_open():
             raise HTTPException(
@@ -48,19 +55,10 @@ class AuthService:
                 detail="Registration is invite-only. Use an invite link to join.",
             )
         email = body.email.lower().strip()
-        if self._gateway.get_user_by_email(email):
-            raise HTTPException(status_code=409, detail="Email already registered")
-        user = User(
-            email=email,
-            display_name=body.display_name.strip(),
-            password_hash=hash_password(body.password),
-            preferences_json='{"locale":"he","theme":"light"}',
-        )
-        self._gateway.add(user)
-        self._gateway.flush()
+        user = self._create_user(email, body.display_name)
+        self._enroll(user, body.strategy, {"email": email, "password": body.password})
         family = Family(name=body.family_name.strip())
         self._gateway.add(family)
-        self._gateway.flush()
         self._gateway.add(
             FamilyMembership(family_id=family.id, user_id=user.id, role=DEFAULT_MEMBERSHIP_ROLE)
         )
@@ -72,10 +70,7 @@ class AuthService:
         return self.user_out(user)
 
     def login(self, body: LoginBody, response: Response) -> UserOut:
-        email = body.email.lower().strip()
-        user = self._gateway.get_user_by_email(email)
-        if user is None or not verify_password(body.password, user.password_hash):
-            raise HTTPException(status_code=401, detail="Invalid credentials")
+        user = LoginRegistry(self._db).get(body.strategy).authenticate(body.credentials)
         if user.disabled_at is not None:
             raise HTTPException(status_code=403, detail="Account disabled")
         self.set_session(response, user)
@@ -158,16 +153,8 @@ class AuthService:
         email = body.email.lower().strip()
         if invite.email is not None and invite.email != email:
             raise HTTPException(status_code=400, detail="Email must match the invitation")
-        if self._gateway.get_user_by_email(email):
-            raise HTTPException(status_code=409, detail="Email already registered")
-        user = User(
-            email=email,
-            display_name=body.display_name.strip(),
-            password_hash=hash_password(body.password),
-            preferences_json='{"locale":"he","theme":"light"}',
-        )
-        self._gateway.add(user)
-        self._gateway.flush()
+        user = self._create_user(email, body.display_name)
+        self._enroll(user, body.strategy, {"email": email, "password": body.password})
         role = RbacGateway(self._db).membership_role_by_name(invite.role)
         self._gateway.add(
             FamilyMembership(
@@ -220,6 +207,19 @@ class AuthService:
             path="/",
             secure=settings.session_cookie_secure,
         )
+
+    def _create_user(self, email: str, display_name: str) -> User:
+        if self._gateway.get_user_by_email(email):
+            raise HTTPException(status_code=409, detail="Email already registered")
+        user = User(
+            email=email,
+            display_name=display_name.strip(),
+            preferences_json='{"locale":"he","theme":"light"}',
+        )
+        return self._gateway.add(user)
+
+    def _enroll(self, user: User, strategy_id: str, credentials: dict[str, str]) -> None:
+        LoginRegistry(self._db).get(strategy_id).enroll(user, credentials)
 
     def _is_registration_open(self) -> bool:
         return self._gateway.user_count() == 0
