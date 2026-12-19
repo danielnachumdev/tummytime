@@ -1,7 +1,5 @@
 """Global FastAPI exception handlers (catch-all after intentional HTTPException)."""
 
-from __future__ import annotations
-
 import logging
 
 from fastapi import FastAPI, Request

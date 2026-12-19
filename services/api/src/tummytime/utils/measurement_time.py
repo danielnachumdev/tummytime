@@ -5,8 +5,6 @@ the same convention as birth-stat seed measurements. Explicit datetimes keep
 their clock time (normalized to UTC).
 """
 
-from __future__ import annotations
-
 from datetime import UTC, date, datetime
 from typing import Any
 

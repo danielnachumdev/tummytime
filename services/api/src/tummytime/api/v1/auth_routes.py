@@ -1,10 +1,9 @@
-from __future__ import annotations
-
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 
+from ...auth.deps import current_user, resolve_principal
 from ...db.models import User
-from ...deps import current_user, get_db, resolve_principal
+from ...db.session import get_db
 from ...schemas import (
     AcceptInviteBody,
     CareNudgesOut,

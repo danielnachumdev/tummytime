@@ -53,3 +53,15 @@ class MilestoneGateway(BaseGateway[Milestone]):
             .unique()
             .all()
         )
+
+    def list_achieved_chronological(self, baby_id: int) -> list[Milestone]:
+        return list(
+            self._db.scalars(
+                select(Milestone)
+                .options(joinedload(Milestone.media))
+                .where(Milestone.baby_id == baby_id, Milestone.achieved_at.is_not(None))
+                .order_by(Milestone.achieved_at.asc(), Milestone.id.asc())
+            )
+            .unique()
+            .all()
+        )

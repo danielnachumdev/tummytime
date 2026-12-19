@@ -1,7 +1,5 @@
 """Generate and persist JPEG preview thumbnails for milestone images."""
 
-from __future__ import annotations
-
 from io import BytesIO
 from pathlib import Path
 

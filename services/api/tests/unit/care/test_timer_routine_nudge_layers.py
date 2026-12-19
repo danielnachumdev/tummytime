@@ -20,7 +20,7 @@ from tummytime.schemas import (
     TummytimeTimerStatusOut,
     UserOut,
 )
-from tummytime.services.care_nudges import collect_active_nudges, nudge_prefs
+from tummytime.services.care_nudges import CareNudgeService
 
 
 class TestTummytimeTimerDb(CareTestCase):
@@ -283,7 +283,7 @@ class TestNudgeDb(CareTestCase):
                     "nudge_diaper_gap": True,
                     "nudge_measurement_gap": True,
                 }
-                assert collect_active_nudges(db, family_id=1, prefs=prefs) == []
+                assert CareNudgeService(db).collect_active(family_id=1, prefs=prefs) == []
             finally:
                 db.close()
 
@@ -303,7 +303,7 @@ class TestNudgeApi(CareTestCase):
         user = User(
             email="x@example.com", display_name="X", password_hash="x", preferences_json="{}"
         )
-        prefs = nudge_prefs(user)
+        prefs = CareNudgeService.prefs(user)
         assert prefs["nudges_enabled"] is False
 
     def test_me_nudges_respects_prefs_and_gaps(self, tmp_path, monkeypatch) -> None:

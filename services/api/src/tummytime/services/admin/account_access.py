@@ -1,21 +1,15 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from ...auth.rbac.rbac_gateway import RbacGateway
 from ...auth.rbac.roles import APP_ADMIN_ROLE
-from ...db.models import ApiToken, PushSubscription, Role, User, UserRole
+from ...db.models import User
+from ...gateways.admin import AdminGateway
 
 
 def revoke_api_tokens(db: Session, user_id: int) -> int:
-    now = datetime.now(UTC)
-    tokens = db.scalars(
-        select(ApiToken).where(ApiToken.user_id == user_id, ApiToken.revoked_at.is_(None))
-    ).all()
-    for token in tokens:
-        token.revoked_at = now
-    return len(tokens)
+    return AdminGateway(db).revoke_active_tokens(user_id)
 
 
 def disable_user(db: Session, user: User) -> None:
@@ -23,8 +17,9 @@ def disable_user(db: Session, user: User) -> None:
     if user.disabled_at is None:
         user.disabled_at = datetime.now(UTC)
     user.session_epoch = (user.session_epoch or 0) + 1
-    revoke_api_tokens(db, user.id)
-    db.execute(delete(PushSubscription).where(PushSubscription.user_id == user.id))
+    gateway = AdminGateway(db)
+    gateway.revoke_active_tokens(user.id)
+    gateway.delete_push_subscriptions(user.id)
 
 
 def user_is_app_admin(db: Session, user_id: int) -> bool:
@@ -40,13 +35,6 @@ def set_user_app_admin(db: Session, user_id: int, *, enabled: bool) -> None:
 
 
 def enabled_app_admin_count(db: Session, *, excluding_user_id: int | None = None) -> int:
-    stmt = (
-        select(func.count())
-        .select_from(UserRole)
-        .join(Role, Role.id == UserRole.role_id)
-        .join(User, User.id == UserRole.user_id)
-        .where(Role.name == APP_ADMIN_ROLE, User.disabled_at.is_(None))
+    return AdminGateway(db).enabled_app_admin_count(
+        APP_ADMIN_ROLE, excluding_user_id=excluding_user_id
     )
-    if excluding_user_id is not None:
-        stmt = stmt.where(UserRole.user_id != excluding_user_id)
-    return int(db.scalar(stmt) or 0)

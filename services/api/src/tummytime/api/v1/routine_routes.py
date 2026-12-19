@@ -1,13 +1,12 @@
 """Age-aligned daily routine / סדר יום checklist endpoints."""
 
-from __future__ import annotations
-
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from ...auth.deps import AuthContext, family_baby, require
 from ...auth.rbac.permissions import Permission
 from ...db.models import Baby
-from ...deps import AuthContext, family_baby, get_db, require
+from ...db.session import get_db
 from ...schemas import RoutineCheckBody, RoutineItemOut, RoutineTodayOut
 from ...services.routine import RoutineService
 

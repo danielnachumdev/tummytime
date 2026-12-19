@@ -1,7 +1,5 @@
 """Upload milestone images to Lupa using the ticket from ``start_album`` / ``get_upload_link``."""
 
-from __future__ import annotations
-
 import logging
 import mimetypes
 from dataclasses import dataclass

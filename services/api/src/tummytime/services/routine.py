@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import json
 from datetime import UTC, date, datetime
 
@@ -7,7 +5,6 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from ..db.models import Baby, RoutineDayCheck, RoutineItem
-from ..deps import baby_age_days
 from ..gateways.routine import RoutineGateway
 from ..i18n.locale import UserLocale
 from ..schemas import (
@@ -17,6 +14,7 @@ from ..schemas import (
     RoutineTodayOut,
 )
 from ..seed.routine_seed import age_band_for, seed_routine_items
+from ..utils.baby_age import baby_age_days
 
 
 class RoutineService:

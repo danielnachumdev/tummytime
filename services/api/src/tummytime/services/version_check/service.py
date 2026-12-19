@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 import httpx
 
+from ...config import get_settings
 from ...gateways.version_check import GithubReleasesGateway
 from ...version import __version__
 from .version_compare import is_newer, normalize_version
@@ -86,3 +87,22 @@ class VersionCheckService:
             update_available=is_newer(latest, running),
             release_url=release_url,
         )
+
+
+_service: VersionCheckService | None = None
+
+
+def current_version_service() -> VersionCheckService:
+    global _service
+    if _service is None:
+        settings = get_settings()
+        gateway = GithubReleasesGateway(
+            owner=settings.github_repo_owner,
+            repo=settings.github_repo_name,
+        )
+        _service = VersionCheckService(
+            gateway,
+            running_version=settings.running_version,
+            cache_ttl_seconds=settings.version_check_cache_ttl_seconds,
+        )
+    return _service

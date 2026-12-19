@@ -1,7 +1,5 @@
 """Served deploy build id (CD ``TUMMYTIME_BUILD_ID``) for stale-bundle checks."""
 
-from __future__ import annotations
-
 import re
 from pathlib import Path
 

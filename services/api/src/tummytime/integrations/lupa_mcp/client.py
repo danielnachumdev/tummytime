@@ -1,7 +1,5 @@
 """Minimal Streamable-HTTP MCP JSON-RPC client for Lupa's remote server."""
 
-from __future__ import annotations
-
 import json
 import logging
 from typing import Any

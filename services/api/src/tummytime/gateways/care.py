@@ -77,3 +77,19 @@ class CareGateway(BaseGateway[CareEvent]):
                 .order_by(Measurement.recorded_at.asc())
             ).all()
         )
+
+    def last_event_at(self, baby_id: int, kinds: tuple[str, ...]) -> datetime | None:
+        return self._db.scalar(
+            select(CareEvent.recorded_at)
+            .where(CareEvent.baby_id == baby_id, CareEvent.kind.in_(kinds))
+            .order_by(CareEvent.recorded_at.desc())
+            .limit(1)
+        )
+
+    def last_measurement_at(self, baby_id: int) -> datetime | None:
+        return self._db.scalar(
+            select(Measurement.recorded_at)
+            .where(Measurement.baby_id == baby_id)
+            .order_by(Measurement.recorded_at.desc())
+            .limit(1)
+        )

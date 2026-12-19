@@ -1,7 +1,5 @@
 """Encrypt Lupa OAuth tokens at rest (derived from TOKEN_PEPPER)."""
 
-from __future__ import annotations
-
 import base64
 import hashlib
 

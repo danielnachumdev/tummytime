@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
@@ -96,6 +94,21 @@ class HealthOut(BaseModel):
 class AlbumPhotoSummaryOut(BaseModel):
     milestone_count: int
     image_count: int
+
+
+class LupaStatusOut(BaseModel):
+    connected: bool
+    oauth_available: bool = True
+    availability: str = "available"
+    public_base_url: str | None = None
+    connected_at: str | None = None
+    updated_at: str | None = None
+    expires_at: str | None = None
+
+
+class LupaAuthorizeOut(BaseModel):
+    authorize_url: str
+    redirect_uri: str
 
 
 class AdminUserOut(BaseModel):

@@ -1,10 +1,8 @@
-from __future__ import annotations
-
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from ...auth.deps import AuthContext, require_baby
 from ...db.models import ReminderRule
-from ...deps import AuthContext, require_baby
 from ...gateways.reminders import ReminderGateway
 from ...schemas import (
     NotificationOut,

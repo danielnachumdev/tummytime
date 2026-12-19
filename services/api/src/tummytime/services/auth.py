@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import json
 from datetime import UTC, datetime
 
@@ -30,8 +28,8 @@ from ..schemas import (
 )
 from ..seed.rbac_seeder import rbac_seeder
 from .admin.account_access import set_user_app_admin
-from .care_nudges import collect_active_nudges, nudge_prefs
-from .reminders.engine import ensure_default_rules
+from .care_nudges import CareNudgeService
+from .reminders.engine import ReminderEngine
 
 
 class AuthService:
@@ -70,7 +68,7 @@ class AuthService:
         self._ensure_rbac()
         set_user_app_admin(self._db, user.id, enabled=True)
         self._gateway.commit()
-        ensure_default_rules(self._db, family.id)
+        ReminderEngine(self._db).ensure_default_rules(family.id)
         self.set_session(response, user)
         return self.user_out(user)
 
@@ -117,14 +115,14 @@ class AuthService:
         return self.user_out(user)
 
     def list_nudges(self, user: User) -> CareNudgesOut:
-        prefs = nudge_prefs(user)
+        nudges = CareNudgeService(self._db)
+        prefs = nudges.prefs(user)
         if not prefs["nudges_enabled"] or not prefs["nudges_in_app"]:
             return CareNudgesOut(nudges=[])
         membership = self._gateway.membership_for_user(user.id)
         if membership is None:
             return CareNudgesOut(nudges=[])
-        active = collect_active_nudges(
-            self._db,
+        active = nudges.collect_active(
             family_id=membership.family_id,
             prefs=prefs,
             locale=UserLocale.for_user(user),

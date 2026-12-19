@@ -1,7 +1,5 @@
 """ASGI middleware: ``X-Tummytime-Build`` on every HTTP response."""
 
-from __future__ import annotations
-
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .build_id import resolve_build_id

@@ -7,7 +7,7 @@ from tummytime.db.models import Family, FamilyMembership, Role, User
 from tummytime.db.session import database
 from tummytime.seed.rbac_seeder import rbac_seeder
 from tummytime.services.admin.account_access import set_user_app_admin
-from tummytime.services.reminders.engine import ensure_default_rules
+from tummytime.services.reminders.engine import ReminderEngine
 
 
 class AdditionalFamilySeeder:
@@ -34,7 +34,7 @@ class AdditionalFamilySeeder:
             if is_app_admin:
                 set_user_app_admin(db, user.id, enabled=True)
             db.commit()
-            ensure_default_rules(db, family.id)
+            ReminderEngine(db).ensure_default_rules(family.id)
         finally:
             db.close()
 

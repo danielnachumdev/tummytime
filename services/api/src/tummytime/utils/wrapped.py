@@ -4,8 +4,6 @@ Pure functions so tests can feed fictional events without a DB. Copy tone is
 "you logged…" — callers should never present counts as what the baby "did".
 """
 
-from __future__ import annotations
-
 import itertools
 from collections import Counter
 from dataclasses import dataclass

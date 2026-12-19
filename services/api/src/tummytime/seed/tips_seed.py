@@ -1,3 +1,5 @@
+from ..db.models import Tip
+
 TIPS = [
     {
         "key": "tummy_time_start",
@@ -767,8 +769,6 @@ MEMORY_CATALOG = [
 
 
 def seed_tips(db) -> None:
-    from ..db.models import Tip
-
     existing = {t.key for t in db.query(Tip).all()}
     for tip in TIPS:
         if tip["key"] in existing:

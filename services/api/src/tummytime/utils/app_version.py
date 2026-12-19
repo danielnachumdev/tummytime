@@ -1,7 +1,5 @@
 """Human-facing app semver (CD ``TUMMYTIME_VERSION``) — never a git SHA."""
 
-from __future__ import annotations
-
 import re
 from pathlib import Path
 

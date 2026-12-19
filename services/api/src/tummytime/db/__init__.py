@@ -26,7 +26,7 @@ from .models import (
     User,
     UserRole,
 )
-from .session import Database, database
+from .session import Database, database, get_db
 
 __all__ = [
     "AlbumShareLink",
@@ -57,4 +57,5 @@ __all__ = [
     "User",
     "UserRole",
     "database",
+    "get_db",
 ]

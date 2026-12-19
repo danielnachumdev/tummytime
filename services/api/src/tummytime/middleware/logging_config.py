@@ -1,7 +1,5 @@
 """Process logging with Raft-style ``%(tid)s`` correlation."""
 
-from __future__ import annotations
-
 import logging
 import sys
 

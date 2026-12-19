@@ -1,29 +1,23 @@
-from __future__ import annotations
-
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .auth.principal import Principal
-from .auth.rbac.permissions import Permission
-from .auth.rbac.rbac_service import RbacService
-from .auth.security import api_token_hasher, session_codec
-from .db.models import ApiToken, Baby, FamilyMembership, Role, User
-from .db.session import database
-from .seed.rbac_seeder import rbac_seeder
-
-
-def get_db() -> Session:
-    yield from database.get_db()
+from ..db.models import ApiToken, Baby, FamilyMembership, Role, User
+from ..db.session import get_db
+from ..seed.rbac_seeder import rbac_seeder
+from .principal import Principal
+from .rbac.permissions import Permission
+from .rbac.rbac_service import RbacService
+from .security import api_token_hasher, session_codec
 
 
 def _ensure_rbac(db: Session) -> None:
-    """Seed RBAC if catalog is missing (covers TestClient without lifespan)."""
+    """Seed RBAC if the catalog is missing."""
     if (
         db.scalar(select(Role.id).limit(1)) is None
         or db.scalar(select(Role.id).where(Role.name == "parent").limit(1)) is None
@@ -174,8 +168,3 @@ def family_baby(
 
 
 FamilyBaby = Annotated[Baby, Depends(family_baby)]
-
-
-def baby_age_days(birth_date: date, on: date | None = None) -> int:
-    today = on or date.today()
-    return max(0, (today - birth_date).days)

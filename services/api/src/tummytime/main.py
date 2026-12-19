@@ -1,17 +1,17 @@
-from __future__ import annotations
-
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .api.exception_handlers import register_exception_handlers
 from .api.router import router as api_router
 from .config import get_settings
 from .db.session import database
-from .exception_handlers import register_exception_handlers
 from .middleware.build_middleware import BuildIdMiddleware, build_id_from_settings
 from .middleware.logging_config import configure_logging
 from .middleware.request_logging_middleware import RequestLoggingMiddleware
@@ -20,8 +20,8 @@ from .middleware.trace_middleware import TraceContextMiddleware
 from .seed.rbac_seeder import rbac_seeder
 from .seed.routine_seed import seed_routine_items
 from .seed.tips_seed import seed_tips
-from .services.care_nudges import evaluate_care_nudges
-from .services.reminders.engine import evaluate_reminders
+from .services.care_nudges import CareNudgeService
+from .services.reminders.engine import ReminderEngine
 
 logger = logging.getLogger(__name__)
 
@@ -33,10 +33,10 @@ async def _reminder_loop(stop: asyncio.Event) -> None:
             try:
                 db = database.session()
                 try:
-                    fired = evaluate_reminders(db)
+                    fired = ReminderEngine(db).evaluate()
                     if fired:
                         logger.info("Reminder tick fired %s rule(s)", fired)
-                    nudged = evaluate_care_nudges(db)
+                    nudged = CareNudgeService(db).evaluate()
                     if nudged:
                         logger.info("Care nudge tick fired %s notification(s)", nudged)
                 finally:
@@ -104,10 +104,6 @@ app = create_app()
 
 
 def main() -> None:
-    import os
-
-    import uvicorn
-
     configure_logging()
     host = os.getenv("HOST", "127.0.0.1")
     reload = os.getenv("RELOAD", "1") not in {"0", "false", "False"}

@@ -17,7 +17,6 @@ from fastapi.testclient import TestClient
 
 from tests.shared.http import HttpClient
 from tests.unit.base import ApiTestCase
-from tummytime.api.v1.version_routes import set_version_service_for_tests
 from tummytime.config import get_settings
 from tummytime.gateways.version_check import GithubReleasesGateway
 from tummytime.main import create_app
@@ -27,6 +26,7 @@ from tummytime.middleware.logging_config import TraceIdFilter
 from tummytime.middleware.trace import TraceContext
 from tummytime.middleware.trace_middleware import TraceContextMiddleware
 from tummytime.schemas import HealthOut
+from tummytime.services.version_check import service as version_check
 from tummytime.services.version_check.service import VersionCheckService, VersionStatus
 from tummytime.services.version_check.version_compare import is_newer, normalize_version
 from tummytime.utils.app_version import normalize_semver, read_version_file, resolve_app_version
@@ -153,11 +153,11 @@ class _StubVersionService:
 
 @contextmanager
 def _with_version_stub(status: VersionStatus) -> Iterator[HttpClient]:
-    set_version_service_for_tests(_StubVersionService(status))  # type: ignore[arg-type]
+    version_check._service = _StubVersionService(status)  # type: ignore[assignment]
     try:
         yield HttpClient(TestClient(create_app()))
     finally:
-        set_version_service_for_tests(None)
+        version_check._service = None
 
 
 class TestVersionApi:
@@ -443,7 +443,7 @@ class TestUnhandledExceptionApi:
     def test_unhandled_error_returns_generic_500_and_logs(self) -> None:
         from unittest.mock import patch
 
-        from tummytime.exception_handlers import register_exception_handlers
+        from tummytime.api.exception_handlers import register_exception_handlers
 
         app = FastAPI()
         register_exception_handlers(app)
@@ -452,7 +452,7 @@ class TestUnhandledExceptionApi:
         def boom() -> None:
             raise RuntimeError("explode")
 
-        with patch("tummytime.exception_handlers.logger") as err_log:
+        with patch("tummytime.api.exception_handlers.logger") as err_log:
             client = TestClient(app, raise_server_exceptions=False)
             resp = client.get("/boom")
         assert resp.status_code == 500

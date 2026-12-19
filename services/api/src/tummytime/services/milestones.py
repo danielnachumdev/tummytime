@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -11,7 +9,6 @@ from starlette.background import BackgroundTask
 
 from ..config import get_settings
 from ..db.models import Baby, Milestone, MilestoneMedia, Tip
-from ..deps import baby_age_days
 from ..gateways.milestones import MilestoneGateway
 from ..i18n.locale import UserLocale
 from ..integrations.album_export.album_export import (
@@ -33,6 +30,7 @@ from ..schemas import (
     TipOut,
 )
 from ..seed.tips_seed import MEMORY_CATALOG, MILESTONE_CATALOG
+from ..utils.baby_age import baby_age_days
 from ..utils.media_exif import parse_image_size, parse_image_taken_at
 from ..utils.media_thumbs import (
     ensure_thumb_file,

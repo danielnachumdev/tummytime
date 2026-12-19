@@ -1,16 +1,17 @@
 """High-level Lupa MCP connect + album export helpers."""
 
-from __future__ import annotations
-
+import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import httpx
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session
 
 from ...config import get_settings
-from ...db.models import LupaOAuthConnection, LupaOAuthPending, Milestone
+from ...db.models import LupaOAuthConnection, LupaOAuthPending
+from ...gateways.lupa_oauth import LupaOAuthGateway
+from ...gateways.milestones import MilestoneGateway
 from .client import LupaMcpClient, LupaMcpError
 from .crypto import open_sealed, seal
 from .oauth import (
@@ -32,16 +33,13 @@ DEFAULT_PHOTOS_MIN = 24
 
 class LupaMcpService:
     def __init__(self, db: Session) -> None:
-        self.db = db
+        self._gateway = LupaOAuthGateway(db)
+        self._milestones = MilestoneGateway(db)
 
     def connection_status(self, user_id: int) -> dict[str, Any]:
         settings = get_settings()
         available = settings.lupa_oauth_is_available
-        row = (
-            self.db.query(LupaOAuthConnection)
-            .filter(LupaOAuthConnection.user_id == user_id)
-            .one_or_none()
-        )
+        row = self._gateway.connection_for_user(user_id)
         base = {
             "oauth_available": available,
             "availability": "available" if available else "tbd",
@@ -68,7 +66,7 @@ class LupaMcpService:
         verifier, challenge = make_pkce()
         state = make_state()
         # Drop stale pendings for this user.
-        self.db.query(LupaOAuthPending).filter(LupaOAuthPending.user_id == user_id).delete()
+        self._gateway.delete_pendings_for_user(user_id)
         pending = LupaOAuthPending(
             user_id=user_id,
             state=state,
@@ -77,8 +75,8 @@ class LupaMcpService:
             redirect_uri=redirect_uri,
             expires_at=datetime.now(UTC) + timedelta(minutes=15),
         )
-        self.db.add(pending)
-        self.db.commit()
+        self._gateway.add(pending)
+        self._gateway.commit()
         url = authorization_url(
             client_id=client_id,
             redirect_uri=redirect_uri,
@@ -88,19 +86,15 @@ class LupaMcpService:
         return {"authorize_url": url, "redirect_uri": redirect_uri}
 
     def complete_oauth(self, *, state: str, code: str) -> int:
-        pending = (
-            self.db.query(LupaOAuthPending)
-            .filter(LupaOAuthPending.state == state)
-            .one_or_none()
-        )
+        pending = self._gateway.pending_for_state(state)
         if pending is None:
             raise ValueError("Unknown or expired OAuth state")
         exp = pending.expires_at
         if exp.tzinfo is None:
             exp = exp.replace(tzinfo=UTC)
         if exp < datetime.now(UTC):
-            self.db.delete(pending)
-            self.db.commit()
+            self._gateway.delete(pending)
+            self._gateway.commit()
             raise ValueError("OAuth state expired — start Connect again")
         bundle = exchange_code(
             client_id=pending.client_id,
@@ -110,16 +104,12 @@ class LupaMcpService:
         )
         user_id = pending.user_id
         self._upsert_connection(user_id, pending.client_id, bundle)
-        self.db.delete(pending)
-        self.db.commit()
+        self._gateway.delete(pending)
+        self._gateway.commit()
         return user_id
 
     def disconnect(self, user_id: int) -> None:
-        row = (
-            self.db.query(LupaOAuthConnection)
-            .filter(LupaOAuthConnection.user_id == user_id)
-            .one_or_none()
-        )
+        row = self._gateway.connection_for_user(user_id)
         if row is None:
             return
         access = open_sealed(row.access_token_enc)
@@ -134,36 +124,29 @@ class LupaMcpService:
         except (OSError, httpx.HTTPError):
             # Best-effort revoke; local disconnect still proceeds.
             pass
-        self.db.delete(row)
-        self.db.commit()
+        self._gateway.delete(row)
+        self._gateway.commit()
 
     def _upsert_connection(
         self, user_id: int, client_id: str, bundle: TokenBundle
     ) -> LupaOAuthConnection:
-        row = (
-            self.db.query(LupaOAuthConnection)
-            .filter(LupaOAuthConnection.user_id == user_id)
-            .one_or_none()
-        )
+        row = self._gateway.connection_for_user(user_id)
         if row is None:
             row = LupaOAuthConnection(user_id=user_id, client_id=client_id)
-            self.db.add(row)
         row.client_id = client_id
         row.access_token_enc = seal(bundle.access_token)
         if bundle.refresh_token:
             row.refresh_token_enc = seal(bundle.refresh_token)
         row.expires_at = bundle.expires_at
         row.updated_at = datetime.now(UTC)
-        self.db.commit()
-        self.db.refresh(row)
+        if row.id is None:
+            self._gateway.add(row)
+        self._gateway.commit()
+        self._gateway.refresh(row)
         return row
 
     def _access_token(self, user_id: int) -> tuple[str, LupaOAuthConnection]:
-        row = (
-            self.db.query(LupaOAuthConnection)
-            .filter(LupaOAuthConnection.user_id == user_id)
-            .one_or_none()
-        )
+        row = self._gateway.connection_for_user(user_id)
         if row is None:
             raise LupaMcpError("Lupa is not connected — connect in Settings first")
         access = open_sealed(row.access_token_enc)
@@ -308,13 +291,7 @@ class LupaMcpService:
 
     def _milestone_images(self, baby_id: int) -> list[LocalImage]:
         root = Path(get_settings().media_local_root)
-        rows = (
-            self.db.query(Milestone)
-            .options(joinedload(Milestone.media))
-            .filter(Milestone.baby_id == baby_id, Milestone.achieved_at.is_not(None))
-            .order_by(Milestone.achieved_at.asc(), Milestone.id.asc())
-            .all()
-        )
+        rows = self._milestones.list_achieved_chronological(baby_id)
         images: list[LocalImage] = []
         for milestone in rows:
             media_rows = sorted(milestone.media, key=lambda m: (m.sort_index, m.id))
@@ -433,8 +410,6 @@ def _unwrap_tool_result(result: Any) -> Any:
         if len(texts) == 1:
             text = texts[0]
             try:
-                import json
-
                 return json.loads(text)
             except (json.JSONDecodeError, TypeError):
                 return {"text": text}

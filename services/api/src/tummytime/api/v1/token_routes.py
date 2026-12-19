@@ -3,9 +3,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
+from ...auth.deps import AuthContext, require
 from ...auth.rbac.permissions import Permission
 from ...db.models import ApiToken
-from ...deps import AuthContext, get_db, require
+from ...db.session import get_db
 from ...schemas import ApiTokenCreate, ApiTokenCreatedOut, ApiTokenOut, RoleOut
 from ...services.tokens import ApiTokenService
 

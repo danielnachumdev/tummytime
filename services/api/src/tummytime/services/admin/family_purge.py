@@ -2,24 +2,11 @@ import logging
 import shutil
 from pathlib import Path
 
-from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from ...config import get_settings
-from ...db.models import (
-    Baby,
-    CareEvent,
-    Family,
-    FamilyInvite,
-    FamilyMembership,
-    Measurement,
-    Milestone,
-    MilestoneMedia,
-    Notification,
-    ReminderRule,
-    Track,
-    User,
-)
+from ...db.models import Family
+from ...gateways.admin import AdminGateway
 from .account_access import disable_user
 
 logger = logging.getLogger(__name__)
@@ -31,58 +18,20 @@ def purge_family(db: Session, family: Family) -> list[int]:
     Former members are left without a family and disabled (sessions, API tokens
     and push subscriptions revoked) until an app admin moves and re-enables them.
     """
+    gateway = AdminGateway(db)
     family_id = family.id
-    baby_ids = list(db.scalars(select(Baby.id).where(Baby.family_id == family_id)))
-    milestone_ids = list(
-        db.scalars(select(Milestone.id).where(Milestone.baby_id.in_(baby_ids)))
+    baby_ids = gateway.baby_ids_for_family(family_id)
+    milestone_ids = gateway.milestone_ids_for_babies(baby_ids)
+    storage_keys = (
+        gateway.media_storage_keys(milestone_ids)
+        + gateway.avatar_storage_keys(family_id)
+        + gateway.track_storage_keys(family_id)
     )
-
-    storage_keys: list[str] = []
-    storage_keys += db.scalars(
-        select(MilestoneMedia.storage_key).where(
-            MilestoneMedia.milestone_id.in_(milestone_ids)
-        )
-    ).all()
-    storage_keys += [
-        key
-        for key in db.scalars(
-            select(Baby.avatar_storage_key).where(Baby.family_id == family_id)
-        )
-        if key
-    ]
-    storage_keys += [
-        key
-        for key in db.scalars(
-            select(Track.storage_key).where(Track.family_id == family_id)
-        )
-        if key
-    ]
-
-    member_ids = list(
-        db.scalars(
-            select(FamilyMembership.user_id).where(FamilyMembership.family_id == family_id)
-        )
-    )
-
-    db.execute(delete(MilestoneMedia).where(MilestoneMedia.milestone_id.in_(milestone_ids)))
-    db.execute(delete(Milestone).where(Milestone.baby_id.in_(baby_ids)))
-    db.execute(delete(Measurement).where(Measurement.baby_id.in_(baby_ids)))
-    db.execute(delete(CareEvent).where(CareEvent.baby_id.in_(baby_ids)))
-    db.execute(
-        delete(ReminderRule).where(
-            or_(ReminderRule.family_id == family_id, ReminderRule.baby_id.in_(baby_ids))
-        )
-    )
-    db.execute(delete(Track).where(Track.family_id == family_id))
-    db.execute(delete(Baby).where(Baby.family_id == family_id))
-    db.execute(delete(FamilyInvite).where(FamilyInvite.family_id == family_id))
-    # Inbox entries reference the deleted babies by name.
-    db.execute(delete(Notification).where(Notification.user_id.in_(member_ids)))
-    db.execute(delete(FamilyMembership).where(FamilyMembership.family_id == family_id))
-    for user in db.scalars(select(User).where(User.id.in_(member_ids))):
+    member_ids = gateway.member_ids(family_id)
+    gateway.delete_family_rows(family_id, baby_ids, milestone_ids, member_ids)
+    for user in gateway.users_by_ids(member_ids):
         disable_user(db, user)
-    db.execute(delete(Family).where(Family.id == family_id))
-    db.commit()
+    gateway.commit()
 
     _remove_media(family_id, storage_keys)
     return member_ids

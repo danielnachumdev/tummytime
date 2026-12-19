@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import base64
 import json
 import logging
@@ -12,14 +10,8 @@ from pywebpush import WebPushException, webpush
 from sqlalchemy.orm import Session
 
 from ..config import ROOT, get_settings
-from ..db.models import (
-    Baby,
-    CareEvent,
-    FamilyMembership,
-    Notification,
-    PushSubscription,
-    User,
-)
+from ..db.models import Baby, CareEvent, Notification, User
+from ..gateways.web_push import WebPushGateway
 from ..i18n.locale import UserLocale
 from ..i18n.notification_copy import NotificationCopy
 
@@ -105,113 +97,105 @@ class VapidKeyStore:
 vapid_key_store = VapidKeyStore()
 
 
-def notify_user(
-    db: Session,
-    *,
-    user_id: int,
-    kind: str,
-    title: str,
-    body: str,
-    url: str = "/",
-) -> Notification:
-    note = Notification(
-        user_id=user_id,
-        kind=kind,
-        title=title,
-        body=body,
-        url=url,
-    )
-    db.add(note)
-    db.flush()
-    _send_web_push(db, user_id=user_id, note=note)
-    return note
+class PushNotifier:
+    def __init__(self, db: Session) -> None:
+        self._gateway = WebPushGateway(db)
 
-
-def _activity_updates_enabled(user: User) -> bool:
-    try:
-        prefs = json.loads(user.preferences_json or "{}")
-    except json.JSONDecodeError:
-        return True
-    if not isinstance(prefs, dict):
-        return True
-    value = prefs.get("activity_updates")
-    if value is None:
-        return True
-    return bool(value)
-
-
-def notify_care_event_activity(
-    db: Session,
-    *,
-    baby: Baby,
-    event: CareEvent,
-    reporter: User,
-    action: str = "logged",
-) -> int:
-    """Push co-parent activity updates; never notify the reporter. Returns recipient count."""
-    url = f"/babies/{baby.id}/log"
-
-    members = (
-        db.query(FamilyMembership, User)
-        .join(User, User.id == FamilyMembership.user_id)
-        .filter(FamilyMembership.family_id == baby.family_id)
-        .all()
-    )
-    notified = 0
-    for membership, user in members:
-        if membership.user_id == reporter.id:
-            continue
-        if not _activity_updates_enabled(user):
-            continue
-        title, body = NotificationCopy.care_activity(
-            baby_name=baby.name,
-            reporter_name=reporter.display_name,
-            kind=event.kind,
-            action=action,
-            locale=UserLocale.for_user(user),
-        )
-        notify_user(
-            db,
-            user_id=user.id,
-            kind="care_event_update",
-            title=title,
-            body=body,
-            url=url,
-        )
-        notified += 1
-    return notified
-
-
-def _send_web_push(db: Session, *, user_id: int, note: Notification) -> None:
-    subs = (
-        db.query(PushSubscription).filter(PushSubscription.user_id == user_id).all()
-    )
-    if not subs:
-        return
-    payload = json.dumps(
-        {
-            "title": note.title,
-            "body": note.body,
-            "url": note.url,
-            "kind": note.kind,
-            "notification_id": note.id,
-        }
-    )
-    vapid_claims = {"sub": vapid_key_store.subject()}
-    for sub in list(subs):
-        try:
-            webpush(
-                subscription_info={
-                    "endpoint": sub.endpoint,
-                    "keys": {"p256dh": sub.p256dh, "auth": sub.auth},
-                },
-                data=payload,
-                vapid_private_key=vapid_key_store.private_key(),
-                vapid_claims=vapid_claims,
+    def notify_user(
+        self,
+        *,
+        user_id: int,
+        kind: str,
+        title: str,
+        body: str,
+        url: str = "/",
+    ) -> Notification:
+        note = self._gateway.add_notification(
+            Notification(
+                user_id=user_id,
+                kind=kind,
+                title=title,
+                body=body,
+                url=url,
             )
-        except WebPushException as exc:
-            status = getattr(getattr(exc, "response", None), "status_code", None)
-            if status in {404, 410}:
-                db.delete(sub)
-            else:
-                logger.warning("Web push failed for sub %s: %s", sub.id, exc)
+        )
+        self._send_web_push(user_id=user_id, note=note)
+        return note
+
+    def notify_care_event_activity(
+        self,
+        *,
+        baby: Baby,
+        event: CareEvent,
+        reporter: User,
+        action: str = "logged",
+    ) -> int:
+        """Push co-parent activity updates; never notify the reporter. Returns recipient count."""
+        url = f"/babies/{baby.id}/log"
+        notified = 0
+        for membership, user in self._gateway.family_members(baby.family_id):
+            if membership.user_id == reporter.id:
+                continue
+            if not self._activity_updates_enabled(user):
+                continue
+            title, body = NotificationCopy.care_activity(
+                baby_name=baby.name,
+                reporter_name=reporter.display_name,
+                kind=event.kind,
+                action=action,
+                locale=UserLocale.for_user(user),
+            )
+            self.notify_user(
+                user_id=user.id,
+                kind="care_event_update",
+                title=title,
+                body=body,
+                url=url,
+            )
+            notified += 1
+        return notified
+
+    def _send_web_push(self, *, user_id: int, note: Notification) -> None:
+        subs = self._gateway.list_for_user(user_id)
+        if not subs:
+            return
+        payload = json.dumps(
+            {
+                "title": note.title,
+                "body": note.body,
+                "url": note.url,
+                "kind": note.kind,
+                "notification_id": note.id,
+            }
+        )
+        vapid_claims = {"sub": vapid_key_store.subject()}
+        for sub in list(subs):
+            try:
+                webpush(
+                    subscription_info={
+                        "endpoint": sub.endpoint,
+                        "keys": {"p256dh": sub.p256dh, "auth": sub.auth},
+                    },
+                    data=payload,
+                    vapid_private_key=vapid_key_store.private_key(),
+                    vapid_claims=vapid_claims,
+                )
+            except WebPushException as exc:
+                status = getattr(getattr(exc, "response", None), "status_code", None)
+                if status in {404, 410}:
+                    self._gateway.delete(sub)
+                else:
+                    logger.warning("Web push failed for sub %s: %s", sub.id, exc)
+
+    @staticmethod
+    def _activity_updates_enabled(user: User) -> bool:
+        try:
+            prefs = json.loads(user.preferences_json or "{}")
+        except json.JSONDecodeError:
+            return True
+        if not isinstance(prefs, dict):
+            return True
+        value = prefs.get("activity_updates")
+        if value is None:
+            return True
+        return bool(value)

@@ -1,41 +1,24 @@
 """Lupa official MCP — OAuth connect + album export helpers."""
 
-from __future__ import annotations
-
 from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from ...auth.deps import AuthContext, family_baby, require
 from ...auth.rbac.permissions import Permission
 from ...config import get_settings
 from ...db.models import Baby
-from ...deps import AuthContext, family_baby, get_db, require
+from ...db.session import get_db
 from ...integrations.lupa_mcp.client import LupaMcpError
 from ...integrations.lupa_mcp.oauth import client_metadata_document
 from ...integrations.lupa_mcp.service import LupaMcpService
-from ...schemas import AlbumPhotoSummaryOut
+from ...schemas import AlbumPhotoSummaryOut, LupaAuthorizeOut, LupaStatusOut
 from ...services.milestones import MilestoneService
 
 router = APIRouter(prefix="/lupa", tags=["lupa"])
-
-
-class LupaStatusOut(BaseModel):
-    connected: bool
-    oauth_available: bool = True
-    availability: str = "available"
-    public_base_url: str | None = None
-    connected_at: str | None = None
-    updated_at: str | None = None
-    expires_at: str | None = None
-
-
-class LupaAuthorizeOut(BaseModel):
-    authorize_url: str
-    redirect_uri: str
 
 
 @router.get("/status", response_model=LupaStatusOut)

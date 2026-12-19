@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import secrets
 from datetime import UTC, datetime, timedelta
 
@@ -31,7 +29,7 @@ from ...schemas import (
     AdminUserRolePatch,
     PermissionOut,
 )
-from ..reminders.engine import ensure_default_rules
+from ..reminders.engine import ReminderEngine
 from .account_access import (
     disable_user,
     enabled_app_admin_count,
@@ -144,7 +142,7 @@ class AdminService:
         family = Family(name=name)
         self._gateway.add(family)
         self._gateway.commit()
-        ensure_default_rules(self._db, family.id)
+        ReminderEngine(self._db).ensure_default_rules(family.id)
         self._gateway.refresh(family)
         return self._family_out(family)
 

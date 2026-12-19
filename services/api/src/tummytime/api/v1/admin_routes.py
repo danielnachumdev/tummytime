@@ -1,12 +1,11 @@
-from __future__ import annotations
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, UploadFile, status
 from sqlalchemy.orm import Session
 
+from ...auth.deps import require_app_admin
 from ...db.models import User
-from ...deps import get_db, require_app_admin
+from ...db.session import get_db
 from ...schemas import (
     AdminBackupImportOut,
     AdminFamilyCreate,

@@ -1,7 +1,5 @@
 """ASGI middleware: one access-log line per HTTP request (with tid via logging)."""
 
-from __future__ import annotations
-
 import logging
 import time
 

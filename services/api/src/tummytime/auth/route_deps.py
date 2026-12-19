@@ -1,10 +1,8 @@
 """Attach RBAC Depends lists to FastAPI routes."""
 
-from __future__ import annotations
-
 from fastapi import Depends
 
-from ..deps import require
+from .deps import require
 from .rbac.permissions import Permission
 
 

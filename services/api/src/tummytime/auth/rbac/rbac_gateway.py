@@ -1,6 +1,10 @@
-from sqlalchemy import select
+from datetime import UTC, datetime
+
+from sqlalchemy import delete, func, select, update
 
 from ...db.models import (
+    ApiToken,
+    FamilyInvite,
     FamilyMembership,
     Permission,
     Role,
@@ -95,3 +99,66 @@ class RbacGateway(BaseGateway[Role]):
         )
         if row is not None:
             self._db.delete(row)
+
+    def permissions_by_codes(self, codes: list[str]) -> list[Permission]:
+        if not codes:
+            return []
+        return list(
+            self._db.scalars(select(Permission).where(Permission.code.in_(codes))).all()
+        )
+
+    def replace_role_permissions(self, role: Role, perms: list[Permission]) -> None:
+        self._db.execute(delete(RolePermission).where(RolePermission.role_id == role.id))
+        for perm in perms:
+            self._db.add(RolePermission(role_id=role.id, permission_id=perm.id))
+
+    def membership_role_count(self, role_name: str) -> int:
+        return int(
+            self._db.scalar(
+                select(func.count())
+                .select_from(FamilyMembership)
+                .where(FamilyMembership.role == role_name)
+            )
+            or 0
+        )
+
+    def app_role_assignment_count(self, role_name: str) -> int:
+        return int(
+            self._db.scalar(
+                select(func.count())
+                .select_from(UserRole)
+                .join(Role, Role.id == UserRole.role_id)
+                .where(Role.name == role_name)
+            )
+            or 0
+        )
+
+    def pending_invite_count(self, role_name: str) -> int:
+        return int(
+            self._db.scalar(
+                select(func.count())
+                .select_from(FamilyInvite)
+                .where(FamilyInvite.role == role_name, FamilyInvite.accepted_at.is_(None))
+            )
+            or 0
+        )
+
+    def rename_assignments(self, old: str, new: str) -> None:
+        self._db.execute(
+            update(FamilyMembership).where(FamilyMembership.role == old).values(role=new)
+        )
+        self._db.execute(
+            update(FamilyInvite).where(FamilyInvite.role == old).values(role=new)
+        )
+
+    def retire_role_tokens(self, role_id: int) -> None:
+        now = datetime.now(UTC)
+        self._db.execute(
+            update(ApiToken)
+            .where(ApiToken.role_id == role_id, ApiToken.revoked_at.is_(None))
+            .values(revoked_at=now)
+        )
+        self._db.execute(
+            update(ApiToken).where(ApiToken.role_id == role_id).values(role_id=None)
+        )
+        self._db.execute(delete(RolePermission).where(RolePermission.role_id == role_id))

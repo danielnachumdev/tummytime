@@ -5,9 +5,8 @@ import re
 import tempfile
 from pathlib import Path
 
-from sqlalchemy.orm import joinedload
-
 from ....db.models import Milestone
+from ....gateways.milestones import MilestoneGateway
 from ...lupa.export import (
     AlbumExportInput,
     AlbumExportMilestone,
@@ -53,16 +52,7 @@ class EpbExportStrategy(AlbumExportStrategy):
         )
 
     def _load_album(self, request: AlbumExportRequest) -> AlbumExportInput:
-        rows = (
-            request.db.query(Milestone)
-            .options(joinedload(Milestone.media))
-            .filter(
-                Milestone.baby_id == request.baby_id,
-                Milestone.achieved_at.is_not(None),
-            )
-            .order_by(Milestone.achieved_at.asc(), Milestone.id.asc())
-            .all()
-        )
+        rows = MilestoneGateway(request.db).list_achieved_chronological(request.baby_id)
         milestones = [self._milestone(m, request.media_root) for m in rows]
         avatar_path = self._avatar_path(request)
         return AlbumExportInput(

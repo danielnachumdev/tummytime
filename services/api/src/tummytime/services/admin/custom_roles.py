@@ -1,21 +1,12 @@
 import re
-from datetime import UTC, datetime
 
 from fastapi import HTTPException
-from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from ...auth.rbac.permissions import APP_PERMISSION_CODES
+from ...auth.rbac.rbac_gateway import RbacGateway
 from ...auth.rbac.roles import is_app_role, is_token_role
-from ...db.models import (
-    ApiToken,
-    FamilyInvite,
-    FamilyMembership,
-    Permission,
-    Role,
-    RolePermission,
-    UserRole,
-)
+from ...db.models import Permission, Role
 
 _NAME_RE = re.compile(r"^[a-z][a-z0-9_-]{1,31}$")
 # Pre-0009 membership names are remapped to ``parent`` by the RBAC gateway.
@@ -39,7 +30,7 @@ def normalize_role_name(db: Session, raw: str, *, current: Role | None = None) -
         )
     if name in _RESERVED_NAMES or is_token_role(name) or is_app_role(name):
         raise HTTPException(status_code=400, detail="Role name is reserved")
-    existing = db.scalar(select(Role).where(Role.name == name))
+    existing = RbacGateway(db).role_by_name(name)
     if existing is not None and existing is not current:
         raise HTTPException(status_code=409, detail="A role with this name already exists")
     return name
@@ -56,7 +47,7 @@ def resolve_permissions(db: Session, codes: list[str]) -> list[Permission]:
                 + ", ".join(app_codes)
             ),
         )
-    perms = list(db.scalars(select(Permission).where(Permission.code.in_(wanted))))
+    perms = RbacGateway(db).permissions_by_codes(wanted)
     unknown = set(wanted) - {p.code for p in perms}
     if unknown:
         raise HTTPException(
@@ -66,9 +57,7 @@ def resolve_permissions(db: Session, codes: list[str]) -> list[Permission]:
 
 
 def set_role_permissions(db: Session, role: Role, perms: list[Permission]) -> None:
-    db.execute(delete(RolePermission).where(RolePermission.role_id == role.id))
-    for perm in perms:
-        db.add(RolePermission(role_id=role.id, permission_id=perm.id))
+    RbacGateway(db).replace_role_permissions(role, perms)
 
 
 def require_custom(role: Role) -> None:
@@ -77,42 +66,18 @@ def require_custom(role: Role) -> None:
 
 
 def member_count(db: Session, role_name: str) -> int:
+    gateway = RbacGateway(db)
     if is_app_role(role_name):
-        return int(
-            db.scalar(
-                select(func.count())
-                .select_from(UserRole)
-                .join(Role, Role.id == UserRole.role_id)
-                .where(Role.name == role_name)
-            )
-            or 0
-        )
-    return int(
-        db.scalar(
-            select(func.count())
-            .select_from(FamilyMembership)
-            .where(FamilyMembership.role == role_name)
-        )
-        or 0
-    )
+        return gateway.app_role_assignment_count(role_name)
+    return gateway.membership_role_count(role_name)
 
 
 def pending_invite_count(db: Session, role_name: str) -> int:
-    return int(
-        db.scalar(
-            select(func.count())
-            .select_from(FamilyInvite)
-            .where(FamilyInvite.role == role_name, FamilyInvite.accepted_at.is_(None))
-        )
-        or 0
-    )
+    return RbacGateway(db).pending_invite_count(role_name)
 
 
 def rename_assignments(db: Session, old: str, new: str) -> None:
-    db.execute(
-        update(FamilyMembership).where(FamilyMembership.role == old).values(role=new)
-    )
-    db.execute(update(FamilyInvite).where(FamilyInvite.role == old).values(role=new))
+    RbacGateway(db).rename_assignments(old, new)
 
 
 def delete_custom_role(db: Session, role: Role) -> None:
@@ -131,12 +96,6 @@ def delete_custom_role(db: Session, role: Role) -> None:
                 "invite(s); reassign them first"
             ),
         )
-    now = datetime.now(UTC)
-    db.execute(
-        update(ApiToken)
-        .where(ApiToken.role_id == role.id, ApiToken.revoked_at.is_(None))
-        .values(revoked_at=now)
-    )
-    db.execute(update(ApiToken).where(ApiToken.role_id == role.id).values(role_id=None))
-    db.execute(delete(RolePermission).where(RolePermission.role_id == role.id))
-    db.delete(role)
+    gateway = RbacGateway(db)
+    gateway.retire_role_tokens(role.id)
+    gateway.delete(role)

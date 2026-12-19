@@ -34,3 +34,9 @@ class AuthGateway(BaseGateway[User]):
             self._db.scalar(select(Role.id).where(Role.name == "parent").limit(1))
             is not None
         )
+
+    def list_memberships(self) -> list[FamilyMembership]:
+        return list(self._db.scalars(select(FamilyMembership)).all())
+
+    def get_user(self, user_id: int) -> User | None:
+        return self._db.get(User, user_id)

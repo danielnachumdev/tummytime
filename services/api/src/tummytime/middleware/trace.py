@@ -1,7 +1,5 @@
 """Invocation-scoped trace ids via ContextVar (ported from Raft)."""
 
-from __future__ import annotations
-
 import logging
 import uuid
 from contextvars import ContextVar, Token

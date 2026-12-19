@@ -12,13 +12,18 @@ import httpx
 
 from tests.shared.http import HttpClient as _HttpClient
 from tests.unit.album.base import AlbumTestCase
-from tummytime.api.v1.lupa_routes import LupaAuthorizeOut, LupaStatusOut
 from tummytime.db.models import LupaOAuthConnection, LupaOAuthPending, User
 from tummytime.integrations.lupa_mcp.crypto import open_sealed, seal
 from tummytime.integrations.lupa_mcp.oauth import resolve_client_id
 from tummytime.integrations.lupa_mcp.service import LupaMcpService, _dig_str, _unwrap_tool_result
 from tummytime.integrations.lupa_mcp.upload import LocalImage, UploadStats
-from tummytime.schemas import ErrorBody, MilestoneCreate, MilestoneOut
+from tummytime.schemas import (
+    ErrorBody,
+    LupaAuthorizeOut,
+    LupaStatusOut,
+    MilestoneCreate,
+    MilestoneOut,
+)
 
 
 class TestLupaMcpDb(AlbumTestCase):

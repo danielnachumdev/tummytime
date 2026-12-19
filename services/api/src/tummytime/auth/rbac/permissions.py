@@ -1,7 +1,5 @@
 """Canonical RBAC permission codes (typed call sites + seed catalog)."""
 
-from __future__ import annotations
-
 from enum import StrEnum
 
 

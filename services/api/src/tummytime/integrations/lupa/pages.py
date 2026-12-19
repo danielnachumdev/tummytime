@@ -1,7 +1,5 @@
 """Rasterize tummytime album pages for Classic Plus image slots."""
 
-from __future__ import annotations
-
 from datetime import date, datetime
 from io import BytesIO
 from pathlib import Path

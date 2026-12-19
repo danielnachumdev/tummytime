@@ -12,13 +12,12 @@ Use create(..., zip_comment=...) or CLI --backup-comment / --zip-comment-from.
 Verified: inflate+CRC on empty-backup and lab samples; generated .epb Opens in
 Lupa 3.0.30 when comment is present (Restore still fails — deferred).
 """
-from __future__ import annotations
-
+import base64
 import os
 import struct
 import zlib
 from collections.abc import Iterable
-from datetime import UTC
+from datetime import UTC, datetime
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -265,8 +264,6 @@ def read_epb_zip_comment(epb_path: Path | str) -> bytes:
 
 def decode_epb_comment_ini(epb_path: Path | str) -> bytes:
     """Decrypt + Base64-decode the EOCD comment to plaintext INI bytes."""
-    import base64
-
     b64 = decrypt_zip_comment(read_epb_zip_comment(epb_path))
     return base64.b64decode(b64)
 
@@ -282,9 +279,6 @@ def build_backup_zip_comment(
     version: int = 5,
 ) -> bytes:
     """Build a Lupa backup-style encrypted EOCD comment (version=5)."""
-    import base64
-    from datetime import datetime
-
     if changed is None:
         # Delphi TDateTime-ish: days since 1899-12-30 UTC
         epoch = datetime(1899, 12, 30, tzinfo=UTC)

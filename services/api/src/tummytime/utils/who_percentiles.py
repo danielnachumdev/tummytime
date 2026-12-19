@@ -4,8 +4,6 @@ Not a clinical device — educational comparison only. Values are simplified
 interpolations of WHO Child Growth Standards (birth–24 months).
 """
 
-from __future__ import annotations
-
 import math
 from typing import Literal
 

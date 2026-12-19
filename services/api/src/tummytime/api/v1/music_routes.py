@@ -1,11 +1,10 @@
-from __future__ import annotations
-
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
+from ...auth.deps import AuthContext, require
 from ...auth.rbac.permissions import Permission
-from ...deps import AuthContext, get_db, require
+from ...db.session import get_db
 from ...schemas import TrackCreateExternal, TrackOut
 from ...services.music import MusicService
 

@@ -69,3 +69,7 @@ class Database:
 
 
 database = Database()
+
+
+def get_db() -> Generator[Session, None, None]:
+    yield from database.get_db()

@@ -2,9 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
+from ...auth.deps import AuthContext, family_baby, require
 from ...auth.rbac.permissions import Permission
 from ...db.models import AlbumShareLink, Baby, Milestone, MilestoneMedia
-from ...deps import AuthContext, family_baby, get_db, require
+from ...db.session import get_db
 from ...schemas import (
     AlbumShareCreate,
     AlbumShareCreatedOut,

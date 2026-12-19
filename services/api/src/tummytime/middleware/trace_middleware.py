@@ -1,7 +1,5 @@
 """ASGI middleware: one :class:`TraceContext` per HTTP request."""
 
-from __future__ import annotations
-
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .trace import TraceContext

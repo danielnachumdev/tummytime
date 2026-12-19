@@ -1,14 +1,12 @@
-from __future__ import annotations
-
 from datetime import UTC, date, datetime
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from ..db.models import Baby, Measurement
-from ..deps import baby_age_days
 from ..gateways.growth import GrowthGateway
 from ..schemas import MeasurementCreate, MeasurementOut, MeasurementUpdate
+from ..utils.baby_age import baby_age_days
 from ..utils.who_percentiles import percentile
 
 

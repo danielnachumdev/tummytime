@@ -1,7 +1,5 @@
 """Build Lupa `{hash}.image` / `.cac` / `.flt` blobs for backup-shaped `.epb` packs."""
 
-from __future__ import annotations
-
 import hashlib
 import io
 import os

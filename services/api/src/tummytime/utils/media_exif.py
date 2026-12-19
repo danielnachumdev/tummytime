@@ -1,7 +1,5 @@
 """Parse capture timestamps and display size from image bytes (EXIF / light XMP)."""
 
-from __future__ import annotations
-
 import re
 from datetime import UTC, datetime
 from io import BytesIO

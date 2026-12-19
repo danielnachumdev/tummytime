@@ -6,12 +6,12 @@ from .album_shares import AlbumShareService
 from .auth import AuthService
 from .babies import BabyService
 from .care import CareService
-from .care_nudges import collect_active_nudges, evaluate_care_nudges, nudge_prefs
+from .care_nudges import CareNudgeService
 from .growth import GrowthService
 from .milestones import MilestoneService
 from .music import MusicService
-from .push import notify_care_event_activity, notify_user, vapid_key_store
-from .reminders.engine import ensure_default_rules, evaluate_reminders
+from .push import PushNotifier, vapid_key_store
+from .reminders.engine import ReminderEngine
 from .reminders.service import ReminderService
 from .routine import RoutineService
 from .tokens import ApiTokenService
@@ -24,22 +24,18 @@ __all__ = [
     "ApiTokenService",
     "AuthService",
     "BabyService",
+    "CareNudgeService",
     "CareService",
     "GrowthService",
     "MilestoneService",
     "MusicService",
+    "PushNotifier",
+    "ReminderEngine",
     "ReminderService",
     "RoutineService",
     "VersionCheckService",
     "VersionStatus",
     "WebPushService",
-    "collect_active_nudges",
-    "ensure_default_rules",
-    "evaluate_care_nudges",
-    "evaluate_reminders",
-    "notify_care_event_activity",
-    "notify_user",
-    "nudge_prefs",
     "set_user_app_admin",
     "vapid_key_store",
 ]

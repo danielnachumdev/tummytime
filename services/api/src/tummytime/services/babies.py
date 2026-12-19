@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import uuid
 from datetime import date, datetime
 from pathlib import Path
@@ -10,9 +8,9 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db.models import Baby, Measurement
-from ..deps import baby_age_days
 from ..gateways.babies import BabyGateway
 from ..schemas import BabyCreate, BabyOut, BabyUpdate
+from ..utils.baby_age import baby_age_days
 from ..utils.measurement_time import noon_utc_on
 
 AVATAR_MAX_BYTES = 5 * 1024 * 1024

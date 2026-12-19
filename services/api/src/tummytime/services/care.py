@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import csv
 import io
 from datetime import UTC, datetime
@@ -8,9 +6,9 @@ from fastapi import HTTPException
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
+from ..auth.deps import AuthContext
 from ..auth.rbac.permissions import Permission
 from ..db.models import Baby, CareEvent, TummytimeTimer, User
-from ..deps import AuthContext, baby_age_days
 from ..gateways.care import CareGateway
 from ..schemas import (
     BabyBriefOut,
@@ -28,6 +26,7 @@ from ..schemas import (
     WrappedReporterOut,
     WrappedReportOut,
 )
+from ..utils.baby_age import baby_age_days
 from ..utils.wrapped import (
     CareEventRow,
     MeasurementRow,
@@ -35,7 +34,7 @@ from ..utils.wrapped import (
     build_wrapped_report,
 )
 from .babies import BabyService
-from .push import notify_care_event_activity
+from .push import PushNotifier
 
 CARE_EVENT_KIND_ORDER = (
     "poop",
@@ -55,6 +54,7 @@ class CareService:
     def __init__(self, db: Session) -> None:
         self._db = db
         self._gateway = CareGateway(db)
+        self._push = PushNotifier(db)
 
     def create_event(
         self, *, baby: Baby, body: CareEventCreate, reporter: User
@@ -69,8 +69,8 @@ class CareService:
             reporter_user_id=reporter.id,
         )
         self._gateway.add(event)
-        notify_care_event_activity(
-            self._db, baby=baby, event=event, reporter=reporter, action="logged"
+        self._push.notify_care_event_activity(
+            baby=baby, event=event, reporter=reporter, action="logged"
         )
         self._gateway.commit()
         self._gateway.refresh(event)
@@ -92,8 +92,8 @@ class CareService:
         if "notes" in data:
             event.notes = data["notes"]
         event.reporter_user_id = reporter.id
-        notify_care_event_activity(
-            self._db, baby=baby, event=event, reporter=reporter, action="updated"
+        self._push.notify_care_event_activity(
+            baby=baby, event=event, reporter=reporter, action="updated"
         )
         self._gateway.commit()
         self._gateway.refresh(event)
@@ -274,8 +274,8 @@ class CareService:
         )
         self._gateway.add(event)
         self._gateway.delete(timer)
-        notify_care_event_activity(
-            self._db, baby=baby, event=event, reporter=reporter, action="logged"
+        self._push.notify_care_event_activity(
+            baby=baby, event=event, reporter=reporter, action="logged"
         )
         self._gateway.commit()
         self._gateway.refresh(event)

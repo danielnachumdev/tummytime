@@ -9,7 +9,7 @@ from tummytime.db.models import Notification, ReminderRule, Tip
 from tummytime.i18n.locale import UserLocale
 from tummytime.i18n.notification_copy import NotificationCopy
 from tummytime.schemas import CareEventCreate, CareNudgesOut, ReminderRuleOut, UserOut
-from tummytime.services.reminders.engine import evaluate_reminders
+from tummytime.services.reminders.engine import ReminderEngine
 
 
 class TestUserLocale(CareTestCase):
@@ -81,7 +81,7 @@ class TestReminderLocaleDb(CareTestCase):
             monkeypatch.setattr("tummytime.services.push.webpush", lambda **kwargs: None)
             self._silence_quiet_hours_and_keep("daily_tip")
             with self.db_session() as db:
-                fired = evaluate_reminders(db)
+                fired = ReminderEngine(db).evaluate()
                 assert fired >= 1
                 note = (
                     db.query(Notification)
@@ -95,7 +95,7 @@ class TestReminderLocaleDb(CareTestCase):
             self.http.patch("/api/v1/me/preferences", json={"locale": "en"})
             self._reset_rule_cooldown("daily_tip")
             with self.db_session() as db:
-                evaluate_reminders(db)
+                ReminderEngine(db).evaluate()
                 notes = (
                     db.query(Notification)
                     .filter(Notification.kind == "daily_tip")
@@ -109,7 +109,7 @@ class TestReminderLocaleDb(CareTestCase):
             self.log_care_event(baby_id, "feed_left", recorded_at=old)
             self._silence_quiet_hours_and_keep("feed_gap")
             with self.db_session() as db:
-                evaluate_reminders(db)
+                ReminderEngine(db).evaluate()
                 note = (
                     db.query(Notification)
                     .filter(Notification.kind == "feed_gap")
@@ -123,7 +123,7 @@ class TestReminderLocaleDb(CareTestCase):
             self.http.patch("/api/v1/me/preferences", json={"locale": "he"})
             self._reset_rule_cooldown("feed_gap")
             with self.db_session() as db:
-                evaluate_reminders(db)
+                ReminderEngine(db).evaluate()
                 note = (
                     db.query(Notification)
                     .filter(Notification.kind == "feed_gap")

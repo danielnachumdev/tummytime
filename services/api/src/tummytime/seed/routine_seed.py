@@ -5,7 +5,9 @@ AAP HealthyChildren & infant activity, WHO 24-hour movement / nurturing care).
 Tone is supportive; items are optional ideas, not medical advice or scoring.
 """
 
-from __future__ import annotations
+import json
+
+from ..db.models import RoutineItem
 
 # Media: only public, reputable org pages (or omit). Types: image | link | video.
 ROUTINE_ITEMS: list[dict] = [
@@ -422,10 +424,6 @@ def age_band_for(age_days: int) -> str:
 
 
 def seed_routine_items(db) -> None:
-    import json
-
-    from ..db.models import RoutineItem
-
     existing = {row.key: row for row in db.query(RoutineItem).all()}
     for item in ROUTINE_ITEMS:
         media_json = json.dumps(item.get("media") or [], ensure_ascii=False)

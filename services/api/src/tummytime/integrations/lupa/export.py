@@ -1,7 +1,5 @@
 """Build a backup-shaped Classic Plus `.epb` from album page images."""
 
-from __future__ import annotations
-
 import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime

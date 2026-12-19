@@ -1,7 +1,6 @@
 """Lupa OAuth (PKCE + Dynamic Client Registration / CIMD) against api.lupa.co.il."""
 
-from __future__ import annotations
-
+import base64
 import hashlib
 import secrets
 from dataclasses import dataclass
@@ -102,8 +101,6 @@ def make_pkce() -> tuple[str, str]:
 
 
 def base64url(data: bytes) -> str:
-    import base64
-
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
 
 
