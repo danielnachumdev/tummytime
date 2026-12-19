@@ -11,12 +11,6 @@ from ..config import get_settings
 from ..db.models import Baby, Milestone, MilestoneMedia, Tip
 from ..gateways.milestones import MilestoneGateway
 from ..i18n.locale import UserLocale
-from ..integrations.album_export.album_export import (
-    AlbumExportRequest,
-    FileAlbumExport,
-    OnlineAlbumExport,
-)
-from ..integrations.album_export.catalog import AlbumExportCatalog
 from ..schemas import (
     AlbumPhotoSummaryOut,
     CatalogMilestoneOut,
@@ -37,6 +31,13 @@ from ..utils.media_thumbs import (
     thumb_storage_key_for,
     write_thumb_beside,
 )
+from .album_export.album_export import (
+    AlbumExportRequest,
+    AlbumExportStrategy,
+    FileAlbumExport,
+    OnlineAlbumExport,
+)
+from .album_export.catalog import AlbumExportCatalog
 
 _ALLOWED_MEDIA_PREFIXES = ("image/", "video/", "audio/")
 _ALLOWED_MEDIA_EXACT = {"application/octet-stream"}
@@ -279,6 +280,9 @@ class MilestoneService:
         self._gateway.delete(media)
         self._gateway.commit()
 
+    def list_album_export_options(self) -> list[dict]:
+        return AlbumExportCatalog.default().catalog()
+
     def export_album_epb(self, *, baby: Baby, user_id: int) -> FileResponse:
         outcome = self._run_export("epb", baby=baby, user_id=user_id)
         if not isinstance(outcome, FileAlbumExport):
@@ -298,6 +302,8 @@ class MilestoneService:
 
     def _run_export(self, strategy_id: str, *, baby: Baby, user_id: int):
         strategy = AlbumExportCatalog.default().get(strategy_id)
+        if not isinstance(strategy, AlbumExportStrategy):
+            raise HTTPException(status_code=400, detail="This option is not a runnable export")
         return strategy.export(
             AlbumExportRequest(
                 db=self._db,

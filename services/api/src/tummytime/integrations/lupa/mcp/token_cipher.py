@@ -5,7 +5,7 @@ import hashlib
 
 from cryptography.fernet import Fernet, InvalidToken
 
-from ...config import get_settings
+from ....config import get_settings
 
 
 class LupaTokenCipher:

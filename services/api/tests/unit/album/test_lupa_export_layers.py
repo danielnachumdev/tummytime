@@ -9,10 +9,10 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from tests.unit.album.base import AlbumTestCase
-from tummytime.integrations.lupa.album_input import AlbumExportInput, AlbumExportMilestone
-from tummytime.integrations.lupa.epb_builder import LupaEpbBuilder
-from tummytime.integrations.lupa.zip_crypto.epb_archive import LupaEpbArchive
-from tummytime.integrations.lupa.zip_crypto.passwords import DEFAULT_PASSWORD
+from tummytime.integrations.lupa.epb.album_input import AlbumExportInput, AlbumExportMilestone
+from tummytime.integrations.lupa.epb.epb_builder import LupaEpbBuilder
+from tummytime.integrations.lupa.epb.zip_crypto.epb_archive import LupaEpbArchive
+from tummytime.integrations.lupa.epb.zip_crypto.passwords import DEFAULT_PASSWORD
 
 
 class TestLupaExportAuthn(AlbumTestCase):
@@ -113,7 +113,7 @@ class TestLupaExportApi(AlbumTestCase):
                 return path
 
             with patch(
-                "tummytime.integrations.lupa.epb_builder.LupaEpbBuilder.build",
+                "tummytime.integrations.lupa.epb.epb_builder.LupaEpbBuilder.build",
                 autospec=True,
                 side_effect=_fake_build,
             ):

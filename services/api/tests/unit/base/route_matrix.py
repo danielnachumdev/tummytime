@@ -73,6 +73,7 @@ ROUTE_MATRIX: tuple[RouteSpec, ...] = (
     RouteSpec('POST', '/api/v1/babies', 'required', 'babies:write', True, False),
     RouteSpec('GET', '/api/v1/babies/{baby_id}', 'required', 'babies:read', False, True),
     RouteSpec('PATCH', '/api/v1/babies/{baby_id}', 'required', 'babies:write', True, True),
+    RouteSpec('GET', '/api/v1/babies/{baby_id}/album/export-options', 'required', 'milestones:read', False, True),
     RouteSpec('GET', '/api/v1/babies/{baby_id}/album/export.epb', 'required', 'milestones:read', False, True),
     RouteSpec('GET', '/api/v1/babies/{baby_id}/album/shares', 'required', 'milestones:read', False, True),
     RouteSpec('POST', '/api/v1/babies/{baby_id}/album/shares', 'required', 'milestones:write', True, True),

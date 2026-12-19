@@ -1,6 +1,7 @@
-"""Album export — strategy ABC, registry, and concrete format strategies."""
+"""Album export — catalog ABC, registry, and concrete format strategies."""
 
 from .album_export import (
+    AlbumCatalogStrategy,
     AlbumExportOutcome,
     AlbumExportRegistry,
     AlbumExportRequest,
@@ -11,8 +12,10 @@ from .album_export import (
 from .catalog import AlbumExportCatalog
 from .strategies.epb_export import EpbExportStrategy
 from .strategies.lupa_mcp_export import LupaMcpExportStrategy
+from .strategies.share_export import ShareAlbumExportStrategy
 
 __all__ = [
+    "AlbumCatalogStrategy",
     "AlbumExportCatalog",
     "AlbumExportOutcome",
     "AlbumExportRegistry",
@@ -22,4 +25,5 @@ __all__ = [
     "FileAlbumExport",
     "LupaMcpExportStrategy",
     "OnlineAlbumExport",
+    "ShareAlbumExportStrategy",
 ]

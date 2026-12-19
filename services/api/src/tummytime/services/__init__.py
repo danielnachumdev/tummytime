@@ -2,6 +2,7 @@
 
 from .admin.account_access import set_user_app_admin
 from .admin.service import AdminService
+from .album_export.catalog import AlbumExportCatalog
 from .album_shares import AlbumShareService
 from .auth import AuthService
 from .babies import BabyService
@@ -20,6 +21,7 @@ from .web_push import WebPushService
 
 __all__ = [
     "AdminService",
+    "AlbumExportCatalog",
     "AlbumShareService",
     "ApiTokenService",
     "AuthService",

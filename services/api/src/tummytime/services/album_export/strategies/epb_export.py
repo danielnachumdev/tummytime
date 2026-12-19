@@ -7,8 +7,11 @@ from pathlib import Path
 
 from ....db.models import Milestone, MilestoneMedia
 from ....gateways.milestones import MilestoneGateway
-from ...lupa.album_input import AlbumExportInput, AlbumExportMilestone
-from ...lupa.epb_builder import LupaEpbBuilder
+from ....integrations.lupa.epb import (
+    AlbumExportInput,
+    AlbumExportMilestone,
+    LupaEpbBuilder,
+)
 from ..album_export import (
     AlbumExportRequest,
     AlbumExportStrategy,
@@ -31,6 +34,7 @@ class EpbExportStrategy(AlbumExportStrategy):
             "label": "Lupa desktop (.epb)",
             "kind": "file",
             "requires_lupa_oauth": False,
+            "requires_pages": True,
         }
 
     def export(self, request: AlbumExportRequest) -> FileAlbumExport:

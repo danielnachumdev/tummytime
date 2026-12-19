@@ -22,7 +22,8 @@ import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Fe
 import { PageHeader } from '../components/PageHeader'
 import { useToast } from '../components/Toast'
 import {
-  ALBUM_EXPORT_OPTIONS,
+  albumExportOptionsFromCatalog,
+  type AlbumExportOption,
   type AlbumExportOptionId,
 } from '../lib/albumExportOptions'
 import {
@@ -103,6 +104,7 @@ export function BabyAlbumPage() {
   const [exportError, setExportError] = useState('')
   const [exportMenuOpen, setExportMenuOpen] = useState(false)
   const [sharePanelOpen, setSharePanelOpen] = useState(false)
+  const [exportOptions, setExportOptions] = useState<AlbumExportOption[]>([])
   const [lupaConnected, setLupaConnected] = useState(false)
   const [lupaOauthAvailable, setLupaOauthAvailable] = useState(true)
   const [mcpBusy, setMcpBusy] = useState(false)
@@ -196,11 +198,17 @@ export function BabyAlbumPage() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([api.getBaby(id), api.listMilestones(id), api.lupaStatus().catch(() => null)])
-      .then(([b, ms, lupa]) => {
+    Promise.all([
+      api.getBaby(id),
+      api.listMilestones(id),
+      api.listAlbumExportOptions(id),
+      api.lupaStatus().catch(() => null),
+    ])
+      .then(([b, ms, catalog, lupa]) => {
         if (cancelled) return
         setBaby(b)
         setMilestones(ms)
+        setExportOptions(albumExportOptionsFromCatalog(catalog))
         setLupaConnected(Boolean(lupa?.connected))
         setLupaOauthAvailable(
           lupa == null || (lupa.oauth_available !== false && lupa.availability !== 'tbd'),
@@ -377,7 +385,7 @@ export function BabyAlbumPage() {
                     : ({ visibility: 'hidden' } satisfies CSSProperties)
                 }
               >
-                {ALBUM_EXPORT_OPTIONS.map((option) => {
+                {exportOptions.map((option) => {
                   const needsPages = option.requiresPages && total <= 0
                   const lupaTbd = option.requiresLupaOauth && !lupaOauthAvailable
                   const needsConnect =

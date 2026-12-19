@@ -293,6 +293,14 @@ export type Milestone = {
   media: MilestoneMedia[]
 }
 
+export type AlbumExportCatalogRow = {
+  type_id: string
+  label: string
+  kind: string
+  requires_lupa_oauth: boolean
+  requires_pages: boolean
+}
+
 export type AlbumShare = {
   id: number
   baby_id: number
@@ -627,6 +635,8 @@ export const api = {
     return request<WrappedReport>(`/api/v1/babies/${babyId}/wrapped?${q}`)
   },
 
+  listAlbumExportOptions: (babyId: number) =>
+    request<AlbumExportCatalogRow[]>(`/api/v1/babies/${babyId}/album/export-options`),
   listAlbumShares: (babyId: number) =>
     request<AlbumShare[]>(`/api/v1/babies/${babyId}/album/shares`),
   createAlbumShare: (babyId: number, body: { name: string; expires_at?: string | null }) =>

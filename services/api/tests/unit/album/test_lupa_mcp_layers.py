@@ -14,12 +14,12 @@ from tests.shared.http import HttpClient as _HttpClient
 from tests.unit.album.base import AlbumTestCase
 from tummytime.config import get_settings
 from tummytime.db.models import LupaOAuthConnection, LupaOAuthPending, User
-from tummytime.integrations.lupa_mcp.oauth_client import LupaOAuthClient
-from tummytime.integrations.lupa_mcp.photo_upload import LocalImage, UploadStats
-from tummytime.integrations.lupa_mcp.service import LupaMcpService
-from tummytime.integrations.lupa_mcp.token_bundle import TokenBundle
-from tummytime.integrations.lupa_mcp.token_cipher import LupaTokenCipher
-from tummytime.integrations.lupa_mcp.tool_payload import LupaToolPayload
+from tummytime.integrations.lupa.mcp.oauth_client import LupaOAuthClient
+from tummytime.integrations.lupa.mcp.photo_upload import LocalImage, UploadStats
+from tummytime.integrations.lupa.mcp.service import LupaMcpService
+from tummytime.integrations.lupa.mcp.token_bundle import TokenBundle
+from tummytime.integrations.lupa.mcp.token_cipher import LupaTokenCipher
+from tummytime.integrations.lupa.mcp.tool_payload import LupaToolPayload
 from tummytime.schemas import (
     ErrorBody,
     LupaAuthorizeOut,
@@ -42,7 +42,7 @@ class TestLupaMcpDb(AlbumTestCase):
         try:
             user = db.query(User).filter(User.email == "parent@example.com").one()
             with patch(
-                "tummytime.integrations.lupa_mcp.oauth_client.LupaOAuthClient.register_public_client",
+                "tummytime.integrations.lupa.mcp.oauth_client.LupaOAuthClient.register_public_client",
                 return_value="cid",
             ):
                 out = LupaMcpService(db).begin_oauth(user.id)
@@ -56,11 +56,11 @@ class TestLupaMcpDb(AlbumTestCase):
         self.boot_registered(tmp_path, monkeypatch, **self._lupa_env)
         with (
             patch(
-                "tummytime.integrations.lupa_mcp.oauth_client.LupaOAuthClient.register_public_client",
+                "tummytime.integrations.lupa.mcp.oauth_client.LupaOAuthClient.register_public_client",
                 return_value="client-demo",
             ),
             patch(
-                "tummytime.integrations.lupa_mcp.oauth_client.LupaOAuthClient.exchange_code"
+                "tummytime.integrations.lupa.mcp.oauth_client.LupaOAuthClient.exchange_code"
             ) as exchange,
         ):
             exchange.return_value = TokenBundle(
@@ -212,11 +212,11 @@ class TestLupaMcpApi(AlbumTestCase):
         self._setup_registered(tmp_path, monkeypatch)
         with (
             patch(
-                "tummytime.integrations.lupa_mcp.oauth_client.LupaOAuthClient.register_public_client",
+                "tummytime.integrations.lupa.mcp.oauth_client.LupaOAuthClient.register_public_client",
                 return_value="client-demo",
             ),
             patch(
-                "tummytime.integrations.lupa_mcp.oauth_client.LupaOAuthClient.exchange_code"
+                "tummytime.integrations.lupa.mcp.oauth_client.LupaOAuthClient.exchange_code"
             ) as exchange,
         ):
             exchange.return_value = TokenBundle(
@@ -271,7 +271,7 @@ class TestLupaMcpApi(AlbumTestCase):
             )
 
         with patch(
-            "tummytime.integrations.lupa_mcp.oauth_client.LupaOAuthClient.register_public_client",
+            "tummytime.integrations.lupa.mcp.oauth_client.LupaOAuthClient.register_public_client",
             side_effect=_dcr_rejected,
         ):
             body = self.http.post("/api/v1/lupa/oauth/start").parse(LupaAuthorizeOut)
@@ -323,7 +323,7 @@ class TestLupaMcpApi(AlbumTestCase):
                 side_effect=AssertionError("must not call MCP when under photos_min"),
             ),
             patch(
-                "tummytime.integrations.lupa_mcp.photo_upload.LupaPhotoUploader.upload",
+                "tummytime.integrations.lupa.mcp.photo_upload.LupaPhotoUploader.upload",
                 side_effect=AssertionError("must not upload when under photos_min"),
             ),
         ):
@@ -400,11 +400,11 @@ class TestLupaMcpApi(AlbumTestCase):
                 side_effect=fake_call_tool,
             ),
             patch(
-                "tummytime.integrations.lupa_mcp.album_export.LupaAlbumExporter.milestone_images",
+                "tummytime.integrations.lupa.mcp.album_export.LupaAlbumExporter.milestone_images",
                 return_value=fake_images,
             ),
             patch(
-                "tummytime.integrations.lupa_mcp.photo_upload.LupaPhotoUploader.upload",
+                "tummytime.integrations.lupa.mcp.photo_upload.LupaPhotoUploader.upload",
                 autospec=True,
                 side_effect=fake_upload,
             ),
@@ -420,7 +420,7 @@ class TestLupaMcpApi(AlbumTestCase):
 
     def test_resolve_client_id_loopback_uses_dcr(self) -> None:
         with patch(
-            "tummytime.integrations.lupa_mcp.oauth_client.LupaOAuthClient.register_public_client",
+            "tummytime.integrations.lupa.mcp.oauth_client.LupaOAuthClient.register_public_client",
             return_value="mcp-loopback",
         ) as reg:
             cid = LupaOAuthClient().resolve_client_id(
@@ -436,7 +436,7 @@ class TestLupaMcpApi(AlbumTestCase):
             request=httpx.Request("POST", "https://api.lupa.co.il/oauth/register"),
         )
         with patch(
-            "tummytime.integrations.lupa_mcp.oauth_client.LupaOAuthClient.register_public_client",
+            "tummytime.integrations.lupa.mcp.oauth_client.LupaOAuthClient.register_public_client",
             side_effect=httpx.HTTPStatusError(
                 "Lupa DCR failed (400)", request=dcr_response.request, response=dcr_response
             ),
@@ -448,7 +448,7 @@ class TestLupaMcpApi(AlbumTestCase):
 
     def test_resolve_client_id_public_https_uses_dcr_when_allowlisted(self) -> None:
         with patch(
-            "tummytime.integrations.lupa_mcp.oauth_client.LupaOAuthClient.register_public_client",
+            "tummytime.integrations.lupa.mcp.oauth_client.LupaOAuthClient.register_public_client",
             return_value="mcp-allowlisted",
         ) as reg:
             cid = LupaOAuthClient().resolve_client_id(

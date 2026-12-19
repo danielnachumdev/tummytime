@@ -1,6 +1,14 @@
-"""Lupa Classic Plus `.epb` album export (desktop File → Open path)."""
+"""Lupa vendor adapters: desktop `.epb` and official MCP."""
 
-from .album_input import AlbumExportInput, AlbumExportMilestone
-from .epb_builder import LupaEpbBuilder
+from .epb.album_input import AlbumExportInput, AlbumExportMilestone
+from .epb.epb_builder import LupaEpbBuilder
+from .mcp.oauth_client import LupaOAuthClient
+from .mcp.service import LupaMcpService
 
-__all__ = ["AlbumExportInput", "AlbumExportMilestone", "LupaEpbBuilder"]
+__all__ = [
+    "AlbumExportInput",
+    "AlbumExportMilestone",
+    "LupaEpbBuilder",
+    "LupaMcpService",
+    "LupaOAuthClient",
+]

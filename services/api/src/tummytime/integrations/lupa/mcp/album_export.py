@@ -3,9 +3,9 @@
 from pathlib import Path
 from typing import Any
 
-from ...config import get_settings
-from ...gateways.lupa_mcp import LupaMcpError, LupaMcpGateway
-from ...gateways.milestones import MilestoneGateway
+from ....config import get_settings
+from ....gateways.lupa_mcp import LupaMcpError, LupaMcpGateway
+from ....gateways.milestones import MilestoneGateway
 from .format_picker import LupaFormatPicker
 from .photo_upload import LocalImage, LupaPhotoUploader
 from .tool_payload import LupaToolPayload

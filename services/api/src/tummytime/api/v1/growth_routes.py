@@ -6,6 +6,7 @@ from ...auth.rbac.permissions import Permission
 from ...db.models import Baby
 from ...db.session import get_db
 from ...schemas import (
+    AlbumExportOptionOut,
     CatalogMilestoneOut,
     MeasurementCreate,
     MeasurementOut,
@@ -232,6 +233,20 @@ def delete_milestone_media(
         baby_id=baby_id, milestone_id=milestone_id, media_id=media_id
     )
     return {"status": "ok"}
+
+
+@router.get(
+    "/babies/{baby_id}/album/export-options",
+    response_model=list[AlbumExportOptionOut],
+)
+def list_album_export_options(
+    baby_id: int,
+    _baby: Baby = Depends(family_baby),
+    ctx: AuthContext = Depends(require(Permission.MILESTONES_READ)),
+    db: Session = Depends(get_db),
+) -> list[AlbumExportOptionOut]:
+    rows = MilestoneService(db).list_album_export_options()
+    return [AlbumExportOptionOut(**row) for row in rows]
 
 
 @router.get("/babies/{baby_id}/album/export.epb")

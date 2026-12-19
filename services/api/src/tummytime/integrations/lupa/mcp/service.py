@@ -6,11 +6,11 @@ from typing import Any
 import httpx
 from sqlalchemy.orm import Session
 
-from ...config import get_settings
-from ...db.models import LupaOAuthConnection, LupaOAuthPending
-from ...gateways.lupa_mcp import LupaMcpError, LupaMcpGateway
-from ...gateways.lupa_oauth import LupaOAuthGateway
-from ...gateways.milestones import MilestoneGateway
+from ....config import get_settings
+from ....db.models import LupaOAuthConnection, LupaOAuthPending
+from ....gateways.lupa_mcp import LupaMcpError, LupaMcpGateway
+from ....gateways.lupa_oauth import LupaOAuthGateway
+from ....gateways.milestones import MilestoneGateway
 from .album_export import LupaAlbumExporter
 from .oauth_client import LupaOAuthClient
 from .token_bundle import TokenBundle

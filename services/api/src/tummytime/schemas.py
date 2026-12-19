@@ -96,6 +96,14 @@ class AlbumPhotoSummaryOut(BaseModel):
     image_count: int
 
 
+class AlbumExportOptionOut(BaseModel):
+    type_id: str
+    label: str
+    kind: str
+    requires_lupa_oauth: bool
+    requires_pages: bool
+
+
 class LupaStatusOut(BaseModel):
     connected: bool
     oauth_available: bool = True

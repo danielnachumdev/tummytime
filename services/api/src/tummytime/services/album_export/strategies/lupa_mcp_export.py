@@ -1,6 +1,6 @@
 """Lupa MCP online album export strategy."""
 
-from ...lupa_mcp.service import LupaMcpService
+from ....integrations.lupa.mcp import LupaMcpService
 from ..album_export import (
     AlbumExportRequest,
     AlbumExportStrategy,
@@ -23,6 +23,7 @@ class LupaMcpExportStrategy(AlbumExportStrategy):
             "label": "Lupa online",
             "kind": "online",
             "requires_lupa_oauth": True,
+            "requires_pages": True,
         }
 
     def export(self, request: AlbumExportRequest) -> OnlineAlbumExport:

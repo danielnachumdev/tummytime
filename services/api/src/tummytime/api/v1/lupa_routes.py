@@ -13,8 +13,7 @@ from ...config import get_settings
 from ...db.models import Baby
 from ...db.session import get_db
 from ...gateways.lupa_mcp import LupaMcpError
-from ...integrations.lupa_mcp.oauth_client import LupaOAuthClient
-from ...integrations.lupa_mcp.service import LupaMcpService
+from ...integrations.lupa.mcp import LupaMcpService, LupaOAuthClient
 from ...schemas import AlbumPhotoSummaryOut, LupaAuthorizeOut, LupaStatusOut
 from ...services.milestones import MilestoneService
 

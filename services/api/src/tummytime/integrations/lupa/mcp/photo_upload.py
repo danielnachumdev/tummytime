@@ -8,7 +8,7 @@ from pathlib import Path
 
 import httpx
 
-from ...gateways.lupa_upload import LupaUploadGateway
+from ....gateways.lupa_upload import LupaUploadGateway
 
 logger = logging.getLogger(__name__)
 

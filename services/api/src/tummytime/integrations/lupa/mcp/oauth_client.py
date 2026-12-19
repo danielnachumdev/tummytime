@@ -9,8 +9,8 @@ from urllib.parse import urlencode, urlparse
 
 import httpx
 
-from ...config import get_settings
-from ...gateways.lupa_auth import (
+from ....config import get_settings
+from ....gateways.lupa_auth import (
     AUTHORIZE_URL,
     REGISTER_URL,
     REVOKE_URL,
