@@ -6,10 +6,20 @@ import { useRouteBaby } from '../babies'
 import { BabyAvatar } from '../components/BabyAvatar'
 import { ButtonLink } from '../components/Button'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
+import { GrowthStoryChart } from '../components/GrowthStoryChart'
+import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/PageHeader'
 import { formatDate } from '../lib/format'
 import { buildGrowthStory } from '../lib/growthStory'
 import './BabyGrowthStoryPage.css'
+
+function GrowthStoryArrow() {
+  return (
+    <span className="growth-story-arrow" aria-hidden="true">
+      <Icon name="arrowRight" size={22} />
+    </span>
+  )
+}
 
 export function BabyGrowthStoryPage() {
   const { babyId = '' } = useParams()
@@ -93,24 +103,26 @@ export function BabyGrowthStoryPage() {
             <section className="growth-story-card">
               <p className="growth-story-kicker">{t('weight')}</p>
               <p className="growth-story-stat">
-                {story.weight.startValue}
-                <span className="growth-story-arrow">→</span>
-                {story.weight.endValue}
+                <span>{story.weight.startValue}</span>
+                <GrowthStoryArrow />
+                <span>{story.weight.endValue}</span>
                 <span className="growth-story-unit">{t('unitKg')}</span>
               </p>
               <p className="growth-story-body">{t('growthStoryWeightBody')}</p>
+              <GrowthStoryChart
+                points={story.weightPoints}
+                unit={t('unitKg')}
+                ariaLabel={t('growthStoryWeightChartAria')}
+                language={lang}
+              />
               {(story.weight.startPercentile != null || story.weight.endPercentile != null) && (
                 <p className="growth-story-meta">
-                  {t('growthStoryPercentileSoft', {
-                    from:
-                      story.weight.startPercentile != null
-                        ? Math.round(story.weight.startPercentile)
-                        : '—',
-                    to:
-                      story.weight.endPercentile != null
-                        ? Math.round(story.weight.endPercentile)
-                        : '—',
-                  })}
+                  {t('growthStoryPercentileSoftLead')}{' '}
+                  {story.weight.startPercentile != null
+                    ? Math.round(story.weight.startPercentile)
+                    : '—'}
+                  <GrowthStoryArrow />
+                  {story.weight.endPercentile != null ? Math.round(story.weight.endPercentile) : '—'}
                 </p>
               )}
             </section>
@@ -120,12 +132,18 @@ export function BabyGrowthStoryPage() {
             <section className="growth-story-card">
               <p className="growth-story-kicker">{t('height')}</p>
               <p className="growth-story-stat">
-                {story.height.startValue}
-                <span className="growth-story-arrow">→</span>
-                {story.height.endValue}
+                <span>{story.height.startValue}</span>
+                <GrowthStoryArrow />
+                <span>{story.height.endValue}</span>
                 <span className="growth-story-unit">{t('unitCm')}</span>
               </p>
               <p className="growth-story-body">{t('growthStoryHeightBody')}</p>
+              <GrowthStoryChart
+                points={story.heightPoints}
+                unit={t('unitCm')}
+                ariaLabel={t('growthStoryHeightChartAria')}
+                language={lang}
+              />
             </section>
           )}
 

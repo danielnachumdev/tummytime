@@ -59,5 +59,28 @@ describe('buildGrowthStory', () => {
     expect(twoHeight.height?.endValue).toBe(68)
     expect(twoHeight.daysSinceLast).toBe(9)
     expect(twoHeight.rangeStart).toBe('2025-03-01T12:00:00Z')
+    expect(twoHeight.heightPoints.map((p) => p.value)).toEqual([55, 68])
+  })
+
+  it('builds weight and height trend points, including birth when present', () => {
+    const story = buildGrowthStory(baby, [
+      {
+        recorded_at: '2025-06-01T12:00:00Z',
+        weight_kg: 7.1,
+        height_cm: 62,
+        weight_percentile: 40,
+        height_percentile: 45,
+      },
+      {
+        recorded_at: '2025-09-01T12:00:00Z',
+        weight_kg: 8.4,
+        height_cm: 68,
+        weight_percentile: 48,
+        height_percentile: 50,
+      },
+    ])
+    expect(story.weightPoints.map((p) => p.value)).toEqual([3.2, 7.1, 8.4])
+    expect(story.heightPoints.map((p) => p.value)).toEqual([50, 62, 68])
+    expect(story.weightPoints[0]?.at).toBe('2025-01-01')
   })
 })

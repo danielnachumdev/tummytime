@@ -25,18 +25,45 @@ export type GrowthArc = {
   endPercentile: number | null
 }
 
+export type GrowthPoint = {
+  at: string
+  value: number
+  percentile: number | null
+}
+
 export type GrowthStoryModel = {
   enough: boolean
   rangeStart: string | null
   rangeEnd: string | null
   weight: GrowthArc | null
   height: GrowthArc | null
+  weightPoints: GrowthPoint[]
+  heightPoints: GrowthPoint[]
   daysSinceLast: number | null
   lastAt: string | null
 }
 
 function dayMs(iso: string): number {
   return new Date(iso).getTime()
+}
+
+function metricPoints(
+  ordered: GrowthMeasurementLike[],
+  valueOf: (row: GrowthMeasurementLike) => number | null,
+  percentileOf: (row: GrowthMeasurementLike) => number | null,
+  birthAt: string,
+  birthValue: number | null,
+): GrowthPoint[] {
+  const points: GrowthPoint[] = []
+  if (birthValue != null) {
+    points.push({ at: birthAt, value: birthValue, percentile: null })
+  }
+  for (const row of ordered) {
+    const value = valueOf(row)
+    if (value == null) continue
+    points.push({ at: row.recorded_at, value, percentile: percentileOf(row) })
+  }
+  return points
 }
 
 export function buildGrowthStory(
@@ -104,6 +131,30 @@ export function buildGrowthStory(
   const enough = weight != null || height != null
   const rangeStart = weight?.startAt ?? height?.startAt ?? null
   const rangeEnd = weight?.endAt ?? height?.endAt ?? lastAt
+  const weightPoints = metricPoints(
+    ordered,
+    (row) => row.weight_kg,
+    (row) => row.weight_percentile,
+    baby.birth_date,
+    baby.birth_weight_kg,
+  )
+  const heightPoints = metricPoints(
+    ordered,
+    (row) => row.height_cm,
+    (row) => row.height_percentile,
+    baby.birth_date,
+    baby.birth_height_cm,
+  )
 
-  return { enough, rangeStart, rangeEnd, weight, height, daysSinceLast, lastAt }
+  return {
+    enough,
+    rangeStart,
+    rangeEnd,
+    weight,
+    height,
+    weightPoints,
+    heightPoints,
+    daysSinceLast,
+    lastAt,
+  }
 }

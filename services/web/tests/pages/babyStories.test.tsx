@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import i18n from '../../src/i18n'
 import { BabyFirstsPage } from '../../src/pages/BabyFirstsPage'
 import { BabyGrowthStoryPage } from '../../src/pages/BabyGrowthStoryPage'
 import { BabyRoutinePage } from '../../src/pages/BabyRoutinePage'
@@ -10,9 +11,10 @@ import { render } from '@testing-library/react'
 import { renderPage } from '../helpers/render'
 import { jsonResponse } from '../helpers/fetchMock'
 import { stubFamilyApi } from '../helpers/apiRouter'
-import { demoEvent, wrappedReport } from '../helpers/fixtures'
+import { demoBaby, demoEvent, demoMeasurement, wrappedReport } from '../helpers/fixtures'
 
-afterEach(() => {
+afterEach(async () => {
+  await i18n.changeLanguage('en')
   vi.unstubAllGlobals()
 })
 
@@ -46,10 +48,34 @@ describe('baby story pages', () => {
     expect(await screen.findByText('Firsts down')).toBeTruthy()
   })
 
-  it('renders growth story cards and an empty state', async () => {
-    stubFamilyApi()
+  it('renders growth story cards, trend charts, and an empty state', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url.includes('/measurements')) {
+          return jsonResponse([
+            demoMeasurement,
+            {
+              ...demoMeasurement,
+              id: 5,
+              recorded_at: '2026-03-20T09:00:00Z',
+              weight_kg: 5.4,
+              height_cm: 58.5,
+              weight_percentile: 42,
+              height_percentile: 48,
+            },
+          ])
+        }
+        return undefined
+      },
+    })
     const { unmount } = renderPage('/babies/7/growth-story', '/babies/:babyId/growth-story', <BabyGrowthStoryPage />)
     expect(await screen.findByRole('heading', { name: 'How you’ve grown' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Weight trend from first to latest measurement' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'Length trend from first to latest measurement' })).toBeTruthy()
+    const arrows = document.querySelectorAll('.growth-story-arrow .icon')
+    expect(arrows.length).toBeGreaterThan(0)
+    expect([...arrows].every((el) => el.classList.contains('flip-rtl'))).toBe(true)
+    expect(document.documentElement.dir).toBe('ltr')
     unmount()
     stubFamilyApi({
       override: (url) => {
@@ -59,6 +85,26 @@ describe('baby story pages', () => {
     })
     renderPage('/babies/7/growth-story', '/babies/:babyId/growth-story', <BabyGrowthStoryPage />)
     expect(await screen.findByText('Not enough measurements yet')).toBeTruthy()
+  })
+
+  it('keeps the Hebrew growth-story arrow aligned with the numbers', async () => {
+    await i18n.changeLanguage('he')
+    stubFamilyApi({
+      babies: [demoBaby],
+      override: (url) => {
+        if (url.includes('/measurements')) return jsonResponse([demoMeasurement])
+        return undefined
+      },
+    })
+    renderPage('/babies/7/growth-story', '/babies/:babyId/growth-story', <BabyGrowthStoryPage />)
+    expect(await screen.findByRole('heading', { name: 'איך גדלתם' })).toBeTruthy()
+    expect(document.documentElement.dir).toBe('rtl')
+    const stats = document.querySelector('.growth-story-stat')
+    expect(stats?.textContent).toContain('3.2')
+    expect(stats?.textContent).toContain('4.1')
+    const arrow = stats?.querySelector('.growth-story-arrow .icon.flip-rtl')
+    expect(arrow).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'מגמת משקל מהמדידה הראשונה לאחרונה' })).toBeTruthy()
   })
 
   it('renders the week sheet and prints it', async () => {
