@@ -57,6 +57,9 @@ export function stubFamilyApi(
 
     if (url === '/api/v1/auth/me') return jsonResponse(user)
     if (url === '/api/v1/auth/registration-open') return jsonResponse({ open: true })
+    if (url === '/api/v1/auth/login-strategies') {
+      return jsonResponse({ strategies: [{ id: 'password' }] })
+    }
     if (url === '/api/v1/auth/login' || url === '/api/v1/auth/register' || url === '/api/v1/auth/accept-invite') {
       return jsonResponse(user ?? demoUser)
     }

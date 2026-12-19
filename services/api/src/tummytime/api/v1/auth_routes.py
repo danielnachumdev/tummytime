@@ -9,6 +9,7 @@ from ...schemas import (
     CareNudgesOut,
     InvitePreviewOut,
     LoginBody,
+    LoginStrategiesOut,
     PreferencesPatch,
     RegisterBody,
     RegistrationOpenOut,
@@ -27,6 +28,11 @@ def registration_open(db: Session = Depends(get_db)) -> RegistrationOpenOut:
 @router.post("/auth/register", response_model=UserOut)
 def register(body: RegisterBody, response: Response, db: Session = Depends(get_db)) -> UserOut:
     return AuthService(db).register(body, response)
+
+
+@router.get("/auth/login-strategies", response_model=LoginStrategiesOut)
+def login_strategies(db: Session = Depends(get_db)) -> LoginStrategiesOut:
+    return AuthService(db).login_strategies()
 
 
 @router.post("/auth/login", response_model=UserOut)

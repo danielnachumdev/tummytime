@@ -13,6 +13,7 @@ from .care.timer import CareTimerService
 from .care.wrapped import CareWrappedService
 from .care_nudges.service import CareNudgeService
 from .growth import GrowthService
+from .login.login_registry import LoginRegistry
 from .milestones.album import MilestoneAlbumService
 from .milestones.catalog import MilestoneCatalog
 from .milestones.media import MilestoneMediaService
@@ -42,6 +43,7 @@ __all__ = [
     "CareTimerService",
     "CareWrappedService",
     "GrowthService",
+    "LoginRegistry",
     "MilestoneAlbumService",
     "MilestoneCatalog",
     "MilestoneMediaService",

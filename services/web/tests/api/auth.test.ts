@@ -42,11 +42,16 @@ describe('authApi', () => {
     })
     expect(lastCall(fetchMock).init?.method).toBe('POST')
     expect(JSON.parse(String(lastCall(fetchMock).init?.body))).toMatchObject({
+      strategy: 'password',
       email: 'parent@example.com',
     })
 
     await api.login({ email: 'parent@example.com', password: 'password1234' })
     expect(lastCall(fetchMock).url).toBe('/api/v1/auth/login')
+    expect(JSON.parse(String(lastCall(fetchMock).init?.body))).toEqual({
+      strategy: 'password',
+      credentials: { email: 'parent@example.com', password: 'password1234' },
+    })
 
     stubFetch(() => jsonResponse({ status: 'ok' }))
     await expect(api.logout()).resolves.toEqual({ status: 'ok' })

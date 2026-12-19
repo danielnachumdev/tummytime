@@ -1,6 +1,6 @@
 from sqlalchemy import func, select
 
-from ..db.models import Baby, Family, FamilyInvite, FamilyMembership, Role, User
+from ..db.models import AuthIdentity, Baby, Family, FamilyInvite, FamilyMembership, Role, User
 from .base import BaseGateway
 
 
@@ -12,6 +12,14 @@ class AuthGateway(BaseGateway[User]):
 
     def get_user_by_email(self, email: str) -> User | None:
         return self._db.scalars(select(User).where(User.email == email)).one_or_none()
+
+    def get_identity(self, provider: str, subject: str) -> AuthIdentity | None:
+        return self._db.scalars(
+            select(AuthIdentity).where(
+                AuthIdentity.provider == provider,
+                AuthIdentity.subject == subject,
+            )
+        ).one_or_none()
 
     def get_family(self, family_id: int) -> Family | None:
         return self._db.get(Family, family_id)

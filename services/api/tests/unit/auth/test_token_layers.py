@@ -134,7 +134,13 @@ class TestTokenApi(AuthTestCase):
         bare.get("/api/v1/babies", expect_status=401)
         self.http.post(
             "/api/v1/auth/login",
-            json={"email": "parent@example.com", "password": self.default_password},
+            json={
+                "strategy": "password",
+                "credentials": {
+                    "email": "parent@example.com",
+                    "password": self.default_password,
+                },
+            },
         )
         assert self.http.get("/api/v1/tokens").parse_list(ApiTokenOut) == []
         with_revoked = self.http.get("/api/v1/tokens?include_revoked=true").parse_list(ApiTokenOut)

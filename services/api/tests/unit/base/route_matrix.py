@@ -70,6 +70,7 @@ ROUTE_MATRIX: tuple[RouteSpec, ...] = (
     RouteSpec("PATCH", "/api/v1/admin/users/{user_id}/role", "required", "app:admin", True, False),
     RouteSpec("POST", "/api/v1/auth/accept-invite", "public", "-", True, False),
     RouteSpec("GET", "/api/v1/auth/invites/{token}", "public", "-", False, False),
+    RouteSpec("GET", "/api/v1/auth/login-strategies", "public", "-", False, False),
     RouteSpec("POST", "/api/v1/auth/login", "public", "-", True, False),
     RouteSpec("POST", "/api/v1/auth/logout", "public", "-", False, False),
     RouteSpec("GET", "/api/v1/auth/me", "optional", "-", False, False),

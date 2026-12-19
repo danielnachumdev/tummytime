@@ -16,6 +16,7 @@ from .base import Base
 
 if TYPE_CHECKING:
     from .baby import Baby
+    from .identity import AuthIdentity
     from .notify import PushSubscription
     from .rbac import ApiToken, UserRole
 
@@ -26,7 +27,6 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False)
     display_name: Mapped[str] = mapped_column(String(200), nullable=False)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     preferences_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Bumped to invalidate every signed session cookie issued for this user.
@@ -34,6 +34,7 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     memberships: Mapped[list["FamilyMembership"]] = relationship(back_populates="user")
+    identities: Mapped[list["AuthIdentity"]] = relationship(back_populates="user")
     push_subscriptions: Mapped[list["PushSubscription"]] = relationship(back_populates="user")
     api_tokens: Mapped[list["ApiToken"]] = relationship(back_populates="user")
     user_roles: Mapped[list["UserRole"]] = relationship(back_populates="user")

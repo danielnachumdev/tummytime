@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { api } from '../api'
+import { api, PASSWORD_LOGIN_STRATEGY } from '../api'
 import { useAuth } from '../auth'
 import { AuthShell } from '../components/AuthShell'
 import { Button } from '../components/Button'
@@ -19,6 +19,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [displayName, setDisplayName] = useState('')
   const [familyName, setFamilyName] = useState('')
   const [registrationOpen, setRegistrationOpen] = useState<boolean | null>(null)
+  const [passwordLogin, setPasswordLogin] = useState(true)
   const isLogin = mode === 'login'
 
   useEffect(() => {
@@ -32,6 +33,16 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         // Fail closed for standalone register; login still works.
         if (!cancelled) setRegistrationOpen(false)
       })
+    void api
+      .loginStrategies()
+      .then((body) => {
+        if (!cancelled) {
+          setPasswordLogin(body.strategies.some((item) => item.id === PASSWORD_LOGIN_STRATEGY))
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPasswordLogin(true)
+      })
     return () => {
       cancelled = true
     }
@@ -39,6 +50,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
+    if (!passwordLogin) return
     if (!isLogin && registrationOpen !== true) return
     setError('')
     setBusy(true)
@@ -101,7 +113,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           {t('registrationInviteOnlyDetail')}
         </Notice>
       )}
-      {!registerLoading && !registerClosed && (
+      {!passwordLogin && <Notice tone="info">{t('passwordLoginUnavailable')}</Notice>}
+      {!registerLoading && !registerClosed && passwordLogin && (
         <form className="form" onSubmit={onSubmit}>
           {!isLogin && (
             <>

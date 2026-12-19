@@ -1,9 +1,11 @@
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, EmailStr, Field
 
 
 class RegisterBody(BaseModel):
+    strategy: str = Field(default="password", min_length=1, max_length=32)
     email: EmailStr
     password: str = Field(min_length=8, max_length=200)
     display_name: str = Field(min_length=1, max_length=200)
@@ -15,11 +17,20 @@ class RegistrationOpenOut(BaseModel):
 
 
 class LoginBody(BaseModel):
-    email: EmailStr
-    password: str
+    strategy: str = Field(min_length=1, max_length=32)
+    credentials: dict[str, Any]
+
+
+class LoginStrategyOut(BaseModel):
+    id: str
+
+
+class LoginStrategiesOut(BaseModel):
+    strategies: list[LoginStrategyOut]
 
 
 class AcceptInviteBody(BaseModel):
+    strategy: str = Field(default="password", min_length=1, max_length=32)
     token: str = Field(min_length=8, max_length=200)
     email: EmailStr
     password: str = Field(min_length=8, max_length=200)

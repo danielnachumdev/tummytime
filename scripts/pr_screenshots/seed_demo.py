@@ -322,7 +322,10 @@ def ensure_owner(client: ApiClient) -> dict[str, Any]:
         user = client.request(
             "POST",
             "/api/v1/auth/login",
-            {"email": OWNER_EMAIL, "password": OWNER_PASSWORD},
+            {
+                "strategy": "password",
+                "credentials": {"email": OWNER_EMAIL, "password": OWNER_PASSWORD},
+            },
             ok=(200,),
         )
         print(f"logged in as owner {user.get('email')}")
@@ -360,7 +363,10 @@ def ensure_invitee(owner_client: ApiClient) -> dict[str, Any]:
         user = probe.request(
             "POST",
             "/api/v1/auth/login",
-            {"email": INVITEE_EMAIL, "password": INVITEE_PASSWORD},
+            {
+                "strategy": "password",
+                "credentials": {"email": INVITEE_EMAIL, "password": INVITEE_PASSWORD},
+            },
             ok=(200,),
         )
         print(f"invitee already exists: {user.get('email')}")
@@ -649,7 +655,10 @@ def main() -> None:
     client.request(
         "POST",
         "/api/v1/auth/login",
-        {"email": OWNER_EMAIL, "password": OWNER_PASSWORD},
+        {
+            "strategy": "password",
+            "credentials": {"email": OWNER_EMAIL, "password": OWNER_PASSWORD},
+        },
     )
     ensure_prefs_en_light(client)
 
