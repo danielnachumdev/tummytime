@@ -259,7 +259,9 @@ class TestMilestoneMediaApi(BabiesTestCase):
                 content_type="image/jpeg",
             )
             listed = (
-                self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(MilestoneOut)[0].media
+                self.http.get(f"/api/v1/babies/{baby_id}/milestones")
+                .parse_list(MilestoneOut)[0]
+                .media
             )
             assert [m.id for m in listed] == [early.id, mid.id, late.id]
             assert [m.sort_index for m in listed] == [0, 1, 2]
@@ -278,7 +280,9 @@ class TestMilestoneMediaApi(BabiesTestCase):
             assert [m.id for m in reordered.media] == [b.id, a.id]
             assert [m.sort_index for m in reordered.media] == [0, 1]
             listed = (
-                self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(MilestoneOut)[0].media
+                self.http.get(f"/api/v1/babies/{baby_id}/milestones")
+                .parse_list(MilestoneOut)[0]
+                .media
             )
             assert [m.id for m in listed] == [b.id, a.id]
 
@@ -308,7 +312,9 @@ class TestMilestoneMediaApi(BabiesTestCase):
             ).parse(MilestoneMediaOut)
             assert excluded.include_in_album is False
             listed = (
-                self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(MilestoneOut)[0].media
+                self.http.get(f"/api/v1/babies/{baby_id}/milestones")
+                .parse_list(MilestoneOut)[0]
+                .media
             )
             assert listed[0].include_in_album is False
             self.http.get(media.content_url)

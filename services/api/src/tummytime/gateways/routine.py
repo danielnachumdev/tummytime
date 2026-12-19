@@ -36,9 +36,7 @@ class RoutineGateway(BaseGateway[RoutineDayCheck]):
             ).all()
         )
 
-    def get_check(
-        self, baby_id: int, local_date: date, item_key: str
-    ) -> RoutineDayCheck | None:
+    def get_check(self, baby_id: int, local_date: date, item_key: str) -> RoutineDayCheck | None:
         return self._db.scalars(
             select(RoutineDayCheck).where(
                 RoutineDayCheck.baby_id == baby_id,

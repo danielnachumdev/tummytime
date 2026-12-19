@@ -74,7 +74,9 @@ def mint_named_token(
     payload: dict[str, str | int] = {"name": name}
     if role_name is not None:
         payload["role_id"] = token_role_id(api, role_name)
-    return api.http.post("/api/v1/tokens", json=payload, expect_status=201).parse(ApiTokenCreatedOut)
+    return api.http.post("/api/v1/tokens", json=payload, expect_status=201).parse(
+        ApiTokenCreatedOut
+    )
 
 
 def as_bearer_role(api: Any, role_name: str | None, *, token_name: str = "agent") -> HttpClient:

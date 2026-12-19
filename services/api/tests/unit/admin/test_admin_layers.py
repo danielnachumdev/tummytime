@@ -74,9 +74,7 @@ class TestAdminAuthz(AdminTestCase):
             token = self.mint_admin_token(name="admin-agent")
             bearer = self.bearer_http(token)
             self.assert_forbidden(bearer, "GET", "/api/v1/admin/users")
-            self.assert_forbidden(
-                bearer, "POST", "/api/v1/admin/families", json={"name": "Nope"}
-            )
+            self.assert_forbidden(bearer, "POST", "/api/v1/admin/families", json={"name": "Nope"})
 
 
 ADMIN_ENDPOINTS = [
@@ -105,8 +103,6 @@ ADMIN_ENDPOINTS = [
 
 
 class TestAdminApi(AdminTestCase):
-    
-
     def test_first_registered_user_is_app_admin_and_invitee_is_not(
         self, tmp_path, monkeypatch
     ) -> None:
@@ -189,11 +185,15 @@ class TestAdminApi(AdminTestCase):
             me = self.admin_user.id
             parent_id = self.parent_user.id
             admin_http.patch(
-                f"/api/v1/admin/users/{me}/app-admin", json={"is_app_admin": False}, expect_status=409
+                f"/api/v1/admin/users/{me}/app-admin",
+                json={"is_app_admin": False},
+                expect_status=409,
             )
             admin_http.post(f"/api/v1/admin/users/{me}/disable", expect_status=409)
             admin_http.delete(f"/api/v1/admin/users/{me}/membership", expect_status=409)
-            admin_http.patch(f"/api/v1/admin/users/{parent_id}/app-admin", json={"is_app_admin": True})
+            admin_http.patch(
+                f"/api/v1/admin/users/{parent_id}/app-admin", json={"is_app_admin": True}
+            )
             assert parent_http.get("/api/v1/auth/me").parse(UserOut).is_app_admin is True
             admin_http.patch(f"/api/v1/admin/users/{me}/app-admin", json={"is_app_admin": False})
             admin_http.get("/api/v1/admin/users", expect_status=403)
@@ -308,7 +308,9 @@ class TestAdminApi(AdminTestCase):
     def test_roles_listing_marks_system_and_token_roles(self, tmp_path, monkeypatch) -> None:
         with self.admin_session(tmp_path, monkeypatch):
             admin_http = self.admin_http
-            roles = {r.name: r for r in admin_http.get("/api/v1/admin/roles").parse_list(AdminRoleOut)}
+            roles = {
+                r.name: r for r in admin_http.get("/api/v1/admin/roles").parse_list(AdminRoleOut)
+            }
             assert "admin" not in roles
             assert roles["parent"].is_system is True
             assert roles["parent"].scope == "membership"
@@ -319,19 +321,24 @@ class TestAdminApi(AdminTestCase):
             for name in ("agent_worker", "agent_readonly", "agent_care"):
                 assert roles[name].scope == "token"
             codes = {
-                p.code for p in admin_http.get("/api/v1/admin/permissions").parse_list(PermissionOut)
+                p.code
+                for p in admin_http.get("/api/v1/admin/permissions").parse_list(PermissionOut)
             }
             assert "app:admin" in codes
             assert "family:invite" not in codes
             assert "users:admin" not in codes
             assert set(roles["parent"].permissions) == codes - {"app:admin"}
-            token_roles = {r.name for r in admin_http.get("/api/v1/tokens/roles").parse_list(RoleOut)}
+            token_roles = {
+                r.name for r in admin_http.get("/api/v1/tokens/roles").parse_list(RoleOut)
+            }
             assert {"parent", "agent_worker", "agent_readonly", "agent_care"} <= token_roles
 
     def test_custom_role_crud_and_system_immutability(self, tmp_path, monkeypatch) -> None:
         with self.admin_with_parent(tmp_path, monkeypatch):
             admin_http = self.admin_http
-            roles = {r.name: r for r in admin_http.get("/api/v1/admin/roles").parse_list(AdminRoleOut)}
+            roles = {
+                r.name: r for r in admin_http.get("/api/v1/admin/roles").parse_list(AdminRoleOut)
+            }
             self._assert_system_roles_immutable(admin_http, roles)
             self._assert_custom_role_validation(admin_http)
             role = self._create_viewer_role(admin_http)
@@ -374,7 +381,8 @@ class TestAdminApi(AdminTestCase):
             ).parse(AdminFamilyOut)
             assert renamed.name == "Renamed Family"
             rows = {
-                f.name: f for f in admin_http.get("/api/v1/admin/families").parse_list(AdminFamilyOut)
+                f.name: f
+                for f in admin_http.get("/api/v1/admin/families").parse_list(AdminFamilyOut)
             }
             assert rows["Demo Family"].member_count == 2
             assert rows["Demo Family"].baby_count == 1
@@ -400,7 +408,9 @@ class TestAdminApi(AdminTestCase):
                 expect_status=400,
             )
             admin_http.post(f"/api/v1/admin/users/{parent_id}/move", json={"family_id": other.id})
-            admin_http.patch(f"/api/v1/admin/users/{parent_id}/app-admin", json={"is_app_admin": True})
+            admin_http.patch(
+                f"/api/v1/admin/users/{parent_id}/app-admin", json={"is_app_admin": True}
+            )
             admin_http.request(
                 "DELETE",
                 f"/api/v1/admin/families/{other.id}",
@@ -471,7 +481,9 @@ class TestAdminApi(AdminTestCase):
         self, admin, parent, parent_user, bearer_headers
     ) -> None:
         admin_http = self.http_for(admin)
-        enabled = admin_http.post(f"/api/v1/admin/users/{parent_user.id}/enable").parse(AdminUserOut)
+        enabled = admin_http.post(f"/api/v1/admin/users/{parent_user.id}/enable").parse(
+            AdminUserOut
+        )
         assert enabled.disabled_at is None
         fresh = self.http_for(self.fresh_client())
         fresh.post(

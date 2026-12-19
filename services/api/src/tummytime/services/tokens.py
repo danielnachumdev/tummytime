@@ -5,9 +5,9 @@ from datetime import UTC, datetime
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from ..auth.rbac.rbac_gateway import RbacGateway
 from ..auth.security import api_token_hasher
 from ..db.models import ApiToken, Role
+from ..gateways.rbac import RbacGateway
 from ..gateways.tokens import ApiTokenGateway
 
 _TOKEN_PREFIX = "tt_"
@@ -26,9 +26,7 @@ class ApiTokenService:
         self._gateway = ApiTokenGateway(db)
         self._rbac = RbacGateway(db)
 
-    def list_for_user(
-        self, user_id: int, *, include_revoked: bool = False
-    ) -> list[ApiToken]:
+    def list_for_user(self, user_id: int, *, include_revoked: bool = False) -> list[ApiToken]:
         return self._gateway.list_by_user_id(user_id, include_revoked=include_revoked)
 
     def list_assignable_roles(self, user_id: int) -> list[Role]:
@@ -39,9 +37,7 @@ class ApiTokenService:
             if self._role_is_assignable(role.id, user_perms)
         ]
 
-    def mint(
-        self, user_id: int, *, name: str, role_id: int | None = None
-    ) -> MintedApiToken:
+    def mint(self, user_id: int, *, name: str, role_id: int | None = None) -> MintedApiToken:
         cleaned = name.strip()
         if not cleaned:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Name is required")

@@ -13,7 +13,8 @@ from ..schemas import (
     RoutineMediaOut,
     RoutineTodayOut,
 )
-from ..seed.routine_seed import age_band_for, seed_routine_items
+from ..seed.routine.catalog import RoutineCatalog
+from ..seed.routine.seeder import RoutineSeeder
 from ..utils.baby_age import baby_age_days
 
 
@@ -28,8 +29,7 @@ class RoutineService:
         local_date = date.today()
         catalog = self._gateway.items_for_age(age)
         checks = {
-            row.item_key: row.checked
-            for row in self._gateway.checks_for_day(baby.id, local_date)
+            row.item_key: row.checked for row in self._gateway.checks_for_day(baby.id, local_date)
         }
         items = [
             self._item_out(item, checked=bool(checks.get(item.key, False)), locale=locale)
@@ -40,7 +40,7 @@ class RoutineService:
             baby_id=baby.id,
             baby_name=baby.name,
             age_days=age,
-            age_band=age_band_for(age),
+            age_band=RoutineCatalog.age_band_for(age),
             local_date=local_date,
             checked_count=checked_count,
             total_count=len(items),
@@ -77,7 +77,7 @@ class RoutineService:
 
     def _ensure_catalog(self) -> None:
         if not self._gateway.has_any_item():
-            seed_routine_items(self._db)
+            RoutineSeeder().seed(self._db)
 
     @staticmethod
     def _parse_media(raw: str, *, locale: str) -> list[RoutineMediaOut]:

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 
-from ...auth.deps import current_user, resolve_principal
+from ...auth.deps import AuthDeps
 from ...db.models import User
 from ...db.session import get_db
 from ...schemas import (
@@ -41,14 +41,14 @@ def logout(response: Response, db: Session = Depends(get_db)) -> dict[str, str]:
 
 @router.get("/auth/me", response_model=UserOut | None)
 def me(request: Request, db: Session = Depends(get_db)):
-    principal = resolve_principal(request, db)
+    principal = AuthDeps.resolve_principal(request, db)
     return AuthService(db).me(principal)
 
 
 @router.patch("/me/preferences", response_model=UserOut)
 def patch_preferences(
     body: PreferencesPatch,
-    user: User = Depends(current_user),
+    user: User = Depends(AuthDeps.current_user),
     db: Session = Depends(get_db),
 ) -> UserOut:
     return AuthService(db).patch_preferences(user, body)
@@ -56,7 +56,7 @@ def patch_preferences(
 
 @router.get("/me/nudges", response_model=CareNudgesOut)
 def list_my_nudges(
-    user: User = Depends(current_user),
+    user: User = Depends(AuthDeps.current_user),
     db: Session = Depends(get_db),
 ) -> CareNudgesOut:
     return AuthService(db).list_nudges(user)

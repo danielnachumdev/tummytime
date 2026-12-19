@@ -97,9 +97,7 @@ class TestMeasurementAuthn(BabiesTestCase):
 
     def test_create_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth(
-            "POST", "/api/v1/babies/1/measurements", json={"weight_kg": 4.0}
-        )
+        self.assert_requires_auth("POST", "/api/v1/babies/1/measurements", json={"weight_kg": 4.0})
 
     def test_update_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
@@ -203,7 +201,9 @@ class TestBabyApi(BabiesTestCase):
             assert payload.birth_weight_kg == 3.2
             assert payload.birth_height_cm == 49.5
             baby_id = payload.id
-            rows = self.http.get(f"/api/v1/babies/{baby_id}/measurements").parse_list(MeasurementOut)
+            rows = self.http.get(f"/api/v1/babies/{baby_id}/measurements").parse_list(
+                MeasurementOut
+            )
             assert len(rows) == 1
             row = rows[0]
             assert row.weight_kg == 3.2
@@ -252,14 +252,18 @@ class TestMeasurementApi(BabiesTestCase):
             assert body.notes == "follow-up"
             assert body.recorded_at.isoformat().startswith("2026-03-02T11:15:00")
             assert body.weight_percentile is not None
-            rows = self.http.get(f"/api/v1/babies/{baby_id}/measurements").parse_list(MeasurementOut)
+            rows = self.http.get(f"/api/v1/babies/{baby_id}/measurements").parse_list(
+                MeasurementOut
+            )
             assert len(rows) == 1
             assert rows[0].weight_kg == 4.2
             deleted = self.http.delete(f"/api/v1/babies/{baby_id}/measurements/{mid}").parse(
                 StatusOkOut
             )
             assert deleted.status == "ok"
-            after = self.http.get(f"/api/v1/babies/{baby_id}/measurements").parse_list(MeasurementOut)
+            after = self.http.get(f"/api/v1/babies/{baby_id}/measurements").parse_list(
+                MeasurementOut
+            )
             assert after == []
             self.http.delete(f"/api/v1/babies/{baby_id}/measurements/{mid}", expect_status=404)
 

@@ -1,6 +1,6 @@
 from sqlalchemy import func, select
 
-from ..db.models import Family, FamilyInvite, FamilyMembership, Role, User
+from ..db.models import Baby, Family, FamilyInvite, FamilyMembership, Role, User
 from .base import BaseGateway
 
 
@@ -30,13 +30,13 @@ class AuthGateway(BaseGateway[User]):
         return self._db.scalar(select(Role.id).limit(1)) is not None
 
     def has_parent_role(self) -> bool:
-        return (
-            self._db.scalar(select(Role.id).where(Role.name == "parent").limit(1))
-            is not None
-        )
+        return self._db.scalar(select(Role.id).where(Role.name == "parent").limit(1)) is not None
 
     def list_memberships(self) -> list[FamilyMembership]:
         return list(self._db.scalars(select(FamilyMembership)).all())
 
     def get_user(self, user_id: int) -> User | None:
         return self._db.get(User, user_id)
+
+    def get_baby(self, baby_id: int) -> Baby | None:
+        return self._db.get(Baby, baby_id)

@@ -3,14 +3,14 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from ...auth.deps import AuthContext, require
+from ...auth.deps import AuthContext, AuthDeps
 from ...auth.rbac.permissions import Permission
 from ...db.models import ApiToken
 from ...db.session import get_db
 from ...schemas import ApiTokenCreate, ApiTokenCreatedOut, ApiTokenOut, RoleOut
 from ...services.tokens import ApiTokenService
 
-CanManageTokens = Annotated[AuthContext, Depends(require(Permission.TOKENS_MANAGE))]
+CanManageTokens = Annotated[AuthContext, Depends(AuthDeps.require(Permission.TOKENS_MANAGE))]
 
 router = APIRouter(prefix="/tokens", tags=["tokens"])
 
@@ -32,9 +32,7 @@ def list_assignable_roles(
     db: Session = Depends(get_db),
 ) -> list[RoleOut]:
     roles = ApiTokenService(db).list_assignable_roles(ctx.user.id)
-    return [
-        RoleOut(id=r.id, name=r.name, description=r.description) for r in roles
-    ]
+    return [RoleOut(id=r.id, name=r.name, description=r.description) for r in roles]
 
 
 @router.post("", response_model=ApiTokenCreatedOut, status_code=status.HTTP_201_CREATED)

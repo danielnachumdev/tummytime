@@ -83,17 +83,13 @@ class AdminGateway(BaseGateway[User]):
         return self._db.get(Role, role_id)
 
     def list_permissions(self) -> list[Permission]:
-        return list(
-            self._db.scalars(select(Permission).order_by(Permission.code.asc())).all()
-        )
+        return list(self._db.scalars(select(Permission).order_by(Permission.code.asc())).all())
 
     def revoke_active_tokens(self, user_id: int) -> int:
         now = datetime.now(UTC)
         tokens = list(
             self._db.scalars(
-                select(ApiToken).where(
-                    ApiToken.user_id == user_id, ApiToken.revoked_at.is_(None)
-                )
+                select(ApiToken).where(ApiToken.user_id == user_id, ApiToken.revoked_at.is_(None))
             ).all()
         )
         for token in tokens:
@@ -101,9 +97,7 @@ class AdminGateway(BaseGateway[User]):
         return len(tokens)
 
     def delete_push_subscriptions(self, user_id: int) -> None:
-        self._db.execute(
-            delete(PushSubscription).where(PushSubscription.user_id == user_id)
-        )
+        self._db.execute(delete(PushSubscription).where(PushSubscription.user_id == user_id))
 
     def enabled_app_admin_count(
         self, app_admin_role: str, *, excluding_user_id: int | None = None
@@ -123,9 +117,7 @@ class AdminGateway(BaseGateway[User]):
         return list(self._db.scalars(select(Baby.id).where(Baby.family_id == family_id)))
 
     def milestone_ids_for_babies(self, baby_ids: list[int]) -> list[int]:
-        return list(
-            self._db.scalars(select(Milestone.id).where(Milestone.baby_id.in_(baby_ids)))
-        )
+        return list(self._db.scalars(select(Milestone.id).where(Milestone.baby_id.in_(baby_ids))))
 
     def media_storage_keys(self, milestone_ids: list[int]) -> list[str]:
         return list(
@@ -157,9 +149,7 @@ class AdminGateway(BaseGateway[User]):
     def member_ids(self, family_id: int) -> list[int]:
         return list(
             self._db.scalars(
-                select(FamilyMembership.user_id).where(
-                    FamilyMembership.family_id == family_id
-                )
+                select(FamilyMembership.user_id).where(FamilyMembership.family_id == family_id)
             )
         )
 
@@ -188,9 +178,7 @@ class AdminGateway(BaseGateway[User]):
         self._db.execute(delete(Baby).where(Baby.family_id == family_id))
         self._db.execute(delete(FamilyInvite).where(FamilyInvite.family_id == family_id))
         self._db.execute(delete(Notification).where(Notification.user_id.in_(member_ids)))
-        self._db.execute(
-            delete(FamilyMembership).where(FamilyMembership.family_id == family_id)
-        )
+        self._db.execute(delete(FamilyMembership).where(FamilyMembership.family_id == family_id))
         self._db.execute(delete(Family).where(Family.id == family_id))
 
     def app_admin_in_family(self, family_id: int, app_admin_role: str) -> int | None:

@@ -18,9 +18,9 @@ from .middleware.request_logging_middleware import RequestLoggingMiddleware
 from .middleware.trace import TraceContext
 from .middleware.trace_middleware import TraceContextMiddleware
 from .seed.rbac_seeder import rbac_seeder
-from .seed.routine_seed import seed_routine_items
-from .seed.tips_seed import seed_tips
-from .services.care_nudges import CareNudgeService
+from .seed.routine.seeder import RoutineSeeder
+from .seed.tips.seeder import TipsSeeder
+from .services.care_nudges.service import CareNudgeService
 from .services.reminders.engine import ReminderEngine
 
 logger = logging.getLogger(__name__)
@@ -60,8 +60,8 @@ async def lifespan(_app: FastAPI):
     Path(settings.media_local_root).mkdir(parents=True, exist_ok=True)
     db = database.session()
     try:
-        seed_tips(db)
-        seed_routine_items(db)
+        TipsSeeder().seed(db)
+        RoutineSeeder().seed(db)
         rbac_seeder.seed(db)
     finally:
         db.close()

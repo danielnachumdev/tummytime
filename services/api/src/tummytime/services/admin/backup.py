@@ -1,7 +1,5 @@
 """Full-system backup export/import (SQLite + media) for app admins."""
 
-from __future__ import annotations
-
 import json
 import logging
 import os
@@ -12,6 +10,7 @@ import zipfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Self
 
 from ...config import Settings, get_settings
 from ...db.session import database
@@ -49,7 +48,7 @@ class BackupManifest:
         )
 
     @classmethod
-    def from_dict(cls, data: object) -> BackupManifest:
+    def from_dict(cls, data: object) -> Self:
         if not isinstance(data, dict):
             raise BackupError("Backup manifest must be a JSON object")
         fmt = data.get("format")

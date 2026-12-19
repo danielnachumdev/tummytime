@@ -1,28 +1,17 @@
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..db.models import ApiToken, Baby, FamilyMembership, Role, User
+from ..db.models import Baby, FamilyMembership, User
 from ..db.session import get_db
-from ..seed.rbac_seeder import rbac_seeder
+from ..gateways.auth import AuthGateway
 from .principal import Principal
 from .rbac.permissions import Permission
 from .rbac.rbac_service import RbacService
-from .security import api_token_hasher, session_codec
-
-
-def _ensure_rbac(db: Session) -> None:
-    """Seed RBAC if the catalog is missing."""
-    if (
-        db.scalar(select(Role.id).limit(1)) is None
-        or db.scalar(select(Role.id).where(Role.name == "parent").limit(1)) is None
-    ):
-        rbac_seeder.seed(db)
+from .resolver import AuthResolver
 
 
 @dataclass
@@ -34,137 +23,85 @@ class AuthContext:
     permissions: set[Permission] = field(default_factory=set)
 
 
-def _user_from_session(request: Request, db: Session) -> User | None:
-    token = request.cookies.get("tummytime_session")
-    if not token:
-        return None
-    claims = session_codec.load(token)
-    if claims is None:
-        return None
-    user_id, epoch = claims
-    user = db.get(User, user_id)
-    if user is None or user.session_epoch != epoch:
-        return None
-    return user
+class AuthDeps:
+    """FastAPI auth dependencies."""
 
+    @staticmethod
+    def resolve_principal(request: Request, db: Session) -> Principal | None:
+        return AuthResolver(db).resolve(request)
 
-def _principal_from_bearer(request: Request, db: Session) -> Principal | None:
-    auth = request.headers.get("Authorization")
-    if not auth or not auth.lower().startswith("bearer "):
-        return None
-    raw = auth[7:].strip()
-    if not raw:
-        return None
-    token = db.scalar(
-        select(ApiToken).where(
-            ApiToken.token_hash == api_token_hasher.hash(raw),
-            ApiToken.revoked_at.is_(None),
+    @staticmethod
+    def current_user(request: Request, db: Session = Depends(get_db)) -> User:
+        principal = AuthDeps.resolve_principal(request, db)
+        if principal is None:
+            raise HTTPException(status_code=401, detail="Not authenticated")
+        return principal.user
+
+    @staticmethod
+    def optional_user(request: Request, db: Session = Depends(get_db)) -> User | None:
+        principal = AuthDeps.resolve_principal(request, db)
+        return principal.user if principal else None
+
+    @staticmethod
+    def auth_ctx(request: Request, db: Session = Depends(get_db)) -> AuthContext:
+        principal = AuthDeps.resolve_principal(request, db)
+        if principal is None:
+            raise HTTPException(status_code=401, detail="Not authenticated")
+        membership = AuthGateway(db).membership_for_user(principal.user_id)
+        if membership is None:
+            raise HTTPException(status_code=400, detail="User has no family")
+        AuthResolver(db).ensure_rbac()
+        permissions = RbacService(db).permissions_for_principal(principal)
+        return AuthContext(
+            user=principal.user,
+            membership=membership,
+            family_id=membership.family_id,
+            principal=principal,
+            permissions=permissions,
         )
-    )
-    if token is None:
-        return None
-    user = db.get(User, token.user_id)
-    if user is None or user.disabled_at is not None:
-        return None
-    token.last_used_at = datetime.now(UTC)
-    db.commit()
-    db.refresh(token)
-    db.refresh(user)
-    return Principal(user=user, token=token)
 
+    @staticmethod
+    def require(permission: Permission) -> Callable[..., AuthContext]:
+        def _dep(ctx: AuthContext = Depends(AuthDeps.auth_ctx)) -> AuthContext:
+            if permission not in ctx.permissions:
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"Missing permission: {permission}",
+                )
+            return ctx
 
-def resolve_principal(request: Request, db: Session) -> Principal | None:
-    """Prefer Bearer token, then session cookie (Waymark order)."""
-    bearer = _principal_from_bearer(request, db)
-    if bearer is not None:
-        return bearer
-    user = _user_from_session(request, db)
-    if user is None or user.disabled_at is not None:
-        return None
-    return Principal(user=user, token=None)
+        return _dep
 
-
-def current_user(request: Request, db: Session = Depends(get_db)) -> User:
-    principal = resolve_principal(request, db)
-    if principal is None:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    return principal.user
-
-
-def optional_user(request: Request, db: Session = Depends(get_db)) -> User | None:
-    principal = resolve_principal(request, db)
-    return principal.user if principal else None
-
-
-def auth_ctx(
-    request: Request, db: Session = Depends(get_db)
-) -> AuthContext:
-    principal = resolve_principal(request, db)
-    if principal is None:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    membership = (
-        db.query(FamilyMembership)
-        .filter(FamilyMembership.user_id == principal.user_id)
-        .one_or_none()
-    )
-    if membership is None:
-        raise HTTPException(status_code=400, detail="User has no family")
-    _ensure_rbac(db)
-    permissions = RbacService(db).permissions_for_principal(principal)
-    return AuthContext(
-        user=principal.user,
-        membership=membership,
-        family_id=membership.family_id,
-        principal=principal,
-        permissions=permissions,
-    )
-
-
-def require(permission: Permission) -> Callable[..., AuthContext]:
-    """FastAPI dependency: ``Depends(require(Permission.BABIES_READ))``."""
-
-    def _dep(ctx: AuthContext = Depends(auth_ctx)) -> AuthContext:
-        if permission not in ctx.permissions:
+    @staticmethod
+    def require_app_admin(request: Request, db: Session = Depends(get_db)) -> User:
+        principal = AuthDeps.resolve_principal(request, db)
+        if principal is None:
+            raise HTTPException(status_code=401, detail="Not authenticated")
+        if principal.token is not None:
             raise HTTPException(
                 status_code=403,
-                detail=f"Missing permission: {permission}",
+                detail="App admin actions require a signed-in session, not an API token",
             )
-        return ctx
+        AuthResolver(db).ensure_rbac()
+        if not RbacService(db).principal_has_permission(principal, Permission.APP_ADMIN):
+            raise HTTPException(status_code=403, detail="App admin only")
+        return principal.user
 
-    return _dep
-
-
-def require_app_admin(request: Request, db: Session = Depends(get_db)) -> User:
-    """Signed-in app administrator. API tokens never grant app-admin access."""
-    principal = resolve_principal(request, db)
-    if principal is None:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    if principal.token is not None:
-        raise HTTPException(
-            status_code=403,
-            detail="App admin actions require a signed-in session, not an API token",
-        )
-    _ensure_rbac(db)
-    if not RbacService(db).principal_has_permission(principal, Permission.APP_ADMIN):
-        raise HTTPException(status_code=403, detail="App admin only")
-    return principal.user
-
-
-def require_baby(baby_id: int, ctx: AuthContext, db: Session) -> Baby:
-    """Family-scope a baby id (body/query). Prefer ``family_baby`` for path params."""
-    baby = db.get(Baby, baby_id)
-    if baby is None or baby.family_id != ctx.family_id:
-        raise HTTPException(status_code=404, detail="Baby not found")
-    return baby
+    @staticmethod
+    def require_baby(baby_id: int, ctx: AuthContext, db: Session) -> Baby:
+        baby = AuthGateway(db).get_baby(baby_id)
+        if baby is None or baby.family_id != ctx.family_id:
+            raise HTTPException(status_code=404, detail="Baby not found")
+        return baby
 
 
 def family_baby(
     baby_id: int,
-    ctx: AuthContext = Depends(auth_ctx),
+    ctx: AuthContext = Depends(AuthDeps.auth_ctx),
     db: Session = Depends(get_db),
 ) -> Baby:
-    """Path ``baby_id`` scoped to the caller's family (404 if missing/other family)."""
-    return require_baby(baby_id, ctx, db)
+    return AuthDeps.require_baby(baby_id, ctx, db)
 
 
-FamilyBaby = Annotated[Baby, Depends(family_baby)]
+AuthDeps.family_baby = staticmethod(family_baby)
+FamilyBaby = Annotated[Baby, Depends(AuthDeps.family_baby)]

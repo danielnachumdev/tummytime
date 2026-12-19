@@ -13,11 +13,7 @@ class LupaOAuthGateway(BaseGateway[LupaOAuthConnection]):
         )
 
     def delete_pendings_for_user(self, user_id: int) -> None:
-        self._db.execute(
-            delete(LupaOAuthPending).where(LupaOAuthPending.user_id == user_id)
-        )
+        self._db.execute(delete(LupaOAuthPending).where(LupaOAuthPending.user_id == user_id))
 
     def pending_for_state(self, state: str) -> LupaOAuthPending | None:
-        return self._db.scalar(
-            select(LupaOAuthPending).where(LupaOAuthPending.state == state)
-        )
+        return self._db.scalar(select(LupaOAuthPending).where(LupaOAuthPending.state == state))

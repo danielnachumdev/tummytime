@@ -42,9 +42,7 @@ class SessionCodec:
         """Return ``(user_id, session_epoch)``; cookies without ``ep`` are epoch 0."""
         settings = get_settings()
         try:
-            data = self._serializer().loads(
-                token, max_age=settings.session_max_age_seconds
-            )
+            data = self._serializer().loads(token, max_age=settings.session_max_age_seconds)
         except (BadSignature, SignatureExpired):
             return None
         uid = data.get("uid")

@@ -59,9 +59,7 @@ class TestMilestoneAuthn(BabiesTestCase):
 
     def test_update_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth(
-            "PATCH", "/api/v1/babies/1/milestones/1", json={"title": "x"}
-        )
+        self.assert_requires_auth("PATCH", "/api/v1/babies/1/milestones/1", json={"title": "x"})
 
     def test_delete_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
@@ -174,7 +172,9 @@ class TestMilestoneApi(BabiesTestCase):
             listed = self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(MilestoneOut)
             assert len(listed) == 1
             assert listed[0].title == "First big smile"
-            deleted = self.http.delete(f"/api/v1/babies/{baby_id}/milestones/{mid}").parse(StatusOkOut)
+            deleted = self.http.delete(f"/api/v1/babies/{baby_id}/milestones/{mid}").parse(
+                StatusOkOut
+            )
             assert deleted.status == "ok"
             after = self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(MilestoneOut)
             assert after == []
@@ -186,7 +186,9 @@ class TestMilestoneApi(BabiesTestCase):
             assert baby_id is not None
             mid = self.create_milestone(baby_id, title="Rolls over", achieved_at="2026-04-01").id
             bad = self.http.patch(
-                f"/api/v1/babies/{baby_id}/milestones/{mid}", json={"title": "   "}, expect_status=400
+                f"/api/v1/babies/{baby_id}/milestones/{mid}",
+                json={"title": "   "},
+                expect_status=400,
             )
             assert "Title" in str(bad.parse(ErrorBody).detail)
 
@@ -285,7 +287,9 @@ class TestMilestoneApi(BabiesTestCase):
                     achieved_at=date(2026, 1, 3),
                 ),
             )
-            all_rows = self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(MilestoneOut)
+            all_rows = self.http.get(f"/api/v1/babies/{baby_id}/milestones").parse_list(
+                MilestoneOut
+            )
             memories = self.http.get(
                 f"/api/v1/babies/{baby_id}/milestones", params={"kind": "memory"}
             ).parse_list(MilestoneOut)

@@ -43,9 +43,7 @@ class CareGateway(BaseGateway[CareEvent]):
         return list(self._db.scalars(stmt).all())
 
     def active_timer(self, baby_id: int) -> TummytimeTimer | None:
-        return self._db.scalar(
-            select(TummytimeTimer).where(TummytimeTimer.baby_id == baby_id)
-        )
+        return self._db.scalar(select(TummytimeTimer).where(TummytimeTimer.baby_id == baby_id))
 
     def list_reminder_rules(self, family_id: int, baby_id: int) -> list[ReminderRule]:
         return list(

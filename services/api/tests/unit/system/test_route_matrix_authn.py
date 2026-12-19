@@ -20,9 +20,7 @@ def _authn_id(spec: RouteSpec) -> str:
 
 class TestRouteMatrixAuthn(ApiTestCase):
     @pytest.mark.parametrize("spec", required_routes(), ids=_authn_id)
-    def test_required_route_rejects_anonymous(
-        self, tmp_path, monkeypatch, spec: RouteSpec
-    ) -> None:
+    def test_required_route_rejects_anonymous(self, tmp_path, monkeypatch, spec: RouteSpec) -> None:
         self.boot_client(tmp_path, monkeypatch)
         self.assert_requires_auth(spec.method, probe_path(spec.path))
 

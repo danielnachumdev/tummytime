@@ -34,9 +34,7 @@ class TestFamilyBabyAuthz(AuthTestCase):
             with self.other_family(email="authz-b@example.com"):
                 self.assert_not_found(self.http, "GET", f"/api/v1/babies/{baby_a}")
                 self.assert_not_found(self.http, "GET", f"/api/v1/babies/{baby_a}/events")
-                self.assert_not_found(
-                    self.http, "GET", f"/api/v1/babies/{baby_a}/measurements"
-                )
+                self.assert_not_found(self.http, "GET", f"/api/v1/babies/{baby_a}/measurements")
 
     def test_agent_readonly_blocked_on_write_depends(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch) as fam:

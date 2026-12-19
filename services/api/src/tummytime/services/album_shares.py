@@ -58,9 +58,7 @@ class AlbumShareService:
         self._gateway.refresh(record)
         return MintedAlbumShare(record=record, raw_token=raw)
 
-    def revoke(
-        self, *, share_id: int, baby_id: int, family_id: int
-    ) -> AlbumShareLink:
+    def revoke(self, *, share_id: int, baby_id: int, family_id: int) -> AlbumShareLink:
         link = self._owned_link(share_id, baby_id=baby_id, family_id=family_id)
         if link.revoked_at is None:
             link.revoked_at = datetime.now(UTC)
@@ -92,9 +90,7 @@ class AlbumShareService:
     def resolve_thumb_path(self, media: MilestoneMedia) -> Path | None:
         if not media.content_type.startswith("image/"):
             return None
-        key = ensure_thumb_file(
-            self.media_root(), media.storage_key, media.thumb_storage_key
-        )
+        key = ensure_thumb_file(self.media_root(), media.storage_key, media.thumb_storage_key)
         if key is None:
             return None
         if media.thumb_storage_key != key:
@@ -119,15 +115,9 @@ class AlbumShareService:
             expires = expires.replace(tzinfo=UTC)
         return expires > datetime.now(UTC)
 
-    def _owned_link(
-        self, share_id: int, *, baby_id: int, family_id: int
-    ) -> AlbumShareLink:
+    def _owned_link(self, share_id: int, *, baby_id: int, family_id: int) -> AlbumShareLink:
         link = self._gateway.get(share_id)
-        if (
-            link is None
-            or link.baby_id != baby_id
-            or link.family_id != family_id
-        ):
+        if link is None or link.baby_id != baby_id or link.family_id != family_id:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Share not found")
         return link
 
@@ -145,9 +135,7 @@ class AlbumShareService:
         if value.tzinfo is None:
             value = value.replace(tzinfo=UTC)
         if value <= datetime.now(UTC):
-            raise HTTPException(
-                status.HTTP_400_BAD_REQUEST, "expires_at must be in the future"
-            )
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "expires_at must be in the future")
         return value
 
     @staticmethod

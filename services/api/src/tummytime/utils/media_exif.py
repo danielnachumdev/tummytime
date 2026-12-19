@@ -10,9 +10,7 @@ from PIL.ExifTags import IFD, Base
 # EXIF orientations that rotate 90°/270° (swap display width/height).
 _ORIENT_SWAP_AXES = frozenset({5, 6, 7, 8})
 
-_EXIF_DT = re.compile(
-    r"^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})"
-)
+_EXIF_DT = re.compile(r"^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})")
 _XMP_DTO = re.compile(
     r"(?:DateTimeOriginal|CreateDate)>([^<]+)<|"
     r"(?:photoshop:DateCreated|xmp:CreateDate)=\"([^\"]+)\"",

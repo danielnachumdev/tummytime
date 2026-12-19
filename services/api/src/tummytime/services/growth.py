@@ -57,9 +57,7 @@ class GrowthService:
             m.notes = data["notes"]
         if m.weight_kg is None and m.height_cm is None:
             raise HTTPException(status_code=400, detail="Provide weight_kg and/or height_cm")
-        return self._measurement_out(
-            self._gateway.commit_refresh(m), baby.birth_date, baby.sex
-        )
+        return self._measurement_out(self._gateway.commit_refresh(m), baby.birth_date, baby.sex)
 
     def delete_measurement(self, *, baby_id: int, measurement_id: int) -> None:
         m = self._require_measurement(baby_id, measurement_id)
@@ -72,9 +70,7 @@ class GrowthService:
             raise HTTPException(status_code=404, detail="Measurement not found")
         return m
 
-    def _measurement_out(
-        self, m: Measurement, birth_date: date, sex: str | None
-    ) -> MeasurementOut:
+    def _measurement_out(self, m: Measurement, birth_date: date, sex: str | None) -> MeasurementOut:
         age = baby_age_days(birth_date, m.recorded_at.date())
         return MeasurementOut(
             id=m.id,

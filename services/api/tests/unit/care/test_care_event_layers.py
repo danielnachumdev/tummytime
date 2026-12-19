@@ -26,8 +26,7 @@ from tummytime.utils.wrapped import (
     CareEventRow,
     MeasurementRow,
     MilestoneRow,
-    build_wrapped_report,
-    local_parts,
+    WrappedReporter,
 )
 
 
@@ -150,9 +149,7 @@ class TestCareEventAuthz(CareTestCase):
             baby_id = fam.baby_id
             assert baby_id is not None
             bearer = self.as_bearer_role("agent_care")
-            body = bearer.post(
-                f"/api/v1/babies/{baby_id}/events", json={"kind": "poop"}
-            ).json()
+            body = bearer.post(f"/api/v1/babies/{baby_id}/events", json={"kind": "poop"}).json()
             self.assert_row_exists(CareEvent, id=body["id"], kind="poop")
 
 
@@ -211,7 +208,9 @@ class TestCareEventApi(CareTestCase):
             assert result.created == 0
             assert result.skipped == 2
             assert result.errors == []
-            assert len(self.http.get(f"/api/v1/babies/{baby_id}/events").parse_list(CareEventOut)) == 2
+            assert (
+                len(self.http.get(f"/api/v1/babies/{baby_id}/events").parse_list(CareEventOut)) == 2
+            )
 
     def test_import_reports_invalid_rows(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch) as fam:
@@ -354,7 +353,9 @@ class TestCareEventActivityPushApi(CareTestCase):
     def test_webpush_targets_partner_subscription(self, tmp_path, monkeypatch) -> None:
         with self.family_with_partner(tmp_path, monkeypatch):
             sent: list[dict] = []
-            monkeypatch.setattr("tummytime.services.push.webpush", lambda **kwargs: sent.append(kwargs))
+            monkeypatch.setattr(
+                "tummytime.services.push.webpush", lambda **kwargs: sent.append(kwargs)
+            )
             self._subscribe(self.client, endpoint="https://push.example.com/owner")
             self._subscribe(self.partner_client, endpoint="https://push.example.com/partner")
             self.owner_http.post(
@@ -367,7 +368,9 @@ class TestCareEventActivityPushApi(CareTestCase):
     def test_no_webpush_without_subscriptions(self, tmp_path, monkeypatch) -> None:
         with self.family_with_partner(tmp_path, monkeypatch):
             sent: list[dict] = []
-            monkeypatch.setattr("tummytime.services.push.webpush", lambda **kwargs: sent.append(kwargs))
+            monkeypatch.setattr(
+                "tummytime.services.push.webpush", lambda **kwargs: sent.append(kwargs)
+            )
             self.owner_http.post(
                 f"/api/v1/babies/{self.baby_id}/events",
                 json=CareEventCreate(kind="pee"),
@@ -427,7 +430,7 @@ class TestWrappedAuthn(CareTestCase):
 class TestWrappedApi(CareTestCase):
     def test_local_parts_applies_js_timezone_offset(self) -> None:
         utc = datetime(2026, 3, 15, 2, 30, tzinfo=UTC)
-        (d, hour) = local_parts(utc, -120)
+        (d, hour) = WrappedReporter().local_parts(utc, -120)
         assert d == date(2026, 3, 15)
         assert hour == 4
 
@@ -447,7 +450,7 @@ class TestWrappedApi(CareTestCase):
             _wrapped_evt("feed_left", datetime(2026, 6, 4, 11, 0, tzinfo=UTC)),
             _wrapped_evt("feed_left", datetime(2026, 6, 5, 11, 0, tzinfo=UTC)),
         ]
-        report = build_wrapped_report(
+        report = WrappedReporter().build(
             events, [], [], year=2026, tz_offset_minutes=0, now=datetime(2026, 12, 1, tzinfo=UTC)
         )
         assert report.period_kind == "year"
@@ -472,7 +475,7 @@ class TestWrappedApi(CareTestCase):
             _wrapped_evt("pee", datetime(2026, 2, 1, 12, 0, tzinfo=UTC)),
         ]
         assert YEAR_FALLBACK_THRESHOLD > 2
-        report = build_wrapped_report(
+        report = WrappedReporter().build(
             events, [], [], year=2026, now=datetime(2026, 6, 1, tzinfo=UTC)
         )
         assert report.period_kind == "all_time"
@@ -490,7 +493,9 @@ class TestWrappedApi(CareTestCase):
                 reporter_user_id=2,
                 reporter_display_name="Parent Two",
             ),
-            _wrapped_evt("feed_bottle", datetime(2026, 5, 4, 12, 0, tzinfo=UTC), reporter_user_id=2),
+            _wrapped_evt(
+                "feed_bottle", datetime(2026, 5, 4, 12, 0, tzinfo=UTC), reporter_user_id=2
+            ),
             _wrapped_evt("sleep", datetime(2026, 5, 5, 12, 0, tzinfo=UTC), reporter_user_id=1),
             _wrapped_evt("feed_left", datetime(2026, 5, 6, 12, 0, tzinfo=UTC), reporter_user_id=1),
             _wrapped_evt("pee", datetime(2026, 5, 7, 12, 0, tzinfo=UTC), reporter_user_id=2),
@@ -511,7 +516,7 @@ class TestWrappedApi(CareTestCase):
             MeasurementRow(datetime(2026, 1, 10, 12, 0, tzinfo=UTC), 4.0, 52.0),
             MeasurementRow(datetime(2026, 6, 10, 12, 0, tzinfo=UTC), 6.5, 60.0),
         ]
-        report = build_wrapped_report(
+        report = WrappedReporter().build(
             events, milestones, measurements, year=2026, now=datetime(2026, 12, 1, tzinfo=UTC)
         )
         assert len(report.reporters) == 2
@@ -525,7 +530,7 @@ class TestWrappedApi(CareTestCase):
 
     def test_not_enough_data_flag(self) -> None:
         events = [_wrapped_evt("pee", datetime(2026, 1, 1, 12, 0, tzinfo=UTC))]
-        report = build_wrapped_report(
+        report = WrappedReporter().build(
             events, [], [], year=2026, now=datetime(2026, 6, 1, tzinfo=UTC)
         )
         assert report.total_events == 1

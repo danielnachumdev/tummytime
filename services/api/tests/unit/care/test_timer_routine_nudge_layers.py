@@ -20,7 +20,8 @@ from tummytime.schemas import (
     TummytimeTimerStatusOut,
     UserOut,
 )
-from tummytime.services.care_nudges import CareNudgeService
+from tummytime.services.care_nudges.prefs import CareNudgePrefs
+from tummytime.services.care_nudges.service import CareNudgeService
 
 
 class TestTummytimeTimerDb(CareTestCase):
@@ -67,9 +68,7 @@ class TestTummytimeTimerAuthz(CareTestCase):
             baby_id = fam.baby_id
             assert baby_id is not None
             bearer = self.as_bearer_role("agent_readonly")
-            self.assert_forbidden(
-                bearer, "POST", f"/api/v1/babies/{baby_id}/tummytime-timer/start"
-            )
+            self.assert_forbidden(bearer, "POST", f"/api/v1/babies/{baby_id}/tummytime-timer/start")
 
 
 class TestTummytimeTimerApi(CareTestCase):
@@ -303,7 +302,7 @@ class TestNudgeApi(CareTestCase):
         user = User(
             email="x@example.com", display_name="X", password_hash="x", preferences_json="{}"
         )
-        prefs = CareNudgeService.prefs(user)
+        prefs = CareNudgePrefs.public(user)
         assert prefs["nudges_enabled"] is False
 
     def test_me_nudges_respects_prefs_and_gaps(self, tmp_path, monkeypatch) -> None:

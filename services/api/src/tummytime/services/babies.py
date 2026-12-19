@@ -88,9 +88,7 @@ class BabyService:
             )
         if len(data) > AVATAR_MAX_BYTES:
             raise HTTPException(status_code=413, detail="Avatar too large (max 5MB)")
-        content_type = self._sniff_avatar_content_type(
-            data, file.content_type or "", file.filename
-        )
+        content_type = self._sniff_avatar_content_type(data, file.content_type or "", file.filename)
         if content_type is None:
             raise HTTPException(
                 status_code=400,
@@ -159,9 +157,7 @@ class BabyService:
             path.unlink()
 
     @staticmethod
-    def _sniff_avatar_content_type(
-        data: bytes, declared: str, filename: str | None
-    ) -> str | None:
+    def _sniff_avatar_content_type(data: bytes, declared: str, filename: str | None) -> str | None:
         normalized = (declared or "").lower().strip().split(";", 1)[0].strip()
         normalized = _AVATAR_CONTENT_ALIASES.get(normalized, normalized)
         if normalized in AVATAR_CONTENT_TYPES:

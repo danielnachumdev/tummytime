@@ -18,9 +18,7 @@ class ReminderGateway(BaseGateway[ReminderRule]):
 
     def list_enabled(self) -> list[ReminderRule]:
         return list(
-            self._db.scalars(
-                select(ReminderRule).where(ReminderRule.enabled.is_(True))
-            ).all()
+            self._db.scalars(select(ReminderRule).where(ReminderRule.enabled.is_(True))).all()
         )
 
     def rule_for_kind(self, family_id: int, kind: str) -> ReminderRule | None:

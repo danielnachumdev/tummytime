@@ -42,11 +42,7 @@ class TestCareActivityLocaleDb(CareTestCase):
                 json=CareEventCreate(kind="poop"),
             )
             with self.db_session() as db:
-                note = (
-                    db.query(Notification)
-                    .filter(Notification.user_id == self.partner.id)
-                    .one()
-                )
+                note = db.query(Notification).filter(Notification.user_id == self.partner.id).one()
                 assert "קקי" in note.title
                 assert "רשמו" in note.body
                 assert "Parent One" in note.body
@@ -83,11 +79,7 @@ class TestReminderLocaleDb(CareTestCase):
             with self.db_session() as db:
                 fired = ReminderEngine(db).evaluate()
                 assert fired >= 1
-                note = (
-                    db.query(Notification)
-                    .filter(Notification.kind == "daily_tip")
-                    .one()
-                )
+                note = db.query(Notification).filter(Notification.kind == "daily_tip").one()
                 tip = self._tip_for_newborn(db)
                 assert note.title == tip.title_he
                 assert note.body == tip.body_he

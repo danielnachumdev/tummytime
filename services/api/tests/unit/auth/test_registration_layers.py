@@ -17,14 +17,18 @@ class TestRegistrationApi(AuthTestCase):
         self, tmp_path, monkeypatch
     ) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        assert self.http.get("/api/v1/auth/registration-open").parse(RegistrationOpenOut).open is True
+        assert (
+            self.http.get("/api/v1/auth/registration-open").parse(RegistrationOpenOut).open is True
+        )
         first = self.register_parent(
             email="admin@example.com",
             display_name="Admin",
         )
         assert first.role == "parent"
         assert first.is_app_admin is True
-        assert self.http.get("/api/v1/auth/registration-open").parse(RegistrationOpenOut).open is False
+        assert (
+            self.http.get("/api/v1/auth/registration-open").parse(RegistrationOpenOut).open is False
+        )
         blocked = self.http.post(
             "/api/v1/auth/register",
             json={
@@ -50,7 +54,9 @@ class TestRegistrationApi(AuthTestCase):
         ).parse(UserOut)
         assert accepted.role == "parent"
         assert accepted.family_name == "Example Family"
-        assert self.http.get("/api/v1/auth/registration-open").parse(RegistrationOpenOut).open is False
+        assert (
+            self.http.get("/api/v1/auth/registration-open").parse(RegistrationOpenOut).open is False
+        )
         self.http.post(
             "/api/v1/auth/register",
             json={

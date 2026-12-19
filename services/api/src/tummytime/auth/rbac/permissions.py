@@ -4,7 +4,7 @@ from enum import StrEnum
 
 
 class Permission(StrEnum):
-    """Every grantable permission code. Use at Depends(require(...)) call sites."""
+    """Every grantable permission code. Use at Depends(AuthDeps.require(...)) call sites."""
 
     FAMILY_READ = "family:read"
     BABIES_READ = "babies:read"

@@ -66,7 +66,9 @@ class TestMusicReminderAuthn(ApiTestCase):
     def test_reminders_and_tracks_require_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
         self.assert_requires_auth("GET", "/api/v1/reminders")
-        self.assert_requires_auth("POST", "/api/v1/reminders", json={"kind": "feed_gap", "enabled": True})
+        self.assert_requires_auth(
+            "POST", "/api/v1/reminders", json={"kind": "feed_gap", "enabled": True}
+        )
         self.assert_requires_auth(
             "POST",
             "/api/v1/tracks/external",
@@ -338,9 +340,7 @@ class TestAppVersionApi:
             resolve_app_version(env_value="1.2.3", file_path=path, package_version="0.0.1")
             == "1.2.3"
         )
-        assert (
-            resolve_app_version(env_value="", file_path=path, package_version="0.0.1") == "9.9.9"
-        )
+        assert resolve_app_version(env_value="", file_path=path, package_version="0.0.1") == "9.9.9"
 
     def test_read_version_file(self, tmp_path: Path) -> None:
         path = tmp_path / "ver"
@@ -356,7 +356,9 @@ class TestAppVersionApi:
         assert body["version"] == "0.1.29"
         assert body["build_id"] == "a08fbef07353666380317a35f81b7212390cd0b1"
 
-    def test_settings_running_version_uses_baked_semver(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_settings_running_version_uses_baked_semver(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         monkeypatch.setenv("TUMMYTIME_VERSION", "v0.1.29")
         get_settings.cache_clear()
         assert get_settings().running_version == "0.1.29"

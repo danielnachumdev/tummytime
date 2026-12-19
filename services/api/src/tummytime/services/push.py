@@ -41,9 +41,7 @@ class VapidKeyStore:
             self._cached = (public, private)
             return self._cached
         if public or private:
-            raise RuntimeError(
-                "Both VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be set together"
-            )
+            raise RuntimeError("Both VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be set together")
         self._cached = self._load_or_create_local()
         return self._cached
 

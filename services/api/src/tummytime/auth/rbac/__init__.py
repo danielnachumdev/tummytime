@@ -6,8 +6,6 @@ from .permissions import (
     permission_codes,
     try_parse_permission,
 )
-from .rbac_gateway import RbacGateway
-from .rbac_service import RbacService
 from .roles import (
     APP_ADMIN_ROLE,
     APP_ROLE_NAMES,
@@ -26,8 +24,6 @@ __all__ = [
     "PERMISSION_DESCRIPTIONS",
     "TOKEN_ROLE_NAMES",
     "Permission",
-    "RbacGateway",
-    "RbacService",
     "is_app_role",
     "is_token_role",
     "permission_codes",

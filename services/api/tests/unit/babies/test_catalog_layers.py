@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from tests.unit.babies.base import BabiesTestCase
 from tummytime.schemas import CatalogMilestoneOut
-from tummytime.seed.tips_seed import MEMORY_CATALOG, MILESTONE_CATALOG
+from tummytime.seed.tips.memory_catalog import MEMORY_CATALOG
+from tummytime.seed.tips.milestone_catalog import MILESTONE_CATALOG
 
 MEMORY_CATEGORIES = {"arrival", "people", "outings", "everyday", "celebrations", "firsts_home"}
 LEGACY_KEYS = {"smiles", "holds_head", "rolls", "sits_supported", "babbles"}

@@ -97,9 +97,7 @@ class RbacSeeder:
     def _ensure_permissions(self, session: Session) -> dict[str, PermissionRow]:
         perm_by_code: dict[str, PermissionRow] = {}
         for code, description in PERMISSIONS:
-            existing = session.scalar(
-                select(PermissionRow).where(PermissionRow.code == code)
-            )
+            existing = session.scalar(select(PermissionRow).where(PermissionRow.code == code))
             if existing is None:
                 existing = PermissionRow(code=code, description=description)
                 session.add(existing)
@@ -109,9 +107,7 @@ class RbacSeeder:
             perm_by_code[code] = existing
         return perm_by_code
 
-    def _ensure_roles(
-        self, session: Session, perm_by_code: dict[str, PermissionRow]
-    ) -> None:
+    def _ensure_roles(self, session: Session, perm_by_code: dict[str, PermissionRow]) -> None:
         for name, (description, codes) in ROLES.items():
             role = session.scalar(select(Role).where(Role.name == name))
             if role is None:

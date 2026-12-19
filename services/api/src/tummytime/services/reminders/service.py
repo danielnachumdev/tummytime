@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from ...auth.deps import AuthContext, require_baby
+from ...auth.deps import AuthContext, AuthDeps
 from ...db.models import ReminderRule
 from ...gateways.reminders import ReminderGateway
 from ...schemas import (
@@ -22,7 +22,7 @@ class ReminderService:
 
     def create_rule(self, ctx: AuthContext, body: ReminderRuleCreate) -> ReminderRuleOut:
         if body.baby_id is not None:
-            require_baby(body.baby_id, ctx, self._db)
+            AuthDeps.require_baby(body.baby_id, ctx, self._db)
         rule = ReminderRule(
             family_id=ctx.family_id,
             baby_id=body.baby_id,
@@ -46,7 +46,7 @@ class ReminderService:
             raise HTTPException(status_code=404, detail="Reminder not found")
         data = body.model_dump(exclude_unset=True)
         if "baby_id" in data and data["baby_id"] is not None:
-            require_baby(data["baby_id"], ctx, self._db)
+            AuthDeps.require_baby(data["baby_id"], ctx, self._db)
         for key, value in data.items():
             setattr(rule, key, value)
         return self._rule_out(self._gateway.commit_refresh(rule))

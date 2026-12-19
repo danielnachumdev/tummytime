@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from ...auth.deps import AuthContext, family_baby, require
+from ...auth.deps import AuthContext, AuthDeps
 from ...auth.rbac.permissions import Permission
 from ...db.models import AlbumShareLink, Baby, Milestone, MilestoneMedia
 from ...db.session import get_db
@@ -96,8 +96,8 @@ def _milestone_out(raw_token: str, milestone: Milestone) -> MilestoneOut:
 )
 def list_album_shares(
     baby_id: int,
-    baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require(Permission.MILESTONES_READ)),
+    baby: Baby = Depends(AuthDeps.family_baby),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.MILESTONES_READ)),
     db: Session = Depends(get_db),
 ) -> list[AlbumShareOut]:
     service = AlbumShareService(db)
@@ -112,8 +112,8 @@ def list_album_shares(
 def create_album_share(
     baby_id: int,
     body: AlbumShareCreate,
-    baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require(Permission.MILESTONES_WRITE)),
+    baby: Baby = Depends(AuthDeps.family_baby),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.MILESTONES_WRITE)),
     db: Session = Depends(get_db),
 ) -> AlbumShareCreatedOut:
     service = AlbumShareService(db)
@@ -138,8 +138,8 @@ def create_album_share(
 def revoke_album_share(
     baby_id: int,
     share_id: int,
-    baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require(Permission.MILESTONES_WRITE)),
+    baby: Baby = Depends(AuthDeps.family_baby),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.MILESTONES_WRITE)),
     db: Session = Depends(get_db),
 ) -> AlbumShareOut:
     service = AlbumShareService(db)

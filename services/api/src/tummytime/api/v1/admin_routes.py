@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, UploadFile, status
 from sqlalchemy.orm import Session
 
-from ...auth.deps import require_app_admin
+from ...auth.deps import AuthDeps
 from ...db.models import User
 from ...db.session import get_db
 from ...schemas import (
@@ -24,16 +24,20 @@ from ...schemas import (
     AdminUserRolePatch,
     PermissionOut,
 )
-from ...services.admin.service import AdminService
+from ...services.admin.backups import AdminBackupService
+from ...services.admin.families import AdminFamiliesService
+from ...services.admin.invites import AdminInvitesService
+from ...services.admin.roles import AdminRolesService
+from ...services.admin.users import AdminUsersService
 
-AppAdmin = Annotated[User, Depends(require_app_admin)]
+AppAdmin = Annotated[User, Depends(AuthDeps.require_app_admin)]
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
 @router.get("/users", response_model=list[AdminUserOut])
 def list_users(_admin: AppAdmin, db: Session = Depends(get_db)) -> list[AdminUserOut]:
-    return AdminService(db).list_users()
+    return AdminUsersService(db).list_users()
 
 
 @router.patch("/users/{user_id}/role", response_model=AdminUserOut)
@@ -43,7 +47,7 @@ def change_user_role(
     _admin: AppAdmin,
     db: Session = Depends(get_db),
 ) -> AdminUserOut:
-    return AdminService(db).change_user_role(user_id, body)
+    return AdminUsersService(db).change_user_role(user_id, body)
 
 
 @router.post("/users/{user_id}/move", response_model=AdminUserOut)
@@ -53,7 +57,7 @@ def move_user(
     _admin: AppAdmin,
     db: Session = Depends(get_db),
 ) -> AdminUserOut:
-    return AdminService(db).move_user(user_id, body)
+    return AdminUsersService(db).move_user(user_id, body)
 
 
 @router.patch("/users/{user_id}/app-admin", response_model=AdminUserOut)
@@ -63,42 +67,36 @@ def set_app_admin(
     _admin: AppAdmin,
     db: Session = Depends(get_db),
 ) -> AdminUserOut:
-    return AdminService(db).set_app_admin(user_id, body)
+    return AdminUsersService(db).set_app_admin(user_id, body)
 
 
 @router.post("/users/{user_id}/disable", response_model=AdminUserOut)
-def disable_account(
-    user_id: int, admin: AppAdmin, db: Session = Depends(get_db)
-) -> AdminUserOut:
-    return AdminService(db).disable_account(user_id, admin)
+def disable_account(user_id: int, admin: AppAdmin, db: Session = Depends(get_db)) -> AdminUserOut:
+    return AdminUsersService(db).disable_account(user_id, admin)
 
 
 @router.post("/users/{user_id}/enable", response_model=AdminUserOut)
-def enable_account(
-    user_id: int, _admin: AppAdmin, db: Session = Depends(get_db)
-) -> AdminUserOut:
-    return AdminService(db).enable_account(user_id)
+def enable_account(user_id: int, _admin: AppAdmin, db: Session = Depends(get_db)) -> AdminUserOut:
+    return AdminUsersService(db).enable_account(user_id)
 
 
 @router.delete("/users/{user_id}/membership", response_model=AdminUserOut)
 def remove_from_family(
     user_id: int, admin: AppAdmin, db: Session = Depends(get_db)
 ) -> AdminUserOut:
-    return AdminService(db).remove_from_family(user_id, admin)
+    return AdminUsersService(db).remove_from_family(user_id, admin)
 
 
 @router.get("/families", response_model=list[AdminFamilyOut])
 def list_families(_admin: AppAdmin, db: Session = Depends(get_db)) -> list[AdminFamilyOut]:
-    return AdminService(db).list_families()
+    return AdminFamiliesService(db).list_families()
 
 
-@router.post(
-    "/families", response_model=AdminFamilyOut, status_code=status.HTTP_201_CREATED
-)
+@router.post("/families", response_model=AdminFamilyOut, status_code=status.HTTP_201_CREATED)
 def create_family(
     body: AdminFamilyCreate, _admin: AppAdmin, db: Session = Depends(get_db)
 ) -> AdminFamilyOut:
-    return AdminService(db).create_family(body)
+    return AdminFamiliesService(db).create_family(body)
 
 
 @router.patch("/families/{family_id}", response_model=AdminFamilyOut)
@@ -108,7 +106,7 @@ def rename_family(
     _admin: AppAdmin,
     db: Session = Depends(get_db),
 ) -> AdminFamilyOut:
-    return AdminService(db).rename_family(family_id, body)
+    return AdminFamiliesService(db).rename_family(family_id, body)
 
 
 @router.delete("/families/{family_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -118,43 +116,41 @@ def delete_family(
     admin: AppAdmin,
     db: Session = Depends(get_db),
 ) -> None:
-    AdminService(db).delete_family(family_id, body, admin)
+    AdminFamiliesService(db).delete_family(family_id, body, admin)
 
 
 @router.get("/invites", response_model=list[AdminInviteOut])
 def list_invites(_admin: AppAdmin, db: Session = Depends(get_db)) -> list[AdminInviteOut]:
-    return AdminService(db).list_invites()
+    return AdminInvitesService(db).list_invites()
 
 
-@router.post(
-    "/invites", response_model=AdminInviteCreatedOut, status_code=status.HTTP_201_CREATED
-)
+@router.post("/invites", response_model=AdminInviteCreatedOut, status_code=status.HTTP_201_CREATED)
 def create_invite(
     body: AdminInviteCreate, admin: AppAdmin, db: Session = Depends(get_db)
 ) -> AdminInviteCreatedOut:
-    return AdminService(db).create_invite(body, admin)
+    return AdminInvitesService(db).create_invite(body, admin)
 
 
 @router.delete("/invites/{invite_id}", status_code=status.HTTP_204_NO_CONTENT)
 def revoke_invite(invite_id: int, _admin: AppAdmin, db: Session = Depends(get_db)) -> None:
-    AdminService(db).revoke_invite(invite_id)
+    AdminInvitesService(db).revoke_invite(invite_id)
 
 
 @router.get("/permissions", response_model=list[PermissionOut])
 def list_permissions(_admin: AppAdmin, db: Session = Depends(get_db)) -> list[PermissionOut]:
-    return AdminService(db).list_permissions()
+    return AdminRolesService(db).list_permissions()
 
 
 @router.get("/roles", response_model=list[AdminRoleOut])
 def list_roles(_admin: AppAdmin, db: Session = Depends(get_db)) -> list[AdminRoleOut]:
-    return AdminService(db).list_roles()
+    return AdminRolesService(db).list_roles()
 
 
 @router.post("/roles", response_model=AdminRoleOut, status_code=status.HTTP_201_CREATED)
 def create_role(
     body: AdminRoleCreate, _admin: AppAdmin, db: Session = Depends(get_db)
 ) -> AdminRoleOut:
-    return AdminService(db).create_role(body)
+    return AdminRolesService(db).create_role(body)
 
 
 @router.patch("/roles/{role_id}", response_model=AdminRoleOut)
@@ -164,17 +160,17 @@ def update_role(
     _admin: AppAdmin,
     db: Session = Depends(get_db),
 ) -> AdminRoleOut:
-    return AdminService(db).update_role(role_id, body)
+    return AdminRolesService(db).update_role(role_id, body)
 
 
 @router.delete("/roles/{role_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_role(role_id: int, _admin: AppAdmin, db: Session = Depends(get_db)) -> None:
-    AdminService(db).delete_role(role_id)
+    AdminRolesService(db).delete_role(role_id)
 
 
 @router.get("/backup/export")
 def export_backup(_admin: AppAdmin, db: Session = Depends(get_db)):
-    return AdminService(db).export_backup()
+    return AdminBackupService(db).export_backup()
 
 
 @router.post("/backup/import", response_model=AdminBackupImportOut)
@@ -183,4 +179,4 @@ async def import_backup(
     db: Session = Depends(get_db),
     file: UploadFile = File(...),
 ) -> AdminBackupImportOut:
-    return await AdminService(db).import_backup(file)
+    return await AdminBackupService(db).import_backup(file)

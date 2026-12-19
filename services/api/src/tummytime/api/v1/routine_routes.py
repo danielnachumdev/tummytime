@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from ...auth.deps import AuthContext, family_baby, require
+from ...auth.deps import AuthContext, AuthDeps
 from ...auth.rbac.permissions import Permission
 from ...db.models import Baby
 from ...db.session import get_db
@@ -16,9 +16,9 @@ router = APIRouter(tags=["routine"])
 @router.get("/babies/{baby_id}/routine/today", response_model=RoutineTodayOut)
 def routine_today(
     baby_id: int,
-    baby: Baby = Depends(family_baby),
+    baby: Baby = Depends(AuthDeps.family_baby),
     locale: str = "en",
-    ctx: AuthContext = Depends(require(Permission.MILESTONES_READ)),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.MILESTONES_READ)),
     db: Session = Depends(get_db),
 ) -> RoutineTodayOut:
     return RoutineService(db).today(baby, locale=locale)
@@ -32,11 +32,9 @@ def routine_check(
     baby_id: int,
     item_key: str,
     body: RoutineCheckBody,
-    baby: Baby = Depends(family_baby),
+    baby: Baby = Depends(AuthDeps.family_baby),
     locale: str = "en",
-    ctx: AuthContext = Depends(require(Permission.MILESTONES_WRITE)),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.MILESTONES_WRITE)),
     db: Session = Depends(get_db),
 ) -> RoutineItemOut:
-    return RoutineService(db).check(
-        baby, item_key=item_key, body=body, locale=locale
-    )
+    return RoutineService(db).check(baby, item_key=item_key, body=body, locale=locale)

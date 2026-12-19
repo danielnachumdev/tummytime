@@ -6,13 +6,13 @@ from sqlalchemy.orm import Session
 
 from ..auth.principal import Principal
 from ..auth.rbac.permissions import APP_ADMIN_PERMISSION
-from ..auth.rbac.rbac_gateway import RbacGateway
 from ..auth.rbac.rbac_service import RbacService
 from ..auth.rbac.roles import DEFAULT_MEMBERSHIP_ROLE
 from ..auth.security import api_token_hasher, hash_password, session_codec, verify_password
 from ..config import get_settings
 from ..db.models import Family, FamilyInvite, FamilyMembership, User
 from ..gateways.auth import AuthGateway
+from ..gateways.rbac import RbacGateway
 from ..i18n.locale import UserLocale
 from ..schemas import (
     AcceptInviteBody,
@@ -27,8 +27,9 @@ from ..schemas import (
     UserPreferences,
 )
 from ..seed.rbac_seeder import rbac_seeder
-from .admin.account_access import set_user_app_admin
-from .care_nudges import CareNudgeService
+from .admin.account_access import AccountAccess
+from .care_nudges.prefs import CareNudgePrefs
+from .care_nudges.service import CareNudgeService
 from .reminders.engine import ReminderEngine
 
 
@@ -61,12 +62,10 @@ class AuthService:
         self._gateway.add(family)
         self._gateway.flush()
         self._gateway.add(
-            FamilyMembership(
-                family_id=family.id, user_id=user.id, role=DEFAULT_MEMBERSHIP_ROLE
-            )
+            FamilyMembership(family_id=family.id, user_id=user.id, role=DEFAULT_MEMBERSHIP_ROLE)
         )
         self._ensure_rbac()
-        set_user_app_admin(self._db, user.id, enabled=True)
+        AccountAccess(self._db).set_user_app_admin(user.id, enabled=True)
         self._gateway.commit()
         ReminderEngine(self._db).ensure_default_rules(family.id)
         self.set_session(response, user)
@@ -116,7 +115,7 @@ class AuthService:
 
     def list_nudges(self, user: User) -> CareNudgesOut:
         nudges = CareNudgeService(self._db)
-        prefs = nudges.prefs(user)
+        prefs = CareNudgePrefs.public(user)
         if not prefs["nudges_enabled"] or not prefs["nudges_in_app"]:
             return CareNudgesOut(nudges=[])
         membership = self._gateway.membership_for_user(user.id)
@@ -184,9 +183,7 @@ class AuthService:
 
     def user_out(self, user: User, *, principal: Principal | None = None) -> UserOut:
         membership = self._gateway.membership_for_user(user.id)
-        family = (
-            self._gateway.get_family(membership.family_id) if membership else None
-        )
+        family = self._gateway.get_family(membership.family_id) if membership else None
         self._ensure_rbac()
         auth_principal = principal or Principal(user=user, token=None)
         permissions = sorted(RbacService(self._db).permissions_for_principal(auth_principal))

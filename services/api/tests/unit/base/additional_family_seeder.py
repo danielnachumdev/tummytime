@@ -6,7 +6,7 @@ from tummytime.auth.security import hash_password
 from tummytime.db.models import Family, FamilyMembership, Role, User
 from tummytime.db.session import database
 from tummytime.seed.rbac_seeder import rbac_seeder
-from tummytime.services.admin.account_access import set_user_app_admin
+from tummytime.services.admin.account_access import AccountAccess
 from tummytime.services.reminders.engine import ReminderEngine
 
 
@@ -32,7 +32,7 @@ class AdditionalFamilySeeder:
             db.flush()
             db.add(FamilyMembership(family_id=family.id, user_id=user.id, role=role))
             if is_app_admin:
-                set_user_app_admin(db, user.id, enabled=True)
+                AccountAccess(db).set_user_app_admin(user.id, enabled=True)
             db.commit()
             ReminderEngine(db).ensure_default_rules(family.id)
         finally:

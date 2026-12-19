@@ -61,13 +61,13 @@ class MigratedSqliteTemplate:
     def _seed_catalogs(self) -> None:
         from tummytime.db.session import database
         from tummytime.seed.rbac_seeder import rbac_seeder
-        from tummytime.seed.routine_seed import seed_routine_items
-        from tummytime.seed.tips_seed import seed_tips
+        from tummytime.seed.routine.seeder import RoutineSeeder
+        from tummytime.seed.tips.seeder import TipsSeeder
 
         db = database.session()
         try:
-            seed_tips(db)
-            seed_routine_items(db)
+            TipsSeeder().seed(db)
+            RoutineSeeder().seed(db)
             rbac_seeder.seed(db)
         finally:
             db.close()

@@ -20,11 +20,15 @@ class MilestoneGateway(BaseGateway[Milestone]):
         return list(self._db.scalars(stmt).unique().all())
 
     def get_with_media(self, baby_id: int, milestone_id: int) -> Milestone | None:
-        return self._db.scalars(
-            select(Milestone)
-            .options(joinedload(Milestone.media))
-            .where(Milestone.id == milestone_id, Milestone.baby_id == baby_id)
-        ).unique().one_or_none()
+        return (
+            self._db.scalars(
+                select(Milestone)
+                .options(joinedload(Milestone.media))
+                .where(Milestone.id == milestone_id, Milestone.baby_id == baby_id)
+            )
+            .unique()
+            .one_or_none()
+        )
 
     def list_media(self, milestone_id: int) -> list[MilestoneMedia]:
         return list(

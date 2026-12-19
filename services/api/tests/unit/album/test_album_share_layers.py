@@ -42,9 +42,7 @@ class TestAlbumShareAuthn(AlbumTestCase):
 
     def test_create_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth(
-            "POST", "/api/v1/babies/1/album/shares", json={"name": "Grandma"}
-        )
+        self.assert_requires_auth("POST", "/api/v1/babies/1/album/shares", json={"name": "Grandma"})
 
     def test_public_share_is_public(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
@@ -106,7 +104,9 @@ class TestAlbumShareApi(AlbumTestCase):
             assert created.active is True
             assert created.share_path == f"/share/album/{raw}"
             assert created.token_prefix
-            listed = self.http.get(f"/api/v1/babies/{baby_id}/album/shares").parse_list(AlbumShareOut)
+            listed = self.http.get(f"/api/v1/babies/{baby_id}/album/shares").parse_list(
+                AlbumShareOut
+            )
             assert len(listed) == 1
             assert listed[0].token_prefix == created.token_prefix
             assert listed[0].active is True
@@ -183,7 +183,8 @@ class TestAlbumShareApi(AlbumTestCase):
             ok = bare.get(f"/api/v1/public/album-shares/{raw}/media/{media_id}/content")
             assert ok.raw.content == PNG_1X1
             bare.get(
-                f"/api/v1/public/album-shares/{raw}/media/{other_media_id}/content", expect_status=404
+                f"/api/v1/public/album-shares/{raw}/media/{other_media_id}/content",
+                expect_status=404,
             )
 
     def test_public_share_omits_internal_only_media(self, tmp_path, monkeypatch) -> None:
@@ -200,4 +201,6 @@ class TestAlbumShareApi(AlbumTestCase):
             bare = self.http_for(self.fresh_client())
             public = bare.get(f"/api/v1/public/album-shares/{raw}").parse(PublicAlbumShareOut)
             assert public.milestones[0].media == []
-            bare.get(f"/api/v1/public/album-shares/{raw}/media/{media_id}/content", expect_status=404)
+            bare.get(
+                f"/api/v1/public/album-shares/{raw}/media/{media_id}/content", expect_status=404
+            )

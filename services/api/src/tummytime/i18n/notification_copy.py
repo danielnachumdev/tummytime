@@ -160,9 +160,7 @@ class NotificationCopy:
         )
 
     @classmethod
-    def _pair(
-        cls, prefix: str, *, baby_name: str, hours: str, locale: str
-    ) -> tuple[str, str]:
+    def _pair(cls, prefix: str, *, baby_name: str, hours: str, locale: str) -> tuple[str, str]:
         lang = UserLocale.normalize(locale)
         catalog = _REMINDERS[lang]
         return (

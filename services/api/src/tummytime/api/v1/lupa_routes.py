@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
-from ...auth.deps import AuthContext, family_baby, require
+from ...auth.deps import AuthContext, AuthDeps
 from ...auth.rbac.permissions import Permission
 from ...config import get_settings
 from ...db.models import Baby
@@ -15,14 +15,14 @@ from ...db.session import get_db
 from ...gateways.lupa_mcp import LupaMcpError
 from ...integrations.lupa.mcp import LupaMcpService, LupaOAuthClient
 from ...schemas import AlbumPhotoSummaryOut, LupaAuthorizeOut, LupaStatusOut
-from ...services.milestones import MilestoneService
+from ...services.milestones import MilestoneAlbumService
 
 router = APIRouter(prefix="/lupa", tags=["lupa"])
 
 
 @router.get("/status", response_model=LupaStatusOut)
 def lupa_status(
-    ctx: AuthContext = Depends(require(Permission.FAMILY_READ)),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.FAMILY_READ)),
     db: Session = Depends(get_db),
 ) -> LupaStatusOut:
     return LupaStatusOut(**LupaMcpService(db).connection_status(ctx.user.id))
@@ -39,7 +39,7 @@ def lupa_oauth_client_metadata() -> dict:
 
 @router.post("/oauth/start", response_model=LupaAuthorizeOut)
 def lupa_oauth_start(
-    ctx: AuthContext = Depends(require(Permission.FAMILY_READ)),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.FAMILY_READ)),
     db: Session = Depends(get_db),
 ) -> LupaAuthorizeOut:
     if not get_settings().lupa_oauth_is_available:
@@ -81,7 +81,7 @@ def lupa_oauth_callback(
 
 @router.post("/oauth/disconnect")
 def lupa_oauth_disconnect(
-    ctx: AuthContext = Depends(require(Permission.FAMILY_READ)),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.FAMILY_READ)),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     LupaMcpService(db).disconnect(ctx.user.id)
@@ -90,7 +90,7 @@ def lupa_oauth_disconnect(
 
 @router.get("/tools")
 def lupa_list_tools(
-    ctx: AuthContext = Depends(require(Permission.FAMILY_READ)),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.FAMILY_READ)),
     db: Session = Depends(get_db),
 ) -> dict[str, list[str]]:
     try:
@@ -105,13 +105,13 @@ def lupa_list_tools(
 @router.post("/babies/{baby_id}/album/export")
 def lupa_album_export(
     baby_id: int,
-    baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require(Permission.MILESTONES_READ)),
+    baby: Baby = Depends(AuthDeps.family_baby),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.MILESTONES_READ)),
     db: Session = Depends(get_db),
 ) -> dict:
     """Start Lupa album, upload milestone photos via ticket API, and finish."""
     try:
-        return MilestoneService(db).export_album_lupa_mcp(baby=baby, user_id=ctx.user.id)
+        return MilestoneAlbumService(db).export_album_lupa_mcp(baby=baby, user_id=ctx.user.id)
     except LupaMcpError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except (httpx.HTTPError, RuntimeError, OSError, ValueError) as exc:
@@ -121,8 +121,8 @@ def lupa_album_export(
 @router.get("/babies/{baby_id}/album/photo-summary", response_model=AlbumPhotoSummaryOut)
 def lupa_album_photo_summary(
     baby_id: int,
-    _baby: Baby = Depends(family_baby),
-    ctx: AuthContext = Depends(require(Permission.MILESTONES_READ)),
+    _baby: Baby = Depends(AuthDeps.family_baby),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.MILESTONES_READ)),
     db: Session = Depends(get_db),
 ) -> AlbumPhotoSummaryOut:
-    return MilestoneService(db).album_photo_summary(baby_id)
+    return MilestoneAlbumService(db).album_photo_summary(baby_id)
