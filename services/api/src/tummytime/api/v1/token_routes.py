@@ -7,7 +7,7 @@ from ...auth.rbac.permissions import Permission
 from ...db.models import ApiToken
 from ...deps import AuthContext, get_db, require
 from ...schemas import ApiTokenCreate, ApiTokenCreatedOut, ApiTokenOut, RoleOut
-from ...services.tokens.service import ApiTokenService
+from ...services.tokens import ApiTokenService
 
 CanManageTokens = Annotated[AuthContext, Depends(require(Permission.TOKENS_MANAGE))]
 

@@ -1,5 +1,4 @@
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from ...db.models import (
     FamilyMembership,
@@ -8,15 +7,15 @@ from ...db.models import (
     RolePermission,
     UserRole,
 )
+from ...gateways.base import BaseGateway
 from .roles import DEFAULT_MEMBERSHIP_ROLE, is_app_role, is_token_role
 
 # Pre-0009 family administrator names; app admin is a user-role assignment.
 _LEGACY_MEMBERSHIP_ROLES = {"admin": "parent", "owner": "parent"}
 
 
-class RbacGateway:
-    def __init__(self, db: Session) -> None:
-        self._db = db
+class RbacGateway(BaseGateway[Role]):
+    model = Role
 
     def permission_codes_for_role(self, role_id: int) -> set[str]:
         rows = self._db.scalars(

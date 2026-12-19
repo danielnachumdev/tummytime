@@ -1,15 +1,12 @@
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import joinedload
 
 from ..db.models import AlbumShareLink, Baby, Milestone, MilestoneMedia
+from .base import BaseGateway
 
 
-class AlbumShareGateway:
-    def __init__(self, db: Session) -> None:
-        self._db = db
-
-    def get(self, share_id: int) -> AlbumShareLink | None:
-        return self._db.get(AlbumShareLink, share_id)
+class AlbumShareGateway(BaseGateway[AlbumShareLink]):
+    model = AlbumShareLink
 
     def get_by_token_hash(self, token_hash: str) -> AlbumShareLink | None:
         return self._db.scalar(
@@ -27,17 +24,10 @@ class AlbumShareGateway:
         )
         return list(self._db.scalars(stmt).all())
 
-    def add(self, link: AlbumShareLink) -> AlbumShareLink:
-        self._db.add(link)
-        self._db.flush()
-        return link
-
     def get_baby(self, baby_id: int) -> Baby | None:
         return self._db.get(Baby, baby_id)
 
     def list_milestones(self, baby_id: int) -> list[Milestone]:
-        from sqlalchemy.orm import joinedload
-
         return list(
             self._db.scalars(
                 select(Milestone)
@@ -55,16 +45,3 @@ class AlbumShareGateway:
             .join(Milestone, MilestoneMedia.milestone_id == Milestone.id)
             .where(Milestone.baby_id == baby_id, MilestoneMedia.id == media_id)
         )
-
-    def add_entity(self, obj: object) -> None:
-        self._db.add(obj)
-
-    def commit(self) -> None:
-        self._db.commit()
-
-    def refresh(self, obj: object) -> None:
-        self._db.refresh(obj)
-
-    def commit_refresh(self, obj: object) -> None:
-        self._db.commit()
-        self._db.refresh(obj)

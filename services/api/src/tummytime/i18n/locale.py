@@ -1,6 +1,6 @@
 import json
 
-from ...db.models import User
+from ..db.models import User
 
 
 class UserLocale:
@@ -33,3 +33,14 @@ class UserLocale:
         if code in cls.SUPPORTED:
             return code
         return cls.DEFAULT
+
+    @classmethod
+    def for_catalog(cls, locale: str | None) -> str:
+        """Locale for bilingual catalog rows requested by the SPA."""
+        if isinstance(locale, str) and locale.strip().lower().startswith("he"):
+            return "he"
+        return "en"
+
+    @classmethod
+    def pick(cls, locale: str | None, *, en: str, he: str) -> str:
+        return he if cls.for_catalog(locale) == "he" else en

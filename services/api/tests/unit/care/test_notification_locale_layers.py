@@ -6,10 +6,10 @@ from datetime import UTC, datetime, timedelta
 
 from tests.unit.care.base import CareTestCase
 from tummytime.db.models import Notification, ReminderRule, Tip
+from tummytime.i18n.locale import UserLocale
+from tummytime.i18n.notification_copy import NotificationCopy
 from tummytime.schemas import CareEventCreate, CareNudgesOut, ReminderRuleOut, UserOut
 from tummytime.services.reminders.engine import evaluate_reminders
-from tummytime.utils.notification_copy.copy import NotificationCopy
-from tummytime.utils.notification_copy.locale import UserLocale
 
 
 class TestUserLocale(CareTestCase):

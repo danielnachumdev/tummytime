@@ -15,7 +15,7 @@ from ...schemas import (
     PublicAlbumShareBabyOut,
     PublicAlbumShareOut,
 )
-from ...services.album_shares.service import AlbumShareService
+from ...services.album_shares import AlbumShareService
 
 router = APIRouter(tags=["album-shares"])
 

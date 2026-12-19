@@ -6,16 +6,17 @@ from datetime import UTC, datetime
 from fastapi import HTTPException, Response
 from sqlalchemy.orm import Session
 
-from ...auth.principal import Principal
-from ...auth.rbac.permissions import APP_ADMIN_PERMISSION
-from ...auth.rbac.rbac_gateway import RbacGateway
-from ...auth.rbac.rbac_service import RbacService
-from ...auth.rbac.roles import DEFAULT_MEMBERSHIP_ROLE
-from ...auth.security import api_token_hasher, hash_password, session_codec, verify_password
-from ...config import get_settings
-from ...db.models import Family, FamilyInvite, FamilyMembership, User
-from ...gateways.auth import AuthGateway
-from ...schemas import (
+from ..auth.principal import Principal
+from ..auth.rbac.permissions import APP_ADMIN_PERMISSION
+from ..auth.rbac.rbac_gateway import RbacGateway
+from ..auth.rbac.rbac_service import RbacService
+from ..auth.rbac.roles import DEFAULT_MEMBERSHIP_ROLE
+from ..auth.security import api_token_hasher, hash_password, session_codec, verify_password
+from ..config import get_settings
+from ..db.models import Family, FamilyInvite, FamilyMembership, User
+from ..gateways.auth import AuthGateway
+from ..i18n.locale import UserLocale
+from ..schemas import (
     AcceptInviteBody,
     CareNudgeOut,
     CareNudgesOut,
@@ -27,11 +28,10 @@ from ...schemas import (
     UserOut,
     UserPreferences,
 )
-from ...seed.rbac_seeder import rbac_seeder
-from ...utils.notification_copy.locale import UserLocale
-from ..admin.account_access import set_user_app_admin
-from ..care_nudges import collect_active_nudges, nudge_prefs
-from ..reminders.engine import ensure_default_rules
+from ..seed.rbac_seeder import rbac_seeder
+from .admin.account_access import set_user_app_admin
+from .care_nudges import collect_active_nudges, nudge_prefs
+from .reminders.engine import ensure_default_rules
 
 
 class AuthService:

@@ -9,17 +9,18 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
-from ...config import get_settings
-from ...db.models import Baby, Milestone, MilestoneMedia, Tip
-from ...deps import baby_age_days
-from ...gateways.milestones import MilestoneGateway
-from ...integrations.album_export.album_export import (
+from ..config import get_settings
+from ..db.models import Baby, Milestone, MilestoneMedia, Tip
+from ..deps import baby_age_days
+from ..gateways.milestones import MilestoneGateway
+from ..i18n.locale import UserLocale
+from ..integrations.album_export.album_export import (
     AlbumExportRequest,
     FileAlbumExport,
     OnlineAlbumExport,
 )
-from ...integrations.album_export.catalog import AlbumExportCatalog
-from ...schemas import (
+from ..integrations.album_export.catalog import AlbumExportCatalog
+from ..schemas import (
     AlbumPhotoSummaryOut,
     CatalogMilestoneOut,
     MediaReorderIn,
@@ -31,9 +32,9 @@ from ...schemas import (
     MilestoneUpdate,
     TipOut,
 )
-from ...seed.tips_seed import MEMORY_CATALOG, MILESTONE_CATALOG
-from ...utils.media_exif import parse_image_size, parse_image_taken_at
-from ...utils.media_thumbs import (
+from ..seed.tips_seed import MEMORY_CATALOG, MILESTONE_CATALOG
+from ..utils.media_exif import parse_image_size, parse_image_taken_at
+from ..utils.media_thumbs import (
     ensure_thumb_file,
     thumb_storage_key_for,
     write_thumb_beside,
@@ -112,7 +113,8 @@ class MilestoneService:
             notes=body.notes,
             created_by_user_id=user_id,
         )
-        created = self._gateway.add_milestone(m)
+        created = self._gateway.add(m)
+        self._gateway.commit()
         return self._milestone_out(self._require_milestone(baby_id, created.id))
 
     def update_milestone(
@@ -143,7 +145,8 @@ class MilestoneService:
         m = self._require_milestone(baby_id, milestone_id)
         for media in list(m.media):
             self._unlink_media_files(media)
-        self._gateway.delete_milestone(m)
+        self._gateway.delete(m)
+        self._gateway.commit()
 
     async def upload_media(
         self,
@@ -190,7 +193,7 @@ class MilestoneService:
             sort_index=0,
             created_by_user_id=user_id,
         )
-        self._gateway.add_media(media)
+        self._gateway.add(media)
         self._assign_sort_index_on_upload(m.id, media)
         self._gateway.commit_refresh(media)
         return self._media_out(baby.id, media)
@@ -275,7 +278,8 @@ class MilestoneService:
         if media is None:
             raise HTTPException(status_code=404, detail="Media not found")
         self._unlink_media_files(media)
-        self._gateway.delete_media(media)
+        self._gateway.delete(media)
+        self._gateway.commit()
 
     def export_album_epb(self, *, baby: Baby, user_id: int) -> FileResponse:
         outcome = self._run_export("epb", baby=baby, user_id=user_id)
@@ -309,8 +313,7 @@ class MilestoneService:
 
     def list_tips(self, baby: Baby, *, locale: str) -> list[TipOut]:
         age = baby_age_days(baby.birth_date)
-        use_he = locale.lower().startswith("he")
-        out = [self._tip_out(tip, use_he=use_he) for tip in self._gateway.list_tips()]
+        out = [self._tip_out(tip, locale=locale) for tip in self._gateway.list_tips()]
         _ = age
         return out
 
@@ -319,8 +322,7 @@ class MilestoneService:
         tip = self._gateway.tip_for_age(age)
         if tip is None:
             return None
-        use_he = locale.lower().startswith("he")
-        return self._tip_out(tip, use_he=use_he)
+        return self._tip_out(tip, locale=locale)
 
     def album_photo_summary(self, baby_id: int) -> AlbumPhotoSummaryOut:
         rows = self._gateway.list_achieved_with_media(baby_id)
@@ -462,12 +464,12 @@ class MilestoneService:
         return "developmental"
 
     @staticmethod
-    def _tip_out(tip: Tip, *, use_he: bool) -> TipOut:
+    def _tip_out(tip: Tip, *, locale: str) -> TipOut:
         return TipOut(
             id=tip.id,
             key=tip.key,
             days_from=tip.days_from,
             days_to=tip.days_to,
-            title=tip.title_he if use_he else tip.title_en,
-            body=tip.body_he if use_he else tip.body_en,
+            title=UserLocale.pick(locale, en=tip.title_en, he=tip.title_he),
+            body=UserLocale.pick(locale, en=tip.body_en, he=tip.body_he),
         )

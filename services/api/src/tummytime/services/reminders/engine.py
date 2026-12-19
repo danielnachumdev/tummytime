@@ -15,8 +15,8 @@ from ...db.models import (
     User,
 )
 from ...deps import baby_age_days
-from ...utils.notification_copy.copy import NotificationCopy
-from ...utils.notification_copy.locale import UserLocale
+from ...i18n.locale import UserLocale
+from ...i18n.notification_copy import NotificationCopy
 from ..push import notify_user
 
 logger = logging.getLogger(__name__)

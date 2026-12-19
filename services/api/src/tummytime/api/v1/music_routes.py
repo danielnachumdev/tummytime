@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from ...auth.rbac.permissions import Permission
 from ...deps import AuthContext, get_db, require
 from ...schemas import TrackCreateExternal, TrackOut
-from ...services.music.service import MusicService
+from ...services.music import MusicService
 
 router = APIRouter()
 

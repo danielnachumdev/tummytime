@@ -4,6 +4,7 @@ from .admin import AdminGateway
 from .album_shares import AlbumShareGateway
 from .auth import AuthGateway
 from .babies import BabyGateway
+from .base import BaseGateway
 from .care import CareGateway
 from .growth import GrowthGateway
 from .milestones import MilestoneGateway
@@ -20,6 +21,7 @@ __all__ = [
     "ApiTokenGateway",
     "AuthGateway",
     "BabyGateway",
+    "BaseGateway",
     "CareGateway",
     "GithubReleasesGateway",
     "GrowthGateway",

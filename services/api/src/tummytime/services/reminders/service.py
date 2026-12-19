@@ -38,12 +38,12 @@ class ReminderService:
             custom_body=body.custom_body,
             fire_at=body.fire_at,
         )
-        return self._rule_out(self._gateway.add_rule(rule))
+        return self._rule_out(self._gateway.commit_refresh(self._gateway.add(rule)))
 
     def update_rule(
         self, ctx: AuthContext, rule_id: int, body: ReminderRuleUpdate
     ) -> ReminderRuleOut:
-        rule = self._gateway.get_rule(rule_id)
+        rule = self._gateway.get(rule_id)
         if rule is None or rule.family_id != ctx.family_id:
             raise HTTPException(status_code=404, detail="Reminder not found")
         data = body.model_dump(exclude_unset=True)
@@ -51,13 +51,14 @@ class ReminderService:
             require_baby(data["baby_id"], ctx, self._db)
         for key, value in data.items():
             setattr(rule, key, value)
-        return self._rule_out(self._gateway.save_rule(rule))
+        return self._rule_out(self._gateway.commit_refresh(rule))
 
     def delete_rule(self, *, family_id: int, rule_id: int) -> None:
-        rule = self._gateway.get_rule(rule_id)
+        rule = self._gateway.get(rule_id)
         if rule is None or rule.family_id != family_id:
             raise HTTPException(status_code=404, detail="Reminder not found")
-        self._gateway.delete_rule(rule)
+        self._gateway.delete(rule)
+        self._gateway.commit()
 
     def list_notifications(self, user_id: int) -> list[NotificationOut]:
         return [

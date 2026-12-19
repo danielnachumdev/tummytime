@@ -23,8 +23,8 @@ from ...schemas import (
     TummytimeTimerStatusOut,
     WrappedReportOut,
 )
-from ...services.babies.service import BabyService
-from ...services.care.service import CareService
+from ...services.babies import BabyService
+from ...services.care import CareService
 
 router = APIRouter()
 

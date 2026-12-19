@@ -20,8 +20,8 @@ from ...schemas import (
     MilestoneUpdate,
     TipOut,
 )
-from ...services.growth.service import GrowthService
-from ...services.milestones.service import MilestoneService
+from ...services.growth import GrowthService
+from ...services.milestones import MilestoneService
 
 router = APIRouter()
 

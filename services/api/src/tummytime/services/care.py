@@ -8,11 +8,11 @@ from fastapi import HTTPException
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
-from ...auth.rbac.permissions import Permission
-from ...db.models import Baby, CareEvent, TummytimeTimer, User
-from ...deps import AuthContext, baby_age_days
-from ...gateways.care import CareGateway
-from ...schemas import (
+from ..auth.rbac.permissions import Permission
+from ..db.models import Baby, CareEvent, TummytimeTimer, User
+from ..deps import AuthContext, baby_age_days
+from ..gateways.care import CareGateway
+from ..schemas import (
     BabyBriefOut,
     BabyBriefReminderOut,
     CareEventCreate,
@@ -28,14 +28,14 @@ from ...schemas import (
     WrappedReporterOut,
     WrappedReportOut,
 )
-from ...utils.wrapped import (
+from ..utils.wrapped import (
     CareEventRow,
     MeasurementRow,
     MilestoneRow,
     build_wrapped_report,
 )
-from ..babies.service import BabyService
-from ..push import notify_care_event_activity
+from .babies import BabyService
+from .push import notify_care_event_activity
 
 CARE_EVENT_KIND_ORDER = (
     "poop",
@@ -68,7 +68,7 @@ class CareService:
             notes=body.notes,
             reporter_user_id=reporter.id,
         )
-        self._gateway.add_event(event)
+        self._gateway.add(event)
         notify_care_event_activity(
             self._db, baby=baby, event=event, reporter=reporter, action="logged"
         )
@@ -79,7 +79,7 @@ class CareService:
     def update_event(
         self, *, baby: Baby, event_id: int, body: CareEventUpdate, reporter: User
     ) -> CareEventOut:
-        event = self._gateway.get_event(event_id)
+        event = self._gateway.get(event_id)
         if event is None or event.baby_id != baby.id:
             raise HTTPException(status_code=404, detail="Event not found")
         data = body.model_dump(exclude_unset=True)
@@ -203,7 +203,7 @@ class CareService:
             notes = notes_raw or None
             existing: CareEvent | None = None
             if event_id is not None:
-                existing = self._gateway.get_event(event_id)
+                existing = self._gateway.get(event_id)
                 if existing is not None and existing.baby_id != baby_id:
                     errors.append(f"Row {row_num}: id {event_id} belongs to another baby")
                     continue
@@ -215,7 +215,7 @@ class CareService:
                 existing.reporter_user_id = reporter_id
                 skipped += 1
                 continue
-            self._db.add(
+            self._gateway.add(
                 CareEvent(
                     baby_id=baby_id,
                     kind=kind,
@@ -230,10 +230,10 @@ class CareService:
         return CareEventImportResult(created=created, skipped=skipped, errors=errors)
 
     def delete_event(self, *, baby_id: int, event_id: int) -> None:
-        event = self._gateway.get_event(event_id)
+        event = self._gateway.get(event_id)
         if event is None or event.baby_id != baby_id:
             raise HTTPException(status_code=404, detail="Event not found")
-        self._gateway.delete_event(event)
+        self._gateway.delete(event)
         self._gateway.commit()
 
     def timer_status(self, baby_id: int) -> TummytimeTimerStatusOut:
@@ -253,7 +253,7 @@ class CareService:
             started_by_user_id=user_id,
             notes=body.notes,
         )
-        return self._timer_out(self._gateway.add_timer(timer))
+        return self._timer_out(self._gateway.commit_refresh(self._gateway.add(timer)))
 
     def stop_timer(self, *, baby: Baby, reporter: User) -> CareEventOut:
         timer = self._gateway.active_timer(baby.id)
@@ -272,8 +272,8 @@ class CareService:
             notes=timer.notes,
             reporter_user_id=reporter.id,
         )
-        self._gateway.add_event(event)
-        self._gateway.delete_timer(timer)
+        self._gateway.add(event)
+        self._gateway.delete(timer)
         notify_care_event_activity(
             self._db, baby=baby, event=event, reporter=reporter, action="logged"
         )

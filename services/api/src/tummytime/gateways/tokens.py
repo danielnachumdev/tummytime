@@ -1,23 +1,14 @@
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from ..db.models import ApiToken, Role
+from .base import BaseGateway
 
 
-class ApiTokenGateway:
-    def __init__(self, db: Session) -> None:
-        self._db = db
-
-    def get(self, token_id: int) -> ApiToken | None:
-        return self._db.get(ApiToken, token_id)
+class ApiTokenGateway(BaseGateway[ApiToken]):
+    model = ApiToken
 
     def get_role(self, role_id: int) -> Role | None:
         return self._db.get(Role, role_id)
-
-    def add(self, token: ApiToken) -> ApiToken:
-        self._db.add(token)
-        self._db.flush()
-        return token
 
     def list_by_user_id(
         self, user_id: int, *, include_revoked: bool = False
@@ -30,9 +21,3 @@ class ApiTokenGateway:
 
     def list_roles(self) -> list[Role]:
         return list(self._db.scalars(select(Role).order_by(Role.name.asc())).all())
-
-    def commit(self) -> None:
-        self._db.commit()
-
-    def refresh(self, obj: object) -> None:
-        self._db.refresh(obj)

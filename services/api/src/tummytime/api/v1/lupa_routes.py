@@ -18,7 +18,7 @@ from ...integrations.lupa_mcp.client import LupaMcpError
 from ...integrations.lupa_mcp.oauth import client_metadata_document
 from ...integrations.lupa_mcp.service import LupaMcpService
 from ...schemas import AlbumPhotoSummaryOut
-from ...services.milestones.service import MilestoneService
+from ...services.milestones import MilestoneService
 
 router = APIRouter(prefix="/lupa", tags=["lupa"])
 

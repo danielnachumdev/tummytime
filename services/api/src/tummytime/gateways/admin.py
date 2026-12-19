@@ -1,22 +1,25 @@
-from __future__ import annotations
-
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 
-from ..db.models import Baby, Family, FamilyInvite, FamilyMembership, Permission, Role, User
+from ..db.models import (
+    Baby,
+    Family,
+    FamilyInvite,
+    FamilyMembership,
+    Permission,
+    Role,
+    User,
+    UserRole,
+)
+from .base import BaseGateway
 
 
-class AdminGateway:
-    def __init__(self, db: Session) -> None:
-        self._db = db
+class AdminGateway(BaseGateway[User]):
+    model = User
 
     def list_users(self) -> list[User]:
         return list(
             self._db.scalars(select(User).order_by(User.created_at.asc(), User.id.asc())).all()
         )
-
-    def get_user(self, user_id: int) -> User | None:
-        return self._db.get(User, user_id)
 
     def get_family(self, family_id: int) -> Family | None:
         return self._db.get(Family, family_id)
@@ -74,8 +77,6 @@ class AdminGateway:
         )
 
     def app_admin_in_family(self, family_id: int, app_admin_role: str) -> int | None:
-        from ..db.models import UserRole
-
         return self._db.scalar(
             select(User.id)
             .join(FamilyMembership, FamilyMembership.user_id == User.id)
@@ -87,22 +88,3 @@ class AdminGateway:
             )
             .limit(1)
         )
-
-    def add(self, obj: object) -> None:
-        self._db.add(obj)
-
-    def delete(self, obj: object) -> None:
-        self._db.delete(obj)
-
-    def flush(self) -> None:
-        self._db.flush()
-
-    def commit(self) -> None:
-        self._db.commit()
-
-    def refresh(self, obj: object) -> None:
-        self._db.refresh(obj)
-
-    def commit_refresh(self, obj: object) -> None:
-        self._db.commit()
-        self._db.refresh(obj)

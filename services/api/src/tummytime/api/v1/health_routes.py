@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
-from ...build_middleware import build_id_from_settings
 from ...config import get_settings
+from ...middleware.build_middleware import build_id_from_settings
 from ...schemas import HealthOut
 
 router = APIRouter(tags=["health"])

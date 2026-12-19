@@ -1,16 +1,13 @@
-from __future__ import annotations
-
 from datetime import date
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from ..db.models import RoutineDayCheck, RoutineItem
+from .base import BaseGateway
 
 
-class RoutineGateway:
-    def __init__(self, db: Session) -> None:
-        self._db = db
+class RoutineGateway(BaseGateway[RoutineDayCheck]):
+    model = RoutineDayCheck
 
     def has_any_item(self) -> bool:
         return self._db.scalar(select(RoutineItem.id).limit(1)) is not None
@@ -49,11 +46,3 @@ class RoutineGateway:
                 RoutineDayCheck.item_key == item_key,
             )
         ).one_or_none()
-
-    def add_check(self, check: RoutineDayCheck) -> RoutineDayCheck:
-        self._db.add(check)
-        self._db.commit()
-        return check
-
-    def commit(self) -> None:
-        self._db.commit()

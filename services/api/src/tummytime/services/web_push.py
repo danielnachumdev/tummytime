@@ -3,10 +3,10 @@ from __future__ import annotations
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from ...db.models import PushSubscription
-from ...gateways.web_push import WebPushGateway
-from ...schemas import PushSubscribeBody, PushSubscriptionOut, VapidPublicOut
-from ..push import vapid_key_store
+from ..db.models import PushSubscription
+from ..gateways.web_push import WebPushGateway
+from ..schemas import PushSubscribeBody, PushSubscriptionOut, VapidPublicOut
+from .push import vapid_key_store
 
 
 class WebPushService:
@@ -28,7 +28,7 @@ class WebPushService:
         if existing:
             existing.p256dh = body.p256dh
             existing.auth = body.auth
-            saved = self._gateway.save(existing)
+            saved = self._gateway.commit_refresh(existing)
             return PushSubscriptionOut(id=saved.id, endpoint=saved.endpoint)
         sub = PushSubscription(
             user_id=user_id,
@@ -36,7 +36,7 @@ class WebPushService:
             p256dh=body.p256dh,
             auth=body.auth,
         )
-        saved = self._gateway.add(sub)
+        saved = self._gateway.commit_refresh(self._gateway.add(sub))
         return PushSubscriptionOut(id=saved.id, endpoint=saved.endpoint)
 
     def unsubscribe(self, *, user_id: int, subscription_id: int) -> None:
@@ -44,3 +44,4 @@ class WebPushService:
         if sub is None or sub.user_id != user_id:
             raise HTTPException(status_code=404, detail="Subscription not found")
         self._gateway.delete(sub)
+        self._gateway.commit()

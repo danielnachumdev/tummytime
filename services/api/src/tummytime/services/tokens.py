@@ -5,10 +5,10 @@ from datetime import UTC, datetime
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from ...auth.rbac.rbac_gateway import RbacGateway
-from ...auth.security import api_token_hasher
-from ...db.models import ApiToken, Role
-from ...gateways.tokens import ApiTokenGateway
+from ..auth.rbac.rbac_gateway import RbacGateway
+from ..auth.security import api_token_hasher
+from ..db.models import ApiToken, Role
+from ..gateways.tokens import ApiTokenGateway
 
 _TOKEN_PREFIX = "tt_"
 

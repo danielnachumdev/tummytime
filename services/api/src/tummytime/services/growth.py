@@ -5,11 +5,11 @@ from datetime import UTC, date, datetime
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from ...db.models import Baby, Measurement
-from ...deps import baby_age_days
-from ...gateways.growth import GrowthGateway
-from ...schemas import MeasurementCreate, MeasurementOut, MeasurementUpdate
-from ...utils.who_percentiles import percentile
+from ..db.models import Baby, Measurement
+from ..deps import baby_age_days
+from ..gateways.growth import GrowthGateway
+from ..schemas import MeasurementCreate, MeasurementOut, MeasurementUpdate
+from ..utils.who_percentiles import percentile
 
 
 class GrowthService:
@@ -37,7 +37,7 @@ class GrowthService:
             created_by_user_id=user_id,
         )
         return self._measurement_out(
-            self._gateway.add(m), baby.birth_date, baby.sex
+            self._gateway.commit_refresh(self._gateway.add(m)), baby.birth_date, baby.sex
         )
 
     def update_measurement(
@@ -66,6 +66,7 @@ class GrowthService:
     def delete_measurement(self, *, baby_id: int, measurement_id: int) -> None:
         m = self._require_measurement(baby_id, measurement_id)
         self._gateway.delete(m)
+        self._gateway.commit()
 
     def _require_measurement(self, baby_id: int, measurement_id: int) -> Measurement:
         m = self._gateway.get(measurement_id)

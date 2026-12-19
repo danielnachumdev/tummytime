@@ -291,7 +291,7 @@ class AdminService:
         )
 
     def _require_user(self, user_id: int) -> User:
-        user = self._gateway.get_user(user_id)
+        user = self._gateway.get(user_id)
         if user is None:
             raise HTTPException(status_code=404, detail="User not found")
         return user

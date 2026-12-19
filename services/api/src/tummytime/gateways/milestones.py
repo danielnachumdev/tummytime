@@ -1,14 +1,12 @@
-from __future__ import annotations
-
 from sqlalchemy import select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import joinedload
 
 from ..db.models import Milestone, MilestoneMedia, Tip
+from .base import BaseGateway
 
 
-class MilestoneGateway:
-    def __init__(self, db: Session) -> None:
-        self._db = db
+class MilestoneGateway(BaseGateway[Milestone]):
+    model = Milestone
 
     def list_for_baby(self, baby_id: int, *, kind: str | None = None) -> list[Milestone]:
         stmt = (
@@ -34,32 +32,6 @@ class MilestoneGateway:
                 select(MilestoneMedia).where(MilestoneMedia.milestone_id == milestone_id)
             ).all()
         )
-
-    def add_milestone(self, milestone: Milestone) -> Milestone:
-        self._db.add(milestone)
-        self._db.commit()
-        self._db.refresh(milestone)
-        return milestone
-
-    def add_media(self, media: MilestoneMedia) -> MilestoneMedia:
-        self._db.add(media)
-        self._db.flush()
-        return media
-
-    def delete_milestone(self, milestone: Milestone) -> None:
-        self._db.delete(milestone)
-        self._db.commit()
-
-    def delete_media(self, media: MilestoneMedia) -> None:
-        self._db.delete(media)
-        self._db.commit()
-
-    def commit(self) -> None:
-        self._db.commit()
-
-    def commit_refresh(self, obj: object) -> None:
-        self._db.commit()
-        self._db.refresh(obj)
 
     def list_tips(self) -> list[Tip]:
         return list(self._db.scalars(select(Tip).order_by(Tip.days_from)).all())

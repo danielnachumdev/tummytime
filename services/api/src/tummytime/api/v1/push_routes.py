@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from ...auth.rbac.permissions import Permission
 from ...deps import AuthContext, get_db, require
 from ...schemas import PushSubscribeBody, PushSubscriptionOut, VapidPublicOut
-from ...services.web_push.service import WebPushService
+from ...services.web_push import WebPushService
 
 router = APIRouter()
 

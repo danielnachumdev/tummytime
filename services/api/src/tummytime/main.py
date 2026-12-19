@@ -9,19 +9,19 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .api.router import router as api_router
-from .build_middleware import BuildIdMiddleware, build_id_from_settings
 from .config import get_settings
 from .db.session import database
 from .exception_handlers import register_exception_handlers
-from .logging_config import configure_logging
-from .request_logging_middleware import RequestLoggingMiddleware
+from .middleware.build_middleware import BuildIdMiddleware, build_id_from_settings
+from .middleware.logging_config import configure_logging
+from .middleware.request_logging_middleware import RequestLoggingMiddleware
+from .middleware.trace import TraceContext
+from .middleware.trace_middleware import TraceContextMiddleware
 from .seed.rbac_seeder import rbac_seeder
 from .seed.routine_seed import seed_routine_items
 from .seed.tips_seed import seed_tips
 from .services.care_nudges import evaluate_care_nudges
 from .services.reminders.engine import evaluate_reminders
-from .trace import TraceContext
-from .trace_middleware import TraceContextMiddleware
 
 logger = logging.getLogger(__name__)
 

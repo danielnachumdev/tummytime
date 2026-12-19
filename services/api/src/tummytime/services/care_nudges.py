@@ -14,8 +14,8 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy.orm import Session
 
 from ..db.models import Baby, CareEvent, FamilyMembership, Measurement, ReminderRule, User
-from ..utils.notification_copy.copy import NotificationCopy
-from ..utils.notification_copy.locale import UserLocale
+from ..i18n.locale import UserLocale
+from ..i18n.notification_copy import NotificationCopy
 from .push import notify_user
 
 logger = logging.getLogger(__name__)

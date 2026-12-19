@@ -18,17 +18,17 @@ from fastapi.testclient import TestClient
 from tests.shared.http import HttpClient
 from tests.unit.base import ApiTestCase
 from tummytime.api.v1.version_routes import set_version_service_for_tests
-from tummytime.build_id import normalize_build_id, read_build_id_file, resolve_build_id
-from tummytime.build_middleware import BuildIdMiddleware
 from tummytime.config import get_settings
 from tummytime.gateways.version_check import GithubReleasesGateway
-from tummytime.logging_config import TraceIdFilter
 from tummytime.main import create_app
+from tummytime.middleware.build_id import normalize_build_id, read_build_id_file, resolve_build_id
+from tummytime.middleware.build_middleware import BuildIdMiddleware
+from tummytime.middleware.logging_config import TraceIdFilter
+from tummytime.middleware.trace import TraceContext
+from tummytime.middleware.trace_middleware import TraceContextMiddleware
 from tummytime.schemas import HealthOut
 from tummytime.services.version_check.service import VersionCheckService, VersionStatus
 from tummytime.services.version_check.version_compare import is_newer, normalize_version
-from tummytime.trace import TraceContext
-from tummytime.trace_middleware import TraceContextMiddleware
 from tummytime.utils.app_version import normalize_semver, read_version_file, resolve_app_version
 
 _UUID_RE = re.compile(
@@ -428,7 +428,7 @@ class TestRequestLoggingApi(ApiTestCase):
         from unittest.mock import patch
 
         self.boot_client(tmp_path, monkeypatch)
-        with patch("tummytime.request_logging_middleware.logger") as access_log:
+        with patch("tummytime.middleware.request_logging_middleware.logger") as access_log:
             self.http.get("/api/v1/milestone-catalog", expect_status=200)
         assert access_log.log.called
         args = access_log.log.call_args[0]

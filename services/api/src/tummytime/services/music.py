@@ -6,10 +6,10 @@ from pathlib import Path
 from fastapi import HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
-from ...config import get_settings
-from ...db.models import Track
-from ...gateways.music import MusicGateway
-from ...schemas import TrackCreateExternal, TrackOut
+from ..config import get_settings
+from ..db.models import Track
+from ..gateways.music import MusicGateway
+from ..schemas import TrackCreateExternal, TrackOut
 
 
 class MusicService:
@@ -30,7 +30,7 @@ class MusicService:
             external_url=body.external_url.strip(),
             created_by_user_id=user_id,
         )
-        return self._track_out(self._gateway.add(track))
+        return self._track_out(self._gateway.commit_refresh(self._gateway.add(track)))
 
     def upload_track(
         self,
@@ -61,7 +61,7 @@ class MusicService:
             content_type=content_type,
             created_by_user_id=user_id,
         )
-        return self._track_out(self._gateway.add(track))
+        return self._track_out(self._gateway.commit_refresh(self._gateway.add(track)))
 
     def content_path(self, *, track_id: int, family_id: int) -> tuple[Path, Track]:
         track = self._gateway.get(track_id)
@@ -83,6 +83,7 @@ class MusicService:
             if path.is_file():
                 path.unlink()
         self._gateway.delete(track)
+        self._gateway.commit()
 
     def _media_root(self) -> Path:
         root = Path(get_settings().media_local_root)

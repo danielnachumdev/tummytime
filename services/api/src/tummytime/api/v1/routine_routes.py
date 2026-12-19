@@ -9,7 +9,7 @@ from ...auth.rbac.permissions import Permission
 from ...db.models import Baby
 from ...deps import AuthContext, family_baby, get_db, require
 from ...schemas import RoutineCheckBody, RoutineItemOut, RoutineTodayOut
-from ...services.routine.service import RoutineService
+from ...services.routine import RoutineService
 
 router = APIRouter(tags=["routine"])
 

@@ -8,12 +8,12 @@ from fastapi import HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from ...config import get_settings
-from ...db.models import Baby, Measurement
-from ...deps import baby_age_days
-from ...gateways.babies import BabyGateway
-from ...schemas import BabyCreate, BabyOut, BabyUpdate
-from ...utils.measurement_time import noon_utc_on
+from ..config import get_settings
+from ..db.models import Baby, Measurement
+from ..deps import baby_age_days
+from ..gateways.babies import BabyGateway
+from ..schemas import BabyCreate, BabyOut, BabyUpdate
+from ..utils.measurement_time import noon_utc_on
 
 AVATAR_MAX_BYTES = 5 * 1024 * 1024
 AVATAR_CONTENT_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
@@ -50,7 +50,7 @@ class BabyService:
         )
         self._gateway.add(baby)
         if body.birth_weight_kg is not None or body.birth_height_cm is not None:
-            self._gateway.add_measurement(
+            self._gateway.add(
                 Measurement(
                     baby_id=baby.id,
                     recorded_at=birth_measurement_recorded_at(body.birth_date),

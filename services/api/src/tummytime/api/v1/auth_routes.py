@@ -15,7 +15,7 @@ from ...schemas import (
     RegistrationOpenOut,
     UserOut,
 )
-from ...services.auth.service import AuthService
+from ...services.auth import AuthService
 
 router = APIRouter()
 

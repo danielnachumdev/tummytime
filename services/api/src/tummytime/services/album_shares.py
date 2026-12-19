@@ -6,11 +6,11 @@ from pathlib import Path
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from ...auth.security import api_token_hasher
-from ...config import get_settings
-from ...db.models import AlbumShareLink, Baby, Milestone, MilestoneMedia
-from ...gateways.album_shares import AlbumShareGateway
-from ...utils.media_thumbs import ensure_thumb_file
+from ..auth.security import api_token_hasher
+from ..config import get_settings
+from ..db.models import AlbumShareLink, Baby, Milestone, MilestoneMedia
+from ..gateways.album_shares import AlbumShareGateway
+from ..utils.media_thumbs import ensure_thumb_file
 
 _TOKEN_PREFIX = "as_"
 _PREFIX_LEN = 8
@@ -99,7 +99,6 @@ class AlbumShareService:
             return None
         if media.thumb_storage_key != key:
             media.thumb_storage_key = key
-            self._gateway.add_entity(media)
             self._gateway.commit_refresh(media)
         return self.media_root() / key
 
