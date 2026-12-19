@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { TummytimeTimer } from '../api'
-import { formatElapsedLabel } from '../lib/useTummytimeTimer'
+import { formatElapsedLabel } from '../lib/format'
 import { Button } from './Button'
 import { Icon } from './Icon'
 import './TummytimeTimerBanner.css'

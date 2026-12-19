@@ -9,9 +9,9 @@ import { List, ListRow } from '../../components/List'
 import { Section } from '../../components/Section'
 import { SettingList, SettingRow } from '../../components/SettingRow'
 import { Switch } from '../../components/Switch'
-import { useConfirmDialog } from '../../lib/useConfirmDialog'
+import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 import { membershipRoles, roleLabel } from './adminLabels'
-import type { AdminSectionProps } from './useAdminConsole'
+import type { AdminSectionProps } from '../../hooks/useAdminConsole'
 import './AdminUsersSection.css'
 
 type Props = AdminSectionProps & { currentUserId: number }

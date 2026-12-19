@@ -40,7 +40,7 @@ jobs:
     uses: danielnachumdev/actions/.github/workflows/node.yml@latest
     with:
       working-directory: services/web
-      node-versions: '["20","22"]'
+      node-versions: '["22","24"]'
       paths: |
         services/web/**
 

@@ -8,7 +8,7 @@ import { Notice } from '../../components/Feedback'
 import { List, ListRow } from '../../components/List'
 import { Section } from '../../components/Section'
 import { formatDate, parseApiDate } from '../../lib/format'
-import type { AdminSectionProps } from './useAdminConsole'
+import type { AdminSectionProps } from '../../hooks/useAdminConsole'
 import './AdminFamiliesSection.css'
 
 type Props = AdminSectionProps & { currentFamilyId: number | null }

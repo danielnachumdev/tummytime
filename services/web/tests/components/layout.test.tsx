@@ -1,0 +1,110 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { AppLayout } from '../../src/components/AppLayout'
+import { BabySwitcher } from '../../src/components/BabySwitcher'
+import { AlbumLanguageControl } from '../../src/components/AlbumLanguageControl'
+import { AlbumLocaleProvider, useAlbumLocale } from '../../src/components/AlbumLocaleContext'
+import { AlbumBookControls } from '../../src/components/album-book/AlbumBookControls'
+import { AlbumMediaViewer } from '../../src/components/AlbumMediaViewer'
+import { AuthProvider } from '../../src/auth'
+import { BabiesProvider } from '../../src/babies'
+import { stubFamilyApi } from '../helpers/apiRouter'
+import { demoBaby, siblingBaby } from '../helpers/fixtures'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+function LocaleProbe() {
+  const { lang, dir } = useAlbumLocale()
+  return (
+    <p>
+      {lang}:{dir}
+    </p>
+  )
+}
+
+describe('app layout and album chrome', () => {
+  it('renders signed-in navigation around the selected baby', async () => {
+    stubFamilyApi({ babies: [demoBaby] })
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <AuthProvider>
+          <BabiesProvider>
+            <Routes>
+              <Route element={<AppLayout />}>
+                <Route path="/" element={<p>Home body</p>} />
+              </Route>
+            </Routes>
+          </BabiesProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText('Home body')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Skip to content' })).toBeTruthy()
+    expect(screen.getAllByText('Demo Baby').length).toBeGreaterThan(0)
+    expect(screen.getByText('Parent One')).toBeTruthy()
+  })
+
+  it('switches babies and retargets baby routes', async () => {
+    stubFamilyApi({ babies: [demoBaby, siblingBaby] })
+    render(
+      <MemoryRouter initialEntries={['/babies/7/log']}>
+        <BabiesProvider>
+          <Routes>
+            <Route path="/babies/:babyId/log" element={<BabySwitcher />} />
+          </Routes>
+        </BabiesProvider>
+      </MemoryRouter>,
+    )
+    const select = await screen.findByRole('combobox')
+    fireEvent.change(select, { target: { value: '8' } })
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveProperty('value', '8'))
+  })
+
+  it('controls album language, pages, and media viewer', () => {
+    const onLang = vi.fn()
+    const onNext = vi.fn()
+    const onClose = vi.fn()
+    render(
+      <MemoryRouter>
+        <AlbumLocaleProvider lang="en">
+          <LocaleProbe />
+          <AlbumLanguageControl value="en" onChange={onLang} />
+          <AlbumBookControls
+            indicator="1 / 2"
+            prevLabel="Previous page"
+            nextLabel="Next page"
+            prevDisabled
+            nextDisabled={false}
+            onPrev={vi.fn()}
+            onNext={onNext}
+          />
+        </AlbumLocaleProvider>
+        <AlbumMediaViewer
+          slot={{
+            kind: 'image',
+            mediaId: 31,
+            milestoneId: 21,
+            url: '/media/demo.jpg',
+            previewUrl: '/media/demo.jpg',
+            contentType: 'image/jpeg',
+            filename: 'demo.jpg',
+            width: 100,
+            height: 100,
+          }}
+          title="First smile"
+          onClose={onClose}
+        />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('en:ltr')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'עברית' }))
+    expect(onLang).toHaveBeenCalledWith('he')
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(onNext).toHaveBeenCalled()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalled()
+  })
+})

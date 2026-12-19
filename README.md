@@ -50,7 +50,7 @@ A small family stack: FastAPI + SQLite API and a Vite/React PWA. One family, mul
 
 ## Try it
 
-Needs **Python 3.12+**, **Node 20+**, and optionally Docker Compose.
+Needs **Python 3.12+**, **Node 22.22+**, and optionally Docker Compose.
 
 ```bash
 git clone https://github.com/danielnachumdev/tummytime.git && cd tummytime

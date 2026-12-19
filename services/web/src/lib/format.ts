@@ -131,3 +131,15 @@ export function formatAge(days: number, t: TFunction): string {
   const weeks = Math.floor((days - months * 30.4375) / 7)
   return t('ageMonths', { months, weeks })
 }
+
+/** Clock-style elapsed duration: `m:ss`, or `h:mm:ss` once an hour has passed. */
+export function formatElapsedLabel(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = s % 60
+  if (h > 0) {
+    return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+  }
+  return `${m}:${String(sec).padStart(2, '0')}`
+}

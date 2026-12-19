@@ -1,0 +1,210 @@
+import { jsonResponse, stubFetch, type FetchMock } from './fetchMock'
+import {
+  catalogRow,
+  demoAdminFamily,
+  demoAdminInvite,
+  demoAdminRole,
+  demoAdminUser,
+  demoBaby,
+  demoEvent,
+  demoMeasurement,
+  demoMilestone,
+  demoPermission,
+  demoReminder,
+  demoRoutine,
+  demoTip,
+  demoToken,
+  demoTokenRole,
+  demoTrack,
+  demoUser,
+  emptyStats,
+  wrappedReport,
+} from './fixtures'
+import type { User } from '../../src/api'
+
+export type ApiOverride = (
+  url: string,
+  init?: RequestInit,
+) => Response | Promise<Response> | undefined
+
+function pathOf(url: string): string {
+  try {
+    const parsed = new URL(url, 'http://localhost')
+    return `${parsed.pathname}${parsed.search}`
+  } catch {
+    return url
+  }
+}
+
+function methodOf(init?: RequestInit): string {
+  return (init?.method ?? 'GET').toUpperCase()
+}
+
+export function stubFamilyApi(
+  options: {
+    user?: User | null
+    babies?: typeof demoBaby[]
+    override?: ApiOverride
+  } = {},
+): FetchMock {
+  const user = options.user === undefined ? demoUser : options.user
+  const babies = options.babies ?? [demoBaby]
+  return stubFetch((rawUrl, init) => {
+    const custom = options.override?.(rawUrl, init)
+    if (custom) return custom
+    const url = pathOf(rawUrl)
+    const method = methodOf(init)
+
+    if (url === '/api/v1/auth/me') return jsonResponse(user)
+    if (url === '/api/v1/auth/registration-open') return jsonResponse({ open: true })
+    if (url === '/api/v1/auth/login' || url === '/api/v1/auth/register' || url === '/api/v1/auth/accept-invite') {
+      return jsonResponse(user ?? demoUser)
+    }
+    if (url === '/api/v1/auth/logout') return jsonResponse({ status: 'ok' })
+    if (url.startsWith('/api/v1/auth/invites/')) {
+      return jsonResponse({
+        valid: true,
+        email: 'invitee@example.com',
+        email_bound: true,
+        expires_at: '2026-04-01T00:00:00Z',
+        family_name: 'Demo Family',
+      })
+    }
+    if (url === '/api/v1/me/preferences' && method === 'PATCH') {
+      return jsonResponse({ ...(user ?? demoUser), preferences: { locale: 'en' } })
+    }
+    if (url === '/api/v1/babies' && method === 'GET') return jsonResponse(babies)
+    if (url === '/api/v1/babies' && method === 'POST') return jsonResponse(demoBaby, { status: 201 })
+    if (/^\/api\/v1\/babies\/\d+$/.test(url)) return jsonResponse(demoBaby)
+    if (url.includes('/stats')) return jsonResponse(emptyStats)
+    if (url.includes('/tummytime-timer') && !url.endsWith('/start') && !url.endsWith('/stop')) {
+      return jsonResponse({ timer: null })
+    }
+    if (url.includes('/events/export.csv')) {
+      return new Response('id,kind\n11,pee\n', {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/csv',
+          'Content-Disposition': 'attachment; filename="demo-care.csv"',
+        },
+      })
+    }
+    if (url.includes('/events/import') && method === 'POST') {
+      return jsonResponse({ created: 1, skipped: 0, errors: [] })
+    }
+    if (url.includes('/events') && method === 'GET' && !url.includes('export') && !url.includes('import')) {
+      return jsonResponse([demoEvent])
+    }
+    if (url.endsWith('/events') && method === 'POST') return jsonResponse(demoEvent)
+    if (url.includes('/events/') && method === 'DELETE') return jsonResponse({ status: 'deleted' })
+    if (url.includes('/events/') && method === 'PATCH') return jsonResponse(demoEvent)
+    if (url === '/api/v1/me/nudges') return jsonResponse({ nudges: [] })
+    if (url.includes('/tips/today')) return jsonResponse(demoTip)
+    if (url.includes('/tips')) return jsonResponse([demoTip])
+    if (url.includes('/measurements') && method === 'GET') return jsonResponse([demoMeasurement])
+    if (url.includes('/measurements') && method === 'POST') return jsonResponse(demoMeasurement)
+    if (url.includes('/measurements/') && method === 'PATCH') return jsonResponse(demoMeasurement)
+    if (url.includes('/measurements/') && method === 'DELETE') return jsonResponse({ status: 'deleted' })
+    if (url.includes('/media/reorder') && method === 'PUT') return jsonResponse(demoMilestone)
+    if (url.includes('/media/') && method === 'DELETE') return jsonResponse({ status: 'deleted' })
+    if (url.includes('/media/') && method === 'PATCH') return jsonResponse(demoMilestone.media[0])
+    if (url.includes('/milestones') && method === 'GET' && !url.includes('/media')) {
+      return jsonResponse([demoMilestone])
+    }
+    if (url.includes('/milestones/') && method === 'PATCH') return jsonResponse(demoMilestone)
+    if (url === '/api/v1/milestone-catalog' || url === '/api/v1/memory-catalog') {
+      return jsonResponse([catalogRow])
+    }
+    if (url === '/api/v1/reminders' && method === 'GET') return jsonResponse([demoReminder])
+    if (url === '/api/v1/reminders' && method === 'POST') return jsonResponse(demoReminder)
+    if (url.startsWith('/api/v1/reminders/') && method === 'PATCH') return jsonResponse(demoReminder)
+    if (url.startsWith('/api/v1/reminders/') && method === 'DELETE') return jsonResponse({ status: 'ok' })
+    if (url === '/api/v1/lupa/status') {
+      return jsonResponse({ connected: false, oauth_available: true, availability: 'available' })
+    }
+    if (url === '/api/v1/lupa/oauth/start') {
+      return jsonResponse({ authorize_url: 'https://example.com/lupa', redirect_uri: 'https://example.com/cb' })
+    }
+    if (url === '/api/v1/lupa/oauth/disconnect') return jsonResponse({ status: 'ok' })
+    if (url === '/api/v1/version') {
+      return jsonResponse({
+        version: '0.1.15',
+        latest_version: null,
+        update_available: false,
+        release_url: null,
+      })
+    }
+    if (url === '/api/v1/tracks' && method === 'GET') return jsonResponse([demoTrack])
+    if (url === '/api/v1/tracks/external' && method === 'POST') return jsonResponse(demoTrack)
+    if (url.startsWith('/api/v1/tracks/') && method === 'DELETE') return jsonResponse({ status: 'ok' })
+    if (url.startsWith('/api/v1/tokens') && url.includes('include_revoked')) return jsonResponse([demoToken])
+    if (url === '/api/v1/tokens/roles') return jsonResponse([demoTokenRole])
+    if (url === '/api/v1/tokens' && method === 'POST') {
+      return jsonResponse({ ...demoToken, token: 'tt_demo_secret' })
+    }
+    if (url.includes('/tokens/') && url.endsWith('/revoke')) {
+      return jsonResponse({ ...demoToken, revoked_at: '2026-03-16T00:00:00Z' })
+    }
+    if (url.includes('/album/export-options')) {
+      return jsonResponse([
+        {
+          type_id: 'share',
+          label: 'Share',
+          kind: 'link',
+          requires_lupa_oauth: false,
+          requires_pages: true,
+        },
+        {
+          type_id: 'epb',
+          label: 'Classic',
+          kind: 'file',
+          requires_lupa_oauth: false,
+          requires_pages: true,
+        },
+      ])
+    }
+    if (url.includes('/album/shares') && method === 'GET') return jsonResponse([])
+    if (url.includes('/routine/today') && method === 'GET') return jsonResponse(demoRoutine)
+    if (url.includes('/routine/today/') && method === 'POST') {
+      return jsonResponse({ ...demoRoutine.items[0], checked: true })
+    }
+    if (url.includes('/wrapped')) return jsonResponse(wrappedReport())
+    if (url.startsWith('/api/v1/public/album-shares/')) {
+      return jsonResponse({
+        share_name: 'Demo share',
+        baby: {
+          id: demoBaby.id,
+          name: demoBaby.name,
+          birth_date: demoBaby.birth_date,
+          sex: demoBaby.sex,
+          avatar_url: demoBaby.avatar_url,
+        },
+        milestones: [demoMilestone],
+      })
+    }
+    if (url === '/api/v1/admin/users') return jsonResponse([demoAdminUser])
+    if (url === '/api/v1/admin/families' && method === 'GET') return jsonResponse([demoAdminFamily])
+    if (url === '/api/v1/admin/families' && method === 'POST') {
+      return jsonResponse({ ...demoAdminFamily, id: 2, name: 'Second Family' }, { status: 201 })
+    }
+    if (url === '/api/v1/admin/roles') return jsonResponse([demoAdminRole])
+    if (url === '/api/v1/admin/permissions') return jsonResponse([demoPermission])
+    if (url === '/api/v1/admin/invites' && method === 'GET') return jsonResponse([demoAdminInvite])
+    if (url === '/api/v1/admin/invites' && method === 'POST') {
+      return jsonResponse({
+        ...demoAdminInvite,
+        token: 'demo-invite-token',
+        accept_path: '/invite/demo-invite-token',
+      })
+    }
+    if (url.startsWith('/api/v1/admin/backup/export')) {
+      return new Response('zip', {
+        status: 200,
+        headers: { 'Content-Disposition': 'attachment; filename="tummytime-backup.zip"' },
+      })
+    }
+    if (url.startsWith('/api/v1/admin/')) return jsonResponse(demoAdminUser)
+
+    return jsonResponse({ detail: `unhandled ${method} ${url}` }, { status: 404, statusText: 'Not Found' })
+  })
+}

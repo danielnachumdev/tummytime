@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { CareStats } from '../api'
 import { CARE_KINDS, type CareKind } from '../lib/careKinds'
-import { formatHoursAgo } from '../lib/format'
-import { formatElapsedLabel } from '../lib/useTummytimeTimer'
+import { formatElapsedLabel, formatHoursAgo } from '../lib/format'
 import { Icon } from './Icon'
 import './QuickLogButtons.css'
 

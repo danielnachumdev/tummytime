@@ -11,7 +11,7 @@ import { List, ListRow } from './List'
 import { Section } from './Section'
 import { useToast } from './Toast'
 import { formatDate, parseApiDate } from '../lib/format'
-import { useConfirmDialog } from '../lib/useConfirmDialog'
+import { useConfirmDialog } from '../hooks/useConfirmDialog'
 import './AlbumSharePanel.css'
 
 type Props = {

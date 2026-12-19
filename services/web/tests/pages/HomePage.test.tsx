@@ -1,0 +1,67 @@
+import { fireEvent, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { HomePage } from '../../src/pages/HomePage'
+import { renderPage } from '../helpers/render'
+import { jsonResponse } from '../helpers/fetchMock'
+import { stubFamilyApi } from '../helpers/apiRouter'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('HomePage', () => {
+  it('shows the empty family state and add-baby form', async () => {
+    stubFamilyApi({ babies: [] })
+    renderPage('/', '/', <HomePage />)
+    expect(await screen.findByText('No babies yet')).toBeTruthy()
+    expect(screen.getByLabelText('Baby name')).toBeTruthy()
+  })
+
+  it('renders the selected baby dashboard, tip, and dismisses a nudge', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/me/nudges') {
+          return jsonResponse({
+            nudges: [
+              {
+                key: 'feed-gap-7',
+                kind: 'feed_gap',
+                baby_id: 7,
+                baby_name: 'Demo Baby',
+                title: 'Demo feed gap',
+                body: 'A fictional nudge for tests.',
+                url: '/babies/7/log',
+              },
+            ],
+          })
+        }
+        return undefined
+      },
+    })
+    renderPage('/', '/', <HomePage />)
+    expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
+    expect(await screen.findByText('Demo tummy tip')).toBeTruthy()
+    expect(await screen.findByText('Demo feed gap')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(screen.queryByText('Demo feed gap')).toBeNull()
+  })
+
+  it('logs a quick care event from the dashboard', async () => {
+    stubFamilyApi()
+    renderPage('/', '/', <HomePage />)
+    await screen.findByRole('heading', { name: 'Demo Baby' })
+    fireEvent.click(screen.getByRole('button', { name: /Pee/ }))
+    expect(await screen.findByText('Logged: Pee')).toBeTruthy()
+  })
+
+  it('adds another baby from the dashboard form', async () => {
+    stubFamilyApi()
+    renderPage('/', '/', <HomePage />)
+    await screen.findByRole('heading', { name: 'Demo Baby' })
+    fireEvent.click(screen.getByRole('button', { name: 'Add baby' }))
+    fireEvent.change(screen.getByLabelText('Baby name'), { target: { value: 'Sibling Baby' } })
+    fireEvent.change(screen.getByLabelText('Birth date'), { target: { value: '2026-02-01' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add baby' }).at(-1)!)
+    expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
+  })
+})

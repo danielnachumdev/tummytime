@@ -1,0 +1,295 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { api, type ReminderRule } from '../../api'
+import { useAuth } from '../../auth'
+import { AppVersion, useAppVersion } from '../../components/AppVersion'
+import { Button, ButtonLink } from '../../components/Button'
+import { errorMessage, Notice } from '../../components/Feedback'
+import { PageHeader } from '../../components/PageHeader'
+import { useToast } from '../../components/Toast'
+import { applyTheme, readThemePreference, type ThemePreference } from '../../lib/theme'
+import { useConfirmDialog } from '../../hooks/useConfirmDialog'
+import { enableWebPush, pushSupported } from '../../lib/webPush'
+import { SettingsAccountPanel } from './SettingsAccountPanel'
+import { SettingsAppearanceSection } from './SettingsAppearanceSection'
+import { SettingsLupaPanel } from './SettingsLupaPanel'
+import { SettingsNudgesPanel, type NudgePrefKey } from './SettingsNudgesPanel'
+import { SettingsPushPanel } from './SettingsPushPanel'
+import { SettingsRemindersPanel } from './SettingsRemindersPanel'
+import { panelFromHash, type PanelId } from './settingsPanels'
+import './SettingsPage.css'
+
+function pushPermission(): NotificationPermission | 'unsupported' {
+  return pushSupported() ? Notification.permission : 'unsupported'
+}
+
+export function SettingsPage() {
+  const { t, i18n } = useTranslation()
+  const { user, setUser, refresh } = useAuth()
+  const toast = useToast()
+  const { confirm, dialog: confirmDialog } = useConfirmDialog()
+  const appVersion = useAppVersion()
+  const { hash } = useLocation()
+  const [rules, setRules] = useState<ReminderRule[]>([])
+  const [error, setError] = useState('')
+  const [theme, setThemeState] = useState<ThemePreference>(readThemePreference)
+  const [permission, setPermission] = useState(pushPermission)
+  const [customTitle, setCustomTitle] = useState('')
+  const [customBody, setCustomBody] = useState('')
+  const [fireAt, setFireAt] = useState('')
+  const [busy, setBusy] = useState<string | null>(null)
+  const [lupaConnected, setLupaConnected] = useState(false)
+  const [lupaOauthAvailable, setLupaOauthAvailable] = useState(true)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [openPanel, setOpenPanel] = useState<PanelId | null>(() => panelFromHash(hash))
+
+  const load = useCallback(async () => {
+    try {
+      const [reminderRows, lupa] = await Promise.all([api.listReminders(), api.lupaStatus()])
+      setRules(reminderRows)
+      setLupaConnected(Boolean(lupa.connected))
+      setLupaOauthAvailable(lupa.oauth_available !== false && lupa.availability !== 'tbd')
+    } catch (err) {
+      setError(errorMessage(err, t('genericError')))
+    }
+  }, [t])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  useEffect(() => {
+    const flag = searchParams.get('lupa')
+    if (!flag) return
+    if (flag === 'connected') {
+      toast({ message: t('lupaConnectedToast') })
+      void load()
+      setOpenPanel('lupa')
+    } else if (flag === 'error') {
+      const detail = searchParams.get('detail')
+      setError(detail ? `${t('lupaConnectError')}: ${detail}` : t('lupaConnectError'))
+      setOpenPanel('lupa')
+    }
+    const next = new URLSearchParams(searchParams)
+    next.delete('lupa')
+    next.delete('detail')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams, t, toast, load])
+
+  useEffect(() => {
+    const panel = panelFromHash(hash)
+    if (panel) setOpenPanel(panel)
+  }, [hash])
+
+  async function run(key: string, action: () => Promise<void>) {
+    setError('')
+    setBusy(key)
+    try {
+      await action()
+    } catch (err) {
+      setError(errorMessage(err, t('genericError')))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  function setLocale(locale: string) {
+    void run('locale', async () => {
+      await i18n.changeLanguage(locale)
+      setUser(await api.patchPreferences({ locale }))
+    })
+  }
+
+  function setTheme(next: ThemePreference) {
+    setThemeState(next)
+    applyTheme(next)
+    void run('theme', async () => {
+      setUser(await api.patchPreferences({ theme: next }))
+    })
+  }
+
+  function onPush() {
+    void run('push', async () => {
+      try {
+        await enableWebPush()
+        toast({ message: t('pushEnabled') })
+      } finally {
+        setPermission(pushPermission())
+      }
+    })
+  }
+
+  const activityUpdatesEnabled = user?.preferences?.activity_updates !== false
+  const nudgesEnabled = user?.preferences?.nudges_enabled === true
+  const nudgesPush = user?.preferences?.nudges_push !== false
+  const nudgesInApp = user?.preferences?.nudges_in_app !== false
+  const nudgeFeedGap = user?.preferences?.nudge_feed_gap !== false
+  const nudgeDiaperGap = user?.preferences?.nudge_diaper_gap !== false
+  const nudgeMeasurementGap = user?.preferences?.nudge_measurement_gap !== false
+  const canAdmin = Boolean(user?.permissions?.includes('app:admin'))
+  const canTokens = Boolean(user?.permissions?.includes('tokens:manage'))
+  const enabledReminders = useMemo(() => rules.filter((r) => r.enabled).length, [rules])
+
+  function setActivityUpdates(enabled: boolean) {
+    void run('activity_updates', async () => {
+      setUser(await api.patchPreferences({ activity_updates: enabled }))
+    })
+  }
+
+  function setNudgePref(key: NudgePrefKey, enabled: boolean) {
+    void run(key, async () => {
+      setUser(await api.patchPreferences({ [key]: enabled }))
+    })
+  }
+
+  function updateRule(rule: ReminderRule, body: Partial<ReminderRule>) {
+    void run(`rule-${rule.id}`, async () => {
+      const updated = await api.updateReminder(rule.id, body)
+      setRules((list) => list.map((r) => (r.id === updated.id ? updated : r)))
+    })
+  }
+
+  function deleteRule(rule: ReminderRule) {
+    void (async () => {
+      const ok = await confirm({
+        title: t('delete'),
+        message: t('confirmDeleteReminder'),
+        confirmLabel: t('delete'),
+        danger: true,
+      })
+      if (!ok) return
+      await run(`rule-${rule.id}`, async () => {
+        await api.deleteReminder(rule.id)
+        await load()
+      })
+    })()
+  }
+
+  function addCustom(e: FormEvent) {
+    e.preventDefault()
+    void run('custom', async () => {
+      await api.createReminder({
+        kind: 'custom',
+        custom_title: customTitle,
+        custom_body: customBody,
+        fire_at: fireAt ? new Date(fireAt).toISOString() : null,
+        enabled: true,
+      })
+      setCustomTitle('')
+      setCustomBody('')
+      setFireAt('')
+      await load()
+      toast({ message: t('reminderSaved') })
+    })
+  }
+
+  function logout() {
+    void run('logout', async () => {
+      await api.logout()
+      setUser(null)
+      await refresh()
+    })
+  }
+
+  function togglePanel(id: PanelId, next: boolean) {
+    setOpenPanel(next ? id : openPanel === id ? null : openPanel)
+  }
+
+  const headerSubtitle = [user?.display_name, user?.family_name].filter(Boolean).join(' · ')
+
+  return (
+    <div className="settings">
+      {confirmDialog}
+      <PageHeader
+        title={t('settings')}
+        subtitle={headerSubtitle || undefined}
+        actions={
+          <Button variant="danger" size="sm" icon="logout" busy={busy === 'logout'} onClick={logout}>
+            {t('logout')}
+          </Button>
+        }
+      />
+      {error && <Notice tone="error">{error}</Notice>}
+
+      {(canAdmin || canTokens) && (
+        <nav className="settings-destinations" aria-label={t('settingsDestinationsLabel')}>
+          {canAdmin && (
+            <ButtonLink to="/admin" variant="secondary" size="sm" icon="user">
+              {t('destAdmin')}
+            </ButtonLink>
+          )}
+          {canTokens && (
+            <ButtonLink to="/tokens" variant="secondary" size="sm" icon="key">
+              {t('destTokens')}
+            </ButtonLink>
+          )}
+        </nav>
+      )}
+
+      <SettingsAppearanceSection
+        language={i18n.language}
+        theme={theme}
+        onLocale={setLocale}
+        onTheme={setTheme}
+      />
+
+      <div className="settings-panels">
+        <SettingsPushPanel
+          open={openPanel === 'push'}
+          onOpenChange={(open) => togglePanel('push', open)}
+          permission={permission}
+          busy={busy}
+          activityUpdatesEnabled={activityUpdatesEnabled}
+          onPush={onPush}
+          onActivityUpdates={setActivityUpdates}
+        />
+        <SettingsNudgesPanel
+          open={openPanel === 'care-nudges'}
+          onOpenChange={(open) => togglePanel('care-nudges', open)}
+          busy={busy}
+          nudgesEnabled={nudgesEnabled}
+          nudgesInApp={nudgesInApp}
+          nudgesPush={nudgesPush}
+          nudgeFeedGap={nudgeFeedGap}
+          nudgeDiaperGap={nudgeDiaperGap}
+          nudgeMeasurementGap={nudgeMeasurementGap}
+          onPref={setNudgePref}
+        />
+        <SettingsRemindersPanel
+          open={openPanel === 'reminders'}
+          onOpenChange={(open) => togglePanel('reminders', open)}
+          rules={rules}
+          enabledReminders={enabledReminders}
+          busy={busy}
+          customTitle={customTitle}
+          customBody={customBody}
+          fireAt={fireAt}
+          onCustomTitle={setCustomTitle}
+          onCustomBody={setCustomBody}
+          onFireAt={setFireAt}
+          onUpdateRule={updateRule}
+          onDeleteRule={deleteRule}
+          onAddCustom={addCustom}
+        />
+        <SettingsLupaPanel
+          open={openPanel === 'lupa'}
+          onOpenChange={(open) => togglePanel('lupa', open)}
+          lupaOauthAvailable={lupaOauthAvailable}
+          lupaConnected={lupaConnected}
+          busy={busy}
+          run={(key, action) => void run(key, action)}
+          onDisconnected={() => setLupaConnected(false)}
+        />
+        <SettingsAccountPanel
+          open={openPanel === 'account'}
+          onOpenChange={(open) => togglePanel('account', open)}
+          user={user}
+          canAdmin={canAdmin}
+        />
+      </div>
+
+      <AppVersion info={appVersion} />
+    </div>
+  )
+}

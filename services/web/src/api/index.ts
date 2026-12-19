@@ -1,0 +1,81 @@
+/** Typed `/api/v1` client. Domain modules own their request methods and types. */
+
+import { adminApi } from './admin'
+import { albumApi } from './album'
+import { authApi } from './auth'
+import { babiesApi } from './babies'
+import { careApi } from './care'
+import { growthApi } from './growth'
+import { lupaApi } from './lupa'
+import { milestonesApi } from './milestones'
+import { musicApi } from './music'
+import { pushApi } from './push'
+import { remindersApi } from './reminders'
+import { routineApi } from './routine'
+import { tokensApi } from './tokens'
+import { versionApi } from './version'
+
+export type { MediaUploadProgress } from './milestones'
+export type { User, InvitePreview } from './auth'
+export type {
+  AdminFamily,
+  AdminInvite,
+  AdminInviteCreated,
+  AdminRole,
+  AdminRoleInput,
+  AdminUser,
+  Permission,
+} from './admin'
+export type { ApiToken, ApiTokenCreated, TokenRole } from './tokens'
+export type { Baby } from './babies'
+export type {
+  BabyBrief,
+  BabyBriefReminder,
+  CareEvent,
+  CareEventImportResult,
+  CareNudge,
+  CareNudgesResponse,
+  CareStats,
+  TummytimeTimer,
+  TummytimeTimerStatus,
+  WrappedGrowth,
+  WrappedMilestoneHighlight,
+  WrappedReport,
+  WrappedReporter,
+} from './care'
+export type { Measurement } from './growth'
+export type {
+  CatalogMilestone,
+  Milestone,
+  MilestoneKind,
+  MilestoneMedia,
+  Tip,
+} from './milestones'
+export type {
+  AlbumExportCatalogRow,
+  AlbumShare,
+  AlbumShareCreated,
+  PublicAlbumShare,
+} from './album'
+export type { LupaAlbumExport, LupaStatus } from './lupa'
+export type { RoutineItem, RoutineMedia, RoutineToday } from './routine'
+export type { ReminderRule } from './reminders'
+export type { Track } from './music'
+export type { VersionStatus } from './version'
+
+export const api = {
+  ...authApi,
+  ...babiesApi,
+  ...careApi,
+  ...growthApi,
+  ...milestonesApi,
+  ...albumApi,
+  ...lupaApi,
+  ...routineApi,
+  ...remindersApi,
+  ...pushApi,
+  ...musicApi,
+  ...tokensApi,
+  ...versionApi,
+  admin: adminApi,
+}

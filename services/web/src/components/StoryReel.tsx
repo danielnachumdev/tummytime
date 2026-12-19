@@ -14,7 +14,7 @@ import {
   storySwipeDelta,
   storyTapDelta,
 } from '../lib/storyPlayer'
-import { useStoryPlayer, type UseStoryPlayerOptions } from '../lib/useStoryPlayer'
+import { useStoryPlayer, type UseStoryPlayerOptions } from '../hooks/useStoryPlayer'
 import './StoryReel.css'
 
 export type StoryReelProps = {

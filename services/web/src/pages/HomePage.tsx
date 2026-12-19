@@ -16,9 +16,9 @@ import { Section } from '../components/Section'
 import { TipCard } from '../components/TipCard'
 import { TummytimeTimerBanner } from '../components/TummytimeTimerBanner'
 import { formatAge } from '../lib/format'
-import { useQuickLog } from '../lib/useQuickLog'
-import { useQuickLogShortcut } from '../lib/useQuickLogShortcut'
-import { useTummytimeTimer } from '../lib/useTummytimeTimer'
+import { useQuickLog } from '../hooks/useQuickLog'
+import { useQuickLogShortcut } from '../hooks/useQuickLogShortcut'
+import { useTummytimeTimer } from '../hooks/useTummytimeTimer'
 
 const NUDGE_DISMISS_KEY = 'tummytime.nudgeDismiss'
 

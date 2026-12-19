@@ -1,0 +1,1 @@
+export { AlbumBook } from './AlbumBook'
