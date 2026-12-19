@@ -1,0 +1,18 @@
+.growth-story-chart {
+  margin-top: 0.9rem;
+  min-width: 0;
+}
+
+.growth-story-chart-plot {
+  width: 100%;
+  min-width: 0;
+  min-height: 180px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface-solid) 70%, transparent);
+  padding: 0.35rem 0.15rem 0.15rem;
+}
+
+.growth-story-chart-plot .recharts-responsive-container {
+  min-width: 0 !important;
+}
