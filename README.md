@@ -60,7 +60,7 @@ cd services/api
 uv sync --group dev
 uv run alembic upgrade head
 uv run tummytime
-# → http://127.0.0.1:8000/api/health
+# → http://127.0.0.1:8000/api/v1/health
 
 # UI (separate terminal)
 cd services/web
@@ -78,7 +78,7 @@ Parents can mint Bearer tokens under **Settings → API tokens**. The raw secret
 
 ```bash
 curl -sS -H "Authorization: Bearer tt_…" \
-  http://127.0.0.1:8000/api/babies
+  http://127.0.0.1:8000/api/v1/babies
 ```
 
 Optional roles downscope permissions (e.g. `agent_care` for care-event logging only). See [`AGENTS.md`](AGENTS.md).

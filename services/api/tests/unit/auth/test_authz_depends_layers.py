@@ -32,10 +32,10 @@ class TestFamilyBabyAuthz(AuthTestCase):
             baby_a = fam.baby_id
             assert baby_a is not None
             with self.other_family(email="authz-b@example.com"):
-                self.assert_not_found(self.http, "GET", f"/api/babies/{baby_a}")
-                self.assert_not_found(self.http, "GET", f"/api/babies/{baby_a}/events")
+                self.assert_not_found(self.http, "GET", f"/api/v1/babies/{baby_a}")
+                self.assert_not_found(self.http, "GET", f"/api/v1/babies/{baby_a}/events")
                 self.assert_not_found(
-                    self.http, "GET", f"/api/babies/{baby_a}/measurements"
+                    self.http, "GET", f"/api/v1/babies/{baby_a}/measurements"
                 )
 
     def test_agent_readonly_blocked_on_write_depends(self, tmp_path, monkeypatch) -> None:
@@ -46,7 +46,7 @@ class TestFamilyBabyAuthz(AuthTestCase):
             self.assert_forbidden(
                 bearer,
                 "POST",
-                f"/api/babies/{baby_id}/events",
+                f"/api/v1/babies/{baby_id}/events",
                 json={"kind": "poop"},
             )
-            bearer.get(f"/api/babies/{baby_id}", expect_status=200)
+            bearer.get(f"/api/v1/babies/{baby_id}", expect_status=200)

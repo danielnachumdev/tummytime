@@ -2,14 +2,14 @@
 
 import pytest
 
-from tummytime.album_export import (
-    AlbumExportCatalog,
+from tummytime.integrations.album_export.album_export import (
     AlbumExportRegistry,
+    AlbumExportRequest,
     AlbumExportStrategy,
     FileAlbumExport,
     OnlineAlbumExport,
 )
-from tummytime.album_export.album_export import AlbumExportRequest
+from tummytime.integrations.album_export.catalog import AlbumExportCatalog
 
 
 class _StubStrategy(AlbumExportStrategy):

@@ -7,7 +7,7 @@ from io import BytesIO
 
 from tests.shared.media import PNG_1X1
 from tests.unit.babies.base import BabiesTestCase
-from tummytime.models import Baby, Measurement
+from tummytime.db.models import Baby, Measurement
 from tummytime.schemas import BabyOut, ErrorBody, MeasurementOut, StatusOkOut
 
 
@@ -22,20 +22,20 @@ class TestBabyDb(BabiesTestCase):
         with self.family_session(tmp_path, monkeypatch) as fam:
             baby_id = fam.baby_id
             assert baby_id is not None
-            self.http.patch(f"/api/babies/{baby_id}", json={"name": "Renamed"})
+            self.http.patch(f"/api/v1/babies/{baby_id}", json={"name": "Renamed"})
             self.assert_columns(self.assert_row_exists(Baby, id=baby_id), name="Renamed")
 
 
 class TestBabyAuthn(BabiesTestCase):
     def test_list_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("GET", "/api/babies")
+        self.assert_requires_auth("GET", "/api/v1/babies")
 
     def test_create_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
         self.assert_requires_auth(
             "POST",
-            "/api/babies",
+            "/api/v1/babies",
             json={"name": "x", "birth_date": "2026-01-01", "sex": "female"},
         )
 
@@ -53,9 +53,9 @@ class TestBabyAuthz(BabiesTestCase):
             baby_a = fam.baby_id
             assert baby_a is not None
             with self.other_family(email="baby-b@example.com"):
-                self.assert_not_found(self.http, "GET", f"/api/babies/{baby_a}")
+                self.assert_not_found(self.http, "GET", f"/api/v1/babies/{baby_a}")
                 self.assert_not_found(
-                    self.http, "PATCH", f"/api/babies/{baby_a}", json={"name": "Nope"}
+                    self.http, "PATCH", f"/api/v1/babies/{baby_a}", json={"name": "Nope"}
                 )
             self.assert_columns(self.assert_row_exists(Baby, id=baby_a), name="Baby A")
 
@@ -67,7 +67,7 @@ class TestBabyAuthz(BabiesTestCase):
             self.assert_forbidden(
                 bearer,
                 "POST",
-                "/api/babies",
+                "/api/v1/babies",
                 json={"name": "Nope", "birth_date": "2026-01-01", "sex": "female"},
             )
             self.assert_row_count(Baby, 0, family_id=fam.user.family_id)
@@ -82,34 +82,34 @@ class TestMeasurementDb(BabiesTestCase):
             row = self.assert_row_exists(Measurement, id=mid)
             self.assert_columns(row, baby_id=baby_id, weight_kg=4.0)
             self.http.patch(
-                f"/api/babies/{baby_id}/measurements/{mid}",
+                f"/api/v1/babies/{baby_id}/measurements/{mid}",
                 json={"weight_kg": 4.2},
             )
             self.assert_columns(self.assert_row_exists(Measurement, id=mid), weight_kg=4.2)
-            self.http.delete(f"/api/babies/{baby_id}/measurements/{mid}")
+            self.http.delete(f"/api/v1/babies/{baby_id}/measurements/{mid}")
             self.assert_row_absent(Measurement, id=mid)
 
 
 class TestMeasurementAuthn(BabiesTestCase):
     def test_list_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("GET", "/api/babies/1/measurements")
+        self.assert_requires_auth("GET", "/api/v1/babies/1/measurements")
 
     def test_create_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
         self.assert_requires_auth(
-            "POST", "/api/babies/1/measurements", json={"weight_kg": 4.0}
+            "POST", "/api/v1/babies/1/measurements", json={"weight_kg": 4.0}
         )
 
     def test_update_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
         self.assert_requires_auth(
-            "PATCH", "/api/babies/1/measurements/1", json={"weight_kg": 4.0}
+            "PATCH", "/api/v1/babies/1/measurements/1", json={"weight_kg": 4.0}
         )
 
     def test_delete_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("DELETE", "/api/babies/1/measurements/1")
+        self.assert_requires_auth("DELETE", "/api/v1/babies/1/measurements/1")
 
 
 class TestMeasurementAuthz(BabiesTestCase):
@@ -129,11 +129,11 @@ class TestMeasurementAuthz(BabiesTestCase):
                 self.assert_not_found(
                     self.http,
                     "PATCH",
-                    f"/api/babies/{baby_a}/measurements/{mid}",
+                    f"/api/v1/babies/{baby_a}/measurements/{mid}",
                     json={"weight_kg": 9.0},
                 )
                 self.assert_not_found(
-                    self.http, "DELETE", f"/api/babies/{baby_a}/measurements/{mid}"
+                    self.http, "DELETE", f"/api/v1/babies/{baby_a}/measurements/{mid}"
                 )
             self.assert_columns(self.assert_row_exists(Measurement, id=mid), weight_kg=4.0)
 
@@ -145,7 +145,7 @@ class TestMeasurementAuthz(BabiesTestCase):
             self.assert_forbidden(
                 bearer,
                 "POST",
-                f"/api/babies/{baby_id}/measurements",
+                f"/api/v1/babies/{baby_id}/measurements",
                 json={"weight_kg": 4.0},
             )
 
@@ -158,7 +158,7 @@ class TestAvatarDb(BabiesTestCase):
             self.upload_baby_avatar(baby_id, content=PNG_1X1)
             row = self.assert_row_exists(Baby, id=baby_id)
             assert row.avatar_storage_key is not None
-            self.http.delete(f"/api/babies/{baby_id}/avatar")
+            self.http.delete(f"/api/v1/babies/{baby_id}/avatar")
             cleared = self.assert_row_exists(Baby, id=baby_id)
             assert cleared.avatar_storage_key is None
 
@@ -166,11 +166,11 @@ class TestAvatarDb(BabiesTestCase):
 class TestAvatarAuthn(BabiesTestCase):
     def test_upload_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("PUT", "/api/babies/1/avatar")
+        self.assert_requires_auth("PUT", "/api/v1/babies/1/avatar")
 
     def test_delete_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("DELETE", "/api/babies/1/avatar")
+        self.assert_requires_auth("DELETE", "/api/v1/babies/1/avatar")
 
 
 class TestAvatarAuthz(BabiesTestCase):
@@ -180,7 +180,7 @@ class TestAvatarAuthz(BabiesTestCase):
             assert baby_id is not None
             bearer = self.as_bearer_role("agent_readonly")
             bearer.put(
-                f"/api/babies/{baby_id}/avatar",
+                f"/api/v1/babies/{baby_id}/avatar",
                 files={"file": ("a.png", BytesIO(PNG_1X1), "image/png")},
                 expect_status=403,
             )
@@ -191,7 +191,7 @@ class TestBabyApi(BabiesTestCase):
         with self.family_session(tmp_path, monkeypatch, password="password123", with_baby=False):
             birth = date(2026, 1, 15)
             payload = self.http.post(
-                "/api/babies",
+                "/api/v1/babies",
                 json={
                     "name": "Demo Baby",
                     "birth_date": birth.isoformat(),
@@ -203,7 +203,7 @@ class TestBabyApi(BabiesTestCase):
             assert payload.birth_weight_kg == 3.2
             assert payload.birth_height_cm == 49.5
             baby_id = payload.id
-            rows = self.http.get(f"/api/babies/{baby_id}/measurements").parse_list(MeasurementOut)
+            rows = self.http.get(f"/api/v1/babies/{baby_id}/measurements").parse_list(MeasurementOut)
             assert len(rows) == 1
             row = rows[0]
             assert row.weight_kg == 3.2
@@ -216,11 +216,11 @@ class TestBabyApi(BabiesTestCase):
     def test_create_baby_without_birth_stats_skips_measurement(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch, password="password123", with_baby=False):
             baby = self.http.post(
-                "/api/babies", json={"name": "Demo Baby", "birth_date": date.today().isoformat()}
+                "/api/v1/babies", json={"name": "Demo Baby", "birth_date": date.today().isoformat()}
             ).parse(BabyOut)
             baby_id = baby.id
             assert baby.birth_weight_kg is None
-            measurements = self.http.get(f"/api/babies/{baby_id}/measurements").parse_list(
+            measurements = self.http.get(f"/api/v1/babies/{baby_id}/measurements").parse_list(
                 MeasurementOut
             )
             assert measurements == []
@@ -239,7 +239,7 @@ class TestMeasurementApi(BabiesTestCase):
                 notes="checkup",
             ).id
             body = self.http.patch(
-                f"/api/babies/{baby_id}/measurements/{mid}",
+                f"/api/v1/babies/{baby_id}/measurements/{mid}",
                 json={
                     "weight_kg": 4.2,
                     "height_cm": 53.0,
@@ -252,16 +252,16 @@ class TestMeasurementApi(BabiesTestCase):
             assert body.notes == "follow-up"
             assert body.recorded_at.isoformat().startswith("2026-03-02T11:15:00")
             assert body.weight_percentile is not None
-            rows = self.http.get(f"/api/babies/{baby_id}/measurements").parse_list(MeasurementOut)
+            rows = self.http.get(f"/api/v1/babies/{baby_id}/measurements").parse_list(MeasurementOut)
             assert len(rows) == 1
             assert rows[0].weight_kg == 4.2
-            deleted = self.http.delete(f"/api/babies/{baby_id}/measurements/{mid}").parse(
+            deleted = self.http.delete(f"/api/v1/babies/{baby_id}/measurements/{mid}").parse(
                 StatusOkOut
             )
             assert deleted.status == "ok"
-            after = self.http.get(f"/api/babies/{baby_id}/measurements").parse_list(MeasurementOut)
+            after = self.http.get(f"/api/v1/babies/{baby_id}/measurements").parse_list(MeasurementOut)
             assert after == []
-            self.http.delete(f"/api/babies/{baby_id}/measurements/{mid}", expect_status=404)
+            self.http.delete(f"/api/v1/babies/{baby_id}/measurements/{mid}", expect_status=404)
 
     def test_create_measurement_date_only_stores_noon_utc(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch) as fam:
@@ -278,11 +278,11 @@ class TestMeasurementApi(BabiesTestCase):
                 baby_id, weight_kg=4.0, recorded_at="2026-03-01T10:00:00Z"
             ).id
             date_only = self.http.patch(
-                f"/api/babies/{baby_id}/measurements/{mid}", json={"recorded_at": "2026-04-02"}
+                f"/api/v1/babies/{baby_id}/measurements/{mid}", json={"recorded_at": "2026-04-02"}
             ).parse(MeasurementOut)
             assert date_only.recorded_at.isoformat().startswith("2026-04-02T12:00:00")
             with_time = self.http.patch(
-                f"/api/babies/{baby_id}/measurements/{mid}",
+                f"/api/v1/babies/{baby_id}/measurements/{mid}",
                 json={"recorded_at": "2026-04-02T18:45:00Z"},
             ).parse(MeasurementOut)
             assert with_time.recorded_at.isoformat().startswith("2026-04-02T18:45:00")
@@ -295,7 +295,7 @@ class TestMeasurementApi(BabiesTestCase):
             assert baby_id is not None
             mid = self.create_measurement(baby_id, weight_kg=3.8).id
             bad = self.http.patch(
-                f"/api/babies/{baby_id}/measurements/{mid}",
+                f"/api/v1/babies/{baby_id}/measurements/{mid}",
                 json={"weight_kg": None, "height_cm": None},
                 expect_status=400,
             )
@@ -317,9 +317,9 @@ class TestAvatarApi(BabiesTestCase):
         with self.family_session(tmp_path, monkeypatch) as fam:
             baby_id = fam.baby_id
             assert baby_id is not None
-            listed = self.http.get("/api/babies").parse_list(BabyOut)
+            listed = self.http.get("/api/v1/babies").parse_list(BabyOut)
             assert listed[0].avatar_url is None
-            self.http.get(f"/api/babies/{baby_id}/avatar", expect_status=404)
+            self.http.get(f"/api/v1/babies/{baby_id}/avatar", expect_status=404)
 
     def test_baby_avatar_upload_get_replace_delete(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch) as fam:
@@ -327,26 +327,26 @@ class TestAvatarApi(BabiesTestCase):
             assert baby_id is not None
             body = self.upload_baby_avatar(baby_id)
             assert body.avatar_url is not None
-            assert body.avatar_url.startswith(f"/api/babies/{baby_id}/avatar?v=")
+            assert body.avatar_url.startswith(f"/api/v1/babies/{baby_id}/avatar?v=")
             content = self.http.get(body.avatar_url)
             assert content.raw.content == PNG_1X1
             assert "image/png" in content.headers.get("content-type", "")
             disposition = content.headers.get("content-disposition", "")
             assert disposition.startswith("inline")
             rejected = self.http.put(
-                f"/api/babies/{baby_id}/avatar",
+                f"/api/v1/babies/{baby_id}/avatar",
                 files={"file": ("notes.txt", BytesIO(b"hello"), "text/plain")},
                 expect_status=400,
             )
             assert "JPEG" in str(rejected.parse(ErrorBody).detail)
             empty = self.http.post(
-                f"/api/babies/{baby_id}/avatar",
+                f"/api/v1/babies/{baby_id}/avatar",
                 files={"file": ("empty.png", BytesIO(b""), "image/png")},
                 expect_status=400,
             )
             assert "Empty" in str(empty.parse(ErrorBody).detail)
             self.http.put(
-                f"/api/babies/{baby_id}/avatar",
+                f"/api/v1/babies/{baby_id}/avatar",
                 files={
                     "file": (
                         "huge.png",
@@ -358,10 +358,10 @@ class TestAvatarApi(BabiesTestCase):
             )
             replace = self.upload_baby_avatar(baby_id, filename="avatar2.png", method="POST")
             assert replace.avatar_url is not None
-            assert replace.avatar_url.startswith(f"/api/babies/{baby_id}/avatar?v=")
-            deleted = self.http.delete(f"/api/babies/{baby_id}/avatar").parse(BabyOut)
+            assert replace.avatar_url.startswith(f"/api/v1/babies/{baby_id}/avatar?v=")
+            deleted = self.http.delete(f"/api/v1/babies/{baby_id}/avatar").parse(BabyOut)
             assert deleted.avatar_url is None
-            self.http.get(f"/api/babies/{baby_id}/avatar", expect_status=404)
+            self.http.get(f"/api/v1/babies/{baby_id}/avatar", expect_status=404)
 
     def test_baby_avatar_accepts_jpg_alias_and_sniffs_missing_type(
         self, tmp_path, monkeypatch
@@ -373,9 +373,9 @@ class TestAvatarApi(BabiesTestCase):
                 baby_id, filename="avatar.jpg", content_type="image/jpg", method="POST"
             )
             assert jpg_alias.avatar_url is not None
-            assert jpg_alias.avatar_url.startswith(f"/api/babies/{baby_id}/avatar?v=")
+            assert jpg_alias.avatar_url.startswith(f"/api/v1/babies/{baby_id}/avatar?v=")
             sniffed = self.http.post(
-                f"/api/babies/{baby_id}/avatar",
+                f"/api/v1/babies/{baby_id}/avatar",
                 files={"file": ("avatar.png", BytesIO(PNG_1X1), "")},
             ).parse(BabyOut)
             assert sniffed.avatar_url is not None

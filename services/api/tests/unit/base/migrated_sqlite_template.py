@@ -40,7 +40,7 @@ class MigratedSqliteTemplate:
 
     def _bind_and_upgrade(self, db_path: Path, *, media_root: Path) -> None:
         from tummytime.config import get_settings
-        from tummytime.db import database
+        from tummytime.db.session import database
 
         logging.getLogger("alembic").setLevel(logging.WARNING)
         os.environ["DATABASE_URL"] = f"sqlite:///{db_path}"
@@ -59,10 +59,10 @@ class MigratedSqliteTemplate:
                 os.environ[key] = value
 
     def _seed_catalogs(self) -> None:
-        from tummytime.db import database
-        from tummytime.routine_seed import seed_routine_items
-        from tummytime.seed import rbac_seeder
-        from tummytime.tips_seed import seed_tips
+        from tummytime.db.session import database
+        from tummytime.seed.rbac_seeder import rbac_seeder
+        from tummytime.seed.routine_seed import seed_routine_items
+        from tummytime.seed.tips_seed import seed_tips
 
         db = database.session()
         try:
@@ -73,6 +73,6 @@ class MigratedSqliteTemplate:
             db.close()
 
     def _dispose_engine(self) -> None:
-        from tummytime.db import database
+        from tummytime.db.session import database
 
         database.engine.dispose()

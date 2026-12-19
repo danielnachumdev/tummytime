@@ -203,7 +203,7 @@ if ! command -v agent-browser >/dev/null 2>&1; then
   exit 1
 fi
 
-curl -fsS "$API/api/health" >/dev/null || {
+curl -fsS "$API/api/v1/health" >/dev/null || {
   echo "API not reachable at $API — start: cd services/api && uv run tummytime" >&2
   exit 1
 }
@@ -373,7 +373,7 @@ set_theme() {
   ab eval "
     localStorage.setItem('tummytime.theme', '$theme');
     document.documentElement.dataset.theme = '$theme';
-    fetch('/api/me/preferences', {
+    fetch('/api/v1/me/preferences', {
       method: 'PATCH',
       credentials: 'include',
       headers: {'Content-Type': 'application/json'},

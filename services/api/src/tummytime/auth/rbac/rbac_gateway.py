@@ -1,18 +1,14 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from tummytime.models import (
+from ...db.models import (
     FamilyMembership,
     Permission,
     Role,
     RolePermission,
     UserRole,
 )
-from tummytime.seed.rbac_seeder import (
-    DEFAULT_MEMBERSHIP_ROLE,
-    is_app_role,
-    is_token_role,
-)
+from .roles import DEFAULT_MEMBERSHIP_ROLE, is_app_role, is_token_role
 
 # Pre-0009 family administrator names; app admin is a user-role assignment.
 _LEGACY_MEMBERSHIP_ROLES = {"admin": "parent", "owner": "parent"}

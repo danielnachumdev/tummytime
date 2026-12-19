@@ -32,7 +32,7 @@ class OtherFamilySeeder:
         create_baby: Callable[..., int],
     ) -> int:
         """``create_baby`` is ``(*, name, client) -> baby_id`` from the test case."""
-        client.post("/api/auth/logout")
+        client.post("/api/v1/auth/logout")
         client.cookies.clear()
         self._seeder.seed(
             email=email,

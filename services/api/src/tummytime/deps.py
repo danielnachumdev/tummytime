@@ -9,13 +9,13 @@ from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from tummytime.auth.principal import Principal
-from tummytime.auth.rbac.permissions import Permission
-from tummytime.auth.rbac.rbac_service import RbacService
-from tummytime.db import database
-from tummytime.models import ApiToken, Baby, FamilyMembership, Role, User
-from tummytime.security import api_token_hasher, session_codec
-from tummytime.seed import rbac_seeder
+from .auth.principal import Principal
+from .auth.rbac.permissions import Permission
+from .auth.rbac.rbac_service import RbacService
+from .auth.security import api_token_hasher, session_codec
+from .db.models import ApiToken, Baby, FamilyMembership, Role, User
+from .db.session import database
+from .seed.rbac_seeder import rbac_seeder
 
 
 def get_db() -> Session:

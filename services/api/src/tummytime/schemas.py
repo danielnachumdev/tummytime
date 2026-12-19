@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, BeforeValidator, EmailStr, Field
 
-from tummytime.measurement_time import coerce_measurement_recorded_at
+from .utils.measurement_time import coerce_measurement_recorded_at
 
 
 def _measurement_recorded_at(value: Any) -> datetime | None:

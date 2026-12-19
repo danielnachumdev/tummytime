@@ -4,8 +4,8 @@ from urllib.parse import urlparse
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from tummytime import __version__
-from tummytime.app_version import resolve_app_version
+from .utils.app_version import resolve_app_version
+from .version import __version__
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -78,7 +78,7 @@ class Settings(BaseSettings):
 
     @property
     def running_version(self) -> str:
-        """UI / ``/api/version`` semver — never a commit SHA."""
+        """UI / ``/api/v1/version`` semver — never a commit SHA."""
         return resolve_app_version(
             env_value=self.tummytime_version,
             package_version=__version__,

@@ -7,9 +7,9 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 
 from tests.unit.auth.base import AuthTestCase
-from tummytime.models import FamilyInvite
+from tummytime.auth.security import api_token_hasher
+from tummytime.db.models import FamilyInvite
 from tummytime.schemas import ErrorBody, InvitePreviewOut, UserOut
-from tummytime.security import api_token_hasher
 
 INVITEE_PASSWORD = "password1234"
 
@@ -32,13 +32,13 @@ class TestInviteAuthn(AuthTestCase):
     def test_preview_is_public(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch, with_baby=False):
             invite = self.create_invite()
-            self.assert_public("GET", f"/api/auth/invites/{invite.token}")
+            self.assert_public("GET", f"/api/v1/auth/invites/{invite.token}")
 
     def test_accept_is_public(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
         self.assert_public(
             "POST",
-            "/api/auth/accept-invite",
+            "/api/v1/auth/accept-invite",
             json={
                 "token": "bogus",
                 "email": "x@example.com",
@@ -62,7 +62,7 @@ class TestInviteAuthz(AuthTestCase):
             self.assert_forbidden(
                 partner_http,
                 "POST",
-                "/api/admin/invites",
+                "/api/v1/admin/invites",
                 json={"family_id": fam.user.family_id, "role": "parent"},
             )
 
@@ -82,14 +82,14 @@ class TestInviteApi(AuthTestCase):
         with self.family_session(tmp_path, monkeypatch, with_baby=False):
             invite = self.create_invite(email="partner@example.com")
             token = invite.token
-            body = self.http.get(f"/api/auth/invites/{token}").parse(InvitePreviewOut)
+            body = self.http.get(f"/api/v1/auth/invites/{token}").parse(InvitePreviewOut)
             assert body.valid is True
             assert body.email_bound is True
             assert body.email == "partner@example.com"
             assert body.family_name == "Example Family"
             self.logout()
             mismatch = self.http.post(
-                "/api/auth/accept-invite",
+                "/api/v1/auth/accept-invite",
                 json={
                     "token": token,
                     "email": "wrong@example.com",
@@ -100,7 +100,7 @@ class TestInviteApi(AuthTestCase):
             )
             assert "match" in str(mismatch.parse(ErrorBody).detail).lower()
             accepted = self.http.post(
-                "/api/auth/accept-invite",
+                "/api/v1/auth/accept-invite",
                 json={
                     "token": token,
                     "email": "partner@example.com",
@@ -112,7 +112,7 @@ class TestInviteApi(AuthTestCase):
             assert accepted.family_name == "Example Family"
             assert accepted.role == "parent"
             self.http.post(
-                "/api/auth/accept-invite",
+                "/api/v1/auth/accept-invite",
                 json={
                     "token": token,
                     "email": "partner@example.com",
@@ -126,12 +126,12 @@ class TestInviteApi(AuthTestCase):
         with self.family_session(tmp_path, monkeypatch, with_baby=False):
             invite = self.create_invite()
             token = invite.token
-            preview = self.http.get(f"/api/auth/invites/{token}").parse(InvitePreviewOut)
+            preview = self.http.get(f"/api/v1/auth/invites/{token}").parse(InvitePreviewOut)
             assert preview.email_bound is False
             assert preview.email is None
             self.logout()
             self.http.post(
-                "/api/auth/accept-invite",
+                "/api/v1/auth/accept-invite",
                 json={
                     "token": token,
                     "email": "anyone@example.com",
@@ -142,7 +142,7 @@ class TestInviteApi(AuthTestCase):
 
     def test_invalid_and_expired_invite(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch, with_baby=False):
-            self.http.get("/api/auth/invites/not-a-real-token-value", expect_status=404)
+            self.http.get("/api/v1/auth/invites/not-a-real-token-value", expect_status=404)
             created = self.create_invite()
             token = created.token
             db = self.open_db()
@@ -157,10 +157,10 @@ class TestInviteApi(AuthTestCase):
                 db.commit()
             finally:
                 db.close()
-            self.http.get(f"/api/auth/invites/{token}", expect_status=410)
+            self.http.get(f"/api/v1/auth/invites/{token}", expect_status=410)
             self.logout()
             self.http.post(
-                "/api/auth/accept-invite",
+                "/api/v1/auth/accept-invite",
                 json={
                     "token": token,
                     "email": "late@example.com",

@@ -9,7 +9,7 @@ from tummytime.schemas import ErrorBody, RegistrationOpenOut, UserOut
 class TestRegistrationAuthn(AuthTestCase):
     def test_registration_open_is_public(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_public("GET", "/api/auth/registration-open")
+        self.assert_public("GET", "/api/v1/auth/registration-open")
 
 
 class TestRegistrationApi(AuthTestCase):
@@ -17,16 +17,16 @@ class TestRegistrationApi(AuthTestCase):
         self, tmp_path, monkeypatch
     ) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        assert self.http.get("/api/auth/registration-open").parse(RegistrationOpenOut).open is True
+        assert self.http.get("/api/v1/auth/registration-open").parse(RegistrationOpenOut).open is True
         first = self.register_parent(
             email="admin@example.com",
             display_name="Admin",
         )
         assert first.role == "parent"
         assert first.is_app_admin is True
-        assert self.http.get("/api/auth/registration-open").parse(RegistrationOpenOut).open is False
+        assert self.http.get("/api/v1/auth/registration-open").parse(RegistrationOpenOut).open is False
         blocked = self.http.post(
-            "/api/auth/register",
+            "/api/v1/auth/register",
             json={
                 "email": "intruder@example.com",
                 "password": "password1234",
@@ -40,7 +40,7 @@ class TestRegistrationApi(AuthTestCase):
         token = invite.token
         self.logout()
         accepted = self.http.post(
-            "/api/auth/accept-invite",
+            "/api/v1/auth/accept-invite",
             json={
                 "token": token,
                 "email": "partner@example.com",
@@ -50,9 +50,9 @@ class TestRegistrationApi(AuthTestCase):
         ).parse(UserOut)
         assert accepted.role == "parent"
         assert accepted.family_name == "Example Family"
-        assert self.http.get("/api/auth/registration-open").parse(RegistrationOpenOut).open is False
+        assert self.http.get("/api/v1/auth/registration-open").parse(RegistrationOpenOut).open is False
         self.http.post(
-            "/api/auth/register",
+            "/api/v1/auth/register",
             json={
                 "email": "third@example.com",
                 "password": "password1234",

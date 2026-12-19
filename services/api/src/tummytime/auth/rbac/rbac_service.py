@@ -1,9 +1,8 @@
 from sqlalchemy.orm import Session
 
-from tummytime.auth.principal import Principal
-from tummytime.auth.rbac.permissions import Permission, try_parse_permission
-from tummytime.auth.rbac.rbac_gateway import RbacGateway
-from tummytime.seed.rbac_seeder import APP_PERMISSION_CODES
+from ..principal import Principal
+from .permissions import APP_PERMISSION_CODES, Permission, try_parse_permission
+from .rbac_gateway import RbacGateway
 
 
 class RbacService:

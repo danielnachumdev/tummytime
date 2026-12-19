@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from tummytime.build_id import resolve_build_id
+from .build_id import resolve_build_id
 
 BUILD_HEADER = b"x-tummytime-build"
 

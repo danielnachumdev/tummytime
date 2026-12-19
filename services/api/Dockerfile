@@ -21,7 +21,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 FROM python:3.12.10-slim-bookworm AS runtime
 WORKDIR /app
 
-# Release semver for Settings / GET /api/version (never a git SHA).
+# Release semver for Settings / GET /api/v1/version (never a git SHA).
 ARG TUMMYTIME_VERSION=
 # Same CD SHA stamped into tummytime-web (Vite bundle + deploy combine check).
 ARG TUMMYTIME_BUILD_ID=

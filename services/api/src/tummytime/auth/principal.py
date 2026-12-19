@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from tummytime.models import ApiToken, User
+from ..db.models import ApiToken, User
 
 
 @dataclass(frozen=True)

@@ -6,9 +6,9 @@ from datetime import UTC, datetime, timedelta
 
 from tests.shared.media import PNG_1X1
 from tests.unit.album.base import AlbumTestCase
-from tummytime.models import AlbumShareLink
+from tummytime.auth.security import api_token_hasher
+from tummytime.db.models import AlbumShareLink
 from tummytime.schemas import AlbumShareOut, PublicAlbumShareOut
-from tummytime.security import api_token_hasher
 
 
 class TestAlbumShareDb(AlbumTestCase):
@@ -20,7 +20,7 @@ class TestAlbumShareDb(AlbumTestCase):
             row = self.assert_row_exists(AlbumShareLink, id=created.id)
             self.assert_columns(row, name="Grandma", baby_id=baby_id)
             assert row.revoked_at is None
-            self.http.post(f"/api/babies/{baby_id}/album/shares/{created.id}/revoke")
+            self.http.post(f"/api/v1/babies/{baby_id}/album/shares/{created.id}/revoke")
             revoked = self.assert_row_exists(AlbumShareLink, id=created.id)
             assert revoked.revoked_at is not None
 
@@ -38,17 +38,17 @@ class TestAlbumShareDb(AlbumTestCase):
 class TestAlbumShareAuthn(AlbumTestCase):
     def test_list_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("GET", "/api/babies/1/album/shares")
+        self.assert_requires_auth("GET", "/api/v1/babies/1/album/shares")
 
     def test_create_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
         self.assert_requires_auth(
-            "POST", "/api/babies/1/album/shares", json={"name": "Grandma"}
+            "POST", "/api/v1/babies/1/album/shares", json={"name": "Grandma"}
         )
 
     def test_public_share_is_public(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_public("GET", "/api/public/album-shares/probe-token")
+        self.assert_public("GET", "/api/v1/public/album-shares/probe-token")
 
 
 class TestAlbumShareAuthz(AlbumTestCase):
@@ -65,17 +65,17 @@ class TestAlbumShareAuthz(AlbumTestCase):
             assert baby_a is not None
             share = self.create_share(baby_a, name="Keep")
             with self.other_family(email="share-b@example.com"):
-                self.assert_not_found(self.http, "GET", f"/api/babies/{baby_a}/album/shares")
+                self.assert_not_found(self.http, "GET", f"/api/v1/babies/{baby_a}/album/shares")
                 self.assert_not_found(
                     self.http,
                     "POST",
-                    f"/api/babies/{baby_a}/album/shares",
+                    f"/api/v1/babies/{baby_a}/album/shares",
                     json={"name": "Nope"},
                 )
                 self.assert_not_found(
                     self.http,
                     "POST",
-                    f"/api/babies/{baby_a}/album/shares/{share.id}/revoke",
+                    f"/api/v1/babies/{baby_a}/album/shares/{share.id}/revoke",
                 )
             self.assert_row_exists(AlbumShareLink, id=share.id)
             assert self.assert_row_exists(AlbumShareLink, id=share.id).revoked_at is None
@@ -88,7 +88,7 @@ class TestAlbumShareAuthz(AlbumTestCase):
             self.assert_forbidden(
                 bearer,
                 "POST",
-                f"/api/babies/{baby_id}/album/shares",
+                f"/api/v1/babies/{baby_id}/album/shares",
                 json={"name": "Nope"},
             )
 
@@ -106,13 +106,13 @@ class TestAlbumShareApi(AlbumTestCase):
             assert created.active is True
             assert created.share_path == f"/share/album/{raw}"
             assert created.token_prefix
-            listed = self.http.get(f"/api/babies/{baby_id}/album/shares").parse_list(AlbumShareOut)
+            listed = self.http.get(f"/api/v1/babies/{baby_id}/album/shares").parse_list(AlbumShareOut)
             assert len(listed) == 1
             assert listed[0].token_prefix == created.token_prefix
             assert listed[0].active is True
             public = (
                 self.http_for(self.fresh_client())
-                .get(f"/api/public/album-shares/{raw}")
+                .get(f"/api/v1/public/album-shares/{raw}")
                 .parse(PublicAlbumShareOut)
             )
             assert public.baby.name == "Demo Baby"
@@ -120,7 +120,7 @@ class TestAlbumShareApi(AlbumTestCase):
             assert len(public.milestones) == 1
             media = public.milestones[0].media[0]
             media_url = media.content_url
-            assert media_url.startswith(f"/api/public/album-shares/{raw}/media/")
+            assert media_url.startswith(f"/api/v1/public/album-shares/{raw}/media/")
             assert media.thumb_url is not None
             assert media.thumb_url.endswith("/thumb")
             bare = self.http_for(self.fresh_client())
@@ -138,12 +138,12 @@ class TestAlbumShareApi(AlbumTestCase):
             raw = created.token
             bare = self.http_for(self.fresh_client())
             revoked = self.http.post(
-                f"/api/babies/{baby_id}/album/shares/{created.id}/revoke"
+                f"/api/v1/babies/{baby_id}/album/shares/{created.id}/revoke"
             ).parse(AlbumShareOut)
             assert revoked.revoked_at is not None
             assert revoked.active is False
-            bare.get(f"/api/public/album-shares/{raw}", expect_status=404)
-            bare.get(f"/api/public/album-shares/{raw}/media/1/content", expect_status=404)
+            bare.get(f"/api/v1/public/album-shares/{raw}", expect_status=404)
+            bare.get(f"/api/v1/public/album-shares/{raw}/media/1/content", expect_status=404)
             expired = self.create_share(
                 baby_id,
                 name="Weekend",
@@ -157,10 +157,10 @@ class TestAlbumShareApi(AlbumTestCase):
                 session.commit()
             finally:
                 session.close()
-            bare.get(f"/api/public/album-shares/{expired.token}", expect_status=404)
-            bare.get("/api/public/album-shares/as_not-a-real-token", expect_status=404)
+            bare.get(f"/api/v1/public/album-shares/{expired.token}", expect_status=404)
+            bare.get("/api/v1/public/album-shares/as_not-a-real-token", expect_status=404)
             self.http.post(
-                f"/api/babies/{baby_id}/album/shares",
+                f"/api/v1/babies/{baby_id}/album/shares",
                 json={
                     "name": "Past",
                     "expires_at": (datetime.now(UTC) - timedelta(days=1)).isoformat(),
@@ -180,10 +180,10 @@ class TestAlbumShareApi(AlbumTestCase):
             share = self.create_share(baby_id, name="Family")
             raw = share.token
             bare = self.http_for(self.fresh_client())
-            ok = bare.get(f"/api/public/album-shares/{raw}/media/{media_id}/content")
+            ok = bare.get(f"/api/v1/public/album-shares/{raw}/media/{media_id}/content")
             assert ok.raw.content == PNG_1X1
             bare.get(
-                f"/api/public/album-shares/{raw}/media/{other_media_id}/content", expect_status=404
+                f"/api/v1/public/album-shares/{raw}/media/{other_media_id}/content", expect_status=404
             )
 
     def test_public_share_omits_internal_only_media(self, tmp_path, monkeypatch) -> None:
@@ -192,12 +192,12 @@ class TestAlbumShareApi(AlbumTestCase):
             assert baby_id is not None
             (ms_id, media_id) = self.create_milestone_with_media(baby_id)
             self.http.patch(
-                f"/api/babies/{baby_id}/milestones/{ms_id}/media/{media_id}",
+                f"/api/v1/babies/{baby_id}/milestones/{ms_id}/media/{media_id}",
                 json={"include_in_album": False},
             )
             share = self.create_share(baby_id, name="Guests")
             raw = share.token
             bare = self.http_for(self.fresh_client())
-            public = bare.get(f"/api/public/album-shares/{raw}").parse(PublicAlbumShareOut)
+            public = bare.get(f"/api/v1/public/album-shares/{raw}").parse(PublicAlbumShareOut)
             assert public.milestones[0].media == []
-            bare.get(f"/api/public/album-shares/{raw}/media/{media_id}/content", expect_status=404)
+            bare.get(f"/api/v1/public/album-shares/{raw}/media/{media_id}/content", expect_status=404)

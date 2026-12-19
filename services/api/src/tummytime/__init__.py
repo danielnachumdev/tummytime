@@ -1,1 +1,3 @@
-__version__ = "0.1.15"
+from .version import __version__
+
+__all__ = ["__version__"]

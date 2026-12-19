@@ -53,3 +53,9 @@ def try_parse_permission(code: str) -> Permission | None:
         return Permission(code)
     except ValueError:
         return None
+
+
+APP_ADMIN_PERMISSION = Permission.APP_ADMIN
+
+# Permissions that only apply to signed-in sessions (never via API tokens).
+APP_PERMISSION_CODES = frozenset({APP_ADMIN_PERMISSION.value})

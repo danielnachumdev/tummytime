@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi import Depends
 
-from tummytime.auth.rbac.permissions import Permission
-from tummytime.deps import require
+from ..deps import require
+from .rbac.permissions import Permission
 
 
 class RouteRbacDeps:

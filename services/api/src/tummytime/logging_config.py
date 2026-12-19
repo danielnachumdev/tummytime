@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import sys
 
-from tummytime.trace import TraceContext
+from .trace import TraceContext
 
 _FORMAT = "%(asctime)s %(levelname)s %(tid)s [%(name)s] %(message)s"
 _DATEFMT = "%Y-%m-%d %H:%M:%S"

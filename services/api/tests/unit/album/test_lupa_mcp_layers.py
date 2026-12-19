@@ -12,12 +12,12 @@ import httpx
 
 from tests.shared.http import HttpClient as _HttpClient
 from tests.unit.album.base import AlbumTestCase
-from tummytime.api.lupa_routes import LupaAuthorizeOut, LupaStatusOut
-from tummytime.lupa_mcp import crypto
-from tummytime.lupa_mcp import oauth as lupa_oauth
-from tummytime.lupa_mcp.service import LupaMcpService, _dig_str, _unwrap_tool_result
-from tummytime.lupa_mcp.upload import LocalImage, UploadStats
-from tummytime.models import LupaOAuthConnection, LupaOAuthPending, User
+from tummytime.api.v1.lupa_routes import LupaAuthorizeOut, LupaStatusOut
+from tummytime.db.models import LupaOAuthConnection, LupaOAuthPending, User
+from tummytime.integrations.lupa_mcp.crypto import open_sealed, seal
+from tummytime.integrations.lupa_mcp.oauth import resolve_client_id
+from tummytime.integrations.lupa_mcp.service import LupaMcpService, _dig_str, _unwrap_tool_result
+from tummytime.integrations.lupa_mcp.upload import LocalImage, UploadStats
 from tummytime.schemas import ErrorBody, MilestoneCreate, MilestoneOut
 
 
@@ -33,10 +33,10 @@ class TestLupaMcpDb(AlbumTestCase):
         db = self.open_db()
         try:
             user = db.query(User).filter(User.email == "parent@example.com").one()
-            with patch("tummytime.lupa_mcp.oauth.register_public_client", return_value="cid"):
+            with patch("tummytime.integrations.lupa_mcp.oauth.register_public_client", return_value="cid"):
                 out = LupaMcpService(db).begin_oauth(user.id)
             assert "authorize_url" in out
-            assert out["redirect_uri"].endswith("/api/lupa/oauth/callback")
+            assert out["redirect_uri"].endswith("/api/v1/lupa/oauth/callback")
             assert db.query(LupaOAuthPending).count() == 1
         finally:
             db.close()
@@ -44,24 +44,24 @@ class TestLupaMcpDb(AlbumTestCase):
     def test_oauth_callback_persists_connection(self, tmp_path, monkeypatch) -> None:
         self.boot_registered(tmp_path, monkeypatch, **self._lupa_env)
         with (
-            patch("tummytime.lupa_mcp.oauth.register_public_client", return_value="client-demo"),
-            patch("tummytime.lupa_mcp.oauth.exchange_code") as exchange,
+            patch("tummytime.integrations.lupa_mcp.oauth.register_public_client", return_value="client-demo"),
+            patch("tummytime.integrations.lupa_mcp.service.exchange_code") as exchange,
         ):
-            from tummytime.lupa_mcp.oauth import TokenBundle
+            from tummytime.integrations.lupa_mcp.oauth import TokenBundle
 
             exchange.return_value = TokenBundle(
                 access_token="access-1",
                 refresh_token="refresh-1",
                 expires_at=datetime.now(UTC) + timedelta(hours=1),
             )
-            self.http.post("/api/lupa/oauth/start").parse(LupaAuthorizeOut)
+            self.http.post("/api/v1/lupa/oauth/start").parse(LupaAuthorizeOut)
             db = self.open_db()
             try:
                 state = db.query(LupaOAuthPending).one().state
             finally:
                 db.close()
             self.http.raw.get(
-                "/api/lupa/oauth/callback",
+                "/api/v1/lupa/oauth/callback",
                 params={"code": "auth-code", "state": state},
                 follow_redirects=False,
             )
@@ -76,10 +76,10 @@ class TestLupaMcpDb(AlbumTestCase):
 class TestLupaMcpAuthn(AlbumTestCase):
     def test_album_export_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("GET", "/api/lupa/status")
-        self.assert_requires_auth("POST", "/api/lupa/oauth/start")
-        self.assert_requires_auth("POST", "/api/lupa/babies/1/album/export")
-        self.assert_public("GET", "/api/lupa/oauth/client-metadata")
+        self.assert_requires_auth("GET", "/api/v1/lupa/status")
+        self.assert_requires_auth("POST", "/api/v1/lupa/oauth/start")
+        self.assert_requires_auth("POST", "/api/v1/lupa/babies/1/album/export")
+        self.assert_public("GET", "/api/v1/lupa/oauth/client-metadata")
 
 
 class TestLupaMcpAuthz(AlbumTestCase):
@@ -96,7 +96,7 @@ class TestLupaMcpAuthz(AlbumTestCase):
             assert baby_a is not None
             with self.other_family(email="lupa-b@example.com"):
                 self.assert_not_found(
-                    self.http, "GET", f"/api/lupa/babies/{baby_a}/album/photo-summary"
+                    self.http, "GET", f"/api/v1/lupa/babies/{baby_a}/album/photo-summary"
                 )
 
     def test_agent_care_cannot_read_album_summary(self, tmp_path, monkeypatch) -> None:
@@ -105,7 +105,7 @@ class TestLupaMcpAuthz(AlbumTestCase):
             assert baby_id is not None
             bearer = self.as_bearer_role("agent_care")
             self.assert_forbidden(
-                bearer, "GET", f"/api/lupa/babies/{baby_id}/album/photo-summary"
+                bearer, "GET", f"/api/v1/lupa/babies/{baby_id}/album/photo-summary"
             )
 
 
@@ -135,8 +135,8 @@ class TestLupaMcpApi(AlbumTestCase):
             row = LupaOAuthConnection(
                 user_id=user.id,
                 client_id="client-demo",
-                access_token_enc=crypto.seal("access-token"),
-                refresh_token_enc=crypto.seal("refresh-token"),
+                access_token_enc=seal("access-token"),
+                refresh_token_enc=seal("refresh-token"),
                 expires_at=datetime.now(UTC) + timedelta(hours=2),
             )
             db.add(row)
@@ -149,10 +149,10 @@ class TestLupaMcpApi(AlbumTestCase):
         from tummytime.config import get_settings
 
         get_settings.cache_clear()
-        sealed = crypto.seal("access-token-plain")
+        sealed = seal("access-token-plain")
         assert sealed != "access-token-plain"
-        assert crypto.open_sealed(sealed) == "access-token-plain"
-        assert crypto.open_sealed("not-a-token") is None
+        assert open_sealed(sealed) == "access-token-plain"
+        assert open_sealed("not-a-token") is None
 
     def test_unwrap_and_dig_helpers(self) -> None:
         assert _unwrap_tool_result(
@@ -170,7 +170,7 @@ class TestLupaMcpApi(AlbumTestCase):
 
     def test_lupa_status_disconnected(self, tmp_path, monkeypatch) -> None:
         self._setup_registered(tmp_path, monkeypatch)
-        body = self.http.get("/api/lupa/status").parse(LupaStatusOut)
+        body = self.http.get("/api/v1/lupa/status").parse(LupaStatusOut)
         assert body.connected is False
         assert body.oauth_available is True
         assert body.availability == "available"
@@ -186,47 +186,47 @@ class TestLupaMcpApi(AlbumTestCase):
                 "CORS_ORIGINS": "https://tummytime.example.com",
             },
         )
-        status = self.http.get("/api/lupa/status").parse(LupaStatusOut)
+        status = self.http.get("/api/v1/lupa/status").parse(LupaStatusOut)
         assert status.oauth_available is False
         assert status.availability == "tbd"
         assert status.public_base_url == "https://tummytime.example.com"
         assert status.connected is False
-        denied = self.http.post("/api/lupa/oauth/start", expect_status=503)
+        denied = self.http.post("/api/v1/lupa/oauth/start", expect_status=503)
         assert "tbd" in str(denied.parse(ErrorBody).detail).lower()
 
     def test_oauth_start_and_callback(self, tmp_path, monkeypatch) -> None:
         self._setup_registered(tmp_path, monkeypatch)
         with (
-            patch("tummytime.lupa_mcp.oauth.register_public_client", return_value="client-demo"),
-            patch("tummytime.lupa_mcp.oauth.exchange_code") as exchange,
+            patch("tummytime.integrations.lupa_mcp.oauth.register_public_client", return_value="client-demo"),
+            patch("tummytime.integrations.lupa_mcp.service.exchange_code") as exchange,
         ):
-            from tummytime.lupa_mcp.oauth import TokenBundle
+            from tummytime.integrations.lupa_mcp.oauth import TokenBundle
 
             exchange.return_value = TokenBundle(
                 access_token="access-1",
                 refresh_token="refresh-1",
                 expires_at=datetime.now(UTC) + timedelta(hours=1),
             )
-            body = self.http.post("/api/lupa/oauth/start").parse(LupaAuthorizeOut)
+            body = self.http.post("/api/v1/lupa/oauth/start").parse(LupaAuthorizeOut)
             assert "client_id=client-demo" in body.authorize_url
             assert "resource=https%3A%2F%2Fmcp.lupa.co.il%2Fmcp" in body.authorize_url
-            assert body.redirect_uri.endswith("/api/lupa/oauth/callback")
+            assert body.redirect_uri.endswith("/api/v1/lupa/oauth/callback")
             db = self.open_db()
             try:
                 state = db.query(LupaOAuthPending).one().state
             finally:
                 db.close()
             cb_raw = self.http.raw.get(
-                "/api/lupa/oauth/callback",
+                "/api/v1/lupa/oauth/callback",
                 params={"code": "auth-code", "state": state},
                 follow_redirects=False,
             )
-            cb = _HttpClient._response("GET", "/api/lupa/oauth/callback", cb_raw)
+            cb = _HttpClient._response("GET", "/api/v1/lupa/oauth/callback", cb_raw)
             _HttpClient._assert_status(cb, 302)
             assert "/settings?lupa=connected" in cb.headers["location"]
-        assert self.http.get("/api/lupa/status").parse(LupaStatusOut).connected is True
-        self.http.post("/api/lupa/oauth/disconnect")
-        assert self.http.get("/api/lupa/status").parse(LupaStatusOut).connected is False
+        assert self.http.get("/api/v1/lupa/status").parse(LupaStatusOut).connected is True
+        self.http.post("/api/v1/lupa/oauth/disconnect")
+        assert self.http.get("/api/v1/lupa/status").parse(LupaStatusOut).connected is False
 
     def test_oauth_start_public_https_falls_back_to_cimd_when_dcr_rejects_redirect(
         self, tmp_path, monkeypatch
@@ -253,10 +253,10 @@ class TestLupaMcpApi(AlbumTestCase):
                 "Lupa DCR failed (400)", request=dcr_response.request, response=dcr_response
             )
 
-        with patch("tummytime.lupa_mcp.oauth.register_public_client", side_effect=_dcr_rejected):
-            body = self.http.post("/api/lupa/oauth/start").parse(LupaAuthorizeOut)
-        assert body.redirect_uri == "https://app.example.com/api/lupa/oauth/callback"
-        meta_url = "https://app.example.com/api/lupa/oauth/client-metadata"
+        with patch("tummytime.integrations.lupa_mcp.oauth.register_public_client", side_effect=_dcr_rejected):
+            body = self.http.post("/api/v1/lupa/oauth/start").parse(LupaAuthorizeOut)
+        assert body.redirect_uri == "https://app.example.com/api/v1/lupa/oauth/callback"
+        meta_url = "https://app.example.com/api/v1/lupa/oauth/client-metadata"
         query = parse_qs(urlparse(body.authorize_url).query)
         assert query.get("client_id") == [meta_url]
         assert query.get("resource") == ["https://mcp.lupa.co.il/mcp"]
@@ -267,21 +267,21 @@ class TestLupaMcpApi(AlbumTestCase):
             assert pending.redirect_uri == body.redirect_uri
         finally:
             db.close()
-        meta = self.http.get("/api/lupa/oauth/client-metadata").json()
+        meta = self.http.get("/api/v1/lupa/oauth/client-metadata").json()
         assert meta["client_id"] == meta_url
         assert meta["redirect_uris"] == [body.redirect_uri]
         assert meta["token_endpoint_auth_method"] == "none"
 
     def test_album_export_requires_connection(self, tmp_path, monkeypatch) -> None:
         baby_id = self._setup_registered_with_baby(tmp_path, monkeypatch)
-        res = self.http.post(f"/api/lupa/babies/{baby_id}/album/export", expect_status=400)
+        res = self.http.post(f"/api/v1/lupa/babies/{baby_id}/album/export", expect_status=400)
         assert "not connected" in str(res.parse(ErrorBody).detail).lower()
 
     def test_album_export_rejects_below_photos_min(self, tmp_path, monkeypatch) -> None:
         baby_id = self._setup_registered_with_baby(tmp_path, monkeypatch)
         mid = (
             self.http.post(
-                f"/api/babies/{baby_id}/milestones",
+                f"/api/v1/babies/{baby_id}/milestones",
                 json=MilestoneCreate(
                     catalog_key="social_smile",
                     title="Social smile",
@@ -297,17 +297,17 @@ class TestLupaMcpApi(AlbumTestCase):
         )
         self._connect_lupa()
         with (
-            patch("tummytime.lupa_mcp.client.LupaMcpClient.initialize", return_value={}),
+            patch("tummytime.integrations.lupa_mcp.client.LupaMcpClient.initialize", return_value={}),
             patch(
-                "tummytime.lupa_mcp.client.LupaMcpClient.call_tool",
+                "tummytime.integrations.lupa_mcp.client.LupaMcpClient.call_tool",
                 side_effect=AssertionError("must not call MCP when under photos_min"),
             ),
             patch(
-                "tummytime.lupa_mcp.upload.upload_images",
+                "tummytime.integrations.lupa_mcp.service.upload_images",
                 side_effect=AssertionError("must not upload when under photos_min"),
             ),
         ):
-            res = self.http.post(f"/api/lupa/babies/{baby_id}/album/export", expect_status=400)
+            res = self.http.post(f"/api/v1/lupa/babies/{baby_id}/album/export", expect_status=400)
         detail = str(res.parse(ErrorBody).detail).lower()
         assert "at least 24" in detail
         assert "images" in detail
@@ -373,19 +373,19 @@ class TestLupaMcpApi(AlbumTestCase):
             return ("tick-1", UploadStats(uploaded=24))
 
         with (
-            patch("tummytime.lupa_mcp.client.LupaMcpClient.initialize", return_value={}),
+            patch("tummytime.integrations.lupa_mcp.client.LupaMcpClient.initialize", return_value={}),
             patch(
-                "tummytime.lupa_mcp.client.LupaMcpClient.call_tool",
+                "tummytime.integrations.lupa_mcp.client.LupaMcpClient.call_tool",
                 autospec=True,
                 side_effect=fake_call_tool,
             ),
             patch(
-                "tummytime.lupa_mcp.service.LupaMcpService._milestone_images",
+                "tummytime.integrations.lupa_mcp.service.LupaMcpService._milestone_images",
                 return_value=fake_images,
             ),
-            patch("tummytime.lupa_mcp.upload.upload_images", side_effect=fake_upload),
+            patch("tummytime.integrations.lupa_mcp.service.upload_images", side_effect=fake_upload),
         ):
-            data = self.http.post(f"/api/lupa/babies/{baby_id}/album/export").json()
+            data = self.http.post(f"/api/v1/lupa/babies/{baby_id}/album/export").json()
             assert data["ok"] is True
             assert data["album_id"] == "alb-1"
             assert data["uploaded"] == 24
@@ -396,9 +396,9 @@ class TestLupaMcpApi(AlbumTestCase):
 
     def test_resolve_client_id_loopback_uses_dcr(self) -> None:
         with patch(
-            "tummytime.lupa_mcp.oauth.register_public_client", return_value="mcp-loopback"
+            "tummytime.integrations.lupa_mcp.oauth.register_public_client", return_value="mcp-loopback"
         ) as reg:
-            cid = lupa_oauth.resolve_client_id("http://127.0.0.1:8088/api/lupa/oauth/callback")
+            cid = resolve_client_id("http://127.0.0.1:8088/api/v1/lupa/oauth/callback")
         assert cid == "mcp-loopback"
         reg.assert_called_once()
 
@@ -409,18 +409,18 @@ class TestLupaMcpApi(AlbumTestCase):
             request=httpx.Request("POST", "https://api.lupa.co.il/oauth/register"),
         )
         with patch(
-            "tummytime.lupa_mcp.oauth.register_public_client",
+            "tummytime.integrations.lupa_mcp.oauth.register_public_client",
             side_effect=httpx.HTTPStatusError(
                 "Lupa DCR failed (400)", request=dcr_response.request, response=dcr_response
             ),
         ):
-            cid = lupa_oauth.resolve_client_id("https://app.example.com/api/lupa/oauth/callback")
-        assert cid == "https://app.example.com/api/lupa/oauth/client-metadata"
+            cid = resolve_client_id("https://app.example.com/api/v1/lupa/oauth/callback")
+        assert cid == "https://app.example.com/api/v1/lupa/oauth/client-metadata"
 
     def test_resolve_client_id_public_https_uses_dcr_when_allowlisted(self) -> None:
         with patch(
-            "tummytime.lupa_mcp.oauth.register_public_client", return_value="mcp-allowlisted"
+            "tummytime.integrations.lupa_mcp.oauth.register_public_client", return_value="mcp-allowlisted"
         ) as reg:
-            cid = lupa_oauth.resolve_client_id("https://app.example.com/api/lupa/oauth/callback")
+            cid = resolve_client_id("https://app.example.com/api/v1/lupa/oauth/callback")
         assert cid == "mcp-allowlisted"
         reg.assert_called_once()

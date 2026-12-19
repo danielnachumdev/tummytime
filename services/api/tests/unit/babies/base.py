@@ -18,7 +18,7 @@ class BabiesTestCase(ApiTestCase):
         expect_status: int | None = 200,
     ) -> MeasurementOut:
         return self.http.post(
-            f"/api/babies/{baby_id}/measurements",
+            f"/api/v1/babies/{baby_id}/measurements",
             json=MeasurementCreate(
                 weight_kg=weight_kg,
                 height_cm=height_cm,

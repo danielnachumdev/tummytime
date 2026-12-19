@@ -2,12 +2,12 @@
 
 from sqlalchemy import select
 
-from tummytime.admin.account_access import set_user_app_admin
-from tummytime.db import database
-from tummytime.models import Family, FamilyMembership, Role, User
-from tummytime.reminder_engine import ensure_default_rules
-from tummytime.security import hash_password
-from tummytime.seed import rbac_seeder
+from tummytime.auth.security import hash_password
+from tummytime.db.models import Family, FamilyMembership, Role, User
+from tummytime.db.session import database
+from tummytime.seed.rbac_seeder import rbac_seeder
+from tummytime.services.admin.account_access import set_user_app_admin
+from tummytime.services.reminders.engine import ensure_default_rules
 
 
 class AdditionalFamilySeeder:

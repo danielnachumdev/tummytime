@@ -9,7 +9,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 logger = logging.getLogger("tummytime.access")
 
-_HEALTH_PATH = "/api/health"
+_HEALTH_PATHS = frozenset({"/api/health", "/api/v1/health"})
 
 
 class RequestLoggingMiddleware:
@@ -38,7 +38,7 @@ class RequestLoggingMiddleware:
             await self.app(scope, receive, send_logged)
         finally:
             duration_ms = (time.perf_counter() - started) * 1000.0
-            level = logging.DEBUG if path == _HEALTH_PATH else logging.INFO
+            level = logging.DEBUG if path in _HEALTH_PATHS else logging.INFO
             logger.log(
                 level,
                 "%s %s → %s %.1fms",

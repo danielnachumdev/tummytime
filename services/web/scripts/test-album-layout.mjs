@@ -30,7 +30,7 @@ function media(milestoneId, contentType, sortIndex = 0, includeInAlbum = true, d
     milestone_id: milestoneId,
     content_type: contentType,
     original_filename: `demo-${id}`,
-    content_url: `/api/babies/1/milestones/${milestoneId}/media/${id}/content`,
+    content_url: `/api/v1/babies/1/milestones/${milestoneId}/media/${id}/content`,
     taken_at: null,
     width: dims?.w ?? null,
     height: dims?.h ?? null,

@@ -321,7 +321,7 @@ def ensure_owner(client: ApiClient) -> dict[str, Any]:
     try:
         user = client.request(
             "POST",
-            "/api/auth/login",
+            "/api/v1/auth/login",
             {"email": OWNER_EMAIL, "password": OWNER_PASSWORD},
             ok=(200,),
         )
@@ -333,7 +333,7 @@ def ensure_owner(client: ApiClient) -> dict[str, Any]:
     try:
         user = client.request(
             "POST",
-            "/api/auth/register",
+            "/api/v1/auth/register",
             {
                 "email": OWNER_EMAIL,
                 "password": OWNER_PASSWORD,
@@ -359,7 +359,7 @@ def ensure_invitee(owner_client: ApiClient) -> dict[str, Any]:
     try:
         user = probe.request(
             "POST",
-            "/api/auth/login",
+            "/api/v1/auth/login",
             {"email": INVITEE_EMAIL, "password": INVITEE_PASSWORD},
             ok=(200,),
         )
@@ -368,15 +368,15 @@ def ensure_invitee(owner_client: ApiClient) -> dict[str, Any]:
     except SystemExit:
         pass
 
-    owner = owner_client.request("GET", "/api/auth/me")
+    owner = owner_client.request("GET", "/api/v1/auth/me")
     invite = owner_client.request(
-        "POST", "/api/admin/invites", {"family_id": owner["family_id"]}
+        "POST", "/api/v1/admin/invites", {"family_id": owner["family_id"]}
     )
     token = invite["token"]
     register_client = ApiClient(API)
     user = register_client.request(
         "POST",
-        "/api/auth/accept-invite",
+        "/api/v1/auth/accept-invite",
         {
             "token": token,
             "email": INVITEE_EMAIL,
@@ -389,7 +389,7 @@ def ensure_invitee(owner_client: ApiClient) -> dict[str, Any]:
 
 
 def ensure_babies(client: ApiClient) -> dict[str, int]:
-    existing = client.request("GET", "/api/babies")
+    existing = client.request("GET", "/api/v1/babies")
     by_name = {b["name"]: b for b in existing}
     out: dict[str, int] = {}
     for spec in DEMO_BABIES:
@@ -400,7 +400,7 @@ def ensure_babies(client: ApiClient) -> dict[str, int]:
         else:
             baby = client.request(
                 "POST",
-                "/api/babies",
+                "/api/v1/babies",
                 {
                     "name": name,
                     "birth_date": spec["birth_date"],
@@ -414,7 +414,7 @@ def ensure_babies(client: ApiClient) -> dict[str, int]:
 
 
 def ensure_events(client: ApiClient, baby_id: int) -> None:
-    events = client.request("GET", f"/api/babies/{baby_id}/events?limit=200")
+    events = client.request("GET", f"/api/v1/babies/{baby_id}/events?limit=200")
     notes_seen = {e.get("notes") for e in events}
     for spec in DEMO_EVENTS:
         if spec["notes"] in notes_seen:
@@ -426,12 +426,12 @@ def ensure_events(client: ApiClient, baby_id: int) -> None:
         }
         if spec.get("duration_seconds") is not None:
             body["duration_seconds"] = spec["duration_seconds"]
-        client.request("POST", f"/api/babies/{baby_id}/events", body)
+        client.request("POST", f"/api/v1/babies/{baby_id}/events", body)
         print(f"  + event {spec['kind']}")
 
 
 def ensure_measurements(client: ApiClient, baby_id: int) -> None:
-    rows = client.request("GET", f"/api/babies/{baby_id}/measurements")
+    rows = client.request("GET", f"/api/v1/babies/{baby_id}/measurements")
     notes_seen = {m.get("notes") for m in rows}
     for spec in DEMO_MEASUREMENTS:
         if spec["notes"] in notes_seen:
@@ -441,7 +441,7 @@ def ensure_measurements(client: ApiClient, baby_id: int) -> None:
         ).isoformat().replace("+00:00", "Z")
         client.request(
             "POST",
-            f"/api/babies/{baby_id}/measurements",
+            f"/api/v1/babies/{baby_id}/measurements",
             {
                 "recorded_at": recorded,
                 "weight_kg": spec["weight_kg"],
@@ -488,7 +488,7 @@ def _demo_jpeg(label: str, tone: tuple[int, int, int], variant: int = 0) -> byte
 
 def ensure_milestone(client: ApiClient, baby_id: int) -> int | None:
     """Back-compat single milestone; prefer ensure_album_milestones for photos."""
-    rows = client.request("GET", f"/api/babies/{baby_id}/milestones")
+    rows = client.request("GET", f"/api/v1/babies/{baby_id}/milestones")
     for m in rows:
         if m.get("catalog_key") == DEMO_MILESTONE["catalog_key"] or m.get(
             "notes"
@@ -498,7 +498,7 @@ def ensure_milestone(client: ApiClient, baby_id: int) -> int | None:
     achieved = TODAY - timedelta(days=int(DEMO_MILESTONE["achieved_days_ago"]))
     m = client.request(
         "POST",
-        f"/api/babies/{baby_id}/milestones",
+        f"/api/v1/babies/{baby_id}/milestones",
         {
             "title": DEMO_MILESTONE["title"],
             "catalog_key": DEMO_MILESTONE["catalog_key"],
@@ -512,7 +512,7 @@ def ensure_milestone(client: ApiClient, baby_id: int) -> int | None:
 
 def ensure_album_milestones(client: ApiClient, baby_id: int) -> list[int]:
     """Create several milestones and attach synthetic JPEGs for album preview/export."""
-    rows = client.request("GET", f"/api/babies/{baby_id}/milestones")
+    rows = client.request("GET", f"/api/v1/babies/{baby_id}/milestones")
     by_notes = {m.get("notes"): m for m in rows}
     ids: list[int] = []
     for spec in DEMO_ALBUM_MILESTONES:
@@ -531,7 +531,7 @@ def ensure_album_milestones(client: ApiClient, baby_id: int) -> list[int]:
                 body["kind"] = spec["kind"]
             if spec.get("catalog_key"):
                 body["catalog_key"] = spec["catalog_key"]
-            m = client.request("POST", f"/api/babies/{baby_id}/milestones", body)
+            m = client.request("POST", f"/api/v1/babies/{baby_id}/milestones", body)
             mid = int(m["id"])
             print(f"created album milestone → {mid} ({spec['title']})")
             existing = m
@@ -543,7 +543,7 @@ def ensure_album_milestones(client: ApiClient, baby_id: int) -> list[int]:
             jpeg = _demo_jpeg(str(spec["title"]), tuple(spec["tone"]), variant=i)
             client.upload(
                 "POST",
-                f"/api/babies/{baby_id}/milestones/{mid}/media",
+                f"/api/v1/babies/{baby_id}/milestones/{mid}/media",
                 field="file",
                 filename=f"demo-{mid}-{i + 1}.jpg",
                 content=jpeg,
@@ -555,14 +555,14 @@ def ensure_album_milestones(client: ApiClient, baby_id: int) -> list[int]:
 
 
 def ensure_track(client: ApiClient) -> int | None:
-    tracks = client.request("GET", "/api/tracks")
+    tracks = client.request("GET", "/api/v1/tracks")
     for t in tracks:
         if t.get("title") == DEMO_TRACK["title"]:
             print(f"track exists → {t['id']}")
             return int(t["id"])
     t = client.request(
         "POST",
-        "/api/tracks/external",
+        "/api/v1/tracks/external",
         {
             "title": DEMO_TRACK["title"],
             "external_url": DEMO_TRACK["external_url"],
@@ -574,11 +574,11 @@ def ensure_track(client: ApiClient) -> int | None:
 
 def ensure_admin_extras(client: ApiClient) -> None:
     """Second family, custom role, and pending invite for admin console shots."""
-    roles = client.request("GET", "/api/admin/roles")
+    roles = client.request("GET", "/api/v1/admin/roles")
     if not any(r["name"] == ADMIN_DEMO_ROLE for r in roles):
         client.request(
             "POST",
-            "/api/admin/roles",
+            "/api/v1/admin/roles",
             {
                 "name": ADMIN_DEMO_ROLE,
                 "description": "Fictional demo role: logs care, reads babies.",
@@ -587,24 +587,24 @@ def ensure_admin_extras(client: ApiClient) -> None:
         )
         print(f"created custom role {ADMIN_DEMO_ROLE}")
 
-    families = client.request("GET", "/api/admin/families")
+    families = client.request("GET", "/api/v1/admin/families")
     other = next((f for f in families if f["name"] == ADMIN_DEMO_FAMILY), None)
     if other is None:
         other = client.request(
-            "POST", "/api/admin/families", {"name": ADMIN_DEMO_FAMILY}
+            "POST", "/api/v1/admin/families", {"name": ADMIN_DEMO_FAMILY}
         )
         print(f"created family {ADMIN_DEMO_FAMILY}")
 
-    users = client.request("GET", "/api/admin/users")
+    users = client.request("GET", "/api/v1/admin/users")
     if not any(u["email"] == ADMIN_DEMO_SITTER_EMAIL for u in users):
         invite = client.request(
             "POST",
-            "/api/admin/invites",
+            "/api/v1/admin/invites",
             {"family_id": other["id"], "role": ADMIN_DEMO_ROLE},
         )
         ApiClient(API).request(
             "POST",
-            "/api/auth/accept-invite",
+            "/api/v1/auth/accept-invite",
             {
                 "token": invite["token"],
                 "email": ADMIN_DEMO_SITTER_EMAIL,
@@ -614,11 +614,11 @@ def ensure_admin_extras(client: ApiClient) -> None:
         )
         print(f"registered {ADMIN_DEMO_SITTER_EMAIL}")
 
-    invites = client.request("GET", "/api/admin/invites")
+    invites = client.request("GET", "/api/v1/admin/invites")
     if not any(i["email"] == ADMIN_DEMO_PENDING_EMAIL for i in invites):
         client.request(
             "POST",
-            "/api/admin/invites",
+            "/api/v1/admin/invites",
             {"family_id": other["id"], "email": ADMIN_DEMO_PENDING_EMAIL},
         )
         print(f"created pending invite for {ADMIN_DEMO_PENDING_EMAIL}")
@@ -628,7 +628,7 @@ def ensure_prefs_en_light(client: ApiClient) -> None:
     """Prefer English + light for predictable PR Proof screenshots."""
     client.request(
         "PATCH",
-        "/api/me/preferences",
+        "/api/v1/me/preferences",
         {"locale": "en", "theme": "light"},
     )
 
@@ -637,9 +637,9 @@ def main() -> None:
     if len(OWNER_PASSWORD) < 8 or len(INVITEE_PASSWORD) < 8:
         raise SystemExit("demo passwords must be at least 8 characters")
 
-    health = ApiClient(API).request("GET", "/api/health")
+    health = ApiClient(API).request("GET", "/api/v1/health")
     if health.get("status") != "ok":
-        raise SystemExit(f"unexpected /api/health: {health}")
+        raise SystemExit(f"unexpected /api/v1/health: {health}")
 
     client = ApiClient(API)
     owner = ensure_owner(client)
@@ -648,7 +648,7 @@ def main() -> None:
     # Re-establish owner session after invitee registration.
     client.request(
         "POST",
-        "/api/auth/login",
+        "/api/v1/auth/login",
         {"email": OWNER_EMAIL, "password": OWNER_PASSWORD},
     )
     ensure_prefs_en_light(client)

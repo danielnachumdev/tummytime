@@ -4,8 +4,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from tummytime.config import get_settings
-from tummytime.db import Base
-import tummytime.models  # noqa: F401
+from tummytime.db.models import Base
 
 config = context.config
 if config.config_file_name is not None:

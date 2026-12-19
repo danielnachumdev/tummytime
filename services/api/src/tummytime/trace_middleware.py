@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from tummytime.trace import TraceContext
+from .trace import TraceContext
 
 REQUEST_ID_HEADER = b"x-request-id"
 

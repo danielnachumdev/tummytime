@@ -9,14 +9,18 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from tests.unit.album.base import AlbumTestCase
-from tummytime.lupa.export import AlbumExportInput, AlbumExportMilestone, build_album_epb
-from tummytime.lupa.zip_crypto import DEFAULT_PASSWORD, verify_epb
+from tummytime.integrations.lupa.export import (
+    AlbumExportInput,
+    AlbumExportMilestone,
+    build_album_epb,
+)
+from tummytime.integrations.lupa.zip_crypto import DEFAULT_PASSWORD, verify_epb
 
 
 class TestLupaExportAuthn(AlbumTestCase):
     def test_export_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("GET", "/api/babies/1/album/export.epb")
+        self.assert_requires_auth("GET", "/api/v1/babies/1/album/export.epb")
 
 
 class TestLupaExportAuthz(AlbumTestCase):
@@ -32,14 +36,14 @@ class TestLupaExportAuthz(AlbumTestCase):
             baby_a = fam.baby_id
             assert baby_a is not None
             with self.other_family(email="epb-b@example.com"):
-                self.assert_not_found(self.http, "GET", f"/api/babies/{baby_a}/album/export.epb")
+                self.assert_not_found(self.http, "GET", f"/api/v1/babies/{baby_a}/album/export.epb")
 
     def test_agent_care_cannot_export(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch) as fam:
             baby_id = fam.baby_id
             assert baby_id is not None
             bearer = self.as_bearer_role("agent_care")
-            self.assert_forbidden(bearer, "GET", f"/api/babies/{baby_id}/album/export.epb")
+            self.assert_forbidden(bearer, "GET", f"/api/v1/babies/{baby_id}/album/export.epb")
 
 
 class TestLupaExportApi(AlbumTestCase):
@@ -109,9 +113,9 @@ class TestLupaExportApi(AlbumTestCase):
                 return path
 
             with patch(
-                "tummytime.album_export.strategies.epb_export.build_album_epb",
+                "tummytime.integrations.album_export.strategies.epb_export.build_album_epb",
                 side_effect=_fake_build,
             ):
-                res = self.http.get(f"/api/babies/{baby_id}/album/export.epb")
+                res = self.http.get(f"/api/v1/babies/{baby_id}/album/export.epb")
             assert "epb" in (res.headers.get("content-disposition") or "").lower()
             assert res.raw.content == b"EPB-FAKE-PACK"

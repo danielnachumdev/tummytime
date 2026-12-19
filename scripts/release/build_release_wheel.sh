@@ -44,7 +44,7 @@ def replace_once(path: pathlib.Path, pattern: str, replacement: str) -> None:
 
 replace_once(pathlib.Path("pyproject.toml"), r'^version = "[^"]+"', f'version = "{version}"')
 replace_once(
-    pathlib.Path("src/tummytime/__init__.py"),
+    pathlib.Path("src/tummytime/version.py"),
     r'^__version__ = "[^"]+"',
     f'__version__ = "{version}"',
 )

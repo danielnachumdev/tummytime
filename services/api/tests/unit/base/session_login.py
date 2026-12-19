@@ -6,7 +6,7 @@ from tests.shared.http import HttpClient
 
 
 class SessionLogin:
-    """POST /api/auth/login and assert success."""
+    """POST /api/v1/auth/login and assert success."""
 
     def login(
         self,
@@ -16,4 +16,4 @@ class SessionLogin:
         password: str,
     ) -> None:
         http = client if isinstance(client, HttpClient) else HttpClient(client)
-        http.post("/api/auth/login", json={"email": email, "password": password})
+        http.post("/api/v1/auth/login", json={"email": email, "password": password})

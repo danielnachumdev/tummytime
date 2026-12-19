@@ -17,18 +17,19 @@ from fastapi.testclient import TestClient
 
 from tests.shared.http import HttpClient
 from tests.unit.base import ApiTestCase
-from tummytime.api.version_routes import set_version_service_for_tests
-from tummytime.app_version import normalize_semver, read_version_file, resolve_app_version
+from tummytime.api.v1.version_routes import set_version_service_for_tests
 from tummytime.build_id import normalize_build_id, read_build_id_file, resolve_build_id
 from tummytime.build_middleware import BuildIdMiddleware
 from tummytime.config import get_settings
+from tummytime.gateways.version_check import GithubReleasesGateway
 from tummytime.logging_config import TraceIdFilter
 from tummytime.main import create_app
 from tummytime.schemas import HealthOut
+from tummytime.services.version_check.service import VersionCheckService, VersionStatus
+from tummytime.services.version_check.version_compare import is_newer, normalize_version
 from tummytime.trace import TraceContext
 from tummytime.trace_middleware import TraceContextMiddleware
-from tummytime.version_check import GithubReleasesGateway, VersionCheckService, VersionStatus
-from tummytime.version_check.version_compare import is_newer, normalize_version
+from tummytime.utils.app_version import normalize_semver, read_version_file, resolve_app_version
 
 _UUID_RE = re.compile(
     r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
@@ -39,36 +40,36 @@ _UUID_RE = re.compile(
 class TestSystemAuthn(ApiTestCase):
     def test_health_version_catalogs_public(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_public("GET", "/api/health")
-        self.assert_public("GET", "/api/version")
-        self.assert_public("GET", "/api/milestone-catalog")
-        self.assert_public("GET", "/api/memory-catalog")
-        self.assert_public("GET", "/api/push/vapid-public-key")
+        self.assert_public("GET", "/api/v1/health")
+        self.assert_public("GET", "/api/v1/version")
+        self.assert_public("GET", "/api/v1/milestone-catalog")
+        self.assert_public("GET", "/api/v1/memory-catalog")
+        self.assert_public("GET", "/api/v1/push/vapid-public-key")
 
     def test_me_optional_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_public("GET", "/api/auth/me")
-        self.assert_public("POST", "/api/auth/logout")
+        self.assert_public("GET", "/api/v1/auth/me")
+        self.assert_public("POST", "/api/v1/auth/logout")
 
 
 class TestLupaAuthn(ApiTestCase):
     def test_status_requires_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("GET", "/api/lupa/status")
+        self.assert_requires_auth("GET", "/api/v1/lupa/status")
 
     def test_client_metadata_public(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_public("GET", "/api/lupa/oauth/client-metadata")
+        self.assert_public("GET", "/api/v1/lupa/oauth/client-metadata")
 
 
 class TestMusicReminderAuthn(ApiTestCase):
     def test_reminders_and_tracks_require_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        self.assert_requires_auth("GET", "/api/reminders")
-        self.assert_requires_auth("POST", "/api/reminders", json={"kind": "feed_gap", "enabled": True})
+        self.assert_requires_auth("GET", "/api/v1/reminders")
+        self.assert_requires_auth("POST", "/api/v1/reminders", json={"kind": "feed_gap", "enabled": True})
         self.assert_requires_auth(
             "POST",
-            "/api/tracks/external",
+            "/api/v1/tracks/external",
             json={"title": "Lullaby", "external_url": "https://example.com/t"},
         )
 
@@ -80,32 +81,32 @@ class TestMusicReminderAuthz(ApiTestCase):
             self.assert_forbidden(
                 bearer,
                 "POST",
-                "/api/tracks/external",
+                "/api/v1/tracks/external",
                 json={"title": "Lullaby", "external_url": "https://example.com/t"},
             )
             self.assert_forbidden(
                 bearer,
                 "POST",
-                "/api/reminders",
+                "/api/v1/reminders",
                 json={"kind": "feed_gap", "enabled": True, "threshold_hours": 3},
             )
-            self.assert_forbidden(bearer, "PATCH", "/api/reminders/1", json={"enabled": False})
+            self.assert_forbidden(bearer, "PATCH", "/api/v1/reminders/1", json={"enabled": False})
 
     def test_agent_worker_cannot_manage_reminders_or_tokens(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch):
             bearer = self.as_bearer_role("agent_worker")
-            self.assert_forbidden(bearer, "GET", "/api/reminders")
-            self.assert_forbidden(bearer, "GET", "/api/tokens")
+            self.assert_forbidden(bearer, "GET", "/api/v1/reminders")
+            self.assert_forbidden(bearer, "GET", "/api/v1/tokens")
 
 
 class TestMusicDb(ApiTestCase):
     def test_external_track_persists(self, tmp_path, monkeypatch) -> None:
-        from tummytime.models import Track
+        from tummytime.db.models import Track
 
         with self.family_session(tmp_path, monkeypatch) as fam:
             assert fam.user.family_id is not None
             body = self.http.post(
-                "/api/tracks/external",
+                "/api/v1/tracks/external",
                 json={
                     "title": "Demo Lullaby",
                     "external_url": "https://example.com/track/demo",
@@ -117,12 +118,12 @@ class TestMusicDb(ApiTestCase):
 
 class TestReminderDb(ApiTestCase):
     def test_create_reminder_persists(self, tmp_path, monkeypatch) -> None:
-        from tummytime.models import ReminderRule
+        from tummytime.db.models import ReminderRule
 
         with self.family_session(tmp_path, monkeypatch) as fam:
             assert fam.user.family_id is not None
             body = self.http.post(
-                "/api/reminders",
+                "/api/v1/reminders",
                 json={"kind": "feed_gap", "enabled": True, "threshold_hours": 3},
             ).json()
             row = self.assert_row_exists(ReminderRule, id=body["id"])
@@ -132,9 +133,14 @@ class TestReminderDb(ApiTestCase):
 class TestSystemApi(ApiTestCase):
     def test_health_ok(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
-        body = self.http.get("/api/health").parse(HealthOut)
+        body = self.http.get("/api/v1/health").parse(HealthOut)
         assert body.status == "ok"
         assert body.version
+        alias = self.http.get("/api/health").parse(HealthOut)
+        assert alias.status == "ok"
+        alias_version = self.http.get("/api/version").json()
+        current_version = self.http.get("/api/v1/version").json()
+        assert alias_version == current_version
 
 
 class _StubVersionService:
@@ -163,7 +169,7 @@ class TestVersionApi:
             release_url="https://github.com/demo/tummytime/releases/tag/v0.2.0",
         )
         with _with_version_stub(status) as http:
-            assert http.get("/api/version").json() == {
+            assert http.get("/api/v1/version").json() == {
                 "version": "0.1.0",
                 "latest_version": "0.2.0",
                 "update_available": True,
@@ -178,7 +184,7 @@ class TestVersionApi:
             release_url=None,
         )
         with _with_version_stub(status) as http:
-            body = http.get("/api/version").json()
+            body = http.get("/api/v1/version").json()
             assert body["version"] == "0.1.0"
             assert body["update_available"] is False
             assert body["latest_version"] is None
@@ -214,7 +220,7 @@ class TestBuildIdApi:
         monkeypatch.setenv("TUMMYTIME_BUILD_ID", "deadbeefcafebabe")
         get_settings.cache_clear()
         http = HttpClient(TestClient(create_app()))
-        res = http.get("/api/health")
+        res = http.get("/api/v1/health")
         assert res.headers["X-Tummytime-Build"] == "deadbeefcafebabe"
         assert res.parse(HealthOut).build_id == "deadbeefcafebabe"
 
@@ -222,7 +228,7 @@ class TestBuildIdApi:
         monkeypatch.delenv("TUMMYTIME_BUILD_ID", raising=False)
         get_settings.cache_clear()
         http = HttpClient(TestClient(create_app()))
-        res = http.get("/api/health")
+        res = http.get("/api/v1/health")
         assert "X-Tummytime-Build" not in res.headers
         assert res.parse(HealthOut).build_id is None
 
@@ -240,7 +246,7 @@ class TestBuildIdApi:
 class TestTraceApi:
     def test_health_response_includes_request_id(self) -> None:
         http = HttpClient(TestClient(create_app()))
-        res = http.get("/api/health")
+        res = http.get("/api/v1/health")
         tid = res.headers.get("x-request-id")
         assert tid is not None
         assert _UUID_RE.match(tid)
@@ -346,7 +352,7 @@ class TestAppVersionApi:
         monkeypatch.setenv("TUMMYTIME_BUILD_ID", "a08fbef07353666380317a35f81b7212390cd0b1")
         get_settings.cache_clear()
         client = TestClient(create_app())
-        body = client.get("/api/health").json()
+        body = client.get("/api/v1/health").json()
         assert body["version"] == "0.1.29"
         assert body["build_id"] == "a08fbef07353666380317a35f81b7212390cd0b1"
 
@@ -423,13 +429,13 @@ class TestRequestLoggingApi(ApiTestCase):
 
         self.boot_client(tmp_path, monkeypatch)
         with patch("tummytime.request_logging_middleware.logger") as access_log:
-            self.http.get("/api/milestone-catalog", expect_status=200)
+            self.http.get("/api/v1/milestone-catalog", expect_status=200)
         assert access_log.log.called
         args = access_log.log.call_args[0]
         # logger.log(level, "%s %s → %s %.1fms", method, path, status, duration)
         assert args[1] == "%s %s → %s %.1fms"
         assert args[2] == "GET"
-        assert args[3] == "/api/milestone-catalog"
+        assert args[3] == "/api/v1/milestone-catalog"
         assert args[4] == 200
 
 

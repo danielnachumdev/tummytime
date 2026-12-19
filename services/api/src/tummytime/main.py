@@ -8,34 +8,20 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from tummytime.api import (
-    admin_routes,
-    auth_routes,
-    baby_routes,
-    growth_routes,
-    lupa_routes,
-    music_routes,
-    push_routes,
-    reminder_routes,
-    routine_routes,
-    version_routes,
-)
-from tummytime.api.album_shares import album_share_routes
-from tummytime.api.tokens import token_routes
-from tummytime.build_middleware import BuildIdMiddleware, build_id_from_settings
-from tummytime.care_nudges import evaluate_care_nudges
-from tummytime.config import get_settings
-from tummytime.db import database
-from tummytime.exception_handlers import register_exception_handlers
-from tummytime.logging_config import configure_logging
-from tummytime.reminder_engine import evaluate_reminders
-from tummytime.request_logging_middleware import RequestLoggingMiddleware
-from tummytime.routine_seed import seed_routine_items
-from tummytime.schemas import HealthOut
-from tummytime.seed import rbac_seeder
-from tummytime.tips_seed import seed_tips
-from tummytime.trace import TraceContext
-from tummytime.trace_middleware import TraceContextMiddleware
+from .api.router import router as api_router
+from .build_middleware import BuildIdMiddleware, build_id_from_settings
+from .config import get_settings
+from .db.session import database
+from .exception_handlers import register_exception_handlers
+from .logging_config import configure_logging
+from .request_logging_middleware import RequestLoggingMiddleware
+from .seed.rbac_seeder import rbac_seeder
+from .seed.routine_seed import seed_routine_items
+from .seed.tips_seed import seed_tips
+from .services.care_nudges import evaluate_care_nudges
+from .services.reminders.engine import evaluate_reminders
+from .trace import TraceContext
+from .trace_middleware import TraceContextMiddleware
 
 logger = logging.getLogger(__name__)
 
@@ -110,27 +96,7 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestLoggingMiddleware)
     app.add_middleware(TraceContextMiddleware)
     register_exception_handlers(app)
-
-    @app.get("/api/health", response_model=HealthOut)
-    def health() -> HealthOut:
-        return HealthOut(
-            status="ok",
-            version=get_settings().running_version,
-            build_id=build_id or None,
-        )
-
-    app.include_router(auth_routes.router)
-    app.include_router(admin_routes.router)
-    app.include_router(baby_routes.router)
-    app.include_router(growth_routes.router)
-    app.include_router(lupa_routes.router)
-    app.include_router(routine_routes.router)
-    app.include_router(reminder_routes.router)
-    app.include_router(push_routes.router)
-    app.include_router(music_routes.router)
-    app.include_router(token_routes.router)
-    app.include_router(album_share_routes.router)
-    app.include_router(version_routes.router)
+    app.include_router(api_router)
     return app
 
 
