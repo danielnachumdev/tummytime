@@ -1,0 +1,10 @@
+export type PanelId = 'push' | 'care-nudges' | 'reminders' | 'lupa' | 'account'
+
+export const PANEL_IDS: PanelId[] = ['push', 'care-nudges', 'reminders', 'lupa', 'account']
+
+export function panelFromHash(hash: string): PanelId | null {
+  const id = decodeURIComponent(hash.replace(/^#/, ''))
+  // Legacy #access deep link opened the family/admin section; now account.
+  if (id === 'access') return 'account'
+  return PANEL_IDS.includes(id as PanelId) ? (id as PanelId) : null
+}

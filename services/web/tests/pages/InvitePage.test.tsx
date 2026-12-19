@@ -1,0 +1,58 @@
+import { fireEvent, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { InvitePage } from '../../src/pages/InvitePage'
+import { renderPage } from '../helpers/render'
+import { jsonResponse } from '../helpers/fetchMock'
+import { stubFamilyApi } from '../helpers/apiRouter'
+import { demoUser } from '../helpers/fixtures'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('InvitePage', () => {
+  it('accepts a bound invite', async () => {
+    stubFamilyApi({
+      override: (url, init) => {
+        if (url === '/api/v1/auth/accept-invite' && init?.method === 'POST') return jsonResponse(demoUser)
+        return undefined
+      },
+    })
+    renderPage('/invite/demo-token', '/invite/:token', <InvitePage />, { withBabies: false })
+    expect(await screen.findByRole('heading', { name: 'Join family' })).toBeTruthy()
+    fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Parent Two' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Join family' }))
+    expect(await screen.findByText('Home stub')).toBeTruthy()
+  })
+
+  it('shows an invalid invite error', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url.startsWith('/api/v1/auth/invites/')) {
+          return jsonResponse({ detail: 'Expired' }, { status: 404, statusText: 'Not Found' })
+        }
+        return undefined
+      },
+    })
+    renderPage('/invite/bad', '/invite/:token', <InvitePage />, { withBabies: false })
+    expect(await screen.findByText('Expired')).toBeTruthy()
+  })
+
+  it('shows a submit error after a valid preview', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/auth/accept-invite') {
+          return jsonResponse({ detail: 'Could not join' }, { status: 400, statusText: 'Bad Request' })
+        }
+        return undefined
+      },
+    })
+    renderPage('/invite/demo-token', '/invite/:token', <InvitePage />, { withBabies: false })
+    await screen.findByLabelText('Your name')
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Parent Two' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Join family' }))
+    expect(await screen.findByText('Could not join')).toBeTruthy()
+  })
+})

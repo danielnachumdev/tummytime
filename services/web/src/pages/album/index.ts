@@ -1,0 +1,1 @@
+export { BabyAlbumPage } from './BabyAlbumPage'

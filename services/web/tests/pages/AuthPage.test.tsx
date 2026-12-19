@@ -1,0 +1,94 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AuthPage } from '../../src/pages/AuthPage'
+import { renderPage } from '../helpers/render'
+import { jsonResponse } from '../helpers/fetchMock'
+import { stubFamilyApi } from '../helpers/apiRouter'
+import { demoUser } from '../helpers/fixtures'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('AuthPage', () => {
+  it('logs in and navigates home', async () => {
+    stubFamilyApi({
+      override: (url, init) => {
+        if (url === '/api/v1/auth/login' && init?.method === 'POST') return jsonResponse(demoUser)
+        return undefined
+      },
+    })
+    renderPage('/login', '/login', <AuthPage mode="login" />, { withBabies: false })
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'parent@example.com' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    expect(await screen.findByText('Home stub')).toBeTruthy()
+  })
+
+  it('shows an error when login fails', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/auth/login') {
+          return jsonResponse({ detail: 'Invalid credentials' }, { status: 401, statusText: 'Unauthorized' })
+        }
+        return undefined
+      },
+    })
+    renderPage('/login', '/login', <AuthPage mode="login" />, { withBabies: false })
+    await screen.findByRole('heading', { name: 'Welcome back' })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'parent@example.com' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    expect(await screen.findByText('Invalid credentials')).toBeTruthy()
+  })
+
+  it('registers when signup is open and blocks closed registration', async () => {
+    stubFamilyApi()
+    const { unmount } = renderPage('/register', '/register', <AuthPage mode="register" />, {
+      withBabies: false,
+    })
+    expect(await screen.findByRole('heading', { name: 'Create family' })).toBeTruthy()
+    fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Parent One' } })
+    fireEvent.change(screen.getByLabelText('Family name'), { target: { value: 'Demo Family' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'parent@example.com' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create family' }))
+    expect(await screen.findByText('Home stub')).toBeTruthy()
+    unmount()
+
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/auth/registration-open') return jsonResponse({ open: false })
+        return undefined
+      },
+    })
+    renderPage('/register', '/register', <AuthPage mode="register" />, { withBabies: false })
+    expect(await screen.findByRole('heading', { name: 'Invite only' })).toBeTruthy()
+    expect(screen.queryByLabelText('Email')).toBeNull()
+  })
+
+  it('hides the register link when signup is closed on login', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/auth/registration-open') return jsonResponse({ open: false })
+        return undefined
+      },
+    })
+    renderPage('/login', '/login', <AuthPage mode="login" />, { withBabies: false })
+    expect(await screen.findByText(/invite link/i)).toBeTruthy()
+  })
+
+  it('fails closed if registration status cannot load', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/auth/registration-open') {
+          return jsonResponse({ detail: 'down' }, { status: 500, statusText: 'Error' })
+        }
+        return undefined
+      },
+    })
+    renderPage('/register', '/register', <AuthPage mode="register" />, { withBabies: false })
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Invite only' })).toBeTruthy())
+  })
+})

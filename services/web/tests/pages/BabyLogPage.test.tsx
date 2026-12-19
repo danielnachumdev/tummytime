@@ -1,0 +1,54 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { BabyLogPage } from '../../src/pages/log/BabyLogPage'
+import { renderPage } from '../helpers/render'
+import { jsonResponse } from '../helpers/fetchMock'
+import { stubFamilyApi } from '../helpers/apiRouter'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('BabyLogPage', () => {
+  it('loads the log, quick-logs, and shows the diary', async () => {
+    stubFamilyApi()
+    renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+    expect(await screen.findByRole('heading', { name: 'Log' })).toBeTruthy()
+    expect(screen.getByText('Demo Baby')).toBeTruthy()
+    expect(await screen.findByText(/by Parent One/)).toBeTruthy()
+    expect(screen.getByRole('list', { name: 'Today' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Poop/ }))
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Log' })).toBeTruthy())
+  })
+
+  it('deletes a diary event after confirmation', async () => {
+    stubFamilyApi()
+    renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+    await screen.findByText(/by Parent One/)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(dialog.querySelector('.btn-danger') as HTMLButtonElement)
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Log' })).toBeTruthy())
+  })
+
+  it('shows a load error', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/babies/7') {
+          return jsonResponse({ detail: 'Baby missing' }, { status: 404, statusText: 'Not Found' })
+        }
+        return undefined
+      },
+    })
+    renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+    expect(await screen.findByText('Baby missing')).toBeTruthy()
+  })
+
+  it('switches the stats window', async () => {
+    stubFamilyApi()
+    renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+    await screen.findByRole('heading', { name: 'Log' })
+    fireEvent.click(screen.getByRole('radio', { name: /7/ }))
+    expect(screen.getByRole('button', { name: 'Export CSV' })).toBeTruthy()
+  })
+})

@@ -13,7 +13,7 @@ import { LabeledSwitch } from '../components/Switch'
 import { useToast } from '../components/Toast'
 import { formatDate, parseApiDate } from '../lib/format'
 import { tokenRoleDescription } from '../lib/tokenRoles'
-import { useConfirmDialog } from '../lib/useConfirmDialog'
+import { useConfirmDialog } from '../hooks/useConfirmDialog'
 
 export function TokensPage() {
   const { t, i18n } = useTranslation()

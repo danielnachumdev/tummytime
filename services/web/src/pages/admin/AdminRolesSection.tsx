@@ -6,9 +6,9 @@ import { Button } from '../../components/Button'
 import { TextField } from '../../components/Field'
 import { List, ListRow } from '../../components/List'
 import { Section } from '../../components/Section'
-import { useConfirmDialog } from '../../lib/useConfirmDialog'
+import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 import { permissionLabel, roleDescription, roleLabel } from './adminLabels'
-import type { AdminSectionProps } from './useAdminConsole'
+import type { AdminSectionProps } from '../../hooks/useAdminConsole'
 import './AdminRolesSection.css'
 
 export function AdminRolesSection({ data, busy, run }: AdminSectionProps) {

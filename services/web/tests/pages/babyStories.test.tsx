@@ -1,0 +1,116 @@
+import { fireEvent, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { BabyFirstsPage } from '../../src/pages/BabyFirstsPage'
+import { BabyGrowthStoryPage } from '../../src/pages/BabyGrowthStoryPage'
+import { BabyRoutinePage } from '../../src/pages/BabyRoutinePage'
+import { BabyWeekSheetPage } from '../../src/pages/BabyWeekSheetPage'
+import { BabyWrappedPage } from '../../src/pages/wrapped/BabyWrappedPage'
+import { StoryReel } from '../../src/components/StoryReel'
+import { render } from '@testing-library/react'
+import { renderPage } from '../helpers/render'
+import { jsonResponse } from '../helpers/fetchMock'
+import { stubFamilyApi } from '../helpers/apiRouter'
+import { demoEvent, wrappedReport } from '../helpers/fixtures'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('baby story pages', () => {
+  it('renders the firsts reel when a milestone exists', async () => {
+    stubFamilyApi()
+    renderPage('/babies/7/firsts', '/babies/:babyId/firsts', <BabyFirstsPage />)
+    expect(await screen.findByRole('heading', { name: 'Firsts reel' })).toBeTruthy()
+    expect(screen.getByText('First smile')).toBeTruthy()
+  })
+
+  it('shows empty firsts and a load error', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url.includes('/milestones')) return jsonResponse([])
+        return undefined
+      },
+    })
+    const { unmount } = renderPage('/babies/7/firsts', '/babies/:babyId/firsts', <BabyFirstsPage />)
+    expect(await screen.findByText('No firsts yet')).toBeTruthy()
+    unmount()
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/babies/7') {
+          return jsonResponse({ detail: 'Firsts down' }, { status: 404, statusText: 'Not Found' })
+        }
+        return undefined
+      },
+    })
+    renderPage('/babies/7/firsts', '/babies/:babyId/firsts', <BabyFirstsPage />)
+    expect(await screen.findByText('Firsts down')).toBeTruthy()
+  })
+
+  it('renders growth story cards and an empty state', async () => {
+    stubFamilyApi()
+    const { unmount } = renderPage('/babies/7/growth-story', '/babies/:babyId/growth-story', <BabyGrowthStoryPage />)
+    expect(await screen.findByRole('heading', { name: 'How you’ve grown' })).toBeTruthy()
+    unmount()
+    stubFamilyApi({
+      override: (url) => {
+        if (url.includes('/measurements')) return jsonResponse([])
+        return undefined
+      },
+    })
+    renderPage('/babies/7/growth-story', '/babies/:babyId/growth-story', <BabyGrowthStoryPage />)
+    expect(await screen.findByText('Not enough measurements yet')).toBeTruthy()
+  })
+
+  it('renders the week sheet and prints it', async () => {
+    const print = vi.fn()
+    vi.stubGlobal('print', print)
+    window.print = print
+    stubFamilyApi({
+      override: (url) => {
+        if (url.includes('/events')) return jsonResponse([demoEvent])
+        return undefined
+      },
+    })
+    renderPage('/babies/7/week', '/babies/:babyId/week', <BabyWeekSheetPage />)
+    expect(await screen.findByRole('heading', { name: 'Last 7 days' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Print' }))
+    expect(print).toHaveBeenCalled()
+  })
+
+  it('checks a routine item and expands detail', async () => {
+    stubFamilyApi()
+    renderPage('/babies/7/routine', '/babies/:babyId/routine', <BabyRoutinePage />)
+    expect(await screen.findByRole('heading', { name: 'Today’s plan' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Show how-to' }))
+    expect(screen.getByText('Lie on a firm surface for a short invented session.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('checkbox'))
+    expect(await screen.findByRole('checkbox')).toHaveProperty('checked', true)
+  })
+
+  it('renders wrapped slides and an empty wrapped state', async () => {
+    stubFamilyApi()
+    const { unmount } = renderPage('/babies/7/wrapped', '/babies/:babyId/wrapped', <BabyWrappedPage />)
+    expect(await screen.findByRole('heading', { name: 'Tummytime Wrapped' })).toBeTruthy()
+    unmount()
+    stubFamilyApi({
+      override: (url) => {
+        if (url.includes('/wrapped')) return jsonResponse(wrappedReport({ enough_data: false, total_events: 0 }))
+        return undefined
+      },
+    })
+    renderPage('/babies/7/wrapped', '/babies/:babyId/wrapped', <BabyWrappedPage />)
+    expect(await screen.findByText('Not enough logs yet')).toBeTruthy()
+  })
+
+  it('navigates a story reel with keyboard and screen-reader controls', () => {
+    const onIndexChange = vi.fn()
+    render(
+      <StoryReel count={3} index={0} onIndexChange={onIndexChange} label="Demo reel" disableAutoAdvance>
+        <p>Slide body</p>
+      </StoryReel>,
+    )
+    fireEvent.keyDown(screen.getByRole('region', { name: 'Demo reel' }), { key: 'ArrowRight' })
+    expect(onIndexChange).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }))
+  })
+})

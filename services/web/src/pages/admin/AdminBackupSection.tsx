@@ -7,7 +7,7 @@ import { Button } from '../../components/Button'
 import { Notice, errorMessage } from '../../components/Feedback'
 import { Section } from '../../components/Section'
 import { useToast } from '../../components/Toast'
-import { useConfirmDialog } from '../../lib/useConfirmDialog'
+import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 import './AdminBackupSection.css'
 
 type Props = {

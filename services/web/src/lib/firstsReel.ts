@@ -1,4 +1,4 @@
-import { mediaPreviewUrl } from '../api'
+import { mediaPreviewUrl } from './mediaPreview'
 
 /** Achieved milestones only, chronological firsts reel. */
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { usePageTitle } from '../lib/usePageTitle'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { Brand } from './Brand'
 import { LanguageToggle } from './LanguageToggle'
 import './AuthShell.css'

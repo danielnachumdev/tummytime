@@ -11,7 +11,7 @@ import { AdminFamiliesSection } from './admin/AdminFamiliesSection'
 import { AdminInvitesSection } from './admin/AdminInvitesSection'
 import { AdminRolesSection } from './admin/AdminRolesSection'
 import { AdminUsersSection } from './admin/AdminUsersSection'
-import { useAdminConsole } from './admin/useAdminConsole'
+import { useAdminConsole } from '../hooks/useAdminConsole'
 import './AdminAccessPage.css'
 
 const TABS = ['users', 'roles', 'families', 'invites', 'backup'] as const

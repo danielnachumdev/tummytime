@@ -9,9 +9,9 @@ import { EmptyState } from '../../components/Feedback'
 import { List, ListRow } from '../../components/List'
 import { Section } from '../../components/Section'
 import { formatDate, parseApiDate } from '../../lib/format'
-import { useConfirmDialog } from '../../lib/useConfirmDialog'
+import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 import { membershipRoles, roleLabel } from './adminLabels'
-import type { AdminSectionProps } from './useAdminConsole'
+import type { AdminSectionProps } from '../../hooks/useAdminConsole'
 import './AdminInvitesSection.css'
 
 const STATUS_TONE: Record<AdminInvite['status'], string | undefined> = {

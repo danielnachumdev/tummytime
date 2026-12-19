@@ -1,0 +1,59 @@
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { useQuickLog } from '../../src/hooks/useQuickLog'
+import { AppProviders } from '../helpers/render'
+import { jsonResponse, stubFetch } from '../helpers/fetchMock'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('useQuickLog', () => {
+  it('creates a care event and offers undo', async () => {
+    const onChange = vi.fn()
+    stubFetch((_url, init) => {
+      if (init?.method === 'DELETE') return jsonResponse({ status: 'deleted' })
+      return jsonResponse({
+        id: 11,
+        baby_id: 7,
+        kind: 'pee',
+        recorded_at: '2026-03-15T10:00:00Z',
+        duration_seconds: null,
+        notes: null,
+        reporter_user_id: 1,
+        reporter_display_name: 'Parent One',
+      })
+    })
+    const { result } = renderHook(() => useQuickLog(7, onChange), { wrapper: AppProviders })
+    await act(async () => {
+      await result.current.log('pee')
+    })
+    expect(onChange).toHaveBeenCalled()
+    expect(result.current.busyKind).toBeNull()
+    await waitFor(() => {
+      expect(document.querySelector('.toast-action')).toBeTruthy()
+    })
+    await act(async () => {
+      document.querySelector<HTMLButtonElement>('.toast-action')?.click()
+    })
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(2))
+  })
+
+  it('starts the shared timer for tummy time and no-ops without a baby', async () => {
+    const startTimer = vi.fn(async () => {})
+    const { result, rerender } = renderHook(
+      ({ babyId }) => useQuickLog(babyId, vi.fn(), startTimer),
+      { wrapper: AppProviders, initialProps: { babyId: 7 as number | null } },
+    )
+    await act(async () => {
+      await result.current.log('tummytime')
+    })
+    expect(startTimer).toHaveBeenCalled()
+
+    rerender({ babyId: null })
+    await act(async () => {
+      await result.current.log('pee')
+    })
+    expect(startTimer).toHaveBeenCalledTimes(1)
+  })
+})

@@ -1,0 +1,57 @@
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { WrappedSlideBody } from '../../src/pages/wrapped/WrappedSlideBody'
+import { wrappedReport } from '../helpers/fixtures'
+import type { WrappedSlideKind } from '../../src/lib/wrappedSlides'
+
+const report = wrappedReport({ media_count: 2, milestones: [
+  { id: 1, title: 'First smile', achieved_at: '2026-04-01', image_url: '/media/demo-smile.jpg' },
+  { id: 2, title: 'First wave', achieved_at: '2026-05-01', image_url: null },
+] })
+
+function show(kind: WrappedSlideKind, data = report) {
+  return render(<WrappedSlideBody slide={{ kind }} report={data} lang="en" />)
+}
+
+describe('WrappedSlideBody', () => {
+  it('renders intro, totals, care, and busiest-day slides', () => {
+    const { unmount } = show('intro')
+    expect(screen.getByRole('heading', { name: 'Demo Baby’s year' })).toBeTruthy()
+    unmount()
+    const totals = show('totals')
+    expect(screen.getByText('20')).toBeTruthy()
+    totals.unmount()
+    const care = show('feedsDiapers')
+    expect(screen.getByRole('heading', { name: 'What you logged most' })).toBeTruthy()
+    care.unmount()
+    show('busiestDay')
+    expect(screen.getByText('5')).toBeTruthy()
+  })
+
+  it('renders night, reporters, milestones, growth, and closing slides', () => {
+    const night = show('nightShift')
+    expect(screen.getByText('3')).toBeTruthy()
+    night.unmount()
+    const reporters = show('reporters')
+    expect(screen.getByText('Parent One')).toBeTruthy()
+    expect(screen.getByText('Parent Two')).toBeTruthy()
+    reporters.unmount()
+    const milestones = show('milestones')
+    expect(screen.getByText('First smile')).toBeTruthy()
+    expect(screen.getByText('No photo yet')).toBeTruthy()
+    milestones.unmount()
+    const growth = show('growth')
+    expect(screen.getByRole('heading', { name: 'From here to there' })).toBeTruthy()
+    growth.unmount()
+    show('closing')
+    expect(screen.getByRole('heading', { name: 'Here’s to Demo Baby' })).toBeTruthy()
+  })
+
+  it('shows the not-enough hint and skips empty growth', () => {
+    const empty = show('intro', wrappedReport({ enough_data: false }))
+    expect(screen.getByText('Keep logging — Wrapped fills in as your diary grows.')).toBeTruthy()
+    empty.unmount()
+    const { container } = show('growth', wrappedReport({ growth: null }))
+    expect(container.textContent).toBe('')
+  })
+})

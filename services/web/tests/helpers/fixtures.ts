@@ -1,0 +1,290 @@
+import type {
+  AdminFamily,
+  AdminInvite,
+  AdminRole,
+  AdminUser,
+  ApiToken,
+  Baby,
+  CareEvent,
+  CareStats,
+  CatalogMilestone,
+  Measurement,
+  Milestone,
+  Permission,
+  ReminderRule,
+  RoutineToday,
+  Tip,
+  TokenRole,
+  Track,
+  User,
+  WrappedReport,
+} from '../../src/api'
+
+export const demoUser: User = {
+  id: 1,
+  email: 'parent@example.com',
+  display_name: 'Parent One',
+  family_id: 1,
+  family_name: 'Demo Family',
+  role: 'parent',
+  preferences: {},
+  permissions: ['tokens:manage'],
+  is_app_admin: false,
+}
+
+export const adminUser: User = {
+  ...demoUser,
+  id: 9,
+  email: 'admin@example.com',
+  display_name: 'Admin One',
+  permissions: ['tokens:manage', 'app:admin'],
+  is_app_admin: true,
+}
+
+export const demoBaby: Baby = {
+  id: 7,
+  family_id: 1,
+  name: 'Demo Baby',
+  birth_date: '2026-01-15',
+  sex: 'female',
+  birth_weight_kg: 3.2,
+  birth_height_cm: 50,
+  notes: null,
+  active: true,
+  age_days: 40,
+  avatar_url: null,
+}
+
+export const siblingBaby: Baby = {
+  ...demoBaby,
+  id: 8,
+  name: 'Sibling Baby',
+  sex: 'male',
+}
+
+export const emptyStats: CareStats = {
+  window: 'today',
+  counts: {},
+  last_by_kind: {},
+  hours_since: {},
+}
+
+export const demoEvent: CareEvent = {
+  id: 11,
+  baby_id: 7,
+  kind: 'pee',
+  recorded_at: new Date().toISOString(),
+  duration_seconds: null,
+  notes: 'Demo note',
+  reporter_user_id: 1,
+  reporter_display_name: 'Parent One',
+}
+
+export const demoTip: Tip = {
+  id: 3,
+  key: 'tummy-demo',
+  days_from: 0,
+  days_to: 90,
+  title: 'Demo tummy tip',
+  body: 'A short invented tip for tests.',
+}
+
+export const demoMeasurement: Measurement = {
+  id: 4,
+  baby_id: 7,
+  recorded_at: '2026-02-20T09:00:00Z',
+  weight_kg: 4.1,
+  height_cm: 54,
+  notes: 'Demo visit',
+  weight_percentile: 40,
+  height_percentile: 45,
+}
+
+export const demoMilestone: Milestone = {
+  id: 21,
+  baby_id: 7,
+  kind: 'developmental',
+  catalog_key: 'first_smile',
+  title: 'First smile',
+  achieved_at: '2026-02-10',
+  notes: 'Demo milestone',
+  album_layout: null,
+  media: [
+    {
+      id: 31,
+      milestone_id: 21,
+      content_type: 'image/jpeg',
+      original_filename: 'demo-smile.jpg',
+      content_url: '/media/demo-smile.jpg',
+      thumb_url: '/media/demo-smile-thumb.jpg',
+      taken_at: '2026-02-10T12:00:00Z',
+      width: 800,
+      height: 1000,
+      sort_index: 0,
+      include_in_album: true,
+      created_at: '2026-02-10T12:00:00Z',
+    },
+  ],
+}
+
+export const catalogRow: CatalogMilestone = {
+  key: 'first_smile',
+  category: 'social',
+  title_en: 'First smile',
+  title_he: 'חיוך ראשון',
+  typical_days_from: 30,
+  typical_days_to: 90,
+}
+
+export const demoTrack: Track = {
+  id: 5,
+  family_id: 1,
+  title: 'Demo lullaby',
+  source: 'external',
+  external_url: 'https://www.youtube.com/watch?v=9PhtxqKLvVc',
+  content_type: null,
+  play_url: null,
+}
+
+export const demoToken: ApiToken = {
+  id: 12,
+  name: 'Demo agent',
+  role_id: 2,
+  role_name: 'agent_readonly',
+  created_at: '2026-03-01T00:00:00Z',
+  last_used_at: null,
+  revoked_at: null,
+}
+
+export const demoTokenRole: TokenRole = {
+  id: 2,
+  name: 'agent_readonly',
+  description: 'Read-only demo role',
+}
+
+export const demoReminder: ReminderRule = {
+  id: 6,
+  family_id: 1,
+  baby_id: 7,
+  kind: 'feed_gap',
+  enabled: true,
+  threshold_hours: 3,
+  cadence_days: null,
+  quiet_hours_start: null,
+  quiet_hours_end: null,
+  custom_title: null,
+  custom_body: null,
+  fire_at: null,
+  last_fired_at: null,
+}
+
+export const demoRoutine: RoutineToday = {
+  baby_id: 7,
+  baby_name: 'Demo Baby',
+  age_days: 40,
+  age_band: '0_3',
+  local_date: '2026-03-15',
+  checked_count: 0,
+  total_count: 1,
+  items: [
+    {
+      key: 'tummy-once',
+      category: 'motor',
+      title: 'Demo tummy minute',
+      body: 'Lie on a firm surface for a short invented session.',
+      checked: false,
+      media: [{ type: 'link', url: 'https://example.com/demo', label: 'Demo guide' }],
+    },
+  ],
+}
+
+export function wrappedReport(overrides: Partial<WrappedReport> = {}): WrappedReport {
+  return {
+    baby_id: 7,
+    baby_name: 'Demo Baby',
+    avatar_url: null,
+    period_kind: 'year',
+    year: 2026,
+    range_start: '2026-01-01',
+    range_end: '2026-12-15',
+    total_events: 20,
+    counts_by_kind: {},
+    feeds_total: 10,
+    diapers_total: 8,
+    sleep_total: 2,
+    sleep_duration_seconds: 3600,
+    feed_left: 4,
+    feed_right: 3,
+    feed_bottle: 3,
+    busiest_day: '2026-03-01',
+    busiest_day_count: 5,
+    busiest_hour: 2,
+    night_events: 3,
+    night_share: 0.15,
+    feed_streak_days: 4,
+    reporters: [
+      { user_id: 1, display_name: 'Parent One', event_count: 12, share: 0.6 },
+      { user_id: 2, display_name: 'Parent Two', event_count: 8, share: 0.4 },
+    ],
+    milestones: [{ id: 1, title: 'First smile', achieved_at: '2026-04-01', image_url: null }],
+    milestone_count: 1,
+    media_count: 0,
+    growth: {
+      start_weight_kg: 4,
+      end_weight_kg: 7,
+      start_height_cm: 52,
+      end_height_cm: 62,
+      start_at: '2026-01-10',
+      end_at: '2026-08-01',
+    },
+    enough_data: true,
+    ...overrides,
+  }
+}
+
+export const demoAdminUser: AdminUser = {
+  id: 1,
+  email: 'parent@example.com',
+  display_name: 'Parent One',
+  family_id: 1,
+  family_name: 'Demo Family',
+  role: 'parent',
+  is_app_admin: true,
+  disabled_at: null,
+  created_at: '2026-01-01T00:00:00Z',
+}
+
+export const demoAdminFamily: AdminFamily = {
+  id: 1,
+  name: 'Demo Family',
+  created_at: '2026-01-01T00:00:00Z',
+  member_count: 1,
+  baby_count: 1,
+}
+
+export const demoAdminRole: AdminRole = {
+  id: 1,
+  name: 'parent',
+  description: 'Family parent',
+  is_system: true,
+  scope: 'membership',
+  permissions: ['care:write'],
+  member_count: 1,
+}
+
+export const demoPermission: Permission = {
+  code: 'care:write',
+  description: 'Write care',
+}
+
+export const demoAdminInvite: AdminInvite = {
+  id: 4,
+  family_id: 1,
+  family_name: 'Demo Family',
+  role: 'parent',
+  email: 'invitee@example.com',
+  status: 'pending',
+  expires_at: '2026-04-01T00:00:00Z',
+  accepted_at: null,
+  created_at: '2026-03-01T00:00:00Z',
+}

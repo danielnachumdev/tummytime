@@ -1,0 +1,1 @@
+export { BabyLogPage } from './BabyLogPage'
