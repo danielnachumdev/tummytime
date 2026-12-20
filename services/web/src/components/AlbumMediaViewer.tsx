@@ -28,11 +28,19 @@ function isControlTarget(target: EventTarget | null): boolean {
   return target instanceof Element && Boolean(target.closest('button, video, audio'))
 }
 
+function isDismissSurface(target: EventTarget | null, current: EventTarget): boolean {
+  if (!(target instanceof Element)) return false
+  if (target === current) return true
+  return target.classList.contains('album-viewer-body') || target.classList.contains('album-viewer-stage')
+}
+
 export function AlbumMediaViewer({ items, index, rtl = false, onIndexChange, onClose }: Props) {
   const { t } = useTranslation()
   const dialogRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const imgRef = useRef<HTMLImageElement>(null)
+  const backdropGesture = useRef(false)
+  const pressPoint = useRef<AlbumZoomPoint | null>(null)
   const swipeStart = useRef<AlbumZoomPoint | null>(null)
   const pointers = useRef(new Map<number, AlbumZoomPoint>())
   const pinchStart = useRef<{
@@ -154,6 +162,8 @@ export function AlbumMediaViewer({ items, index, rtl = false, onIndexChange, onC
   }
 
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    backdropGesture.current = isDismissSurface(e.target, e.currentTarget)
+    pressPoint.current = { x: e.clientX, y: e.clientY }
     if (e.pointerType === 'mouse' && e.button !== 0) return
     if (isControlTarget(e.target)) return
     capturePointer(e)
@@ -273,7 +283,11 @@ export function AlbumMediaViewer({ items, index, rtl = false, onIndexChange, onC
       aria-modal="true"
       aria-label={t('albumMediaViewer')}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
+        const press = pressPoint.current
+        const moved = Boolean(press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8)
+        if (backdropGesture.current && !moved && isDismissSurface(e.target, e.currentTarget)) onClose()
+        backdropGesture.current = false
+        pressPoint.current = null
       }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -316,7 +330,9 @@ export function AlbumMediaViewer({ items, index, rtl = false, onIndexChange, onC
           </div>
         )}
         {slot.kind === 'video' && (
-          <video key={slot.mediaId} src={slot.url} controls autoPlay playsInline aria-label={title} />
+          <div className="album-viewer-stage">
+            <video key={slot.mediaId} src={slot.url} controls autoPlay playsInline aria-label={title} />
+          </div>
         )}
         {slot.kind === 'audio' && (
           <div className="album-viewer-audio">
@@ -326,36 +342,38 @@ export function AlbumMediaViewer({ items, index, rtl = false, onIndexChange, onC
             <audio key={slot.mediaId} src={slot.url} controls autoPlay aria-label={title} />
           </div>
         )}
-        {slot.kind === 'image' && (
-          <div className="album-viewer-zoom" role="group" aria-label={t('albumZoomControls')}>
-            <Button
-              type="button"
-              variant="secondary"
-              icon="zoomOut"
-              iconOnly
-              aria-label={t('albumZoomOut')}
-              title={t('albumZoomOut')}
-              disabled={scale <= ALBUM_ZOOM_MIN}
-              onClick={() => zoomBy(-ALBUM_ZOOM_STEP)}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              icon="zoomIn"
-              iconOnly
-              aria-label={t('albumZoomIn')}
-              title={t('albumZoomIn')}
-              disabled={scale >= ALBUM_ZOOM_MAX}
-              onClick={() => zoomBy(ALBUM_ZOOM_STEP)}
-            />
-          </div>
-        )}
-        <p className="album-viewer-caption">{title}</p>
-        {items.length > 1 && (
-          <p className="album-viewer-count" dir="ltr">
-            {t('albumMediaOf', { index: index + 1, total: items.length })}
-          </p>
-        )}
+        <div className="album-viewer-chrome">
+          {slot.kind === 'image' && (
+            <div className="album-viewer-zoom" role="group" aria-label={t('albumZoomControls')}>
+              <Button
+                type="button"
+                variant="secondary"
+                icon="zoomOut"
+                iconOnly
+                aria-label={t('albumZoomOut')}
+                title={t('albumZoomOut')}
+                disabled={scale <= ALBUM_ZOOM_MIN}
+                onClick={() => zoomBy(-ALBUM_ZOOM_STEP)}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                icon="zoomIn"
+                iconOnly
+                aria-label={t('albumZoomIn')}
+                title={t('albumZoomIn')}
+                disabled={scale >= ALBUM_ZOOM_MAX}
+                onClick={() => zoomBy(ALBUM_ZOOM_STEP)}
+              />
+            </div>
+          )}
+          <p className="album-viewer-caption">{title}</p>
+          {items.length > 1 && (
+            <p className="album-viewer-count" dir="ltr">
+              {t('albumMediaOf', { index: index + 1, total: items.length })}
+            </p>
+          )}
+        </div>
       </div>
       {items.length > 1 && (
         <button

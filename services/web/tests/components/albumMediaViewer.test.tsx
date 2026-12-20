@@ -101,6 +101,46 @@ describe('AlbumMediaViewer', () => {
     expect(onIndexChange).not.toHaveBeenCalled()
   })
 
+  it('keeps the viewer open after panning a zoomed photo', () => {
+    const onClose = vi.fn()
+    render(
+      <AlbumMediaViewer
+        items={[item(1, 'First smile')]}
+        index={0}
+        onIndexChange={vi.fn()}
+        onClose={onClose}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+    const viewer = screen.getByRole('dialog')
+    const photo = screen.getByRole('img')
+    fireEvent.pointerDown(photo, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 40, clientY: 40 })
+    fireEvent.pointerMove(viewer, { pointerId: 1, pointerType: 'mouse', clientX: 40, clientY: 8 })
+    fireEvent.pointerUp(viewer, { pointerId: 1, pointerType: 'mouse', clientX: 40, clientY: 8 })
+    fireEvent.click(viewer)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(photoTransform()).toMatch(/translate\(/)
+  })
+
+  it('closes when the backdrop is clicked', () => {
+    const onClose = vi.fn()
+    render(
+      <AlbumMediaViewer
+        items={[item(1, 'First smile')]}
+        index={0}
+        onIndexChange={vi.fn()}
+        onClose={onClose}
+      />,
+    )
+    const viewer = screen.getByRole('dialog')
+    const stage = viewer.querySelector('.album-viewer-stage')
+    expect(stage).toBeTruthy()
+    fireEvent.pointerDown(stage!, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 4, clientY: 4 })
+    fireEvent.pointerUp(stage!, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 4, clientY: 4 })
+    fireEvent.click(stage!)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('hides zoom controls for video', () => {
     render(
       <AlbumMediaViewer
