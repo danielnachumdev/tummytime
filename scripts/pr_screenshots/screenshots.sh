@@ -23,6 +23,7 @@
 #   growth-story   /babies/<id>/growth-story  (growth story; needs seed id)
 #   wrapped        /babies/<id>/wrapped   (year-in-review story; needs seed id)
 #   routine        /babies/<id>/routine   (daily routine checklist; needs seed id)
+#   exercises      /babies/<id>/exercises (age-matched exercise infographics; needs seed id)
 #   music          /music
 #   settings       /settings              (includes care-nudge toggles, Lupa connect)
 #   tokens         /tokens                (API tokens)
@@ -65,7 +66,7 @@ LIST_SHOTS=0
 OUT=
 
 # Baby-scoped shots need seed primary_baby_id or TUMMYTIME_DEMO_BABY_ID.
-BABY_SCOPED_SHOTS=(log growth baby-detail week album firsts growth-story wrapped routine)
+BABY_SCOPED_SHOTS=(log growth baby-detail week album firsts growth-story wrapped routine exercises)
 
 # Catalog templates shown by --list-shots (path uses <id> until baby id is known).
 list_shot_catalog() {
@@ -93,6 +94,7 @@ Built-in --shots catalog (pick only surfaces this PR changes):
   growth-story    /babies/${id_path}/growth-story
   wrapped         /babies/${id_path}/wrapped
   routine         /babies/${id_path}/routine
+  exercises       /babies/${id_path}/exercises
   music           /music
   settings        /settings
   tokens          /tokens
@@ -106,7 +108,7 @@ EOF
 }
 
 builtin_shot_names() {
-  echo "login register landing home babies log growth baby-detail week album firsts growth-story wrapped routine music settings tokens admin"
+  echo "login register landing home babies log growth baby-detail week album firsts growth-story wrapped routine exercises music settings tokens admin"
 }
 
 is_baby_scoped() {
@@ -234,6 +236,7 @@ if [[ -n "$BABY_ID" ]]; then
   BUILTIN_PATHS[growth-story]="/babies/$BABY_ID/growth-story"
   BUILTIN_PATHS[wrapped]="/babies/$BABY_ID/wrapped"
   BUILTIN_PATHS[routine]="/babies/$BABY_ID/routine"
+  BUILTIN_PATHS[exercises]="/babies/$BABY_ID/exercises"
 fi
 
 declare -A EXTRA_PATHS=()

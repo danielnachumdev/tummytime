@@ -39,7 +39,9 @@ export function useBabyDetailHash(
             ? 'profile-photo'
             : hash === '#growth'
               ? 'growth'
-              : null
+              : hash === '#exercises'
+                ? 'exercises'
+                : null
     if (!target) return
     const el = document.getElementById(target)
     if (!el) return

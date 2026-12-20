@@ -68,12 +68,13 @@ scripts/pr_screenshots/screenshots.sh --list-shots
 | `growth-story` | `/babies/<id>/growth-story` | Growth story view |
 | `wrapped` | `/babies/<id>/wrapped` | Year-in-review story |
 | `routine` | `/babies/<id>/routine` | Daily routine checklist |
+| `exercises` | `/babies/<id>/exercises` | Age-matched exercise infographics |
 | `music` | `/music` | |
 | `settings` | `/settings` | Care-nudge toggles, theme, Lupa connect, links to tokens/admin |
 | `tokens` | `/tokens` | API tokens |
 | `admin` | `/admin` | App admin console (seed owner is first user → admin) |
 
-Baby-scoped shots (`log`, `growth`, `baby-detail`, `week`, `album`, `firsts`, `growth-story`, `wrapped`, `routine`) need seed `primary_baby_id` or `TUMMYTIME_DEMO_BABY_ID`.
+Baby-scoped shots (`log`, `growth`, `baby-detail`, `week`, `album`, `firsts`, `growth-story`, `wrapped`, `routine`, `exercises`) need seed `primary_baby_id` or `TUMMYTIME_DEMO_BABY_ID`.
 
 ### Intentional omissions
 

@@ -8,6 +8,7 @@ import { Section } from '../../components/Section'
 import { TipCard } from '../../components/TipCard'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 import { BabyDetailHeader } from './BabyDetailHeader'
+import { ExercisesSection } from './ExercisesSection'
 import { GrowthSection } from './GrowthSection'
 import { MomentsSection } from './MomentsSection'
 import { useBabyDetailData } from '../../hooks/useBabyDetailData'
@@ -100,6 +101,8 @@ export function BabyDetailPage() {
         onRecordedDate={measure.setRecordedDate}
         onRecordedTime={measure.setRecordedTime}
       />
+
+      <ExercisesSection babyId={id} ageDays={data.baby.age_days} />
 
       <MomentsSection
         babyId={id}
