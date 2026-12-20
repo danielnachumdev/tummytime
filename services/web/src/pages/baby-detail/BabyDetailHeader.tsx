@@ -90,6 +90,9 @@ export function BabyDetailHeader({
         <ButtonLink to={`/babies/${id}/routine`} variant="secondary" size="sm" icon="calendar">
           {t('destRoutine')}
         </ButtonLink>
+        <ButtonLink to={`/babies/${id}/exercises`} variant="secondary" size="sm" icon="baby">
+          {t('destExercises')}
+        </ButtonLink>
       </nav>
     </>
   )

@@ -1,0 +1,84 @@
+.exercise-infographic {
+  margin: 0;
+}
+
+.exercise-figure {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 11rem;
+  direction: ltr;
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--brand) 16%, transparent), transparent 55%),
+    var(--surface-2);
+}
+
+.ex-mat {
+  fill: color-mix(in srgb, var(--brand) 18%, var(--surface-solid));
+}
+
+.ex-baby {
+  fill: color-mix(in srgb, var(--accent) 55%, #f3d2c4);
+  stroke: color-mix(in srgb, var(--ink) 35%, transparent);
+  stroke-width: 1.4;
+}
+
+.ex-eye {
+  fill: var(--ink);
+}
+
+.ex-smile {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.ex-parent,
+.ex-parent-body {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.ex-parent {
+  fill: color-mix(in srgb, var(--brand) 22%, var(--surface-solid));
+}
+
+.ex-limb {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 55%, transparent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.ex-toy,
+.ex-wheel {
+  fill: var(--tone-milestone);
+}
+
+.ex-toy-box,
+.ex-furniture,
+.ex-cushion {
+  fill: color-mix(in srgb, var(--brand) 18%, var(--surface-solid));
+  stroke: var(--line-strong);
+  stroke-width: 1.2;
+}
+
+.ex-arrow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.ex-note {
+  fill: var(--tone-feed-bottle);
+}
+
+.ex-stop {
+  fill: var(--danger);
+  opacity: 0.75;
+}

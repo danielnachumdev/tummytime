@@ -1,0 +1,40 @@
+.exercises-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.exercises-bands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.exercises-band-chip {
+  min-height: var(--tap);
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-solid);
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.exercises-band-chip.is-active {
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+
+.exercises-page-band {
+  margin: 0;
+  font-weight: 600;
+  color: var(--brand);
+}
+
+.exercises-page-grid {
+  display: grid;
+  gap: 0.75rem;
+}
