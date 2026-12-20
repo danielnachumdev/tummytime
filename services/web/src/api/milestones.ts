@@ -1,9 +1,6 @@
 import { compressImageIfTooLarge } from '../lib/compressImage'
-import {
-  postMultipartWithProgress,
-  type MediaUploadProgress,
-} from '../lib/mediaUpload'
-import { formDataWithFile, request } from './http'
+import { type MediaUploadProgress } from '../lib/mediaUpload'
+import { api, formDataWithFile } from './httpRequestManager'
 
 export type { MediaUploadProgress }
 
@@ -59,11 +56,11 @@ export type CatalogMilestone = {
 }
 
 export const milestonesApi = {
-  milestoneCatalog: () => request<CatalogMilestone[]>('/api/v1/milestone-catalog'),
-  memoryCatalog: () => request<CatalogMilestone[]>('/api/v1/memory-catalog'),
+  milestoneCatalog: () => api.get<CatalogMilestone[]>('/milestone-catalog'),
+  memoryCatalog: () => api.get<CatalogMilestone[]>('/memory-catalog'),
   listMilestones: (babyId: number, kind?: MilestoneKind) => {
     const q = kind ? `?kind=${encodeURIComponent(kind)}` : ''
-    return request<Milestone[]>(`/api/v1/babies/${babyId}/milestones${q}`)
+    return api.get<Milestone[]>(`/babies/${babyId}/milestones${q}`)
   },
   createMilestone: (
     babyId: number,
@@ -74,11 +71,7 @@ export const milestonesApi = {
       achieved_at?: string
       notes?: string
     },
-  ) =>
-    request<Milestone>(`/api/v1/babies/${babyId}/milestones`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+  ) => api.post<Milestone>(`/babies/${babyId}/milestones`, body),
   updateMilestone: (
     babyId: number,
     id: number,
@@ -88,15 +81,9 @@ export const milestonesApi = {
       notes?: string | null
       album_layout?: string | null
     },
-  ) =>
-    request<Milestone>(`/api/v1/babies/${babyId}/milestones/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(body),
-    }),
+  ) => api.patch<Milestone>(`/babies/${babyId}/milestones/${id}`, body),
   deleteMilestone: (babyId: number, milestoneId: number) =>
-    request<{ status: string }>(`/api/v1/babies/${babyId}/milestones/${milestoneId}`, {
-      method: 'DELETE',
-    }),
+    api.delete<{ status: string }>(`/babies/${babyId}/milestones/${milestoneId}`),
   uploadMilestoneMedia: async (
     babyId: number,
     milestoneId: number,
@@ -111,8 +98,8 @@ export const milestonesApi = {
         : file
     const form = await formDataWithFile('file', ready)
     onProgress?.({ phase: 'uploading', ratio: 0 })
-    return postMultipartWithProgress<MilestoneMedia>(
-      `/api/v1/babies/${babyId}/milestones/${milestoneId}/media`,
+    return api.postMultipart<MilestoneMedia>(
+      `/babies/${babyId}/milestones/${milestoneId}/media`,
       form,
       (loaded, total) => {
         onProgress?.({
@@ -123,27 +110,23 @@ export const milestonesApi = {
     )
   },
   deleteMilestoneMedia: (babyId: number, milestoneId: number, mediaId: number) =>
-    request<{ status: string }>(
-      `/api/v1/babies/${babyId}/milestones/${milestoneId}/media/${mediaId}`,
-      { method: 'DELETE' },
-    ),
+    api.delete<{ status: string }>(`/babies/${babyId}/milestones/${milestoneId}/media/${mediaId}`),
   updateMilestoneMedia: (
     babyId: number,
     milestoneId: number,
     mediaId: number,
     body: { include_in_album?: boolean },
   ) =>
-    request<MilestoneMedia>(
-      `/api/v1/babies/${babyId}/milestones/${milestoneId}/media/${mediaId}`,
-      { method: 'PATCH', body: JSON.stringify(body) },
+    api.patch<MilestoneMedia>(
+      `/babies/${babyId}/milestones/${milestoneId}/media/${mediaId}`,
+      body,
     ),
   reorderMilestoneMedia: (babyId: number, milestoneId: number, mediaIds: number[]) =>
-    request<Milestone>(`/api/v1/babies/${babyId}/milestones/${milestoneId}/media/reorder`, {
-      method: 'PUT',
-      body: JSON.stringify({ media_ids: mediaIds }),
+    api.put<Milestone>(`/babies/${babyId}/milestones/${milestoneId}/media/reorder`, {
+      media_ids: mediaIds,
     }),
   todayTip: (babyId: number, locale: string) =>
-    request<Tip | null>(`/api/v1/babies/${babyId}/tips/today?locale=${locale}`),
+    api.get<Tip | null>(`/babies/${babyId}/tips/today?locale=${locale}`),
   listTips: (babyId: number, locale: string) =>
-    request<Tip[]>(`/api/v1/babies/${babyId}/tips?locale=${locale}`),
+    api.get<Tip[]>(`/babies/${babyId}/tips?locale=${locale}`),
 }

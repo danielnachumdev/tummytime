@@ -1,5 +1,5 @@
 import { compressImageIfTooLarge } from '../lib/compressImage'
-import { formDataWithFile, request } from './http'
+import { api, formDataWithFile } from './httpRequestManager'
 
 export type Baby = {
   id: number
@@ -16,7 +16,7 @@ export type Baby = {
 }
 
 export const babiesApi = {
-  listBabies: () => request<Baby[]>('/api/v1/babies'),
+  listBabies: () => api.get<Baby[]>('/babies'),
   createBaby: (body: {
     name: string
     birth_date: string
@@ -24,16 +24,14 @@ export const babiesApi = {
     birth_weight_kg?: number | null
     birth_height_cm?: number | null
     notes?: string | null
-  }) => request<Baby>('/api/v1/babies', { method: 'POST', body: JSON.stringify(body) }),
-  getBaby: (id: number) => request<Baby>(`/api/v1/babies/${id}`),
-  updateBaby: (id: number, body: Partial<Baby>) =>
-    request<Baby>(`/api/v1/babies/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  }) => api.post<Baby>('/babies', body),
+  getBaby: (id: number) => api.get<Baby>(`/babies/${id}`),
+  updateBaby: (id: number, body: Partial<Baby>) => api.patch<Baby>(`/babies/${id}`, body),
   uploadBabyAvatar: async (id: number, file: File) => {
     const ready = await compressImageIfTooLarge(file)
     const form = await formDataWithFile('file', ready)
     // POST (not PUT): matches other media uploads and avoids Safari FormData+PUT quirks.
-    return request<Baby>(`/api/v1/babies/${id}/avatar`, { method: 'POST', body: form })
+    return api.post<Baby>(`/babies/${id}/avatar`, form)
   },
-  deleteBabyAvatar: (id: number) =>
-    request<Baby>(`/api/v1/babies/${id}/avatar`, { method: 'DELETE' }),
+  deleteBabyAvatar: (id: number) => api.delete<Baby>(`/babies/${id}/avatar`),
 }

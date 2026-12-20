@@ -253,6 +253,20 @@ class TestTraceApi:
         assert tid is not None
         assert _UUID_RE.match(tid)
 
+    def test_reuses_incoming_request_id(self) -> None:
+        http = HttpClient(TestClient(create_app()))
+        incoming = "frontend-trace-1"
+        res = http.get("/api/v1/health", headers={"X-Request-ID": incoming})
+        assert res.headers.get("x-request-id") == incoming
+
+    def test_blank_incoming_request_id_mints_a_new_one(self) -> None:
+        http = HttpClient(TestClient(create_app()))
+        res = http.get("/api/v1/health", headers={"X-Request-ID": "   "})
+        tid = res.headers.get("x-request-id")
+        assert tid is not None
+        assert tid.strip() != ""
+        assert _UUID_RE.match(tid)
+
     def test_request_logs_share_response_tid(self) -> None:
         app = FastAPI()
         app.add_middleware(TraceContextMiddleware)
@@ -281,6 +295,35 @@ class TestTraceApi:
         assert res.json()["tid"] == tid
         assert f"{tid} probe-inside-request" in stream.getvalue()
 
+    def test_request_logs_reuse_incoming_tid(self) -> None:
+        app = FastAPI()
+        app.add_middleware(TraceContextMiddleware)
+
+        @app.get("/probe")
+        def probe() -> dict[str, str]:
+            logging.getLogger("tummytime.test.probe").info("probe-reuse-tid")
+            return {"tid": TraceContext.current() or ""}
+
+        stream = StringIO()
+        handler = logging.StreamHandler(stream)
+        handler.addFilter(TraceIdFilter())
+        handler.setFormatter(logging.Formatter("%(tid)s %(message)s"))
+        log = logging.getLogger("tummytime.test.probe")
+        log.handlers.clear()
+        log.propagate = False
+        log.setLevel(logging.INFO)
+        log.addHandler(handler)
+        incoming = "frontend-trace-2"
+        try:
+            http = HttpClient(TestClient(app))
+            res = http.get("/probe", headers={"X-Request-ID": incoming})
+        finally:
+            log.handlers.clear()
+
+        assert res.headers["x-request-id"] == incoming
+        assert res.json()["tid"] == incoming
+        assert f"{incoming} probe-reuse-tid" in stream.getvalue()
+
 
 class TestTraceContextApi:
     def teardown_method(self) -> None:
@@ -291,6 +334,12 @@ class TestTraceContextApi:
         with TraceContext() as tid:
             assert _UUID_RE.match(tid)
             assert TraceContext.current() == tid
+        assert TraceContext.current() is None
+
+    def test_reuses_explicit_tid(self) -> None:
+        with TraceContext(tid="frontend-trace-3") as tid:
+            assert tid == "frontend-trace-3"
+            assert TraceContext.current() == "frontend-trace-3"
         assert TraceContext.current() is None
 
     def test_nested_child_changes_current_and_restores_parent(self) -> None:

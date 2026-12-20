@@ -1,4 +1,4 @@
-import { request } from './http'
+import { api } from './httpRequestManager'
 
 export type RoutineMedia = {
   type: 'image' | 'link' | 'video'
@@ -28,10 +28,10 @@ export type RoutineToday = {
 
 export const routineApi = {
   routineToday: (babyId: number, locale: string) =>
-    request<RoutineToday>(`/api/v1/babies/${babyId}/routine/today?locale=${encodeURIComponent(locale)}`),
+    api.get<RoutineToday>(`/babies/${babyId}/routine/today?locale=${encodeURIComponent(locale)}`),
   routineCheck: (babyId: number, itemKey: string, checked: boolean, locale: string) =>
-    request<RoutineItem>(
-      `/api/v1/babies/${babyId}/routine/today/${encodeURIComponent(itemKey)}/check?locale=${encodeURIComponent(locale)}`,
-      { method: 'POST', body: JSON.stringify({ checked }) },
+    api.post<RoutineItem>(
+      `/babies/${babyId}/routine/today/${encodeURIComponent(itemKey)}/check?locale=${encodeURIComponent(locale)}`,
+      { checked },
     ),
 }

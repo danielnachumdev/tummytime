@@ -16,6 +16,7 @@ class FakeXhr {
   onabort: (() => void) | null = null
   opened: { method: string; url: string } | null = null
   sent: FormData | null = null
+  headers: Record<string, string> = {}
 
   constructor() {
     FakeXhr.last = this
@@ -23,6 +24,10 @@ class FakeXhr {
 
   open(method: string, url: string) {
     this.opened = { method, url }
+  }
+
+  setRequestHeader(name: string, value: string) {
+    this.headers[name] = value
   }
 
   send(form: FormData) {
@@ -48,10 +53,12 @@ describe('postMultipartWithProgress', () => {
       '/api/v1/upload',
       form,
       progress,
+      { 'X-Request-ID': 'trace-1' },
     )
     const xhr = FakeXhr.last!
     expect(xhr.opened).toEqual({ method: 'POST', url: '/api/v1/upload' })
     expect(xhr.withCredentials).toBe(true)
+    expect(xhr.headers['X-Request-ID']).toBe('trace-1')
     xhr.upload.onprogress?.({ lengthComputable: true, loaded: 4, total: 8 })
     xhr.upload.onprogress?.({ lengthComputable: false, loaded: 4, total: 8 })
     xhr.onload?.()

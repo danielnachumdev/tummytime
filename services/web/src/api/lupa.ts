@@ -1,4 +1,4 @@
-import { request } from './http'
+import { api } from './httpRequestManager'
 
 export type LupaStatus = {
   connected: boolean
@@ -24,13 +24,10 @@ export type LupaAlbumExport = {
 }
 
 export const lupaApi = {
-  lupaStatus: () => request<LupaStatus>('/api/v1/lupa/status'),
+  lupaStatus: () => api.get<LupaStatus>('/lupa/status'),
   lupaOAuthStart: () =>
-    request<{ authorize_url: string; redirect_uri: string }>('/api/v1/lupa/oauth/start', {
-      method: 'POST',
-    }),
-  lupaOAuthDisconnect: () =>
-    request<{ status: string }>('/api/v1/lupa/oauth/disconnect', { method: 'POST' }),
+    api.post<{ authorize_url: string; redirect_uri: string }>('/lupa/oauth/start'),
+  lupaOAuthDisconnect: () => api.post<{ status: string }>('/lupa/oauth/disconnect'),
   lupaAlbumExport: (babyId: number) =>
-    request<LupaAlbumExport>(`/api/v1/lupa/babies/${babyId}/album/export`, { method: 'POST' }),
+    api.post<LupaAlbumExport>(`/lupa/babies/${babyId}/album/export`),
 }

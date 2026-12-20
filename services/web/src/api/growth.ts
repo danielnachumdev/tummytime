@@ -1,4 +1,4 @@
-import { request } from './http'
+import { api } from './httpRequestManager'
 
 export type Measurement = {
   id: number
@@ -12,16 +12,11 @@ export type Measurement = {
 }
 
 export const growthApi = {
-  listMeasurements: (babyId: number) =>
-    request<Measurement[]>(`/api/v1/babies/${babyId}/measurements`),
+  listMeasurements: (babyId: number) => api.get<Measurement[]>(`/babies/${babyId}/measurements`),
   createMeasurement: (
     babyId: number,
     body: { weight_kg?: number; height_cm?: number; recorded_at?: string; notes?: string },
-  ) =>
-    request<Measurement>(`/api/v1/babies/${babyId}/measurements`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+  ) => api.post<Measurement>(`/babies/${babyId}/measurements`, body),
   updateMeasurement: (
     babyId: number,
     measurementId: number,
@@ -31,13 +26,7 @@ export const growthApi = {
       recorded_at?: string
       notes?: string | null
     },
-  ) =>
-    request<Measurement>(`/api/v1/babies/${babyId}/measurements/${measurementId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(body),
-    }),
+  ) => api.patch<Measurement>(`/babies/${babyId}/measurements/${measurementId}`, body),
   deleteMeasurement: (babyId: number, measurementId: number) =>
-    request<{ status: string }>(`/api/v1/babies/${babyId}/measurements/${measurementId}`, {
-      method: 'DELETE',
-    }),
+    api.delete<{ status: string }>(`/babies/${babyId}/measurements/${measurementId}`),
 }

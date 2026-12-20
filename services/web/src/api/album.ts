@@ -1,5 +1,5 @@
 import type { Baby } from './babies'
-import { downloadAttachment, request } from './http'
+import { api } from './httpRequestManager'
 import type { Milestone } from './milestones'
 
 export type AlbumExportCatalogRow = {
@@ -34,23 +34,14 @@ export type PublicAlbumShare = {
 
 export const albumApi = {
   listAlbumExportOptions: (babyId: number) =>
-    request<AlbumExportCatalogRow[]>(`/api/v1/babies/${babyId}/album/export-options`),
-  listAlbumShares: (babyId: number) =>
-    request<AlbumShare[]>(`/api/v1/babies/${babyId}/album/shares`),
+    api.get<AlbumExportCatalogRow[]>(`/babies/${babyId}/album/export-options`),
+  listAlbumShares: (babyId: number) => api.get<AlbumShare[]>(`/babies/${babyId}/album/shares`),
   createAlbumShare: (babyId: number, body: { name: string; expires_at?: string | null }) =>
-    request<AlbumShareCreated>(`/api/v1/babies/${babyId}/album/shares`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+    api.post<AlbumShareCreated>(`/babies/${babyId}/album/shares`, body),
   revokeAlbumShare: (babyId: number, shareId: number) =>
-    request<AlbumShare>(`/api/v1/babies/${babyId}/album/shares/${shareId}/revoke`, {
-      method: 'POST',
-    }),
+    api.post<AlbumShare>(`/babies/${babyId}/album/shares/${shareId}/revoke`),
   getPublicAlbumShare: (token: string) =>
-    request<PublicAlbumShare>(`/api/v1/public/album-shares/${encodeURIComponent(token)}`),
+    api.get<PublicAlbumShare>(`/public/album-shares/${encodeURIComponent(token)}`),
   exportAlbumEpb: (babyId: number) =>
-    downloadAttachment(
-      `/api/v1/babies/${babyId}/album/export.epb`,
-      `tummytime-album-baby-${babyId}.epb`,
-    ),
+    api.download(`/babies/${babyId}/album/export.epb`, `tummytime-album-baby-${babyId}.epb`),
 }

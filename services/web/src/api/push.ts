@@ -1,11 +1,8 @@
-import { request } from './http'
+import { api } from './httpRequestManager'
 
 export const pushApi = {
-  vapidPublicKey: () => request<{ public_key: string }>('/api/v1/push/vapid-public-key'),
-  listPushSubs: () => request<{ id: number; endpoint: string }[]>('/api/v1/me/push/subscriptions'),
+  vapidPublicKey: () => api.get<{ public_key: string }>('/push/vapid-public-key'),
+  listPushSubs: () => api.get<{ id: number; endpoint: string }[]>('/me/push/subscriptions'),
   subscribePush: (body: { endpoint: string; p256dh: string; auth: string }) =>
-    request<{ id: number; endpoint: string }>('/api/v1/me/push/subscriptions', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+    api.post<{ id: number; endpoint: string }>('/me/push/subscriptions', body),
 }

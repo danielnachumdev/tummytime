@@ -1,4 +1,4 @@
-import { request } from './http'
+import { api } from './httpRequestManager'
 
 export type ReminderRule = {
   id: number
@@ -17,11 +17,10 @@ export type ReminderRule = {
 }
 
 export const remindersApi = {
-  listReminders: () => request<ReminderRule[]>('/api/v1/reminders'),
+  listReminders: () => api.get<ReminderRule[]>('/reminders'),
   createReminder: (body: Partial<ReminderRule> & { kind: string }) =>
-    request<ReminderRule>('/api/v1/reminders', { method: 'POST', body: JSON.stringify(body) }),
+    api.post<ReminderRule>('/reminders', body),
   updateReminder: (id: number, body: Partial<ReminderRule>) =>
-    request<ReminderRule>(`/api/v1/reminders/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
-  deleteReminder: (id: number) =>
-    request<{ status: string }>(`/api/v1/reminders/${id}`, { method: 'DELETE' }),
+    api.patch<ReminderRule>(`/reminders/${id}`, body),
+  deleteReminder: (id: number) => api.delete<{ status: string }>(`/reminders/${id}`),
 }

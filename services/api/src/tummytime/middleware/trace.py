@@ -11,13 +11,14 @@ logger = logging.getLogger(__name__)
 class TraceContext:
     """Scoped UUID correlator for logs. Nest with an explicit parent tid for branches."""
 
-    def __init__(self, parent_tid: str | None = None) -> None:
+    def __init__(self, parent_tid: str | None = None, *, tid: str | None = None) -> None:
         self._parent_tid = parent_tid
+        self._reuse_tid = tid
         self._tid: str | None = None
         self._token: Token | None = None
 
     def __enter__(self) -> str:
-        self._tid = str(uuid.uuid4())
+        self._tid = self._reuse_tid or str(uuid.uuid4())
         self._log_branch_if_nested()
         self._token = _current_tid.set(self._tid)
         return self._tid
