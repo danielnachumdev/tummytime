@@ -3,7 +3,9 @@ import type { Baby } from '../../api'
 import { BabyAvatar } from '../../components/BabyAvatar'
 import { BabyAvatarField } from '../../components/BabyAvatarField'
 import { Button, ButtonLink } from '../../components/Button'
+import { EditBabyNamesForm } from '../../components/EditBabyNamesForm'
 import { PageHeader } from '../../components/PageHeader'
+import { displayBabyName, hebrewBabyNameClass } from '../../lib/babyName'
 import { formatAge, formatDate } from '../../lib/format'
 
 type Props = {
@@ -11,9 +13,13 @@ type Props = {
   baby: Baby
   lang: string
   editingAvatar: boolean
+  editingNames: boolean
   avatarBusy: boolean
   onToggleAvatar: () => void
   onCloseAvatar: () => void
+  onToggleNames: () => void
+  onCloseNames: () => void
+  onSaveNames: (baby: Baby) => Promise<void>
   onUpload: (file: File) => Promise<void>
   onRemove: () => Promise<void>
 }
@@ -23,19 +29,25 @@ export function BabyDetailHeader({
   baby,
   lang,
   editingAvatar,
+  editingNames,
   avatarBusy,
   onToggleAvatar,
   onCloseAvatar,
+  onToggleNames,
+  onCloseNames,
+  onSaveNames,
   onUpload,
   onRemove,
 }: Props) {
   const { t } = useTranslation()
+  const shownName = displayBabyName(baby, lang)
 
   return (
     <>
       <PageHeader
         eyebrow={t('bornOn', { date: formatDate(baby.birth_date, lang) })}
-        title={baby.name}
+        title={shownName}
+        titleClassName={hebrewBabyNameClass(shownName)}
         subtitle={formatAge(baby.age_days, t)}
         leading={
           <button
@@ -47,20 +59,25 @@ export function BabyDetailHeader({
             aria-label={t('editProfilePhoto')}
             onClick={onToggleAvatar}
           >
-            <BabyAvatar name={baby.name} sex={baby.sex} avatarUrl={baby.avatar_url} size="lg" />
+            <BabyAvatar name={shownName} sex={baby.sex} avatarUrl={baby.avatar_url} size="lg" />
           </button>
         }
         actions={
-          <ButtonLink to={`/babies/${id}/log`} variant="primary" icon="clock">
-            {t('quickLog')}
-          </ButtonLink>
+          <>
+            <Button type="button" variant="secondary" size="sm" onClick={onToggleNames}>
+              {t('editBabyNames')}
+            </Button>
+            <ButtonLink to={`/babies/${id}/log`} variant="primary" icon="clock">
+              {t('quickLog')}
+            </ButtonLink>
+          </>
         }
       />
 
       {editingAvatar && (
         <div className="baby-detail-avatar-editor" id="baby-avatar-editor">
           <BabyAvatarField
-            name={baby.name}
+            name={shownName}
             sex={baby.sex}
             avatarUrl={baby.avatar_url}
             onUpload={onUpload}
@@ -72,6 +89,10 @@ export function BabyDetailHeader({
             {t('close')}
           </Button>
         </div>
+      )}
+
+      {editingNames && (
+        <EditBabyNamesForm baby={baby} onSaved={onSaveNames} onCancel={onCloseNames} />
       )}
 
       <nav className="baby-detail-destinations" aria-label={t('babyDestinationsLabel')}>

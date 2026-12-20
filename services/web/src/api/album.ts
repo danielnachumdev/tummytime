@@ -28,7 +28,7 @@ export type AlbumShareCreated = AlbumShare & {
 
 export type PublicAlbumShare = {
   share_name: string
-  baby: Pick<Baby, 'id' | 'name' | 'birth_date' | 'sex' | 'avatar_url'>
+  baby: Pick<Baby, 'id' | 'name' | 'name_en' | 'name_he' | 'birth_date' | 'sex' | 'avatar_url'>
   milestones: Milestone[]
 }
 

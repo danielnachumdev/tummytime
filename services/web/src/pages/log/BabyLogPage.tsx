@@ -14,6 +14,8 @@ import { Section } from '../../components/Section'
 import { useToast } from '../../components/Toast'
 import { TummytimeTimerBanner } from '../../components/TummytimeTimerBanner'
 import type { StatsWindow } from '../../lib/careActivitySeries'
+import { BabyNameLabel } from '../../components/BabyNameLabel'
+import { displayBabyName } from '../../lib/babyName'
 import { type CareKind } from '../../lib/careKinds'
 import {
   datetimeLocalToIso,
@@ -166,7 +168,7 @@ export function BabyLogPage() {
     <>
       {confirmDialog}
       <PageHeader
-        eyebrow={baby.name}
+        eyebrow={<BabyNameLabel name={displayBabyName(baby, i18n.language)} />}
         title={t('navLog')}
         subtitle={formatAge(baby.age_days, t)}
         actions={

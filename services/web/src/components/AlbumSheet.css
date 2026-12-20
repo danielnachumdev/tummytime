@@ -377,6 +377,11 @@
   color: var(--brand-strong);
 }
 
+.album-cover-name.baby-name-he {
+  font-family: var(--font-hebrew-name);
+  line-height: 1.45;
+}
+
 .album-cover-range {
   margin: 0;
   font-family: var(--font-numeric);

@@ -29,7 +29,7 @@ describe('thin SPA surfaces', () => {
         <AddBabyForm onCreated={onCreated} />
       </AppProviders>,
     )
-    fireEvent.change(screen.getByLabelText('Baby name'), { target: { value: 'Demo Baby' } })
+    fireEvent.change(screen.getByLabelText('English name'), { target: { value: 'Demo Baby' } })
     fireEvent.change(screen.getByLabelText('Birth date'), { target: { value: '2026-01-15' } })
     fireEvent.change(screen.getByLabelText('Sex'), { target: { value: 'female' } })
     fireEvent.change(screen.getByLabelText('Birth weight (kg)'), { target: { value: '3.2' } })

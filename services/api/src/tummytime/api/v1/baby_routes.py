@@ -7,6 +7,7 @@ from ...auth.deps import AuthContext, AuthDeps
 from ...auth.rbac.permissions import Permission
 from ...db.models import Baby
 from ...db.session import get_db
+from ...i18n.locale import UserLocale
 from ...schemas import (
     BabyBriefOut,
     BabyCreate,
@@ -240,4 +241,9 @@ def baby_wrapped(
     ctx: AuthContext = Depends(AuthDeps.require(Permission.CARE_READ)),
     db: Session = Depends(get_db),
 ) -> WrappedReportOut:
-    return CareWrappedService(db).wrapped(baby=baby, year=year, tz_offset_minutes=tz_offset_minutes)
+    return CareWrappedService(db).wrapped(
+        baby=baby,
+        year=year,
+        tz_offset_minutes=tz_offset_minutes,
+        locale=UserLocale.for_user(ctx.user),
+    )

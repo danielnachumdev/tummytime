@@ -49,6 +49,8 @@
   --font-body: 'Source Sans 3', 'Assistant', system-ui, -apple-system, 'Segoe UI', sans-serif;
   /* Counts, times, durations — never Fraunces (soft figures look awkward in log/stats). */
   --font-numeric: var(--font-body);
+  /* Vocalized Hebrew names only — includes niqqud glyphs. */
+  --font-hebrew-name: 'Frank Ruhl Libre', 'David Libre', 'Times New Roman', serif;
 
   --radius-sm: 10px;
   --radius: 14px;

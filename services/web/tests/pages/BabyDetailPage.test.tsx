@@ -23,6 +23,9 @@ describe('BabyDetailPage', () => {
     expect(await screen.findByText('Demo tummy tip')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Edit profile photo' }))
     expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit names' }))
+    expect(screen.getByLabelText('English name')).toHaveProperty('value', 'Demo Baby')
+    expect(screen.getByLabelText('Hebrew name')).toHaveProperty('value', 'תינוק הדגמה')
   })
 
   it('opens the measurement form and milestone composer', async () => {

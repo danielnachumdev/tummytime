@@ -14,6 +14,7 @@ from ..db.models import Baby, CareEvent, Notification, User
 from ..gateways.web_push import WebPushGateway
 from ..i18n.locale import UserLocale
 from ..i18n.notification_copy import NotificationCopy
+from ..utils.baby_names import BabyNames
 
 logger = logging.getLogger(__name__)
 
@@ -137,7 +138,7 @@ class PushNotifier:
             if not self._activity_updates_enabled(user):
                 continue
             title, body = NotificationCopy.care_activity(
-                baby_name=baby.name,
+                baby_name=BabyNames.display(baby, UserLocale.for_user(user)),
                 reporter_name=reporter.display_name,
                 kind=event.kind,
                 action=action,

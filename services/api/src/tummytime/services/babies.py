@@ -11,6 +11,7 @@ from ..db.models import Baby, Measurement
 from ..gateways.babies import BabyGateway
 from ..schemas import BabyCreate, BabyOut, BabyUpdate
 from ..utils.baby_age import baby_age_days
+from ..utils.baby_names import BabyNames
 from ..utils.measurement_time import noon_utc_on
 
 AVATAR_MAX_BYTES = 5 * 1024 * 1024
@@ -38,7 +39,6 @@ class BabyService:
     def create_baby(self, *, family_id: int, user_id: int, body: BabyCreate) -> BabyOut:
         baby = Baby(
             family_id=family_id,
-            name=body.name.strip(),
             birth_date=body.birth_date,
             sex=body.sex,
             birth_weight_kg=body.birth_weight_kg,
@@ -46,6 +46,10 @@ class BabyService:
             notes=body.notes,
             active=True,
         )
+        try:
+            BabyNames.apply_create(baby, name=body.name, name_en=body.name_en, name_he=body.name_he)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         self._gateway.add(baby)
         if body.birth_weight_kg is not None or body.birth_height_cm is not None:
             self._gateway.add(
@@ -64,8 +68,18 @@ class BabyService:
         return self.baby_out(baby)
 
     def update_baby(self, baby: Baby, body: BabyUpdate) -> BabyOut:
-        if body.name is not None:
-            baby.name = body.name.strip()
+        if {"name", "name_en", "name_he"} & body.model_fields_set:
+            try:
+                BabyNames.apply_update(
+                    baby,
+                    name=body.name,
+                    name_en=body.name_en,
+                    name_he=body.name_he,
+                    name_en_set="name_en" in body.model_fields_set,
+                    name_he_set="name_he" in body.model_fields_set,
+                )
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
         if body.birth_date is not None:
             baby.birth_date = body.birth_date
         if body.sex is not None:
@@ -127,6 +141,8 @@ class BabyService:
             id=baby.id,
             family_id=baby.family_id,
             name=baby.name,
+            name_en=baby.name_en,
+            name_he=baby.name_he,
             birth_date=baby.birth_date,
             sex=baby.sex,
             birth_weight_kg=baby.birth_weight_kg,

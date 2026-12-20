@@ -74,10 +74,10 @@ describe('care widgets', () => {
         <AddBabyForm onCreated={onCreated} />
       </AppProviders>,
     )
-    fireEvent.change(screen.getByLabelText('Baby name'), { target: { value: 'Demo Baby' } })
+    fireEvent.change(screen.getByLabelText('English name'), { target: { value: 'Demo Baby' } })
     fireEvent.change(screen.getByLabelText('Birth date'), { target: { value: '2026-01-15' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add baby' }))
-    await screen.findByLabelText('Baby name')
+    await screen.findByLabelText('English name')
     expect(onCreated).toHaveBeenCalled()
   })
 })

@@ -25,6 +25,8 @@ class Baby(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     family_id: Mapped[int] = mapped_column(ForeignKey("families.id"), nullable=False)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
+    name_en: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    name_he: Mapped[str | None] = mapped_column(String(200), nullable=True)
     birth_date: Mapped[date] = mapped_column(Date, nullable=False)
     sex: Mapped[str | None] = mapped_column(String(16), nullable=True)
     birth_weight_kg: Mapped[float | None] = mapped_column(Float, nullable=True)

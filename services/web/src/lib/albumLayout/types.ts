@@ -90,8 +90,16 @@ export type AlbumMilestonePage = {
   /** True when layout came from milestones.album_layout rather than auto-pick. */
   layoutOverridden: boolean
   slots: AlbumSlot[]
+  /** Every album media item for this event, including ones summarized by overflow. */
+  media: AlbumMediaSlot[]
   /** Media not drawn because of ALBUM_MAX_SLOTS. */
   overflow: number
+}
+
+export type AlbumGalleryItem = {
+  slot: AlbumMediaSlot
+  title: string
+  pageIndex: number
 }
 
 export type AlbumPage = AlbumCoverPage | AlbumMilestonePage

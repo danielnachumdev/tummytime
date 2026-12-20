@@ -8,6 +8,7 @@ from ...schemas import (
     WrappedReporterOut,
     WrappedReportOut,
 )
+from ...utils.baby_names import BabyNames
 from ...utils.wrapped.report import WrappedReport
 from ...utils.wrapped.reporter import WrappedReporter
 from ...utils.wrapped.rows import CareEventRow, MeasurementRow, MilestoneRow
@@ -20,7 +21,9 @@ class CareWrappedService:
         self._gateway = CareGateway(db)
         self._present = CarePresenter(self._gateway)
 
-    def wrapped(self, *, baby: Baby, year: int | None, tz_offset_minutes: int) -> WrappedReportOut:
+    def wrapped(
+        self, *, baby: Baby, year: int | None, tz_offset_minutes: int, locale: str
+    ) -> WrappedReportOut:
         report = WrappedReporter().build(
             self._event_rows(baby.id),
             self._milestone_rows(baby.id),
@@ -28,7 +31,7 @@ class CareWrappedService:
             year=year,
             tz_offset_minutes=tz_offset_minutes,
         )
-        return self._out(baby, report)
+        return self._out(baby, report, locale=locale)
 
     def _event_rows(self, baby_id: int) -> list[CareEventRow]:
         return [
@@ -70,7 +73,7 @@ class CareWrappedService:
             for row in self._gateway.list_measurements(baby_id)
         ]
 
-    def _out(self, baby: Baby, report: WrappedReport) -> WrappedReportOut:
+    def _out(self, baby: Baby, report: WrappedReport, *, locale: str) -> WrappedReportOut:
         growth_out = None
         if report.growth is not None:
             growth = report.growth
@@ -84,7 +87,7 @@ class CareWrappedService:
             )
         return WrappedReportOut(
             baby_id=baby.id,
-            baby_name=baby.name,
+            baby_name=BabyNames.display(baby, locale),
             avatar_url=BabyService.avatar_url(baby),
             period_kind=report.period_kind,
             year=report.year,

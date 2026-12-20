@@ -7,6 +7,8 @@ import { Button } from '../components/Button'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { PageHeader } from '../components/PageHeader'
 import { careKindMeta } from '../lib/careKinds'
+import { BabyNameLabel } from '../components/BabyNameLabel'
+import { displayBabyName } from '../lib/babyName'
 import { formatDate } from '../lib/format'
 import { buildWeekSheet, formatDuration } from '../lib/weekSheet'
 import './BabyWeekSheetPage.css'
@@ -67,7 +69,7 @@ export function BabyWeekSheetPage() {
       <PageHeader
         eyebrow={t('weekSheetEyebrow')}
         title={t('weekSheetTitle')}
-        subtitle={baby.name}
+        subtitle={<BabyNameLabel name={displayBabyName(baby, lang)} />}
         backTo={`/babies/${id}/log`}
         actions={
           <Button
@@ -84,7 +86,7 @@ export function BabyWeekSheetPage() {
 
       <div className="week-sheet-doc">
         <header className="week-sheet-doc-header">
-          <h1>{t('weekSheetDocTitle', { name: baby.name })}</h1>
+          <h1>{t('weekSheetDocTitle', { name: displayBabyName(baby, lang) })}</h1>
           <p>
             {t('weekSheetDocRange', {
               from: formatDate(groups[0]?.dayKey ?? generatedAt.toISOString(), lang),

@@ -45,6 +45,8 @@ export const demoBaby: Baby = {
   id: 7,
   family_id: 1,
   name: 'Demo Baby',
+  name_en: 'Demo Baby',
+  name_he: 'תינוק הדגמה',
   birth_date: '2026-01-15',
   sex: 'female',
   birth_weight_kg: 3.2,

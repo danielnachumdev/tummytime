@@ -7,6 +7,8 @@ import { BabyAvatar } from '../components/BabyAvatar'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/PageHeader'
+import { BabyNameLabel } from '../components/BabyNameLabel'
+import { displayBabyName } from '../lib/babyName'
 import { formatAge } from '../lib/format'
 import './BabyRoutinePage.css'
 
@@ -63,7 +65,7 @@ export function BabyRoutinePage() {
         if (cancelled) return
         setAvatarUrl(baby.avatar_url)
         setSex(baby.sex)
-        setRoutine(today)
+        setRoutine({ ...today, baby_name: displayBabyName(baby, locale) })
         setError('')
       })
       .catch((err) => {
@@ -131,7 +133,12 @@ export function BabyRoutinePage() {
       <PageHeader
         eyebrow={t('routineEyebrow')}
         title={t('routineTitle')}
-        subtitle={`${routine.baby_name} · ${formatAge(routine.age_days, t)}`}
+        subtitle={
+          <>
+            <BabyNameLabel name={routine.baby_name} />
+            {` · ${formatAge(routine.age_days, t)}`}
+          </>
+        }
         leading={
           <BabyAvatar
             name={routine.baby_name}

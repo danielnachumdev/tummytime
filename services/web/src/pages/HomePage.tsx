@@ -15,6 +15,8 @@ import { QuickLogButtons } from '../components/QuickLogButtons'
 import { Section } from '../components/Section'
 import { TipCard } from '../components/TipCard'
 import { TummytimeTimerBanner } from '../components/TummytimeTimerBanner'
+import { BabyNameLabel } from '../components/BabyNameLabel'
+import { displayBabyName, hebrewBabyNameClass } from '../lib/babyName'
 import { formatAge } from '../lib/format'
 import { useQuickLog } from '../hooks/useQuickLog'
 import { useQuickLogShortcut } from '../hooks/useQuickLogShortcut'
@@ -129,11 +131,12 @@ export function HomePage() {
     <>
       <PageHeader
         eyebrow={greeting}
-        title={selected.name}
+        title={displayBabyName(selected, i18n.language)}
+        titleClassName={hebrewBabyNameClass(displayBabyName(selected, i18n.language))}
         subtitle={formatAge(selected.age_days, t)}
         leading={
           <BabyAvatar
-            name={selected.name}
+            name={displayBabyName(selected, i18n.language)}
             sex={selected.sex}
             avatarUrl={selected.avatar_url}
             size="lg"
@@ -197,10 +200,15 @@ export function HomePage() {
             <ListRow
               key={b.id}
               leading={
-                <BabyAvatar name={b.name} sex={b.sex} avatarUrl={b.avatar_url} size="sm" />
+                <BabyAvatar
+                  name={displayBabyName(b, i18n.language)}
+                  sex={b.sex}
+                  avatarUrl={b.avatar_url}
+                  size="sm"
+                />
               }
               tone={b.id === selected.id ? 'brand' : undefined}
-              title={b.name}
+              title={<BabyNameLabel name={displayBabyName(b, i18n.language)} />}
               meta={formatAge(b.age_days, t)}
               to={`/babies/${b.id}`}
               trailing={

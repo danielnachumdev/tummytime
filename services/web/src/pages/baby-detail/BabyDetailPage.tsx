@@ -67,9 +67,13 @@ export function BabyDetailPage() {
         baby={data.baby}
         lang={data.lang}
         editingAvatar={data.editingAvatar}
+        editingNames={data.editingNames}
         avatarBusy={data.avatarBusy}
         onToggleAvatar={() => data.setEditingAvatar((open) => !open)}
         onCloseAvatar={() => data.setEditingAvatar(false)}
+        onToggleNames={() => data.setEditingNames((open) => !open)}
+        onCloseNames={() => data.setEditingNames(false)}
+        onSaveNames={data.saveBabyNames}
         onUpload={data.uploadAvatar}
         onRemove={data.removeAvatar}
       />

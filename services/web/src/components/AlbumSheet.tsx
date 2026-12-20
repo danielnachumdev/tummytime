@@ -8,6 +8,7 @@ import type {
 } from '../lib/albumLayout'
 import { albumTemplate } from '../lib/albumLayout'
 import { formatAge, formatDate } from '../lib/format'
+import { hebrewBabyNameClass } from '../lib/babyName'
 import { useAlbumLocale } from './AlbumLocaleContext'
 import { BabyAvatar } from './BabyAvatar'
 import { Icon } from './Icon'
@@ -59,7 +60,13 @@ function CoverSheet({ page }: { page: AlbumCoverPage }) {
         <div className="album-cover-portrait">
           <BabyAvatar name={page.babyName} sex={page.sex} avatarUrl={page.avatarUrl} size="lg" />
         </div>
-        <h2 className="album-cover-name" dir="auto">{page.babyName}</h2>
+        <h2
+          className={['album-cover-name', hebrewBabyNameClass(page.babyName)].filter(Boolean).join(' ')}
+          dir="auto"
+          lang={hebrewBabyNameClass(page.babyName) ? 'he' : undefined}
+        >
+          {page.babyName}
+        </h2>
         <p className="album-cover-range">{range ?? t('albumCoverEmpty')}</p>
         {page.milestoneCount > 0 && (
           <p className="album-cover-count">{t('albumCoverCount', { count: page.milestoneCount })}</p>

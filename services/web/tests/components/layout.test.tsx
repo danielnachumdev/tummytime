@@ -83,18 +83,25 @@ describe('app layout and album chrome', () => {
           />
         </AlbumLocaleProvider>
         <AlbumMediaViewer
-          slot={{
-            kind: 'image',
-            mediaId: 31,
-            milestoneId: 21,
-            url: '/media/demo.jpg',
-            previewUrl: '/media/demo.jpg',
-            contentType: 'image/jpeg',
-            filename: 'demo.jpg',
-            width: 100,
-            height: 100,
-          }}
-          title="First smile"
+          items={[
+            {
+              slot: {
+                kind: 'image',
+                mediaId: 31,
+                milestoneId: 21,
+                url: '/media/demo.jpg',
+                previewUrl: '/media/demo.jpg',
+                contentType: 'image/jpeg',
+                filename: 'demo.jpg',
+                width: 100,
+                height: 100,
+              },
+              title: 'First smile',
+              pageIndex: 1,
+            },
+          ]}
+          index={0}
+          onIndexChange={vi.fn()}
           onClose={onClose}
         />
       </MemoryRouter>,
