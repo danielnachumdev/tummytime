@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MusicPage } from '../../src/pages/music/MusicPage'
 import { renderPage } from '../helpers/render'
@@ -82,5 +82,92 @@ describe('MusicPage', () => {
     expect((await screen.findAllByText('Demo upload')).length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: 'Play' }))
     expect(screen.getAllByText('Demo upload').length).toBeGreaterThan(0)
+    const audio = document.querySelector('audio') as HTMLAudioElement
+    fireEvent.play(audio)
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    fireEvent.pause(audio)
+    fireEvent.ended(audio)
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+  })
+
+  it('opens an external track, uploads audio, and cancels a delete', async () => {
+    const open = vi.fn()
+    vi.stubGlobal('open', open)
+    let uploaded = false
+    const fetchMock = stubFamilyApi({
+      override: (url, init) => {
+        if (url === '/api/v1/tracks/upload' && (init?.method ?? 'GET') === 'POST') {
+          uploaded = true
+          return jsonResponse({
+            ...demoTrack,
+            id: 8,
+            title: 'Demo upload',
+            source: 'upload',
+            external_url: null,
+            play_url: '/tracks/8.mp3',
+          })
+        }
+        if (url === '/api/v1/tracks' && uploaded) {
+          return jsonResponse([
+            demoTrack,
+            {
+              ...demoTrack,
+              id: 8,
+              title: 'Demo upload',
+              source: 'upload',
+              external_url: null,
+              play_url: '/tracks/8.mp3',
+            },
+          ])
+        }
+        return undefined
+      },
+    })
+    renderPage('/music', '/music', <MusicPage />)
+    await screen.findByText('Demo lullaby')
+    fireEvent.click(screen.getByRole('button', { name: 'Open externally' }))
+    expect(open).toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Upload' }))
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Demo upload' } })
+    const file = new File(['audio'], 'demo.mp3', { type: 'audio/mpeg' })
+    const fileInput = screen.getByLabelText('Audio file') as HTMLInputElement
+    fireEvent.change(fileInput, { target: { files: [file] } })
+    fireEvent.submit(fileInput.closest('form')!)
+    expect(await screen.findByText('Demo upload')).toBeTruthy()
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/tracks/upload'))).toBe(true)
+
+    fireEvent.click(
+      within(screen.getByText('Demo lullaby').closest('li') as HTMLElement).getByRole('button', {
+        name: 'Delete',
+      }),
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    expect(screen.getByText('Demo lullaby')).toBeTruthy()
+  })
+
+  it('shows add-track and delete errors', async () => {
+    stubFamilyApi({
+      override: (url, init) => {
+        if (url === '/api/v1/tracks/external' && (init?.method ?? 'GET') === 'POST') {
+          return jsonResponse({ detail: 'Bad link' }, { status: 400, statusText: 'Bad Request' })
+        }
+        if (url.startsWith('/api/v1/tracks/') && (init?.method ?? 'GET') === 'DELETE') {
+          return jsonResponse({ detail: 'Delete failed' }, { status: 500, statusText: 'Error' })
+        }
+        return undefined
+      },
+    })
+    renderPage('/music', '/music', <MusicPage />)
+    await screen.findByText('Demo lullaby')
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Demo rain' } })
+    fireEvent.change(screen.getByLabelText('URL'), {
+      target: { value: 'https://example.com/demo' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Bad link')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('Delete failed')).toBeTruthy()
   })
 })

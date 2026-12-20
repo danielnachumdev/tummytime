@@ -2,6 +2,7 @@ import { jsonResponse, stubFetch, type FetchMock } from './fetchMock'
 import {
   catalogRow,
   demoAdminFamily,
+  demoAdminFamilyTwo,
   demoAdminInvite,
   demoAdminRole,
   demoAdminUser,
@@ -9,6 +10,7 @@ import {
   demoEvent,
   demoMeasurement,
   demoMilestone,
+  demoCustomRole,
   demoPermission,
   demoReminder,
   demoRoutine,
@@ -139,6 +141,16 @@ export function stubFamilyApi(
     }
     if (url === '/api/v1/tracks' && method === 'GET') return jsonResponse([demoTrack])
     if (url === '/api/v1/tracks/external' && method === 'POST') return jsonResponse(demoTrack)
+    if (url === '/api/v1/tracks/upload' && method === 'POST') {
+      return jsonResponse({
+        ...demoTrack,
+        id: 8,
+        title: 'Demo upload',
+        source: 'upload',
+        external_url: null,
+        play_url: '/tracks/8.mp3',
+      })
+    }
     if (url.startsWith('/api/v1/tracks/') && method === 'DELETE') return jsonResponse({ status: 'ok' })
     if (url.startsWith('/api/v1/tokens') && url.includes('include_revoked')) return jsonResponse([demoToken])
     if (url === '/api/v1/tokens/roles') return jsonResponse([demoTokenRole])
@@ -167,6 +179,36 @@ export function stubFamilyApi(
       ])
     }
     if (url.includes('/album/shares') && method === 'GET') return jsonResponse([])
+    if (url.includes('/album/shares/') && url.endsWith('/revoke') && method === 'POST') {
+      return jsonResponse({
+        id: 9,
+        baby_id: 7,
+        name: 'Demo guests',
+        token_prefix: 'demo',
+        expires_at: null,
+        revoked_at: '2026-03-02T00:00:00Z',
+        created_at: '2026-03-01T00:00:00Z',
+        active: false,
+      })
+    }
+    if (url.includes('/album/shares') && method === 'POST') {
+      return jsonResponse(
+        {
+          id: 9,
+          baby_id: 7,
+          name: 'Demo guests',
+          token_prefix: 'demo',
+          expires_at: null,
+          revoked_at: null,
+          created_at: '2026-03-01T00:00:00Z',
+          active: true,
+          token: 'demo-share-token',
+          share_path: '/share/album/demo-share-token',
+        },
+        { status: 201 },
+      )
+    }
+    if (url.includes('/album/shares/') && method === 'DELETE') return jsonResponse({ status: 'ok' })
     if (url.includes('/routine/today') && method === 'GET') return jsonResponse(demoRoutine)
     if (url.includes('/routine/today/') && method === 'POST') {
       return jsonResponse({ ...demoRoutine.items[0], checked: true })
@@ -190,7 +232,22 @@ export function stubFamilyApi(
     if (url === '/api/v1/admin/families' && method === 'POST') {
       return jsonResponse({ ...demoAdminFamily, id: 2, name: 'Second Family' }, { status: 201 })
     }
-    if (url === '/api/v1/admin/roles') return jsonResponse([demoAdminRole])
+    if (/^\/api\/v1\/admin\/families\/\d+$/.test(url) && method === 'PATCH') {
+      return jsonResponse({ ...demoAdminFamilyTwo, name: 'Renamed Household' })
+    }
+    if (/^\/api\/v1\/admin\/families\/\d+$/.test(url) && method === 'DELETE') {
+      return jsonResponse({ status: 'ok' })
+    }
+    if (url === '/api/v1/admin/roles' && method === 'GET') return jsonResponse([demoAdminRole])
+    if (url === '/api/v1/admin/roles' && method === 'POST') {
+      return jsonResponse({ ...demoCustomRole, id: 8, name: 'night_shift' }, { status: 201 })
+    }
+    if (/^\/api\/v1\/admin\/roles\/\d+$/.test(url) && method === 'PATCH') {
+      return jsonResponse({ ...demoCustomRole, description: 'Updated visits' })
+    }
+    if (/^\/api\/v1\/admin\/roles\/\d+$/.test(url) && method === 'DELETE') {
+      return jsonResponse({ status: 'ok' })
+    }
     if (url === '/api/v1/admin/permissions') return jsonResponse([demoPermission])
     if (url === '/api/v1/admin/invites' && method === 'GET') return jsonResponse([demoAdminInvite])
     if (url === '/api/v1/admin/invites' && method === 'POST') {
@@ -200,10 +257,22 @@ export function stubFamilyApi(
         accept_path: '/invite/demo-invite-token',
       })
     }
+    if (url.startsWith('/api/v1/admin/invites/') && method === 'DELETE') {
+      return jsonResponse({ status: 'ok' })
+    }
     if (url.startsWith('/api/v1/admin/backup/export')) {
       return new Response('zip', {
         status: 200,
         headers: { 'Content-Disposition': 'attachment; filename="tummytime-backup.zip"' },
+      })
+    }
+    if (url.startsWith('/api/v1/admin/backup/import') && method === 'POST') {
+      return jsonResponse({
+        status: 'ok',
+        format_version: 1,
+        created_at: '2026-03-01T00:00:00Z',
+        app_version: '0.1.15',
+        message: 'Backup restored',
       })
     }
     if (url.startsWith('/api/v1/admin/')) return jsonResponse(demoAdminUser)

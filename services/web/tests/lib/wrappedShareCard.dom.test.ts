@@ -89,9 +89,8 @@ describe('wrapped share card', () => {
     const blob = await canvasToPngBlob(canvas)
     expect(blob.type).toBe('image/png')
 
-    const createObjectURL = vi.fn(() => 'blob:demo')
-    const revokeObjectURL = vi.fn()
-    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL })
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:demo')
+    const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
     downloadBlob(blob, 'demo-wrapped.png')
     expect(createObjectURL).toHaveBeenCalled()
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:demo')

@@ -272,9 +272,76 @@ export const demoAdminRole: AdminRole = {
   member_count: 1,
 }
 
+export const demoPartnerAdminUser: AdminUser = {
+  id: 2,
+  email: 'partner@example.com',
+  display_name: 'Parent Two',
+  family_id: 1,
+  family_name: 'Demo Family',
+  role: 'parent',
+  is_app_admin: false,
+  disabled_at: null,
+  created_at: '2026-01-02T00:00:00Z',
+}
+
+export const demoDisabledAdminUser: AdminUser = {
+  id: 3,
+  email: 'sitter@example.com',
+  display_name: 'Sitter One',
+  family_id: null,
+  family_name: null,
+  role: null,
+  is_app_admin: false,
+  disabled_at: '2026-03-01T00:00:00Z',
+  created_at: '2026-02-01T00:00:00Z',
+}
+
+export const demoAdminFamilyTwo: AdminFamily = {
+  id: 2,
+  name: 'Sample Household',
+  created_at: '2026-02-01T00:00:00Z',
+  member_count: 0,
+  baby_count: 0,
+}
+
+export const demoCustomRole: AdminRole = {
+  id: 5,
+  name: 'sitter',
+  description: 'Short visits',
+  is_system: false,
+  scope: 'membership',
+  permissions: ['care:write'],
+  member_count: 0,
+}
+
+export const demoAppRole: AdminRole = {
+  id: 6,
+  name: 'app_admin',
+  description: 'App admin',
+  is_system: true,
+  scope: 'app',
+  permissions: ['app:admin'],
+  member_count: 1,
+}
+
+export const demoTokenAdminRole: AdminRole = {
+  id: 7,
+  name: 'agent_readonly',
+  description: 'Read-only agent',
+  is_system: true,
+  scope: 'token',
+  permissions: ['care:read'],
+  member_count: 0,
+}
+
 export const demoPermission: Permission = {
   code: 'care:write',
   description: 'Write care',
+}
+
+export const demoAppPermission: Permission = {
+  code: 'app:admin',
+  description: 'App admin',
 }
 
 export const demoAdminInvite: AdminInvite = {

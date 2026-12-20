@@ -43,7 +43,7 @@ describe('app layout and album chrome', () => {
     )
     expect(await screen.findByText('Home body')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Skip to content' })).toBeTruthy()
-    expect(screen.getAllByText('Demo Baby').length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Demo Baby')).length).toBeGreaterThan(0)
     expect(screen.getByText('Parent One')).toBeTruthy()
   })
 

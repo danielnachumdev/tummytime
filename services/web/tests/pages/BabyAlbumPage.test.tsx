@@ -105,6 +105,59 @@ describe('album surfaces', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('creates and revokes an album share link', async () => {
+    const shares: Array<Record<string, unknown>> = []
+    stubFamilyApi({
+      override: (url, init) => {
+        const method = (init?.method ?? 'GET').toUpperCase()
+        if (url.includes('/album/shares') && method === 'GET') return jsonResponse(shares)
+        if (url.includes('/album/shares/') && url.endsWith('/revoke') && method === 'POST') {
+          shares.splice(0, shares.length)
+          return jsonResponse({
+            id: 9,
+            baby_id: 7,
+            name: 'Demo guests',
+            token_prefix: 'demo',
+            expires_at: null,
+            revoked_at: '2026-03-02T00:00:00Z',
+            created_at: '2026-03-01T00:00:00Z',
+            active: false,
+          })
+        }
+        if (url.includes('/album/shares') && method === 'POST') {
+          const created = {
+            id: 9,
+            baby_id: 7,
+            name: 'Demo guests',
+            token_prefix: 'demo',
+            expires_at: null,
+            revoked_at: null,
+            created_at: '2026-03-01T00:00:00Z',
+            active: true,
+            token: 'demo-share-token',
+            share_path: '/share/album/demo-share-token',
+          }
+          shares.splice(0, shares.length, created)
+          return jsonResponse(created, { status: 201 })
+        }
+        return undefined
+      },
+    })
+    render(
+      <AppProviders>
+        <AlbumSharePanel babyId={7} open onClose={vi.fn()} />
+      </AppProviders>,
+    )
+    expect(await screen.findByText('No share links yet')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'Demo guests' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create share link' }))
+    expect(await screen.findByText('Copy this link now')).toBeTruthy()
+    expect(await screen.findByText('Demo guests')).toBeTruthy()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Revoke' })[0]!)
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Revoke' })).at(-1)!)
+    expect(await screen.findByText('No share links yet')).toBeTruthy()
+  })
+
   it('renders export notices, layout bar, and an open export menu', () => {
     render(
       <AppProviders>
@@ -156,11 +209,45 @@ describe('album surfaces', () => {
           onSetLayout={vi.fn()}
           onCycle={vi.fn()}
         />
+        <AlbumLayoutBar
+          tAlbum={tStub}
+          layoutPage={{
+            type: 'milestone',
+            key: 'm-21',
+            number: 2,
+            milestoneId: 21,
+            title: 'First smile',
+            achievedAt: '2026-02-10',
+            ageDays: 26,
+            notes: null,
+            layout: 'hero',
+            layoutOverridden: true,
+            overflow: 0,
+            slots: [
+              {
+                kind: 'image',
+                mediaId: 31,
+                milestoneId: 21,
+                url: '/media/demo.jpg',
+                previewUrl: '/media/demo.jpg',
+                contentType: 'image/jpeg',
+                filename: 'demo.jpg',
+                width: 100,
+                height: 100,
+              },
+            ],
+          }}
+          layoutBusy={false}
+          onSetLayout={vi.fn()}
+          onCycle={vi.fn()}
+        />
         <ExportMenuProbe />
       </AppProviders>,
     )
     expect(screen.getByText('Album error')).toBeTruthy()
     expect(screen.getByText('Export failed')).toBeTruthy()
     expect(screen.getByRole('menu')).toBeTruthy()
+    fireEvent.click(screen.getAllByRole('button', { name: tStub('albumLayoutPrev') })[1]!)
+    fireEvent.click(screen.getAllByRole('button', { name: tStub('albumLayoutNext') })[1]!)
   })
 })
