@@ -3,82 +3,233 @@
 }
 
 .exercise-figure {
+  --ex-wall-top: #f7f1e8;
+  --ex-wall-bot: #e8f1eb;
+  --ex-floor-top: #e6d4bf;
+  --ex-floor-bot: #d4bea5;
   display: block;
   width: 100%;
   height: auto;
-  max-height: 11rem;
+  aspect-ratio: 360 / 220;
   direction: ltr;
   border-radius: var(--radius);
-  background:
-    radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--brand) 16%, transparent), transparent 55%),
-    var(--surface-2);
+  background: #f7f1e8;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 75%, transparent);
+}
+
+html[data-theme='dark'] .exercise-figure {
+  --ex-wall-top: #2a3c34;
+  --ex-wall-bot: #1e2d27;
+  --ex-floor-top: #3d342b;
+  --ex-floor-bot: #2e2821;
+  background: #2a3c34;
+}
+
+.ex-floor-line {
+  fill: none;
+  stroke: rgb(90 68 48 / 0.16);
+  stroke-width: 2;
+}
+
+.ex-frame {
+  fill: #d7c4ae;
+}
+
+.ex-frame-inner {
+  fill: #c5dcea;
+}
+
+.ex-leaf {
+  fill: #6f9b78;
+}
+
+.ex-pot {
+  fill: #c46d4e;
+}
+
+.ex-shadow {
+  fill: rgb(70 52 38 / 0.12);
 }
 
 .ex-mat {
-  fill: color-mix(in srgb, var(--brand) 18%, var(--surface-solid));
+  fill: #d9f0e7;
 }
 
-.ex-baby {
-  fill: color-mix(in srgb, var(--accent) 55%, #f3d2c4);
-  stroke: color-mix(in srgb, var(--ink) 35%, transparent);
-  stroke-width: 1.4;
+.ex-mat-stitch {
+  fill: none;
+  stroke: #b7d9cc;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+}
+
+.ex-skin {
+  fill: #f0c2ab;
+  stroke: rgb(120 78 60 / 0.12);
+  stroke-width: 0.8;
+}
+
+.ex-ear {
+  fill: #e6b49c;
+}
+
+.ex-blush {
+  fill: #e39484;
+  opacity: 0.48;
+}
+
+.ex-baby-hair {
+  fill: none;
+  stroke: #6a4638;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.ex-parent-hair {
+  fill: #3f2d28;
+}
+
+.ex-eye-white {
+  fill: #fffaf6;
 }
 
 .ex-eye {
-  fill: var(--ink);
+  fill: #2a211c;
+}
+
+.ex-eye-light {
+  fill: #fff;
 }
 
 .ex-smile {
   fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.2;
+  stroke: #8a5346;
+  stroke-width: 1.6;
   stroke-linecap: round;
 }
 
-.ex-parent,
-.ex-parent-body {
+.ex-part {
+  stroke: rgb(92 62 48 / 0.16);
+  stroke-width: 1;
+}
+
+.ex-onesie,
+.ex-onesie.ex-part {
+  fill: #6ea393;
+}
+
+.ex-shirt,
+.ex-shirt.ex-part {
+  fill: #d47858;
+}
+
+.ex-pants {
+  fill: #3e5570;
+}
+
+.ex-collar {
   fill: none;
-  stroke: var(--brand);
-  stroke-width: 2.4;
+  stroke: rgb(255 255 255 / 0.55);
+  stroke-width: 2;
   stroke-linecap: round;
 }
 
-.ex-parent {
-  fill: color-mix(in srgb, var(--brand) 22%, var(--surface-solid));
+.ex-shoe {
+  fill: #2c3846;
 }
 
-.ex-limb {
+.ex-ball {
+  fill: #e2b14a;
+}
+
+.ex-ball-shine {
+  fill: #fff6d8;
+}
+
+.ex-ball-seam {
   fill: none;
-  stroke: color-mix(in srgb, var(--ink) 55%, transparent);
-  stroke-width: 2.4;
-  stroke-linecap: round;
+  stroke: #c4922e;
+  stroke-width: 1.3;
 }
 
-.ex-toy,
-.ex-wheel {
-  fill: var(--tone-milestone);
+.ex-ring {
+  fill: none;
+  stroke: #5aa0c8;
+  stroke-width: 7;
 }
 
-.ex-toy-box,
-.ex-furniture,
+.ex-ring-hole {
+  fill: #f7f1e8;
+}
+
+html[data-theme='dark'] .ex-ring-hole {
+  fill: #2a3c34;
+}
+
+.ex-block {
+  fill: #e2a14e;
+}
+
+.ex-block-dot {
+  fill: #fff4dc;
+}
+
+.ex-towel {
+  fill: #d5e3f2;
+}
+
 .ex-cushion {
-  fill: color-mix(in srgb, var(--brand) 18%, var(--surface-solid));
-  stroke: var(--line-strong);
-  stroke-width: 1.2;
+  fill: #e3ad90;
 }
 
-.ex-arrow {
+.ex-cushion-seam {
   fill: none;
-  stroke: var(--accent);
-  stroke-width: 2.2;
+  stroke: #c98468;
+  stroke-width: 1.4;
+}
+
+.ex-sofa-back {
+  fill: #7ea094;
+}
+
+.ex-sofa {
+  fill: #97b5aa;
+}
+
+.ex-sofa-arm {
+  fill: #6b9084;
+}
+
+.ex-step {
+  fill: #d7b48e;
+}
+
+.ex-cart-handle {
+  fill: none;
+  stroke: #c46d4e;
+  stroke-width: 5;
   stroke-linecap: round;
+}
+
+.ex-cart {
+  fill: #e8a15a;
+}
+
+.ex-wheel {
+  fill: #3a4654;
+}
+
+.ex-motion {
+  fill: none;
+  stroke: #d47858;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.ex-motion-head {
+  fill: #d47858;
 }
 
 .ex-note {
-  fill: var(--tone-feed-bottle);
-}
-
-.ex-stop {
-  fill: var(--danger);
-  opacity: 0.75;
+  fill: #5b8fbf;
 }

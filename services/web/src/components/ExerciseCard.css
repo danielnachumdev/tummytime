@@ -57,7 +57,7 @@
 
 @media (min-width: 720px) {
   .exercise-card {
-    grid-template-columns: 13.5rem minmax(0, 1fr);
+    grid-template-columns: 16.5rem minmax(0, 1fr);
     align-items: start;
   }
 }
