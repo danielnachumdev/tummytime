@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next'
+import { useAlbumLocale } from './AlbumLocaleContext'
 import { Icon } from './Icon'
 import './BabyAvatar.css'
 
@@ -25,7 +25,7 @@ function sexTone(sex: Sex): 'female' | 'male' | 'neutral' {
 }
 
 export function BabyAvatar({ name, avatarUrl, sex, size = 'md', className }: Props) {
-  const { t } = useTranslation()
+  const { t } = useAlbumLocale()
   const tone = sexTone(sex)
   const classes = [
     'baby-avatar',

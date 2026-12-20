@@ -17,12 +17,9 @@ from ...schemas import (
     PublicAlbumShareOut,
 )
 from ...services.album_shares import AlbumShareService
+from ...services.shares import SHARE_KIND_ALBUM, ShareLinkService
 
 router = APIRouter(tags=["album-shares"])
-
-
-def _share_path(raw_token: str) -> str:
-    return f"/share/album/{raw_token}"
 
 
 def _public_media_url(raw_token: str, media_id: int) -> str:
@@ -123,11 +120,12 @@ def create_album_share(
         name=body.name,
         expires_at=body.expires_at,
     )
+    lang = ShareLinkService.normalize_lang(body.lang)
     base = _share_out(minted.record, service)
     return AlbumShareCreatedOut(
         **base.model_dump(),
         token=minted.raw_token,
-        share_path=_share_path(minted.raw_token),
+        share_path=ShareLinkService.share_path(SHARE_KIND_ALBUM, minted.raw_token, lang),
     )
 
 

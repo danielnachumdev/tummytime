@@ -92,7 +92,7 @@ describe('album surfaces', () => {
       },
     })
     renderPage('/share/album/bad', '/share/album/:token', <PublicAlbumSharePage />, { withBabies: false })
-    expect(await screen.findByText('Share gone')).toBeTruthy()
+    expect(await screen.findByText('This share link is invalid, expired, or revoked.')).toBeTruthy()
   })
 
   it('opens the share panel and lists an empty share state', async () => {

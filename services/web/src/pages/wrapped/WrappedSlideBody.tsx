@@ -1,6 +1,6 @@
-import { useTranslation } from 'react-i18next'
 import type { WrappedReport } from '../../api'
 import { BabyAvatar } from '../../components/BabyAvatar'
+import { useAlbumLocale } from '../../components/AlbumLocaleContext'
 import { formatDate } from '../../lib/format'
 import {
   formatHourLabel,
@@ -19,7 +19,7 @@ export function WrappedSlideBody({
   lang: string
   periodLabel?: string
 }) {
-  const { t } = useTranslation()
+  const { t } = useAlbumLocale()
   const period =
     periodLabel ??
     (report.period_kind === 'year' && report.year != null

@@ -1,35 +1,36 @@
-import secrets
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from ..auth.security import api_token_hasher
 from ..config import get_settings
-from ..db.models import AlbumShareLink, Baby, Milestone, MilestoneMedia
-from ..gateways.album_shares import AlbumShareGateway
+from ..db.models import Baby, Milestone, MilestoneMedia, ShareLink
+from ..gateways.shares import ShareLinkGateway
 from ..utils.media_thumbs import ensure_thumb_file
-
-_TOKEN_PREFIX = "as_"
-_PREFIX_LEN = 8
+from .shares import SHARE_KIND_ALBUM, MintedShare, ShareLinkService
 
 
 @dataclass(frozen=True)
 class MintedAlbumShare:
-    record: AlbumShareLink
+    record: ShareLink
     raw_token: str
 
 
 class AlbumShareService:
-    """Mint, list, revoke, and resolve read-only album share links."""
+    """Album-facing adapter over generalized share links, plus album media reads."""
 
     def __init__(self, db: Session) -> None:
-        self._gateway = AlbumShareGateway(db)
+        self._shares = ShareLinkService(db)
+        self._gateway = ShareLinkGateway(db)
 
-    def list_for_baby(self, baby_id: int, family_id: int) -> list[AlbumShareLink]:
-        return self._gateway.list_for_baby(baby_id, family_id)
+    def list_for_baby(self, baby_id: int, family_id: int) -> list[ShareLink]:
+        return self._shares.list_for_scope(
+            baby_id=baby_id,
+            family_id=family_id,
+            kind=SHARE_KIND_ALBUM,
+        )
 
     def mint(
         self,
@@ -39,44 +40,28 @@ class AlbumShareService:
         name: str,
         expires_at: datetime | None,
     ) -> MintedAlbumShare:
-        cleaned = name.strip()
-        if not cleaned or len(cleaned) > 120:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Name must be 1–120 characters")
-        normalized_expires = self._normalize_expires(expires_at)
-        raw = self._generate_raw_token()
-        record = AlbumShareLink(
-            baby_id=baby.id,
-            family_id=baby.family_id,
-            name=cleaned,
-            token_hash=api_token_hasher.hash(raw),
-            token_prefix=raw[len(_TOKEN_PREFIX) : len(_TOKEN_PREFIX) + _PREFIX_LEN],
-            expires_at=normalized_expires,
+        minted: MintedShare = self._shares.mint(
+            baby=baby,
             created_by_user_id=created_by_user_id,
+            kind=SHARE_KIND_ALBUM,
+            name=name,
+            expires_at=expires_at,
         )
-        self._gateway.add(record)
-        self._gateway.commit()
-        self._gateway.refresh(record)
-        return MintedAlbumShare(record=record, raw_token=raw)
+        return MintedAlbumShare(record=minted.record, raw_token=minted.raw_token)
 
-    def revoke(self, *, share_id: int, baby_id: int, family_id: int) -> AlbumShareLink:
-        link = self._owned_link(share_id, baby_id=baby_id, family_id=family_id)
-        if link.revoked_at is None:
-            link.revoked_at = datetime.now(UTC)
-            self._gateway.commit()
-            self._gateway.refresh(link)
-        return link
+    def revoke(self, *, share_id: int, baby_id: int, family_id: int) -> ShareLink:
+        return self._shares.revoke(
+            share_id=share_id,
+            baby_id=baby_id,
+            family_id=family_id,
+            kind=SHARE_KIND_ALBUM,
+        )
 
-    def resolve_active(self, raw_token: str) -> AlbumShareLink:
-        link = self._lookup(raw_token)
-        if link is None or not self.is_active(link):
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Share not found")
-        return link
+    def resolve_active(self, raw_token: str) -> ShareLink:
+        return self._shares.resolve_active(raw_token, kind=SHARE_KIND_ALBUM)
 
     def get_baby(self, baby_id: int) -> Baby:
-        baby = self._gateway.get_baby(baby_id)
-        if baby is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Share not found")
-        return baby
+        return self._shares.get_baby(baby_id)
 
     def list_milestones(self, baby_id: int) -> list[Milestone]:
         return self._gateway.list_milestones(baby_id)
@@ -105,39 +90,5 @@ class AlbumShareService:
         return root
 
     @staticmethod
-    def is_active(link: AlbumShareLink) -> bool:
-        if link.revoked_at is not None:
-            return False
-        if link.expires_at is None:
-            return True
-        expires = link.expires_at
-        if expires.tzinfo is None:
-            expires = expires.replace(tzinfo=UTC)
-        return expires > datetime.now(UTC)
-
-    def _owned_link(self, share_id: int, *, baby_id: int, family_id: int) -> AlbumShareLink:
-        link = self._gateway.get(share_id)
-        if link is None or link.baby_id != baby_id or link.family_id != family_id:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Share not found")
-        return link
-
-    def _lookup(self, raw_token: str) -> AlbumShareLink | None:
-        cleaned = (raw_token or "").strip()
-        if not cleaned:
-            return None
-        return self._gateway.get_by_token_hash(api_token_hasher.hash(cleaned))
-
-    @staticmethod
-    def _normalize_expires(expires_at: datetime | None) -> datetime | None:
-        if expires_at is None:
-            return None
-        value = expires_at
-        if value.tzinfo is None:
-            value = value.replace(tzinfo=UTC)
-        if value <= datetime.now(UTC):
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "expires_at must be in the future")
-        return value
-
-    @staticmethod
-    def _generate_raw_token() -> str:
-        return f"{_TOKEN_PREFIX}{secrets.token_urlsafe(32)}"
+    def is_active(link: ShareLink) -> bool:
+        return ShareLinkService.is_active(link)

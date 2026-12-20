@@ -103,13 +103,18 @@ class TestAlbumShareApi(AlbumTestCase):
             assert created.name == "Grandma"
             assert created.active is True
             assert created.share_path == f"/share/album/{raw}"
+            localized = self.create_share(baby_id, name="Hebrew guests", lang="he")
+            assert localized.share_path == f"/share/album/{localized.token}?lang=he"
             assert created.token_prefix
             listed = self.http.get(f"/api/v1/babies/{baby_id}/album/shares").parse_list(
                 AlbumShareOut
             )
-            assert len(listed) == 1
-            assert listed[0].token_prefix == created.token_prefix
-            assert listed[0].active is True
+            assert len(listed) == 2
+            assert {row.token_prefix for row in listed} == {
+                created.token_prefix,
+                localized.token_prefix,
+            }
+            assert all(row.active for row in listed)
             public = (
                 self.http_for(self.fresh_client())
                 .get(f"/api/v1/public/album-shares/{raw}")

@@ -6,7 +6,7 @@ import { AlbumBook } from '../components/album-book'
 import { AlbumLanguageControl } from '../components/AlbumLanguageControl'
 import { AlbumLocaleProvider } from '../components/AlbumLocaleContext'
 import { AlbumMediaViewer } from '../components/AlbumMediaViewer'
-import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
+import { EmptyState, LoadingState, Notice } from '../components/Feedback'
 import { PageHeader } from '../components/PageHeader'
 import { albumGallery, buildAlbumPages, type AlbumPage } from '../lib/albumLayout'
 import { displayBabyName } from '../lib/babyName'
@@ -23,7 +23,7 @@ import './PublicAlbumSharePage.css'
 export function PublicAlbumSharePage() {
   const { token = '' } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { t, i18n } = useTranslation()
+  const { i18n } = useTranslation()
   const [share, setShare] = useState<PublicAlbumShare | null>(null)
   const [catalogByKey, setCatalogByKey] = useState<Map<string, CatalogTitleRow>>(() => new Map())
   const [error, setError] = useState('')
@@ -41,7 +41,7 @@ export function PublicAlbumSharePage() {
 
   useEffect(() => {
     if (!token) {
-      setError(t('albumShareMissingToken'))
+      setError(tAlbum('albumShareMissingToken'))
       return
     }
     let cancelled = false
@@ -52,15 +52,15 @@ export function PublicAlbumSharePage() {
         setShare(body)
         setError('')
       })
-      .catch((err) => {
+      .catch(() => {
         if (cancelled) return
         setShare(null)
-        setError(errorMessage(err, t('albumShareInvalid')))
+        setError(tAlbum('albumShareInvalid'))
       })
     return () => {
       cancelled = true
     }
-  }, [token, t])
+  }, [token, tAlbum])
 
   useEffect(() => {
     let cancelled = false

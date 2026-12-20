@@ -12,6 +12,7 @@ from .care.stats import CareStatsService
 from .care.timer import CareTimerService
 from .care.wrapped import CareWrappedService
 from .care_nudges.service import CareNudgeService
+from .celebration_shares import CelebrationShareService
 from .growth import GrowthService
 from .login.login_registry import LoginRegistry
 from .milestones.album import MilestoneAlbumService
@@ -24,6 +25,7 @@ from .push import PushNotifier, vapid_key_store
 from .reminders.engine import ReminderEngine
 from .reminders.service import ReminderService
 from .routine import RoutineService
+from .shares import ShareLinkService
 from .tokens import ApiTokenService
 from .version_check.service import VersionCheckService, VersionStatus
 from .web_push import WebPushService
@@ -42,6 +44,7 @@ __all__ = [
     "CareStatsService",
     "CareTimerService",
     "CareWrappedService",
+    "CelebrationShareService",
     "GrowthService",
     "LoginRegistry",
     "MilestoneAlbumService",
@@ -53,6 +56,7 @@ __all__ = [
     "ReminderEngine",
     "ReminderService",
     "RoutineService",
+    "ShareLinkService",
     "TipService",
     "VersionCheckService",
     "VersionStatus",

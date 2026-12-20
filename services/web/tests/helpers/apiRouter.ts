@@ -213,6 +213,28 @@ export function stubFamilyApi(
     if (url.includes('/routine/today/') && method === 'POST') {
       return jsonResponse({ ...demoRoutine.items[0], checked: true })
     }
+    if (/\/celebrations\/[^/?]+\/shares/.test(url) && method === 'GET') {
+      return jsonResponse([])
+    }
+    if (/\/celebrations\/[^/?]+\/shares$/.test(url.split('?')[0] ?? url) && method === 'POST') {
+      return jsonResponse(
+        {
+          id: 11,
+          baby_id: 7,
+          kind: 'celebration',
+          resource_key: 'week1',
+          name: 'Demo guests',
+          token_prefix: 'demo',
+          expires_at: null,
+          revoked_at: null,
+          created_at: '2026-03-01T00:00:00Z',
+          active: true,
+          token: 'demo-celebration-token',
+          share_path: '/share/celebration/demo-celebration-token',
+        },
+        { status: 201 },
+      )
+    }
     if (/\/celebrations\/[^/?]+\/wrapped/.test(url)) {
       return jsonResponse(wrappedReport({ period_kind: 'range', year: null }))
     }
@@ -220,6 +242,13 @@ export function stubFamilyApi(
       return jsonResponse([])
     }
     if (url.includes('/wrapped')) return jsonResponse(wrappedReport())
+    if (url.startsWith('/api/v1/public/celebration-shares/')) {
+      return jsonResponse({
+        share_name: 'Demo celebration',
+        celebration_key: 'week1',
+        report: wrappedReport({ period_kind: 'range', year: null, enough_data: true }),
+      })
+    }
     if (url.startsWith('/api/v1/public/album-shares/')) {
       return jsonResponse({
         share_name: 'Demo share',

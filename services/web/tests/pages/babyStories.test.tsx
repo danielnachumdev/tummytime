@@ -188,6 +188,9 @@ describe('baby story pages', () => {
     expect(await screen.findByRole('heading', { name: 'Congratulations' })).toBeTruthy()
     expect(screen.getAllByText('First week').length).toBeGreaterThan(0)
     expect(screen.getByRole('heading', { name: 'Demo Baby’s celebration' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Share link' }))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    expect(await screen.findByText('No share links yet')).toBeTruthy()
   })
 
   it('shows a wrapped load error', async () => {

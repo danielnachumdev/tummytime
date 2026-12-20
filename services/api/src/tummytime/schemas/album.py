@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -8,6 +9,7 @@ from .milestones import MilestoneOut
 class AlbumShareCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     expires_at: datetime | None = None
+    lang: Literal["en", "he"] | None = None
 
 
 class AlbumShareOut(BaseModel):
