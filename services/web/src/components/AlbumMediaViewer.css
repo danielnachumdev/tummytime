@@ -5,11 +5,9 @@
   inset: 0;
   z-index: 80;
   display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 0.85rem;
-  padding: calc(1rem + var(--safe-top)) 3.4rem calc(1rem + var(--safe-bottom));
-  background: color-mix(in srgb, #000 76%, transparent);
+  place-items: stretch;
+  padding: 0;
+  background: color-mix(in srgb, #000 88%, transparent);
   touch-action: none;
   user-select: none;
 }
@@ -18,12 +16,13 @@
   position: absolute;
   top: calc(0.75rem + var(--safe-top));
   inset-inline-end: 0.75rem;
+  z-index: 2;
 }
 
 .album-viewer-nav {
   position: absolute;
   top: 50%;
-  z-index: 1;
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -65,16 +64,27 @@
 
 .album-viewer-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   justify-items: center;
-  gap: 0.6rem;
-  max-width: min(100%, 46rem);
+  align-items: stretch;
+  gap: 0.55rem;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: calc(0.45rem + var(--safe-top)) 0.45rem calc(0.55rem + var(--safe-bottom));
 }
 
 .album-viewer-stage {
+  position: relative;
   overflow: hidden;
-  max-width: 100%;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
   border-radius: var(--radius);
-  background: #000;
+  background: transparent;
   line-height: 0;
   touch-action: none;
 }
@@ -88,10 +98,15 @@
 }
 
 .album-viewer-stage img,
-.album-viewer-body video {
+.album-viewer-stage video {
+  position: absolute;
+  inset: 0;
   display: block;
+  width: auto;
+  height: auto;
   max-width: 100%;
-  max-height: min(74vh, 44rem);
+  max-height: 100%;
+  margin: auto;
   border-radius: var(--radius);
   object-fit: contain;
   background: #000;
@@ -100,6 +115,12 @@
 .album-viewer-stage img {
   transform-origin: center center;
   will-change: transform;
+}
+
+.album-viewer-chrome {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
 }
 
 .album-viewer-zoom {
@@ -121,6 +142,7 @@
 .album-viewer-audio {
   display: grid;
   justify-items: center;
+  align-self: center;
   gap: 1rem;
   width: min(86vw, 24rem);
   padding: 1.5rem 1.25rem;
@@ -149,4 +171,5 @@
   font-family: var(--font-display);
   font-size: 1.05rem;
   text-align: center;
+  text-shadow: 0 1px 8px color-mix(in srgb, #000 70%, transparent);
 }
