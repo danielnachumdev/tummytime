@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { FieldRow, TextField } from './Field'
+import { HebrewNikudEditor } from './HebrewNikudEditor'
 
 type Props = {
   nameEn: string
@@ -31,6 +32,7 @@ export function BabyNameFields({ nameEn, nameHe, onNameEn, onNameHe }: Props) {
           spellCheck={false}
         />
       </FieldRow>
+      <HebrewNikudEditor value={nameHe} onChange={onNameHe} />
       <p className="field-hint">{t('babyNameHint')}</p>
     </>
   )
