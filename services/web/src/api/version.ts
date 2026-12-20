@@ -1,4 +1,4 @@
-import { request } from './http'
+import { api } from './httpRequestManager'
 
 export type VersionStatus = {
   version: string
@@ -8,5 +8,5 @@ export type VersionStatus = {
 }
 
 export const versionApi = {
-  version: () => request<VersionStatus>('/api/v1/version'),
+  version: () => api.get<VersionStatus>('/version'),
 }

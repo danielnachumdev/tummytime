@@ -41,12 +41,18 @@ export function postMultipartWithProgress<T>(
   url: string,
   form: FormData,
   onUploadProgress?: (loaded: number, total: number) => void,
+  headers?: Record<string, string>,
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open('POST', url)
     xhr.withCredentials = true
     xhr.responseType = 'text'
+    if (headers) {
+      for (const [name, value] of Object.entries(headers)) {
+        xhr.setRequestHeader(name, value)
+      }
+    }
 
     xhr.upload.onprogress = (event) => {
       if (!onUploadProgress) return

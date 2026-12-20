@@ -18,8 +18,8 @@ def _header_value(scope: Scope, name: bytes) -> str | None:
 class TraceContextMiddleware:
     """Enter :class:`TraceContext` for each HTTP request; echo ``X-Request-ID``.
 
-    Incoming ``X-Request-ID`` (if present) is recorded as the Raft-style parent
-    branch id; the request still gets a fresh child tid for local correlation.
+    Reuse a non-empty incoming ``X-Request-ID`` so the frontend and API share
+    one correlator. Mint a new UUID only when the header is absent.
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -30,9 +30,9 @@ class TraceContextMiddleware:
             await self.app(scope, receive, send)
             return
 
-        parent = _header_value(scope, REQUEST_ID_HEADER)
-        with TraceContext(parent_tid=parent) as tid:
-            tid_bytes = tid.encode("ascii")
+        incoming = _header_value(scope, REQUEST_ID_HEADER)
+        with TraceContext(tid=incoming) as tid:
+            tid_bytes = tid.encode("latin-1")
 
             async def send_with_tid(message: dict) -> None:
                 if message["type"] == "http.response.start":

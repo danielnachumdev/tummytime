@@ -1,4 +1,4 @@
-import { downloadAttachment, formDataWithFile, request } from './http'
+import { api, formDataWithFile } from './httpRequestManager'
 
 export type AdminUser = {
   id: number
@@ -59,76 +59,48 @@ export type Permission = {
 }
 
 export const adminApi = {
-  listUsers: () => request<AdminUser[]>('/api/v1/admin/users'),
+  listUsers: () => api.get<AdminUser[]>('/admin/users'),
   setUserRole: (userId: number, role: string) =>
-    request<AdminUser>(`/api/v1/admin/users/${userId}/role`, {
-      method: 'PATCH',
-      body: JSON.stringify({ role }),
-    }),
+    api.patch<AdminUser>(`/admin/users/${userId}/role`, { role }),
   moveUser: (userId: number, familyId: number, role?: string) =>
-    request<AdminUser>(`/api/v1/admin/users/${userId}/move`, {
-      method: 'POST',
-      body: JSON.stringify({ family_id: familyId, role: role ?? null }),
+    api.post<AdminUser>(`/admin/users/${userId}/move`, {
+      family_id: familyId,
+      role: role ?? null,
     }),
   setAppAdmin: (userId: number, isAppAdmin: boolean) =>
-    request<AdminUser>(`/api/v1/admin/users/${userId}/app-admin`, {
-      method: 'PATCH',
-      body: JSON.stringify({ is_app_admin: isAppAdmin }),
-    }),
-  disableUser: (userId: number) =>
-    request<AdminUser>(`/api/v1/admin/users/${userId}/disable`, { method: 'POST' }),
-  enableUser: (userId: number) =>
-    request<AdminUser>(`/api/v1/admin/users/${userId}/enable`, { method: 'POST' }),
-  removeFromFamily: (userId: number) =>
-    request<AdminUser>(`/api/v1/admin/users/${userId}/membership`, { method: 'DELETE' }),
+    api.patch<AdminUser>(`/admin/users/${userId}/app-admin`, { is_app_admin: isAppAdmin }),
+  disableUser: (userId: number) => api.post<AdminUser>(`/admin/users/${userId}/disable`),
+  enableUser: (userId: number) => api.post<AdminUser>(`/admin/users/${userId}/enable`),
+  removeFromFamily: (userId: number) => api.delete<AdminUser>(`/admin/users/${userId}/membership`),
 
-  listFamilies: () => request<AdminFamily[]>('/api/v1/admin/families'),
-  createFamily: (name: string) =>
-    request<AdminFamily>('/api/v1/admin/families', {
-      method: 'POST',
-      body: JSON.stringify({ name }),
-    }),
+  listFamilies: () => api.get<AdminFamily[]>('/admin/families'),
+  createFamily: (name: string) => api.post<AdminFamily>('/admin/families', { name }),
   renameFamily: (familyId: number, name: string) =>
-    request<AdminFamily>(`/api/v1/admin/families/${familyId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ name }),
-    }),
+    api.patch<AdminFamily>(`/admin/families/${familyId}`, { name }),
   deleteFamily: (familyId: number, confirmName: string) =>
-    request<void>(`/api/v1/admin/families/${familyId}`, {
-      method: 'DELETE',
-      body: JSON.stringify({ confirm_name: confirmName }),
-    }),
+    api.delete<void>(`/admin/families/${familyId}`, { confirm_name: confirmName }),
 
-  listInvites: () => request<AdminInvite[]>('/api/v1/admin/invites'),
+  listInvites: () => api.get<AdminInvite[]>('/admin/invites'),
   createInvite: (body: { family_id: number; role: string; email: string | null }) =>
-    request<AdminInviteCreated>('/api/v1/admin/invites', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
-  revokeInvite: (inviteId: number) =>
-    request<void>(`/api/v1/admin/invites/${inviteId}`, { method: 'DELETE' }),
+    api.post<AdminInviteCreated>('/admin/invites', body),
+  revokeInvite: (inviteId: number) => api.delete<void>(`/admin/invites/${inviteId}`),
 
-  listPermissions: () => request<Permission[]>('/api/v1/admin/permissions'),
-  listRoles: () => request<AdminRole[]>('/api/v1/admin/roles'),
-  createRole: (body: AdminRoleInput) =>
-    request<AdminRole>('/api/v1/admin/roles', { method: 'POST', body: JSON.stringify(body) }),
+  listPermissions: () => api.get<Permission[]>('/admin/permissions'),
+  listRoles: () => api.get<AdminRole[]>('/admin/roles'),
+  createRole: (body: AdminRoleInput) => api.post<AdminRole>('/admin/roles', body),
   updateRole: (roleId: number, body: Partial<AdminRoleInput>) =>
-    request<AdminRole>(`/api/v1/admin/roles/${roleId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(body),
-    }),
-  deleteRole: (roleId: number) =>
-    request<void>(`/api/v1/admin/roles/${roleId}`, { method: 'DELETE' }),
+    api.patch<AdminRole>(`/admin/roles/${roleId}`, body),
+  deleteRole: (roleId: number) => api.delete<void>(`/admin/roles/${roleId}`),
 
-  exportBackup: () => downloadAttachment('/api/v1/admin/backup/export', 'tummytime-backup.zip'),
+  exportBackup: () => api.download('/admin/backup/export', 'tummytime-backup.zip'),
   importBackup: async (file: File) => {
     const form = await formDataWithFile('file', file)
-    return request<{
+    return api.post<{
       status: string
       format_version: number
       created_at: string
       app_version: string
       message: string
-    }>('/api/v1/admin/backup/import', { method: 'POST', body: form })
+    }>('/admin/backup/import', form)
   },
 }

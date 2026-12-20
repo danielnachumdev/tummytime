@@ -1,4 +1,4 @@
-import { request } from './http'
+import { api } from './httpRequestManager'
 
 export type User = {
   id: number
@@ -27,42 +27,29 @@ export type LoginStrategy = {
 export const PASSWORD_LOGIN_STRATEGY = 'password'
 
 export const authApi = {
-  me: () => request<User | null>('/api/v1/auth/me'),
-  registrationOpen: () =>
-    request<{ open: boolean }>('/api/v1/auth/registration-open'),
-  loginStrategies: () =>
-    request<{ strategies: LoginStrategy[] }>('/api/v1/auth/login-strategies'),
+  me: () => api.get<User | null>('/auth/me'),
+  registrationOpen: () => api.get<{ open: boolean }>('/auth/registration-open'),
+  loginStrategies: () => api.get<{ strategies: LoginStrategy[] }>('/auth/login-strategies'),
   register: (body: {
     email: string
     password: string
     display_name: string
     family_name: string
-  }) =>
-    request<User>('/api/v1/auth/register', {
-      method: 'POST',
-      body: JSON.stringify({ strategy: PASSWORD_LOGIN_STRATEGY, ...body }),
-    }),
+  }) => api.post<User>('/auth/register', { strategy: PASSWORD_LOGIN_STRATEGY, ...body }),
   login: (body: { email: string; password: string }) =>
-    request<User>('/api/v1/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({
-        strategy: PASSWORD_LOGIN_STRATEGY,
-        credentials: body,
-      }),
+    api.post<User>('/auth/login', {
+      strategy: PASSWORD_LOGIN_STRATEGY,
+      credentials: body,
     }),
-  logout: () => request<{ status: string }>('/api/v1/auth/logout', { method: 'POST' }),
+  logout: () => api.post<{ status: string }>('/auth/logout'),
   acceptInvite: (body: {
     token: string
     email: string
     password: string
     display_name: string
-  }) =>
-    request<User>('/api/v1/auth/accept-invite', {
-      method: 'POST',
-      body: JSON.stringify({ strategy: PASSWORD_LOGIN_STRATEGY, ...body }),
-    }),
+  }) => api.post<User>('/auth/accept-invite', { strategy: PASSWORD_LOGIN_STRATEGY, ...body }),
   previewInvite: (token: string) =>
-    request<InvitePreview>(`/api/v1/auth/invites/${encodeURIComponent(token)}`),
+    api.get<InvitePreview>(`/auth/invites/${encodeURIComponent(token)}`),
   patchPreferences: (body: {
     theme?: string
     locale?: string
@@ -73,5 +60,5 @@ export const authApi = {
     nudge_feed_gap?: boolean
     nudge_diaper_gap?: boolean
     nudge_measurement_gap?: boolean
-  }) => request<User>('/api/v1/me/preferences', { method: 'PATCH', body: JSON.stringify(body) }),
+  }) => api.patch<User>('/me/preferences', body),
 }

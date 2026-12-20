@@ -1,4 +1,4 @@
-import { downloadAttachment, request } from './http'
+import { api } from './httpRequestManager'
 
 export type CareEvent = {
   id: number
@@ -129,11 +129,7 @@ export const careApi = {
   createEvent: (
     babyId: number,
     body: { kind: string; recorded_at?: string; duration_seconds?: number; notes?: string },
-  ) =>
-    request<CareEvent>(`/api/v1/babies/${babyId}/events`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
+  ) => api.post<CareEvent>(`/babies/${babyId}/events`, body),
   updateEvent: (
     babyId: number,
     eventId: number,
@@ -143,49 +139,39 @@ export const careApi = {
       duration_seconds?: number | null
       notes?: string | null
     },
-  ) =>
-    request<CareEvent>(`/api/v1/babies/${babyId}/events/${eventId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(body),
-    }),
+  ) => api.patch<CareEvent>(`/babies/${babyId}/events/${eventId}`, body),
   listEvents: (babyId: number, limit = 500) =>
-    request<CareEvent[]>(`/api/v1/babies/${babyId}/events?limit=${Math.min(500, Math.max(1, limit))}`),
+    api.get<CareEvent[]>(`/babies/${babyId}/events?limit=${Math.min(500, Math.max(1, limit))}`),
   deleteEvent: (babyId: number, eventId: number) =>
-    request<{ status: string }>(`/api/v1/babies/${babyId}/events/${eventId}`, { method: 'DELETE' }),
+    api.delete<{ status: string }>(`/babies/${babyId}/events/${eventId}`),
   getTummytimeTimer: (babyId: number) =>
-    request<TummytimeTimerStatus>(`/api/v1/babies/${babyId}/tummytime-timer`),
+    api.get<TummytimeTimerStatus>(`/babies/${babyId}/tummytime-timer`),
   startTummytimeTimer: (babyId: number, notes?: string) =>
-    request<TummytimeTimer>(`/api/v1/babies/${babyId}/tummytime-timer/start`, {
-      method: 'POST',
-      body: JSON.stringify(notes != null ? { notes } : {}),
-    }),
+    api.post<TummytimeTimer>(
+      `/babies/${babyId}/tummytime-timer/start`,
+      notes != null ? { notes } : {},
+    ),
   stopTummytimeTimer: (babyId: number) =>
-    request<CareEvent>(`/api/v1/babies/${babyId}/tummytime-timer/stop`, { method: 'POST' }),
+    api.post<CareEvent>(`/babies/${babyId}/tummytime-timer/stop`),
   stats: (babyId: number, window = 'today') =>
-    request<CareStats>(`/api/v1/babies/${babyId}/stats?window=${window}`),
+    api.get<CareStats>(`/babies/${babyId}/stats?window=${window}`),
   brief: (babyId: number, recentLimit = 10) =>
-    request<BabyBrief>(
-      `/api/v1/babies/${babyId}/brief?recent_limit=${Math.min(50, Math.max(1, recentLimit))}`,
+    api.get<BabyBrief>(
+      `/babies/${babyId}/brief?recent_limit=${Math.min(50, Math.max(1, recentLimit))}`,
     ),
   wrapped: (babyId: number, year?: number, tzOffsetMinutes = new Date().getTimezoneOffset()) => {
     const params = new URLSearchParams()
     if (year != null) params.set('year', String(year))
     params.set('tz_offset_minutes', String(tzOffsetMinutes))
     const q = params.toString()
-    return request<WrappedReport>(`/api/v1/babies/${babyId}/wrapped?${q}`)
+    return api.get<WrappedReport>(`/babies/${babyId}/wrapped?${q}`)
   },
-  listNudges: () => request<CareNudgesResponse>('/api/v1/me/nudges'),
+  listNudges: () => api.get<CareNudgesResponse>('/me/nudges'),
   exportEventsCsv: (babyId: number) =>
-    downloadAttachment(
-      `/api/v1/babies/${babyId}/events/export.csv`,
-      `tummytime-care-events-baby-${babyId}.csv`,
-    ),
+    api.download(`/babies/${babyId}/events/export.csv`, `tummytime-care-events-baby-${babyId}.csv`),
   importEventsCsv: async (babyId: number, file: File) => {
     const form = new FormData()
     form.append('file', file)
-    return request<CareEventImportResult>(`/api/v1/babies/${babyId}/events/import`, {
-      method: 'POST',
-      body: form,
-    })
+    return api.post<CareEventImportResult>(`/babies/${babyId}/events/import`, form)
   },
 }

@@ -1,4 +1,4 @@
-import { request } from './http'
+import { api } from './httpRequestManager'
 
 export type TokenRole = {
   id: number
@@ -22,13 +22,9 @@ export type ApiTokenCreated = ApiToken & {
 
 export const tokensApi = {
   listTokens: (includeRevoked = false) =>
-    request<ApiToken[]>(`/api/v1/tokens?include_revoked=${includeRevoked}`),
-  listAssignableRoles: () => request<TokenRole[]>('/api/v1/tokens/roles'),
+    api.get<ApiToken[]>(`/tokens?include_revoked=${includeRevoked}`),
+  listAssignableRoles: () => api.get<TokenRole[]>('/tokens/roles'),
   createToken: (body: { name: string; role_id?: number | null }) =>
-    request<ApiTokenCreated>('/api/v1/tokens', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }),
-  revokeToken: (id: number) =>
-    request<ApiToken>(`/api/v1/tokens/${id}/revoke`, { method: 'POST' }),
+    api.post<ApiTokenCreated>('/tokens', body),
+  revokeToken: (id: number) => api.post<ApiToken>(`/tokens/${id}/revoke`),
 }

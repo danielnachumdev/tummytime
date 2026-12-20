@@ -40,6 +40,7 @@ class FakeXhr {
   onerror: (() => void) | null = null
   onabort: (() => void) | null = null
   open() {}
+  setRequestHeader() {}
   send() {
     queueMicrotask(() => {
       this.upload.onprogress?.({ lengthComputable: true, loaded: 5, total: 10 })

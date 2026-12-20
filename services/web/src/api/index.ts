@@ -1,4 +1,6 @@
-/** Typed `/api/v1` client. Domain modules own their request methods and types. */
+/** Typed `/api/v1` client. Domain modules call the shared HttpRequestManager. */
+
+export { ApiError, HttpRequestManager } from './httpRequestManager'
 
 import { adminApi } from './admin'
 import { albumApi } from './album'

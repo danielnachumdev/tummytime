@@ -1,4 +1,4 @@
-import { request } from './http'
+import { api } from './httpRequestManager'
 
 export type Track = {
   id: number
@@ -11,17 +11,14 @@ export type Track = {
 }
 
 export const musicApi = {
-  listTracks: () => request<Track[]>('/api/v1/tracks'),
+  listTracks: () => api.get<Track[]>('/tracks'),
   createExternalTrack: (body: { title: string; external_url: string }) =>
-    request<Track>('/api/v1/tracks/external', { method: 'POST', body: JSON.stringify(body) }),
+    api.post<Track>('/tracks/external', body),
   uploadTrack: async (title: string, file: File) => {
     const form = new FormData()
     form.append('title', title)
     form.append('file', file)
-    const res = await fetch('/api/v1/tracks/upload', { method: 'POST', credentials: 'include', body: form })
-    if (!res.ok) throw new Error(await res.text())
-    return res.json() as Promise<Track>
+    return api.post<Track>('/tracks/upload', form)
   },
-  deleteTrack: (id: number) =>
-    request<{ status: string }>(`/api/v1/tracks/${id}`, { method: 'DELETE' }),
+  deleteTrack: (id: number) => api.delete<{ status: string }>(`/tracks/${id}`),
 }
