@@ -21,6 +21,7 @@ from .seed.rbac_seeder import rbac_seeder
 from .seed.routine.seeder import RoutineSeeder
 from .seed.tips.seeder import TipsSeeder
 from .services.care_nudges.service import CareNudgeService
+from .services.celebrations import CelebrationService
 from .services.reminders.engine import ReminderEngine
 
 logger = logging.getLogger(__name__)
@@ -39,6 +40,9 @@ async def _reminder_loop(stop: asyncio.Event) -> None:
                     nudged = CareNudgeService(db).evaluate()
                     if nudged:
                         logger.info("Care nudge tick fired %s notification(s)", nudged)
+                    celebrated = CelebrationService(db).evaluate()
+                    if celebrated:
+                        logger.info("Celebration tick fired %s milestone(s)", celebrated)
                 finally:
                     db.close()
             except Exception:

@@ -113,8 +113,15 @@ class WrappedReporter:
         year: int | None = None,
         tz_offset_minutes: int = 0,
         now: datetime | None = None,
+        range_start: datetime | None = None,
+        range_end: datetime | None = None,
     ) -> WrappedReport:
-        period_kind, resolved_year, start, end = self.resolve_period(events, year=year, now=now)
+        if range_start is not None and range_end is not None:
+            period_kind: Literal["year", "all_time", "range"] = "range"
+            resolved_year = None
+            start, end = self._aware(range_start), self._aware(range_end)
+        else:
+            period_kind, resolved_year, start, end = self.resolve_period(events, year=year, now=now)
         scoped = self.filter_events_in_range(events, start, end)
         counts, extras = self._scan(scoped, tz_offset_minutes)
         total = len(scoped)

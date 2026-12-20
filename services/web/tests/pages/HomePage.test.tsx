@@ -47,6 +47,28 @@ describe('HomePage', () => {
     expect(screen.queryByText('Demo feed gap')).toBeNull()
   })
 
+  it('shows a celebration banner and dismisses it', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url.startsWith('/api/v1/babies/7/celebrations')) {
+          return jsonResponse([
+            {
+              baby_id: 7,
+              key: 'week1',
+              reached_on: '2026-03-08',
+              url: '/babies/7/celebrate/week1',
+            },
+          ])
+        }
+        return undefined
+      },
+    })
+    renderPage('/', '/', <HomePage />)
+    expect(await screen.findByText('One week with Demo Baby')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(screen.queryByText('One week with Demo Baby')).toBeNull()
+  })
+
   it('logs a quick care event from the dashboard', async () => {
     stubFamilyApi()
     renderPage('/', '/', <HomePage />)

@@ -31,7 +31,7 @@ class WrappedGrowth:
 
 @dataclass(frozen=True)
 class WrappedReport:
-    period_kind: Literal["year", "all_time"]
+    period_kind: Literal["year", "all_time", "range"]
     year: int | None
     range_start: date
     range_end: date

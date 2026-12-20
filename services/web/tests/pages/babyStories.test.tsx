@@ -178,6 +178,18 @@ describe('baby story pages', () => {
     fireEvent.keyDown(region, { key: 'Home' })
   })
 
+  it('renders a celebration recap for a reached milestone', async () => {
+    stubFamilyApi()
+    renderPage(
+      '/babies/7/celebrate/week1',
+      '/babies/:babyId/celebrate/:key',
+      <BabyWrappedPage />,
+    )
+    expect(await screen.findByRole('heading', { name: 'Congratulations' })).toBeTruthy()
+    expect(screen.getAllByText('First week').length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { name: 'Demo Baby’s celebration' })).toBeTruthy()
+  })
+
   it('shows a wrapped load error', async () => {
     stubFamilyApi({
       override: (url) => {

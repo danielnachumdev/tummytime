@@ -75,6 +75,26 @@ _NUDGES = {
 }
 
 
+_CELEBRATIONS = {
+    "en": {
+        "week1": ("One week with {name}", "Congratulations on the first week. Open the recap."),
+        "month1": ("One month with {name}", "Congratulations on the first month. Open the recap."),
+        "month3": ("Three months with {name}", "Congratulations on three months. Open the recap."),
+        "month6": ("Six months with {name}", "Congratulations on six months. Open the recap."),
+        "year1": ("{name} is one!", "Congratulations on the first birthday. Open the recap."),
+        "year": ("{name} is {years}!", "Congratulations on another birthday. Open the recap."),
+    },
+    "he": {
+        "week1": ("שבוע עם {name}", "מזל טוב על השבוע הראשון. אפשר לפתוח את הסיכום."),
+        "month1": ("חודש עם {name}", "מזל טוב על החודש הראשון. אפשר לפתוח את הסיכום."),
+        "month3": ("שלושה חודשים עם {name}", "מזל טוב על שלושה חודשים. אפשר לפתוח את הסיכום."),
+        "month6": ("חצי שנה עם {name}", "מזל טוב על חצי שנה. אפשר לפתוח את הסיכום."),
+        "year1": ("{name} בן/בת שנה!", "מזל טוב ליום ההולדת הראשון. אפשר לפתוח את הסיכום."),
+        "year": ("{name} בן/בת {years}!", "מזל טוב ליום ההולדת. אפשר לפתוח את הסיכום."),
+    },
+}
+
+
 class NotificationCopy:
     """Localized push / in-app notification titles and bodies."""
 
@@ -158,6 +178,17 @@ class NotificationCopy:
             catalog["measure_title"].format(name=baby_name),
             catalog["measure_body"].format(days=days),
         )
+
+    @classmethod
+    def celebration(cls, *, key: str, baby_name: str, locale: str) -> tuple[str, str]:
+        lang = UserLocale.normalize(locale)
+        catalog = _CELEBRATIONS[lang]
+        if key.startswith("year") and key != "year1":
+            years = key.removeprefix("year")
+            title, body = catalog["year"]
+            return title.format(name=baby_name, years=years), body
+        title, body = catalog.get(key, catalog["week1"])
+        return title.format(name=baby_name), body
 
     @classmethod
     def _pair(cls, prefix: str, *, baby_name: str, hours: str, locale: str) -> tuple[str, str]:

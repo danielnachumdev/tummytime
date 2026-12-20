@@ -127,11 +127,18 @@ class WrappedGrowthOut(BaseModel):
     end_at: date | None
 
 
+class CelebrationOut(BaseModel):
+    baby_id: int
+    key: str
+    reached_on: date
+    url: str
+
+
 class WrappedReportOut(BaseModel):
     baby_id: int
     baby_name: str
     avatar_url: str | None
-    period_kind: Literal["year", "all_time"]
+    period_kind: Literal["year", "all_time", "range"]
     year: int | None
     range_start: date
     range_end: date

@@ -5,6 +5,7 @@ from sqlalchemy import delete, func, or_, select
 from ..db.models import (
     ApiToken,
     Baby,
+    BabyCelebration,
     CareEvent,
     Family,
     FamilyInvite,
@@ -169,6 +170,7 @@ class AdminGateway(BaseGateway[User]):
         self._db.execute(delete(Milestone).where(Milestone.baby_id.in_(baby_ids)))
         self._db.execute(delete(Measurement).where(Measurement.baby_id.in_(baby_ids)))
         self._db.execute(delete(CareEvent).where(CareEvent.baby_id.in_(baby_ids)))
+        self._db.execute(delete(BabyCelebration).where(BabyCelebration.baby_id.in_(baby_ids)))
         self._db.execute(
             delete(ReminderRule).where(
                 or_(ReminderRule.family_id == family_id, ReminderRule.baby_id.in_(baby_ids))

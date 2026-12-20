@@ -16,6 +16,11 @@ class BabyGateway(BaseGateway[Baby]):
             ).all()
         )
 
+    def list_all_active(self) -> list[Baby]:
+        return list(
+            self._db.scalars(select(Baby).where(Baby.active.is_(True)).order_by(Baby.id)).all()
+        )
+
     def list_active(
         self, family_id: int, *, baby_id: int | None = None, order_by_id: bool = False
     ) -> list[Baby]:

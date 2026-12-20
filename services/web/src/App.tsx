@@ -62,6 +62,7 @@ export default function App() {
         <Route path="/babies/:babyId/firsts" element={<BabyFirstsPage />} />
         <Route path="/babies/:babyId/growth-story" element={<BabyGrowthStoryPage />} />
         <Route path="/babies/:babyId/wrapped" element={<BabyWrappedPage />} />
+        <Route path="/babies/:babyId/celebrate/:key" element={<BabyWrappedPage />} />
         <Route path="/babies/:babyId/routine" element={<BabyRoutinePage />} />
         <Route path="/babies/:babyId/exercises" element={<BabyExercisesPage />} />
         <Route path="/music" element={<MusicPage />} />

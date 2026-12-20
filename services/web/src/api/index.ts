@@ -39,6 +39,7 @@ export type {
   CareNudge,
   CareNudgesResponse,
   CareStats,
+  Celebration,
   TummytimeTimer,
   TummytimeTimerStatus,
   WrappedGrowth,

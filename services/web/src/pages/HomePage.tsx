@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type CareNudge, type CareStats, type Tip } from '../api'
+import { api, type CareNudge, type CareStats, type Celebration, type Tip } from '../api'
 import { useAuth } from '../auth'
 import { useBabies } from '../babies'
 import { AddBabyForm } from '../components/AddBabyForm'
@@ -17,12 +17,14 @@ import { TipCard } from '../components/TipCard'
 import { TummytimeTimerBanner } from '../components/TummytimeTimerBanner'
 import { BabyNameLabel } from '../components/BabyNameLabel'
 import { displayBabyName, hebrewBabyNameClass } from '../lib/babyName'
+import { celebrationTitle } from '../lib/celebrations'
 import { formatAge } from '../lib/format'
 import { useQuickLog } from '../hooks/useQuickLog'
 import { useQuickLogShortcut } from '../hooks/useQuickLogShortcut'
 import { useTummytimeTimer } from '../hooks/useTummytimeTimer'
 
 const NUDGE_DISMISS_KEY = 'tummytime.nudgeDismiss'
+const CELEBRATION_DISMISS_KEY = 'tummytime.celebrationDismiss'
 
 function greetingKey(): string {
   const hour = new Date().getHours()
@@ -39,15 +41,11 @@ export function HomePage() {
   const [stats, setStats] = useState<CareStats | null>(null)
   const [tip, setTip] = useState<Tip | null>(null)
   const [nudges, setNudges] = useState<CareNudge[]>([])
-  const [dismissed, setDismissed] = useState<Set<string>>(() => {
-    try {
-      const raw = sessionStorage.getItem(NUDGE_DISMISS_KEY)
-      const parsed = raw ? (JSON.parse(raw) as string[]) : []
-      return new Set(Array.isArray(parsed) ? parsed : [])
-    } catch {
-      return new Set()
-    }
-  })
+  const [celebrations, setCelebrations] = useState<Celebration[]>([])
+  const [dismissed, setDismissed] = useState<Set<string>>(() => readDismissed(NUDGE_DISMISS_KEY))
+  const [dismissedCelebrations, setDismissedCelebrations] = useState<Set<string>>(() =>
+    readDismissed(CELEBRATION_DISMISS_KEY),
+  )
   const babyId = selected?.id
 
   const loadStats = useCallback(async () => {
@@ -65,6 +63,23 @@ export function HomePage() {
       .then(setTip)
       .catch(() => setTip(null))
   }, [babyId, i18n.language, loadStats])
+
+  useEffect(() => {
+    setCelebrations([])
+    if (!babyId) return
+    let cancelled = false
+    void api
+      .listCelebrations(babyId)
+      .then((rows) => {
+        if (!cancelled) setCelebrations(rows)
+      })
+      .catch(() => {
+        if (!cancelled) setCelebrations([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [babyId, i18n.language])
 
   useEffect(() => {
     let cancelled = false
@@ -88,19 +103,17 @@ export function HomePage() {
   ])
 
   function dismissNudge(key: string) {
-    setDismissed((prev) => {
-      const next = new Set(prev)
-      next.add(key)
-      try {
-        sessionStorage.setItem(NUDGE_DISMISS_KEY, JSON.stringify([...next]))
-      } catch {
-        /* ignore */
-      }
-      return next
-    })
+    setDismissed((prev) => rememberDismissed(NUDGE_DISMISS_KEY, prev, key))
+  }
+
+  function dismissCelebration(key: string) {
+    setDismissedCelebrations((prev) => rememberDismissed(CELEBRATION_DISMISS_KEY, prev, key))
   }
 
   const visibleNudges = nudges.filter((n) => !dismissed.has(n.key))
+  const visibleCelebrations = celebrations.filter(
+    (row) => !dismissedCelebrations.has(`${row.baby_id}:${row.key}`),
+  )
 
   const tummyTimer = useTummytimeTimer(babyId, loadStats)
   const { busyKind, log } = useQuickLog(babyId, loadStats, tummyTimer.start)
@@ -166,6 +179,32 @@ export function HomePage() {
         />
       </Section>
 
+      {visibleCelebrations.length > 0 && selected && (
+        <Section title={t('celebrations')} icon="star" description={t('celebrationsHomeHint')}>
+          {visibleCelebrations.map((row) => (
+            <Notice
+              key={row.key}
+              tone="success"
+              title={celebrationTitle(t, row.key, displayBabyName(selected, i18n.language))}
+            >
+              <p>{t('celebrationBody')}</p>
+              <p className="form-actions">
+                <ButtonLink to={row.url} variant="secondary" size="sm">
+                  {t('celebrationOpen')}
+                </ButtonLink>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => dismissCelebration(`${row.baby_id}:${row.key}`)}
+                >
+                  {t('dismiss')}
+                </Button>
+              </p>
+            </Notice>
+          ))}
+        </Section>
+      )}
+
       {visibleNudges.length > 0 && (
         <Section title={t('careNudges')} icon="bell" description={t('careNudgesHomeHint')}>
           {visibleNudges.map((nudge) => (
@@ -230,4 +269,25 @@ export function HomePage() {
       </Section>
     </>
   )
+}
+
+function readDismissed(storageKey: string): Set<string> {
+  try {
+    const raw = sessionStorage.getItem(storageKey)
+    const parsed = raw ? (JSON.parse(raw) as string[]) : []
+    return new Set(Array.isArray(parsed) ? parsed : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function rememberDismissed(storageKey: string, prev: Set<string>, key: string): Set<string> {
+  const next = new Set(prev)
+  next.add(key)
+  try {
+    sessionStorage.setItem(storageKey, JSON.stringify([...next]))
+  } catch {
+    /* ignore */
+  }
+  return next
 }
