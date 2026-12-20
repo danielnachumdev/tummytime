@@ -31,7 +31,7 @@ describe('LandingPage', () => {
       },
     })
     renderPage('/', '/', <LandingPage />, { withBabies: false })
-    expect(await screen.findByText(/private beta/i)).toBeTruthy()
+    expect(await screen.findByText('Request a family space, or log in if you already have an account.')).toBeTruthy()
     const requestLinks = screen.getAllByRole('link', { name: 'Request a family space' })
     expect(requestLinks.length).toBeGreaterThan(0)
     expect(requestLinks.every((link) => link.getAttribute('href') === '/request')).toBe(true)
@@ -49,7 +49,7 @@ describe('LandingPage', () => {
       },
     })
     renderPage('/', '/', <LandingPage />, { withBabies: false })
-    expect(await screen.findByText(/private beta/i)).toBeTruthy()
+    expect(await screen.findByText('Request a family space, or log in if you already have an account.')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Start your family space' })).toBeNull()
   })
 })
