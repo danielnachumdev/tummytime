@@ -1,0 +1,8 @@
+/* Hebrew name face, hosted with the SPA so nikkud does not depend on a CDN. */
+@font-face {
+  font-family: 'Heebo';
+  src: url('/fonts/heebo.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
