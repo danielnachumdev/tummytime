@@ -14,6 +14,8 @@ const sharedTest = {
   bail: 10,
   // Flag slow cases; default reporter already prints per-file durations.
   slowTestThreshold: 300,
+  // Reuse the worker environment across files. DOM setup restores globals after each test.
+  isolate: false,
 }
 
 export default defineConfig({

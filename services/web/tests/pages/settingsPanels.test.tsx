@@ -7,6 +7,7 @@ import { SettingsNudgesPanel } from '../../src/pages/settings/SettingsNudgesPane
 import { SettingsPushPanel } from '../../src/pages/settings/SettingsPushPanel'
 import { SettingsRemindersPanel } from '../../src/pages/settings/SettingsRemindersPanel'
 import { AppProviders } from '../helpers/render'
+import { stubFamilyApi } from '../helpers/apiRouter'
 import { demoReminder, demoUser } from '../helpers/fixtures'
 
 describe('settings panels', () => {
@@ -151,5 +152,131 @@ describe('settings panels', () => {
     )
     expect(screen.getByRole('button', { name: 'Disconnect' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Enable' })).toBeTruthy()
+  })
+
+  it('connects or disconnects Lupa and toggles every nudge switch', async () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign, origin: window.location.origin })
+    const onDisconnected = vi.fn()
+    const onPref = vi.fn()
+    const { rerender } = render(
+      <AppProviders>
+        <SettingsLupaPanel
+          open
+          onOpenChange={vi.fn()}
+          lupaOauthAvailable
+          lupaConnected={false}
+          busy={null}
+          run={(_key, action) => void action()}
+          onDisconnected={onDisconnected}
+        />
+        <SettingsNudgesPanel
+          open
+          onOpenChange={vi.fn()}
+          busy={null}
+          nudgesEnabled
+          nudgesInApp
+          nudgesPush
+          nudgeFeedGap
+          nudgeDiaperGap
+          nudgeMeasurementGap
+          onPref={onPref}
+        />
+      </AppProviders>,
+    )
+    stubFamilyApi()
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Lupa' }))
+    await vi.waitFor(() => expect(assign).toHaveBeenCalled())
+
+    rerender(
+      <AppProviders>
+        <SettingsLupaPanel
+          open
+          onOpenChange={vi.fn()}
+          lupaOauthAvailable
+          lupaConnected
+          busy={null}
+          run={(_key, action) => void action()}
+          onDisconnected={onDisconnected}
+        />
+      </AppProviders>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+    await vi.waitFor(() => expect(onDisconnected).toHaveBeenCalled())
+
+    rerender(
+      <AppProviders>
+        <SettingsNudgesPanel
+          open
+          onOpenChange={vi.fn()}
+          busy={null}
+          nudgesEnabled
+          nudgesInApp
+          nudgesPush
+          nudgeFeedGap
+          nudgeDiaperGap
+          nudgeMeasurementGap
+          onPref={onPref}
+        />
+      </AppProviders>,
+    )
+    for (const name of [
+      'Show on Home',
+      'Push care nudges',
+      'Feed log gaps',
+      'Diaper log gaps',
+      'Measurement gaps',
+    ]) {
+      fireEvent.click(screen.getByRole('switch', { name }))
+    }
+    expect(onPref).toHaveBeenCalled()
+  })
+
+  it('edits reminder thresholds, quiet hours, and the custom form', () => {
+    const onUpdate = vi.fn()
+    const onAdd = vi.fn((e: { preventDefault: () => void }) => e.preventDefault())
+    const onTitle = vi.fn()
+    render(
+      <AppProviders>
+        <SettingsRemindersPanel
+          open
+          onOpenChange={vi.fn()}
+          rules={[
+            {
+              ...demoReminder,
+              quiet_hours_start: 22,
+              quiet_hours_end: 7,
+            },
+            {
+              ...demoReminder,
+              id: 9,
+              kind: 'measurement_cadence',
+              threshold_hours: null,
+              cadence_days: 14,
+            },
+          ]}
+          enabledReminders={2}
+          busy={null}
+          customTitle="Demo reminder"
+          customBody="Note"
+          fireAt="2026-03-20T09:00"
+          onCustomTitle={onTitle}
+          onCustomBody={vi.fn()}
+          onFireAt={vi.fn()}
+          onUpdateRule={onUpdate}
+          onDeleteRule={vi.fn()}
+          onAddCustom={onAdd}
+        />
+      </AppProviders>,
+    )
+    expect(screen.getByText(/Quiet hours: 22:00/)).toBeTruthy()
+    fireEvent.blur(screen.getByLabelText('Hours threshold'), { target: { value: '4' } })
+    fireEvent.blur(screen.getByLabelText('Days between measurements'), { target: { value: '21' } })
+    expect(onUpdate).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /Custom reminder/ }))
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Night check' } })
+    expect(onTitle).toHaveBeenCalled()
+    fireEvent.submit(screen.getByRole('button', { name: 'Save' }).closest('form')!)
+    expect(onAdd).toHaveBeenCalled()
   })
 })

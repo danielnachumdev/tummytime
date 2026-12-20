@@ -148,6 +148,49 @@ describe('baby story pages', () => {
     expect(await screen.findByText('Not enough logs yet')).toBeTruthy()
   })
 
+  it('walks wrapped slides and downloads a share card', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      createLinearGradient: () => ({ addColorStop() {} }),
+      fillRect() {},
+      beginPath() {},
+      moveTo() {},
+      arcTo() {},
+      closePath() {},
+      fill() {},
+      fillText() {},
+      measureText: (text: string) => ({ width: text.length * 12 }),
+      fillStyle: '',
+      font: '',
+      textAlign: 'left',
+    } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => {
+      cb(new Blob(['png'], { type: 'image/png' }))
+    })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    stubFamilyApi()
+    renderPage('/babies/7/wrapped', '/babies/:babyId/wrapped', <BabyWrappedPage />)
+    expect(await screen.findByRole('heading', { name: 'Tummytime Wrapped' })).toBeTruthy()
+    const region = screen.getByRole('region')
+    fireEvent.keyDown(region, { key: 'End' })
+    expect(await screen.findByRole('button', { name: 'Save share card' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Save share card' }))
+    expect(await screen.findByText('Share card saved to your device')).toBeTruthy()
+    fireEvent.keyDown(region, { key: 'Home' })
+  })
+
+  it('shows a wrapped load error', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url.includes('/wrapped')) {
+          return jsonResponse({ detail: 'Wrapped down' }, { status: 500, statusText: 'Error' })
+        }
+        return undefined
+      },
+    })
+    renderPage('/babies/7/wrapped', '/babies/:babyId/wrapped', <BabyWrappedPage />)
+    expect(await screen.findByText('Wrapped down')).toBeTruthy()
+  })
+
   it('navigates a story reel with keyboard and screen-reader controls', () => {
     const onIndexChange = vi.fn()
     render(
@@ -158,5 +201,38 @@ describe('baby story pages', () => {
     fireEvent.keyDown(screen.getByRole('region', { name: 'Demo reel' }), { key: 'ArrowRight' })
     expect(onIndexChange).toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: /Next/i }))
+  })
+
+  it('navigates a story reel with taps, swipes, and hold cancel', () => {
+    const onIndexChange = vi.fn()
+    render(
+      <StoryReel count={3} index={1} onIndexChange={onIndexChange} label="Demo reel" disableAutoAdvance>
+        <p>Slide body</p>
+      </StoryReel>,
+    )
+    const stage = screen.getByRole('region', { name: 'Demo reel' })
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue({
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      bottom: 400,
+      right: 300,
+      width: 300,
+      height: 400,
+      toJSON() {
+        return {}
+      },
+    })
+    fireEvent.pointerDown(stage, { button: 0, pointerId: 1, clientX: 20, clientY: 40 })
+    fireEvent.pointerUp(stage, { pointerId: 1, clientX: 20, clientY: 40 })
+    fireEvent.pointerDown(stage, { button: 0, pointerId: 2, clientX: 220, clientY: 40 })
+    fireEvent.pointerMove(stage, { pointerId: 2, clientX: 80, clientY: 42 })
+    fireEvent.pointerUp(stage, { pointerId: 2, clientX: 80, clientY: 42 })
+    fireEvent.pointerDown(stage, { button: 0, pointerId: 3, clientX: 150, clientY: 40 })
+    fireEvent.pointerCancel(stage, { pointerId: 3, clientX: 150, clientY: 40 })
+    fireEvent.keyDown(stage, { key: 'ArrowLeft' })
+    fireEvent.keyDown(stage, { key: ' ' })
+    expect(onIndexChange).toHaveBeenCalled()
   })
 })

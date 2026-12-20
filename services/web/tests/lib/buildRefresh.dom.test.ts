@@ -10,6 +10,7 @@ afterEach(() => {
   sessionStorage.clear()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  setBuildRefreshEffectsForTests({})
 })
 
 function served(id: string): Response {

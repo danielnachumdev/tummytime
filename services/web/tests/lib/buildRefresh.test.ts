@@ -1,10 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import {
   BUILD_HEADER,
   buildRefreshStep,
   refreshIfStaleBuild,
   setBuildRefreshEffectsForTests,
 } from '../../src/lib/buildRefresh'
+
+afterEach(() => {
+  setBuildRefreshEffectsForTests({})
+})
 
 const base = { bundle: 'b1', served: 'b2', attempted: null, editing: false }
 

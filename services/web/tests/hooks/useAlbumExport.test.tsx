@@ -43,10 +43,8 @@ describe('useAlbumExport', () => {
   })
 
   it('downloads an epb export and reports Lupa completion', async () => {
-    vi.stubGlobal('URL', {
-      createObjectURL: vi.fn(() => 'blob:epb'),
-      revokeObjectURL: vi.fn(),
-    })
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:epb')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
     stubFetch((url) => {
       if (url.endsWith('.epb')) {
         return new Response('epb', {
