@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useBabies } from '../babies'
+import { displayBabyName } from '../lib/babyName'
+import { BabyNameLabel } from './BabyNameLabel'
 import { BabyAvatar } from './BabyAvatar'
 import { Icon } from './Icon'
 import './BabySwitcher.css'
@@ -12,17 +14,18 @@ function retarget(pathname: string, id: number): string | null {
 }
 
 export function BabySwitcher({ compact = false }: { compact?: boolean }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { babies, selected, select } = useBabies()
   const { pathname } = useLocation()
   const navigate = useNavigate()
 
   if (!selected) return null
 
+  const selectedName = displayBabyName(selected, i18n.language)
   const className = compact ? 'baby-switcher compact' : 'baby-switcher'
   const avatar = (
     <BabyAvatar
-      name={selected.name}
+      name={selectedName}
       sex={selected.sex}
       avatarUrl={selected.avatar_url}
       size={compact ? 'sm' : 'md'}
@@ -33,7 +36,9 @@ export function BabySwitcher({ compact = false }: { compact?: boolean }) {
     return (
       <div className={className}>
         {avatar}
-        <span className="baby-switcher-name">{selected.name}</span>
+        <span className="baby-switcher-name">
+          <BabyNameLabel name={selectedName} />
+        </span>
       </div>
     )
   }
@@ -53,7 +58,7 @@ export function BabySwitcher({ compact = false }: { compact?: boolean }) {
       >
         {babies.map((b) => (
           <option key={b.id} value={b.id}>
-            {b.name}
+            {displayBabyName(b, i18n.language)}
           </option>
         ))}
       </select>

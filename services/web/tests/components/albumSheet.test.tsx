@@ -31,6 +31,19 @@ const milestone: AlbumMilestonePage = {
   layout: 'hero',
   layoutOverridden: false,
   overflow: 1,
+  media: [
+    {
+      kind: 'image',
+      mediaId: 31,
+      milestoneId: 21,
+      url: '/media/demo-smile.jpg',
+      previewUrl: '/media/demo-smile-thumb.jpg',
+      contentType: 'image/jpeg',
+      filename: 'demo-smile.jpg',
+      width: 800,
+      height: 1000,
+    },
+  ],
   slots: [
     {
       kind: 'image',

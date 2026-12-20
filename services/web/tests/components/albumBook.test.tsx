@@ -32,6 +32,19 @@ function milestone(id: number, title: string, number: number): AlbumMilestonePag
     layout: 'hero',
     layoutOverridden: false,
     overflow: 0,
+    media: [
+      {
+        kind: 'image',
+        mediaId: id,
+        milestoneId: id,
+        url: `/media/demo-${id}.jpg`,
+        previewUrl: `/media/demo-${id}-thumb.jpg`,
+        contentType: 'image/jpeg',
+        filename: `demo-${id}.jpg`,
+        width: 800,
+        height: 1000,
+      },
+    ],
     slots: [
       {
         kind: 'image',

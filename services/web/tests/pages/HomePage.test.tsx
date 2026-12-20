@@ -14,7 +14,8 @@ describe('HomePage', () => {
     stubFamilyApi({ babies: [] })
     renderPage('/', '/', <HomePage />)
     expect(await screen.findByText('No babies yet')).toBeTruthy()
-    expect(screen.getByLabelText('Baby name')).toBeTruthy()
+    expect(screen.getByLabelText('English name')).toBeTruthy()
+    expect(screen.getByLabelText('Hebrew name')).toBeTruthy()
   })
 
   it('renders the selected baby dashboard, tip, and dismisses a nudge', async () => {
@@ -59,7 +60,7 @@ describe('HomePage', () => {
     renderPage('/', '/', <HomePage />)
     await screen.findByRole('heading', { name: 'Demo Baby' })
     fireEvent.click(screen.getByRole('button', { name: 'Add baby' }))
-    fireEvent.change(screen.getByLabelText('Baby name'), { target: { value: 'Sibling Baby' } })
+    fireEvent.change(screen.getByLabelText('English name'), { target: { value: 'Sibling Baby' } })
     fireEvent.change(screen.getByLabelText('Birth date'), { target: { value: '2026-02-01' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Add baby' }).at(-1)!)
     expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()

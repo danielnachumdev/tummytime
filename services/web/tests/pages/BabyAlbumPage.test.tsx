@@ -52,6 +52,9 @@ describe('album surfaces', () => {
     stubFamilyApi()
     renderPage('/babies/7/album', '/babies/:babyId/album', <BabyAlbumPage />)
     expect((await screen.findAllByText('Demo Baby')).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: 'עברית' }))
+    expect((await screen.findAllByText('תינוק הדגמה')).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: 'English' }))
     expect(screen.getByRole('button', { name: 'Share & export' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Share & export' }))
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
@@ -191,6 +194,19 @@ describe('album surfaces', () => {
             layout: 'hero',
             layoutOverridden: false,
             overflow: 0,
+            media: [
+              {
+                kind: 'image',
+                mediaId: 31,
+                milestoneId: 21,
+                url: '/media/demo.jpg',
+                previewUrl: '/media/demo.jpg',
+                contentType: 'image/jpeg',
+                filename: 'demo.jpg',
+                width: 100,
+                height: 100,
+              },
+            ],
             slots: [
               {
                 kind: 'image',
@@ -223,6 +239,19 @@ describe('album surfaces', () => {
             layout: 'hero',
             layoutOverridden: true,
             overflow: 0,
+            media: [
+              {
+                kind: 'image',
+                mediaId: 31,
+                milestoneId: 21,
+                url: '/media/demo.jpg',
+                previewUrl: '/media/demo.jpg',
+                contentType: 'image/jpeg',
+                filename: 'demo.jpg',
+                width: 100,
+                height: 100,
+              },
+            ],
             slots: [
               {
                 kind: 'image',

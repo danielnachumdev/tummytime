@@ -16,6 +16,7 @@ from ...gateways.babies import BabyGateway
 from ...gateways.care import CareGateway
 from ...gateways.reminders import ReminderGateway
 from ...i18n.locale import UserLocale
+from ...utils.baby_names import BabyNames
 from ..push import PushNotifier
 from ..reminders.clock import ReminderClock
 from .nudge import ActiveNudge
@@ -50,7 +51,11 @@ class CareNudgeService:
         thresholds = self._thresholds.for_family(family_id)
         out: list[ActiveNudge] = []
         for baby in self._babies.list_active(family_id, order_by_id=True):
-            out.extend(self._for_baby(baby.id, baby.name, prefs, thresholds, now, locale))
+            out.extend(
+                self._for_baby(
+                    baby.id, BabyNames.display(baby, locale), prefs, thresholds, now, locale
+                )
+            )
         return out
 
     def evaluate(self) -> int:

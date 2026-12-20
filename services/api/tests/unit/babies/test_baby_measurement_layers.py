@@ -25,6 +25,28 @@ class TestBabyDb(BabiesTestCase):
             self.http.patch(f"/api/v1/babies/{baby_id}", json={"name": "Renamed"})
             self.assert_columns(self.assert_row_exists(Baby, id=baby_id), name="Renamed")
 
+    def test_localized_names_round_trip(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch, with_baby=False) as fam:
+            created = self.http.post(
+                "/api/v1/babies",
+                json={
+                    "name": "Demo Baby",
+                    "name_en": "Demo Baby",
+                    "name_he": "תינוק הדגמה",
+                    "birth_date": "2026-01-15",
+                },
+            ).parse(BabyOut)
+            assert created.name_en == "Demo Baby"
+            assert created.name_he == "תינוק הדגמה"
+            updated = self.http.patch(
+                f"/api/v1/babies/{created.id}",
+                json={"name_en": "Demo Baby", "name_he": "תִּינוֹקֶת הַדְגָּמָה"},
+            ).parse(BabyOut)
+            assert updated.name_he == "תִּינוֹקֶת הַדְגָּמָה"
+            row = self.assert_row_exists(Baby, id=created.id)
+            self.assert_columns(row, name_en="Demo Baby", name_he="תִּינוֹקֶת הַדְגָּמָה")
+            assert fam.user.family_id == created.family_id
+
 
 class TestBabyAuthn(BabiesTestCase):
     def test_list_requires_auth(self, tmp_path, monkeypatch) -> None:

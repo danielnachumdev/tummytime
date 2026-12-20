@@ -14,7 +14,8 @@
   outline-offset: 3px;
 }
 
-.baby-detail-avatar-editor {
+.baby-detail-avatar-editor,
+.baby-detail-names-editor {
   display: grid;
   gap: 0.75rem;
   justify-items: start;
@@ -23,6 +24,10 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-2);
+}
+
+.baby-detail-names-editor {
+  justify-items: stretch;
 }
 
 .baby-detail-destinations {

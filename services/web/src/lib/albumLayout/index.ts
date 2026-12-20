@@ -7,6 +7,7 @@ export {
   type AlbumBaby,
   type AlbumCoverPage,
   type AlbumEmptySlot,
+  type AlbumGalleryItem,
   type AlbumLayout,
   type AlbumLayoutId,
   type AlbumMediaKind,
@@ -26,6 +27,7 @@ export {
   type PickAlbumLayoutInput,
 } from './pick'
 export {
+  albumGallery,
   buildAlbumPages,
   buildAlbumSpreads,
   chronologicalMilestones,

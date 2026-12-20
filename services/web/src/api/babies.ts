@@ -5,6 +5,8 @@ export type Baby = {
   id: number
   family_id: number
   name: string
+  name_en?: string | null
+  name_he?: string | null
   birth_date: string
   sex: string | null
   birth_weight_kg: number | null
@@ -19,6 +21,8 @@ export const babiesApi = {
   listBabies: () => api.get<Baby[]>('/babies'),
   createBaby: (body: {
     name: string
+    name_en?: string | null
+    name_he?: string | null
     birth_date: string
     sex?: string | null
     birth_weight_kg?: number | null

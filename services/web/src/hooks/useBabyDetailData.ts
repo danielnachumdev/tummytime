@@ -26,6 +26,7 @@ export function useBabyDetailData(id: number) {
   const [error, setError] = useState('')
   const [avatarBusy, setAvatarBusy] = useState(false)
   const [editingAvatar, setEditingAvatar] = useState(false)
+  const [editingNames, setEditingNames] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -83,6 +84,13 @@ export function useBabyDetailData(id: number) {
     }
   }
 
+  async function saveBabyNames(updated: Baby) {
+    setBaby(updated)
+    setEditingNames(false)
+    await refresh()
+    toast({ message: t('babyNamesUpdated') })
+  }
+
   return {
     baby,
     measurements,
@@ -97,7 +105,10 @@ export function useBabyDetailData(id: number) {
     avatarBusy,
     editingAvatar,
     setEditingAvatar,
+    editingNames,
+    setEditingNames,
     uploadAvatar,
     removeAvatar,
+    saveBabyNames,
   }
 }

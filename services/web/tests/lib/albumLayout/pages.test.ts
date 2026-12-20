@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   ALBUM_MAX_SLOTS,
+  albumGallery,
   buildAlbumPages,
   buildAlbumSpreads,
   firstPageOfSpread,
@@ -21,7 +22,7 @@ describe('buildAlbumPages', () => {
     expect(buildAlbumSpreads(pages)).toHaveLength(1)
   })
 
-  it('orders dated milestones and builds page content', () => {
+  it('orders dated milestones with media and builds page content', () => {
     const pages = buildAlbumPages(baby, [
       milestone(5, '2026-03-10', ['image/jpeg', 'image/png']),
       milestone(2, '2026-02-01', [], '  First demo note  '),
@@ -39,10 +40,10 @@ describe('buildAlbumPages', () => {
       milestone(8, '2026-05-02', ['image/webp']),
     ])
 
-    expect(pages).toHaveLength(6)
+    expect(pages).toHaveLength(5)
     expect(
       pages.slice(1).map((page) => (page.type === 'milestone' ? page.milestoneId : null)),
-    ).toEqual([2, 3, 5, 7, 8])
+    ).toEqual([3, 5, 7, 8])
     expect(pages.every((page, index) => page.number === index + 1)).toBe(true)
 
     const cover = pages[0]
@@ -51,25 +52,16 @@ describe('buildAlbumPages', () => {
       expect(cover.babyName).toBe('Demo Baby')
       expect(cover.firstDate).toBe('2026-02-01')
       expect(cover.lastDate).toBe('2026-05-02')
-      expect(cover.milestoneCount).toBe(5)
+      expect(cover.milestoneCount).toBe(4)
     }
 
-    const empty = pages[1]
-    expect(empty.type).toBe('milestone')
-    if (empty.type === 'milestone') {
-      expect(empty.layout).toBe('empty')
-      expect(empty.slots).toHaveLength(1)
-      expect(empty.slots[0]).toMatchObject({ kind: 'empty', milestoneId: 2 })
-      expect(empty.notes).toBe('First demo note')
-      expect(empty.ageDays).toBe(31)
-    }
-
-    const mixed = pages[2]
+    const mixed = pages[1]
     expect(mixed.type).toBe('milestone')
     if (mixed.type === 'milestone') {
       expect(templatesForSlotCount(3).some((template) => template.id === mixed.layout)).toBe(true)
       expect(mixed.slots.map((item) => item.kind)).toEqual(['audio', 'image', 'video'])
       expect(mixed.overflow).toBe(0)
+      expect(mixed.notes).toBeNull()
       const video = mixed.slots[2]
       expect(video.kind).not.toBe('empty')
       if (video.kind !== 'empty') {
@@ -78,19 +70,23 @@ describe('buildAlbumPages', () => {
       }
     }
 
-    const pair = pages[3]
+    const pair = pages[2]
     expect(pair.type).toBe('milestone')
     if (pair.type === 'milestone') {
       expect(templatesForSlotCount(2).some((template) => template.id === pair.layout)).toBe(true)
       expect(pair.slots).toHaveLength(2)
     }
 
-    const overflow = pages[4]
+    const overflow = pages[3]
     expect(overflow.type).toBe('milestone')
     if (overflow.type === 'milestone') {
       expect(templatesForSlotCount(6).some((template) => template.id === overflow.layout)).toBe(true)
       expect(overflow.slots).toHaveLength(ALBUM_MAX_SLOTS)
       expect(overflow.overflow).toBe(1)
+      expect(overflow.media).toHaveLength(ALBUM_MAX_SLOTS + 1)
+      expect(albumGallery(pages).some((item) => item.slot.mediaId === overflow.media[6]?.mediaId)).toBe(
+        true,
+      )
       expect(overflow.slots.map((item) => item.kind)).toEqual([
         'image',
         'image',
@@ -101,7 +97,7 @@ describe('buildAlbumPages', () => {
       ])
     }
 
-    const hero = pages[5]
+    const hero = pages[4]
     expect(hero.type).toBe('milestone')
     if (hero.type === 'milestone') {
       expect(hero.layout).toBe('hero')
@@ -109,15 +105,51 @@ describe('buildAlbumPages', () => {
     }
 
     const spreads = buildAlbumSpreads(pages)
-    expect(spreads.map((spread) => spread.length)).toEqual([1, 2, 2, 1])
+    expect(spreads.map((spread) => spread.length)).toEqual([1, 2, 2])
     expect(spreads[0][0].type).toBe('cover')
-    expect(spreads[3][0].type === 'milestone' && spreads[3][0].milestoneId).toBe(8)
+    expect(spreads[2][1].type === 'milestone' && spreads[2][1].milestoneId).toBe(8)
     for (let index = 0; index < pages.length; index += 1) {
       expect(spreads[spreadIndexForPage(index)]).toContain(pages[index])
     }
     expect(firstPageOfSpread(0)).toBe(0)
     expect(firstPageOfSpread(1)).toBe(1)
-    expect(firstPageOfSpread(3)).toBe(5)
+    expect(firstPageOfSpread(2)).toBe(3)
+  })
+
+  it('omits milestones and memories that have no album media', () => {
+    const memory = milestone(11, '2026-03-01', ['image/jpeg'])
+    memory.kind = 'memory'
+    const pages = buildAlbumPages(baby, [
+      milestone(1, '2026-01-15', []),
+      milestone(2, '2026-01-20', ['application/pdf']),
+      milestone(3, '2026-02-01', ['audio/mpeg']),
+      memory,
+    ])
+
+    expect(pages).toHaveLength(3)
+    expect(
+      pages.slice(1).map((page) => (page.type === 'milestone' ? page.milestoneId : null)),
+    ).toEqual([3, 11])
+    expect(
+      pages.every(
+        (page) => page.type !== 'milestone' || page.slots.every((slot) => slot.kind !== 'empty'),
+      ),
+    ).toBe(true)
+    const cover = pages[0]
+    expect(cover.type).toBe('cover')
+    if (cover.type === 'cover') {
+      expect(cover.firstDate).toBe('2026-02-01')
+      expect(cover.lastDate).toBe('2026-03-01')
+      expect(cover.milestoneCount).toBe(2)
+    }
+
+    const mediaLessOnly = buildAlbumPages(baby, [milestone(4, '2026-04-01', [])])
+    expect(mediaLessOnly).toHaveLength(1)
+    expect(mediaLessOnly[0].type).toBe('cover')
+    if (mediaLessOnly[0].type === 'cover') {
+      expect(mediaLessOnly[0].milestoneCount).toBe(0)
+      expect(mediaLessOnly[0].firstDate).toBeNull()
+    }
   })
 
   it('applies a matching layout override and ignores a mismatched one', () => {
@@ -170,5 +202,11 @@ describe('buildAlbumPages', () => {
         expect(filteredPage.slots[0].mediaId).toBe(keep.id)
       }
     }
+
+    const hiddenOnly = milestone(51, '2026-07-02')
+    hiddenOnly.media = [media(51, 'image/jpeg', 0, false)]
+    const hiddenPages = buildAlbumPages(baby, [hiddenOnly])
+    expect(hiddenPages).toHaveLength(1)
+    expect(hiddenPages[0].type).toBe('cover')
   })
 })

@@ -2,13 +2,15 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Baby } from '../api'
 import { BabyAvatarField } from './BabyAvatarField'
+import { BabyNameFields, canonicalBabyName } from './BabyNameFields'
 import { Button } from './Button'
 import { FieldRow, SelectField, TextField } from './Field'
 import { errorMessage, Notice } from './Feedback'
 
 export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | Promise<void> }) {
   const { t } = useTranslation()
-  const [name, setName] = useState('')
+  const [nameEn, setNameEn] = useState('')
+  const [nameHe, setNameHe] = useState('')
   const [birthDate, setBirthDate] = useState('')
   const [sex, setSex] = useState('')
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
@@ -21,10 +23,17 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError('')
+    const name = canonicalBabyName(nameEn, nameHe)
+    if (!name) {
+      setError(t('babyNameRequired'))
+      return
+    }
     setBusy(true)
     try {
       let baby = await api.createBaby({
         name,
+        name_en: nameEn.trim() || null,
+        name_he: nameHe.trim() || null,
         birth_date: birthDate,
         sex: sex || null,
         birth_weight_kg: birthWeight ? Number(birthWeight) : null,
@@ -33,7 +42,8 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
       if (avatarFile) {
         baby = await api.uploadBabyAvatar(baby.id, avatarFile)
       }
-      setName('')
+      setNameEn('')
+      setNameHe('')
       setBirthDate('')
       setSex('')
       setAvatarFile(null)
@@ -50,19 +60,13 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
   return (
     <form className="form" onSubmit={onSubmit}>
       <BabyAvatarField
-        name={name}
+        name={canonicalBabyName(nameEn, nameHe)}
         sex={sex || null}
         pendingFile={avatarFile}
         onPendingFileChange={setAvatarFile}
         busy={busy}
       />
-      <TextField
-        label={t('babyName')}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        autoComplete="off"
-        required
-      />
+      <BabyNameFields nameEn={nameEn} nameHe={nameHe} onNameEn={setNameEn} onNameHe={setNameHe} />
       <FieldRow>
         <TextField
           label={t('birthDate')}

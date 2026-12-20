@@ -220,6 +220,8 @@ export function stubFamilyApi(
         baby: {
           id: demoBaby.id,
           name: demoBaby.name,
+          name_en: demoBaby.name_en,
+          name_he: demoBaby.name_he,
           birth_date: demoBaby.birth_date,
           sex: demoBaby.sex,
           avatar_url: demoBaby.avatar_url,

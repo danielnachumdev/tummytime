@@ -8,7 +8,8 @@ import { AlbumLocaleProvider } from '../components/AlbumLocaleContext'
 import { AlbumMediaViewer } from '../components/AlbumMediaViewer'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { PageHeader } from '../components/PageHeader'
-import { buildAlbumPages, type AlbumMediaSlot, type AlbumPage } from '../lib/albumLayout'
+import { albumGallery, buildAlbumPages, type AlbumPage } from '../lib/albumLayout'
+import { displayBabyName } from '../lib/babyName'
 import {
   albumDir,
   catalogTitleMap,
@@ -27,7 +28,7 @@ export function PublicAlbumSharePage() {
   const [catalogByKey, setCatalogByKey] = useState<Map<string, CatalogTitleRow>>(() => new Map())
   const [error, setError] = useState('')
   const [pageIndex, setPageIndex] = useState(0)
-  const [viewing, setViewing] = useState<{ slot: AlbumMediaSlot; title: string } | null>(null)
+  const [viewingIndex, setViewingIndex] = useState<number | null>(null)
 
   const albumLang = normalizeAlbumLang(searchParams.get('lang') ?? i18n.language)
   const tAlbum = useMemo(() => i18n.getFixedT(albumLang), [i18n, albumLang])
@@ -83,10 +84,15 @@ export function PublicAlbumSharePage() {
     [milestones, albumLang, catalogByKey],
   )
   const pages = useMemo<AlbumPage[]>(
-    () => (baby ? buildAlbumPages(baby, localizedMilestones) : []),
-    [baby, localizedMilestones],
+    () =>
+      baby
+        ? buildAlbumPages({ ...baby, name: displayBabyName(baby, albumLang) }, localizedMilestones)
+        : [],
+    [baby, albumLang, localizedMilestones],
   )
+  const gallery = useMemo(() => albumGallery(pages), [pages])
   const total = pages.length
+  const rtl = albumDir(albumLang) === 'rtl'
 
   if (!share || !baby) {
     return (
@@ -107,7 +113,7 @@ export function PublicAlbumSharePage() {
       <div className="public-album-share" dir={albumDir(albumLang)} lang={albumLang}>
         <PageHeader
           eyebrow={tAlbum('albumSharePublicEyebrow')}
-          title={tAlbum('albumTitle', { name: baby.name })}
+          title={tAlbum('albumTitle', { name: displayBabyName(baby, albumLang) })}
           actions={<AlbumLanguageControl value={albumLang} onChange={setAlbumLang} />}
         />
 
@@ -117,8 +123,11 @@ export function PublicAlbumSharePage() {
           pageIndex={pageIndex}
           onPageIndexChange={setPageIndex}
           readOnly
-          navigationPaused={viewing != null}
-          onOpenMedia={(slot, p) => setViewing({ slot, title: p.title })}
+          navigationPaused={viewingIndex != null}
+          onOpenMedia={(slot) => {
+            const index = gallery.findIndex((item) => item.slot.mediaId === slot.mediaId)
+            if (index >= 0) setViewingIndex(index)
+          }}
         />
 
         {total <= 1 && (
@@ -129,8 +138,17 @@ export function PublicAlbumSharePage() {
           />
         )}
 
-        {viewing && (
-          <AlbumMediaViewer slot={viewing.slot} title={viewing.title} onClose={() => setViewing(null)} />
+        {viewingIndex != null && gallery[viewingIndex] && (
+          <AlbumMediaViewer
+            items={gallery}
+            index={viewingIndex}
+            rtl={rtl}
+            onIndexChange={(next) => {
+              setViewingIndex(next)
+              setPageIndex(gallery[next].pageIndex)
+            }}
+            onClose={() => setViewingIndex(null)}
+          />
         )}
       </div>
     </AlbumLocaleProvider>

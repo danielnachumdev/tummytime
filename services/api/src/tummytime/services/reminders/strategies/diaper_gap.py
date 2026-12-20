@@ -3,6 +3,7 @@ from datetime import datetime
 from ....db.models import Baby, ReminderRule, User
 from ....i18n.locale import UserLocale
 from ....i18n.notification_copy import NotificationCopy
+from ....utils.baby_names import BabyNames
 from .base import ReminderStrategy
 from .gap import GapReminder
 from .hit import ReminderHit
@@ -18,7 +19,7 @@ class DiaperGapReminder(ReminderStrategy):
 
     def copy(self, rule: ReminderRule, baby: Baby, user: User, hit: ReminderHit) -> tuple[str, str]:
         return NotificationCopy.diaper_gap_reminder(
-            baby_name=baby.name,
+            baby_name=BabyNames.display(baby, UserLocale.for_user(user)),
             hours=hit.hours or 0.0,
             locale=UserLocale.for_user(user),
         )

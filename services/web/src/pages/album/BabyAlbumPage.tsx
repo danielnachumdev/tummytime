@@ -14,6 +14,7 @@ import { EmptyState, errorMessage, LoadingState, Notice } from '../../components
 import { PageHeader } from '../../components/PageHeader'
 import { useToast } from '../../components/Toast'
 import {
+  albumGallery,
   buildAlbumPages,
   pickAlbumLayout,
   templatesForSlotCount,
@@ -30,6 +31,7 @@ import {
   type AlbumLang,
   type CatalogTitleRow,
 } from '../../lib/albumLocale'
+import { displayBabyName } from '../../lib/babyName'
 import { AlbumExportMenu } from './AlbumExportMenu'
 import { AlbumExportNotices } from './AlbumExportNotices'
 import { AlbumLayoutBar } from './AlbumLayoutBar'
@@ -48,7 +50,7 @@ export function BabyAlbumPage() {
   const [catalogByKey, setCatalogByKey] = useState<Map<string, CatalogTitleRow>>(() => new Map())
   const [error, setError] = useState('')
   const [pageIndex, setPageIndex] = useState(() => Math.max(0, Number(searchParams.get('page') || 1) - 1))
-  const [viewing, setViewing] = useState<{ slot: AlbumMediaSlot; title: string } | null>(null)
+  const [viewingIndex, setViewingIndex] = useState<number | null>(null)
   const [layoutBusy, setLayoutBusy] = useState(false)
   const albumLang = normalizeAlbumLang(searchParams.get('lang') ?? i18n.language)
   const rtl = albumDir(albumLang) === 'rtl'
@@ -80,9 +82,13 @@ export function BabyAlbumPage() {
     [milestones, albumLang, catalogByKey],
   )
   const pages = useMemo<AlbumPage[]>(
-    () => (baby ? buildAlbumPages(baby, localizedMilestones) : []),
-    [baby, localizedMilestones],
+    () =>
+      baby
+        ? buildAlbumPages({ ...baby, name: displayBabyName(baby, albumLang) }, localizedMilestones)
+        : [],
+    [baby, albumLang, localizedMilestones],
   )
+  const gallery = useMemo(() => albumGallery(pages), [pages])
   const total = pages.length
   const current = total ? Math.min(pageIndex, total - 1) : 0
   const currentPage = total ? pages[current] : null
@@ -157,7 +163,7 @@ export function BabyAlbumPage() {
       <div className="album-page" dir={albumDir(albumLang)} lang={albumLang}>
       <PageHeader
         eyebrow={tAlbum('albumEyebrow')}
-        title={tAlbum('albumTitle', { name: baby.name })}
+        title={tAlbum('albumTitle', { name: displayBabyName(baby, albumLang) })}
         backTo={`/babies/${id}`}
         actions={
           <>
@@ -204,14 +210,17 @@ export function BabyAlbumPage() {
         babyId={id}
         pageIndex={pageIndex}
         onPageIndexChange={setPageIndex}
-        navigationPaused={viewing != null}
-        onOpenMedia={(slot, p) => setViewing({ slot, title: p.title })}
+        navigationPaused={viewingIndex != null}
+        onOpenMedia={(slot) => {
+          const index = gallery.findIndex((item) => item.slot.mediaId === slot.mediaId)
+          if (index >= 0) setViewingIndex(index)
+        }}
       />
 
       {total <= 1 && (
         <EmptyState
           icon="star"
-          title={tAlbum('milestonesTimelineEmpty')}
+          title={tAlbum('albumEmptyTitle')}
           body={tAlbum('albumEmptyHint')}
           action={
             <ButtonLink to={`/babies/${id}#milestones`} variant="primary" icon="star">
@@ -221,8 +230,17 @@ export function BabyAlbumPage() {
         />
       )}
 
-      {viewing && (
-        <AlbumMediaViewer slot={viewing.slot} title={viewing.title} onClose={() => setViewing(null)} />
+      {viewingIndex != null && gallery[viewingIndex] && (
+        <AlbumMediaViewer
+          items={gallery}
+          index={viewingIndex}
+          rtl={rtl}
+          onIndexChange={(next) => {
+            setViewingIndex(next)
+            setPageIndex(gallery[next].pageIndex)
+          }}
+          onClose={() => setViewingIndex(null)}
+        />
       )}
 
       <AlbumSharePanel

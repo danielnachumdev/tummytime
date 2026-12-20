@@ -3,6 +3,7 @@ from datetime import datetime
 from ....db.models import Baby, ReminderRule, User
 from ....i18n.locale import UserLocale
 from ....i18n.notification_copy import NotificationCopy
+from ....utils.baby_names import BabyNames
 from ..clock import ReminderClock
 from .base import ReminderStrategy
 from .hit import ReminderHit
@@ -20,7 +21,7 @@ class MeasurementCadenceReminder(ReminderStrategy):
 
     def copy(self, rule: ReminderRule, baby: Baby, user: User, hit: ReminderHit) -> tuple[str, str]:
         return NotificationCopy.measurement_reminder(
-            baby_name=baby.name,
+            baby_name=BabyNames.display(baby, UserLocale.for_user(user)),
             cadence_days=hit.cadence or 7,
             locale=UserLocale.for_user(user),
         )

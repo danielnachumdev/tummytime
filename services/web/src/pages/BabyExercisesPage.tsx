@@ -8,6 +8,8 @@ import { ExerciseCard } from '../components/ExerciseCard'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { PageHeader } from '../components/PageHeader'
 import { exerciseBandKey, exercisesForBand } from '../lib/babyExercises'
+import { BabyNameLabel } from '../components/BabyNameLabel'
+import { displayBabyName } from '../lib/babyName'
 import { formatAge } from '../lib/format'
 import { AGE_BANDS } from './baby-detail/catalogLabels'
 import './BabyExercisesPage.css'
@@ -15,7 +17,7 @@ import './BabyExercisesPage.css'
 export function BabyExercisesPage() {
   const { babyId = '' } = useParams()
   const id = Number(babyId)
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   useRouteBaby(id)
   const [baby, setBaby] = useState<Baby | null>(null)
   const [error, setError] = useState('')
@@ -58,8 +60,20 @@ export function BabyExercisesPage() {
       <PageHeader
         eyebrow={t('exercisesEyebrow')}
         title={t('exercisesTitle')}
-        subtitle={`${baby.name} · ${formatAge(baby.age_days, t)}`}
-        leading={<BabyAvatar name={baby.name} sex={baby.sex} avatarUrl={baby.avatar_url} size="lg" />}
+        subtitle={
+          <>
+            <BabyNameLabel name={displayBabyName(baby, i18n.language)} />
+            {` · ${formatAge(baby.age_days, t)}`}
+          </>
+        }
+        leading={
+          <BabyAvatar
+            name={displayBabyName(baby, i18n.language)}
+            sex={baby.sex}
+            avatarUrl={baby.avatar_url}
+            size="lg"
+          />
+        }
         backTo={`/babies/${id}`}
       />
 

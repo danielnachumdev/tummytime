@@ -9,6 +9,8 @@ import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Fe
 import { GrowthStoryChart } from '../components/GrowthStoryChart'
 import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/PageHeader'
+import { BabyNameLabel } from '../components/BabyNameLabel'
+import { displayBabyName } from '../lib/babyName'
 import { formatDate } from '../lib/format'
 import { buildGrowthStory } from '../lib/growthStory'
 import './BabyGrowthStoryPage.css'
@@ -68,8 +70,15 @@ export function BabyGrowthStoryPage() {
       <PageHeader
         eyebrow={t('growthStoryEyebrow')}
         title={t('growthStoryTitle')}
-        subtitle={baby.name}
-        leading={<BabyAvatar name={baby.name} sex={baby.sex} avatarUrl={baby.avatar_url} size="lg" />}
+        subtitle={<BabyNameLabel name={displayBabyName(baby, lang)} />}
+        leading={
+          <BabyAvatar
+            name={displayBabyName(baby, lang)}
+            sex={baby.sex}
+            avatarUrl={baby.avatar_url}
+            size="lg"
+          />
+        }
         backTo={`/babies/${id}`}
       />
 
@@ -88,7 +97,9 @@ export function BabyGrowthStoryPage() {
         <div className="growth-story-reel">
           <section className="growth-story-card">
             <p className="growth-story-kicker">{t('growthStoryCoverKicker')}</p>
-            <h2 className="growth-story-heading">{t('growthStoryCoverTitle', { name: baby.name })}</h2>
+            <h2 className="growth-story-heading">
+              {t('growthStoryCoverTitle', { name: displayBabyName(baby, lang) })}
+            </h2>
             {story.rangeStart && story.rangeEnd && (
               <p className="growth-story-body">
                 {t('growthStoryCoverRange', {

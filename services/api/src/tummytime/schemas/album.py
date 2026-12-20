@@ -29,6 +29,8 @@ class AlbumShareCreatedOut(AlbumShareOut):
 class PublicAlbumShareBabyOut(BaseModel):
     id: int
     name: str
+    name_en: str | None = None
+    name_he: str | None = None
     birth_date: date
     sex: str | None = None
     avatar_url: str | None = None

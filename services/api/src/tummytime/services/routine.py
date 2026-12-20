@@ -16,6 +16,7 @@ from ..schemas import (
 from ..seed.routine.catalog import RoutineCatalog
 from ..seed.routine.seeder import RoutineSeeder
 from ..utils.baby_age import baby_age_days
+from ..utils.baby_names import BabyNames
 
 
 class RoutineService:
@@ -38,7 +39,7 @@ class RoutineService:
         checked_count = sum(1 for item in items if item.checked)
         return RoutineTodayOut(
             baby_id=baby.id,
-            baby_name=baby.name,
+            baby_name=BabyNames.display(baby, locale),
             age_days=age,
             age_band=RoutineCatalog.age_band_for(age),
             local_date=local_date,

@@ -164,6 +164,8 @@ def public_album_share(
         baby=PublicAlbumShareBabyOut(
             id=baby.id,
             name=baby.name,
+            name_en=baby.name_en,
+            name_he=baby.name_he,
             birth_date=baby.birth_date,
             sex=baby.sex,
             avatar_url=_public_avatar_url(token, baby),

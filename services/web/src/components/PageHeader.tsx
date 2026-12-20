@@ -6,6 +6,7 @@ import './PageHeader.css'
 
 type Props = {
   title: string
+  titleClassName?: string
   eyebrow?: ReactNode
   subtitle?: ReactNode
   leading?: ReactNode
@@ -13,7 +14,7 @@ type Props = {
   actions?: ReactNode
 }
 
-export function PageHeader({ title, eyebrow, subtitle, leading, backTo, actions }: Props) {
+export function PageHeader({ title, titleClassName, eyebrow, subtitle, leading, backTo, actions }: Props) {
   const { t } = useTranslation()
   usePageTitle(title)
   return (
@@ -34,7 +35,7 @@ export function PageHeader({ title, eyebrow, subtitle, leading, backTo, actions 
           {leading}
           <div className="page-header-text">
             {eyebrow != null && <p className="page-eyebrow">{eyebrow}</p>}
-            <h1 className="page-title">{title}</h1>
+            <h1 className={titleClassName ? `page-title ${titleClassName}` : 'page-title'}>{title}</h1>
             {subtitle != null && <p className="page-subtitle">{subtitle}</p>}
           </div>
         </div>

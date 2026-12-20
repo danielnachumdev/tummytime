@@ -8,9 +8,9 @@ import {
   albumMediaKind,
   type AlbumBaby,
   type AlbumCoverPage,
+  type AlbumGalleryItem,
   type AlbumMediaSlot,
   type AlbumPage,
-  type AlbumSlot,
   type AlbumSpread,
 } from './types'
 
@@ -49,7 +49,9 @@ export function chronologicalMilestones(milestones: Milestone[]): (Milestone & {
 }
 
 export function buildAlbumPages(baby: AlbumBaby, milestones: Milestone[]): AlbumPage[] {
-  const ordered = chronologicalMilestones(milestones)
+  const shown = chronologicalMilestones(milestones)
+    .map((milestone) => ({ milestone, media: mediaSlots(milestone) }))
+    .filter((row) => row.media.length > 0)
   const cover: AlbumCoverPage = {
     type: 'cover',
     key: 'cover',
@@ -58,15 +60,13 @@ export function buildAlbumPages(baby: AlbumBaby, milestones: Milestone[]): Album
     babyName: baby.name,
     avatarUrl: baby.avatar_url ?? null,
     sex: baby.sex ?? null,
-    firstDate: ordered[0]?.achieved_at ?? null,
-    lastDate: ordered[ordered.length - 1]?.achieved_at ?? null,
-    milestoneCount: ordered.length,
+    firstDate: shown[0]?.milestone.achieved_at ?? null,
+    lastDate: shown[shown.length - 1]?.milestone.achieved_at ?? null,
+    milestoneCount: shown.length,
   }
   const pages: AlbumPage[] = [cover]
-  for (const m of ordered) {
-    const all = mediaSlots(m)
+  for (const { milestone: m, media: all } of shown) {
     const visible = all.slice(0, ALBUM_MAX_SLOTS)
-    const slots: AlbumSlot[] = visible.length ? visible : [{ kind: 'empty', milestoneId: m.id }]
     const overrideId = m.album_layout ?? null
     const layout = pickAlbumLayout({
       slots: visible,
@@ -86,11 +86,24 @@ export function buildAlbumPages(baby: AlbumBaby, milestones: Milestone[]): Album
       notes: m.notes?.trim() ? m.notes.trim() : null,
       layout,
       layoutOverridden,
-      slots,
+      slots: visible,
+      media: all,
       overflow: all.length - visible.length,
     })
   }
   return pages
+}
+
+/** Album media in page order, including items hidden behind the +N overflow badge. */
+export function albumGallery(pages: AlbumPage[]): AlbumGalleryItem[] {
+  const items: AlbumGalleryItem[] = []
+  pages.forEach((page, pageIndex) => {
+    if (page.type !== 'milestone') return
+    for (const slot of page.media) {
+      items.push({ slot, title: page.title, pageIndex })
+    }
+  })
+  return items
 }
 
 /** Cover alone, then facing pairs; a trailing single page faces a blank page. */

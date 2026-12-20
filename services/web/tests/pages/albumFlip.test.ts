@@ -21,6 +21,7 @@ function page(key: string): AlbumPage {
     layout: 'empty',
     layoutOverridden: false,
     slots: [],
+    media: [],
     overflow: 0,
   }
 }

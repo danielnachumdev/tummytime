@@ -51,6 +51,19 @@ h3 {
   line-height: 1.15;
 }
 
+.baby-name-he,
+.page-title.baby-name-he {
+  font-family: var(--font-hebrew-name);
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+
+input.baby-name-he {
+  line-height: 1.7;
+  min-height: calc(var(--control-h) + 0.35rem);
+}
+
 p {
   margin: 0;
 }

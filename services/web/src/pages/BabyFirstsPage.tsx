@@ -7,6 +7,8 @@ import { ButtonLink } from '../components/Button'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { PageHeader } from '../components/PageHeader'
 import { StoryReel } from '../components/StoryReel'
+import { BabyNameLabel } from '../components/BabyNameLabel'
+import { displayBabyName } from '../lib/babyName'
 import { formatDate } from '../lib/format'
 import { buildFirstsSlides } from '../lib/firstsReel'
 import './BabyFirstsPage.css'
@@ -59,7 +61,7 @@ export function BabyFirstsPage() {
       <PageHeader
         eyebrow={t('firstsEyebrow')}
         title={t('firstsTitle')}
-        subtitle={baby.name}
+        subtitle={<BabyNameLabel name={displayBabyName(baby, lang)} />}
         backTo={`/babies/${id}`}
       />
 
