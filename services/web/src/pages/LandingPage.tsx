@@ -42,8 +42,8 @@ export function LandingPage() {
   }, [])
 
   const signupOpen = registrationOpen === true
-  const startTo = signupOpen ? '/register' : '/login'
-  const startLabel = signupOpen ? t('landingCtaStart') : t('login')
+  const startTo = signupOpen ? '/register' : '/request'
+  const startLabel = signupOpen ? t('landingCtaStart') : t('landingCtaRequest')
   const closeBody = signupOpen ? t('landingCloseBody') : t('landingCloseInviteBody')
 
   return (
@@ -52,11 +52,9 @@ export function LandingPage() {
         <Brand />
         <div className="landing-top-actions">
           <LanguageToggle />
-          {signupOpen && (
-            <ButtonLink to="/login" variant="ghost" size="sm">
-              {t('login')}
-            </ButtonLink>
-          )}
+          <ButtonLink to="/login" variant="ghost" size="sm">
+            {t('login')}
+          </ButtonLink>
           <ButtonLink to={startTo} variant="primary" size="sm">
             {startLabel}
           </ButtonLink>
@@ -73,11 +71,9 @@ export function LandingPage() {
               <ButtonLink to={startTo} variant="primary" size="lg">
                 {startLabel}
               </ButtonLink>
-              {signupOpen && (
-                <ButtonLink to="/login" variant="secondary" size="lg">
-                  {t('landingCtaLogin')}
-                </ButtonLink>
-              )}
+              <ButtonLink to="/login" variant="secondary" size="lg">
+                {t('landingCtaLogin')}
+              </ButtonLink>
             </div>
             {registrationOpen === false && (
               <p className="landing-invite-hint">{t('landingInviteHint')}</p>

@@ -7,6 +7,7 @@ import { albumApi } from './album'
 import { authApi } from './auth'
 import { babiesApi } from './babies'
 import { careApi } from './care'
+import { familyApi } from './family'
 import { growthApi } from './growth'
 import { lupaApi } from './lupa'
 import { milestonesApi } from './milestones'
@@ -27,8 +28,11 @@ export type {
   AdminRole,
   AdminRoleInput,
   AdminUser,
+  BetaAccessApproved,
+  BetaAccessRequest,
   Permission,
 } from './admin'
+export type { FamilyInvite, FamilyInviteCreated } from './family'
 export type { ApiToken, ApiTokenCreated, TokenRole } from './tokens'
 export type { Baby } from './babies'
 export type {
@@ -74,6 +78,7 @@ export const api = {
   ...authApi,
   ...babiesApi,
   ...careApi,
+  ...familyApi,
   ...growthApi,
   ...milestonesApi,
   ...albumApi,

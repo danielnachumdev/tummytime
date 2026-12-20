@@ -59,6 +59,28 @@ export function stubFamilyApi(
 
     if (url === '/api/v1/auth/me') return jsonResponse(user)
     if (url === '/api/v1/auth/registration-open') return jsonResponse({ open: true })
+    if (url === '/api/v1/auth/beta-requests' && method === 'POST') {
+      return jsonResponse({ status: 'received' })
+    }
+    if (url === '/api/v1/family/invites' && method === 'GET') return jsonResponse([])
+    if (url === '/api/v1/family/invites' && method === 'POST') {
+      return jsonResponse(
+        {
+          id: 11,
+          email: 'partner@example.com',
+          status: 'pending',
+          expires_at: '2026-04-01T00:00:00Z',
+          accepted_at: null,
+          created_at: '2026-03-01T00:00:00Z',
+          token: 'family-invite-token',
+          accept_path: '/invite/family-invite-token',
+        },
+        { status: 201 },
+      )
+    }
+    if (/^\/api\/v1\/family\/invites\/\d+$/.test(url) && method === 'DELETE') {
+      return new Response(null, { status: 204 })
+    }
     if (url === '/api/v1/auth/login-strategies') {
       return jsonResponse({ strategies: [{ id: 'password' }] })
     }
@@ -292,6 +314,55 @@ export function stubFamilyApi(
         ...demoAdminInvite,
         token: 'demo-invite-token',
         accept_path: '/invite/demo-invite-token',
+      })
+    }
+    if (url === '/api/v1/admin/invites/new-family' && method === 'POST') {
+      return jsonResponse({
+        ...demoAdminInvite,
+        family_id: 3,
+        family_name: 'New Household',
+        token: 'new-family-token',
+        accept_path: '/invite/new-family-token',
+      })
+    }
+    if (url === '/api/v1/admin/beta-requests' && method === 'GET') return jsonResponse([])
+    if (/^\/api\/v1\/admin\/beta-requests\/\d+\/approve$/.test(url) && method === 'POST') {
+      return jsonResponse({
+        request: {
+          id: 1,
+          display_name: 'Alex Parent',
+          email: 'alex@example.com',
+          locale: 'en',
+          note: null,
+          status: 'approved',
+          family_id: 3,
+          invite_id: 12,
+          created_at: '2026-03-01T00:00:00Z',
+          reviewed_at: '2026-03-02T00:00:00Z',
+        },
+        invite: {
+          ...demoAdminInvite,
+          id: 12,
+          family_id: 3,
+          family_name: "Alex Parent's family",
+          email: 'alex@example.com',
+          token: 'beta-invite-token',
+          accept_path: '/invite/beta-invite-token',
+        },
+      })
+    }
+    if (/^\/api\/v1\/admin\/beta-requests\/\d+\/reject$/.test(url) && method === 'POST') {
+      return jsonResponse({
+        id: 1,
+        display_name: 'Alex Parent',
+        email: 'alex@example.com',
+        locale: 'en',
+        note: null,
+        status: 'rejected',
+        family_id: null,
+        invite_id: null,
+        created_at: '2026-03-01T00:00:00Z',
+        reviewed_at: '2026-03-02T00:00:00Z',
       })
     }
     if (url.startsWith('/api/v1/admin/invites/') && method === 'DELETE') {

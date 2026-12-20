@@ -52,7 +52,7 @@ class AuthService:
         if not self._is_registration_open():
             raise HTTPException(
                 status_code=403,
-                detail="Registration is invite-only. Use an invite link to join.",
+                detail="Use an invite link to join, or request a family space.",
             )
         email = body.email.lower().strip()
         user = self._create_user(email, body.display_name)

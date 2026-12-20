@@ -42,6 +42,17 @@ from .auth import (
     UserPreferences,
 )
 from .babies import BabyCreate, BabyOut, BabyUpdate
+from .beta import (
+    AdminNewFamilyInviteCreate,
+    BetaAccessApproveBody,
+    BetaAccessApprovedOut,
+    BetaAccessRequestCreate,
+    BetaAccessRequestOut,
+    BetaAccessRequestReceivedOut,
+    FamilyInviteCreate,
+    FamilyInviteCreatedOut,
+    FamilyInviteOut,
+)
 from .care import (
     BabyBriefOut,
     BabyBriefReminderOut,
@@ -94,6 +105,7 @@ __all__ = [
     "AdminInviteCreate",
     "AdminInviteCreatedOut",
     "AdminInviteOut",
+    "AdminNewFamilyInviteCreate",
     "AdminRoleCreate",
     "AdminRoleOut",
     "AdminRoleUpdate",
@@ -114,6 +126,11 @@ __all__ = [
     "BabyCreate",
     "BabyOut",
     "BabyUpdate",
+    "BetaAccessApproveBody",
+    "BetaAccessApprovedOut",
+    "BetaAccessRequestCreate",
+    "BetaAccessRequestOut",
+    "BetaAccessRequestReceivedOut",
     "CareEventCreate",
     "CareEventImportResult",
     "CareEventKind",
@@ -125,6 +142,9 @@ __all__ = [
     "CatalogMilestoneOut",
     "CelebrationOut",
     "ErrorBody",
+    "FamilyInviteCreate",
+    "FamilyInviteCreatedOut",
+    "FamilyInviteOut",
     "HealthOut",
     "InvitePreviewOut",
     "LoginBody",

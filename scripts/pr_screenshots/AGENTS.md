@@ -56,6 +56,7 @@ scripts/pr_screenshots/screenshots.sh --list-shots
 | ---- | ---- | ----- |
 | `login` | `/login` | Logged-out; theme-neutral, once |
 | `register` | `/register` | Logged-out; theme-neutral, once |
+| `request` | `/request` | Logged-out beta access request; theme-neutral, once |
 | `landing` | `/` | Logged-out product landing; theme-neutral, once |
 | `home` | `/` | Signed-in babies list |
 | `babies` | `/` | Alias of `home` |

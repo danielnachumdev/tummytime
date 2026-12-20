@@ -49,6 +49,9 @@ _AGENT_CARE = [
     Permission.CARE_WRITE,
 ]
 
+# Parent keeps every family permission, including co-parent invites.
+# Agent token roles stay on their explicit lists and never receive family:invite.
+
 ROLES: dict[str, tuple[str, list[str]]] = {
     "parent": (
         "Full family access (babies, care, growth, milestones, music, reminders, push, tokens)",

@@ -6,6 +6,8 @@ from ...db.models import User
 from ...db.session import get_db
 from ...schemas import (
     AcceptInviteBody,
+    BetaAccessRequestCreate,
+    BetaAccessRequestReceivedOut,
     CareNudgesOut,
     InvitePreviewOut,
     LoginBody,
@@ -16,6 +18,7 @@ from ...schemas import (
     UserOut,
 )
 from ...services.auth import AuthService
+from ...services.beta_access import BetaAccessService
 
 router = APIRouter()
 
@@ -28,6 +31,13 @@ def registration_open(db: Session = Depends(get_db)) -> RegistrationOpenOut:
 @router.post("/auth/register", response_model=UserOut)
 def register(body: RegisterBody, response: Response, db: Session = Depends(get_db)) -> UserOut:
     return AuthService(db).register(body, response)
+
+
+@router.post("/auth/beta-requests", response_model=BetaAccessRequestReceivedOut)
+def submit_beta_request(
+    body: BetaAccessRequestCreate, db: Session = Depends(get_db)
+) -> BetaAccessRequestReceivedOut:
+    return BetaAccessService(db).submit(body)
 
 
 @router.get("/auth/login-strategies", response_model=LoginStrategiesOut)

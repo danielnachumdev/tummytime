@@ -12,6 +12,7 @@ import { applyTheme, readThemePreference, type ThemePreference } from '../../lib
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 import { enableWebPush, pushSupported } from '../../lib/webPush'
 import { SettingsAccountPanel } from './SettingsAccountPanel'
+import { SettingsFamilyInvitesPanel } from './SettingsFamilyInvitesPanel'
 import { SettingsAppearanceSection } from './SettingsAppearanceSection'
 import { SettingsLupaPanel } from './SettingsLupaPanel'
 import { SettingsNudgesPanel, type NudgePrefKey } from './SettingsNudgesPanel'
@@ -129,6 +130,7 @@ export function SettingsPage() {
   const nudgeMeasurementGap = user?.preferences?.nudge_measurement_gap !== false
   const canAdmin = Boolean(user?.permissions?.includes('app:admin'))
   const canTokens = Boolean(user?.permissions?.includes('tokens:manage'))
+  const canInvite = Boolean(user?.permissions?.includes('family:invite'))
   const enabledReminders = useMemo(() => rules.filter((r) => r.enabled).length, [rules])
 
   function setActivityUpdates(enabled: boolean) {
@@ -281,11 +283,18 @@ export function SettingsPage() {
           run={(key, action) => void run(key, action)}
           onDisconnected={() => setLupaConnected(false)}
         />
+        {canInvite && (
+          <SettingsFamilyInvitesPanel
+            open={openPanel === 'family-invites'}
+            onOpenChange={(open) => togglePanel('family-invites', open)}
+          />
+        )}
         <SettingsAccountPanel
           open={openPanel === 'account'}
           onOpenChange={(open) => togglePanel('account', open)}
           user={user}
           canAdmin={canAdmin}
+          canInvite={canInvite}
         />
       </div>
 

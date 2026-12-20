@@ -7,9 +7,10 @@ type Props = {
   onOpenChange: (open: boolean) => void
   user: User | null
   canAdmin: boolean
+  canInvite: boolean
 }
 
-export function SettingsAccountPanel({ open, onOpenChange, user, canAdmin }: Props) {
+export function SettingsAccountPanel({ open, onOpenChange, user, canAdmin, canInvite }: Props) {
   const { t } = useTranslation()
 
   return (
@@ -42,7 +43,11 @@ export function SettingsAccountPanel({ open, onOpenChange, user, canAdmin }: Pro
         </dl>
       )}
       <p className="settings-panel-hint">
-        {canAdmin ? t('familyAccessAdminHint') : t('familyAccessHint')}
+        {canAdmin
+          ? t('familyAccessAdminHint')
+          : canInvite
+            ? t('familyAccessInviteHint')
+            : t('familyAccessHint')}
       </p>
     </Disclosure>
   )

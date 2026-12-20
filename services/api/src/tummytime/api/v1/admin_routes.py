@@ -15,6 +15,7 @@ from ...schemas import (
     AdminInviteCreate,
     AdminInviteCreatedOut,
     AdminInviteOut,
+    AdminNewFamilyInviteCreate,
     AdminRoleCreate,
     AdminRoleOut,
     AdminRoleUpdate,
@@ -22,6 +23,9 @@ from ...schemas import (
     AdminUserMoveBody,
     AdminUserOut,
     AdminUserRolePatch,
+    BetaAccessApproveBody,
+    BetaAccessApprovedOut,
+    BetaAccessRequestOut,
     PermissionOut,
 )
 from ...services.admin.backups import AdminBackupService
@@ -29,6 +33,7 @@ from ...services.admin.families import AdminFamiliesService
 from ...services.admin.invites import AdminInvitesService
 from ...services.admin.roles import AdminRolesService
 from ...services.admin.users import AdminUsersService
+from ...services.beta_access import BetaAccessService
 
 AppAdmin = Annotated[User, Depends(AuthDeps.require_app_admin)]
 
@@ -129,6 +134,41 @@ def create_invite(
     body: AdminInviteCreate, admin: AppAdmin, db: Session = Depends(get_db)
 ) -> AdminInviteCreatedOut:
     return AdminInvitesService(db).create_invite(body, admin)
+
+
+@router.post(
+    "/invites/new-family",
+    response_model=AdminInviteCreatedOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_family_invite(
+    body: AdminNewFamilyInviteCreate, admin: AppAdmin, db: Session = Depends(get_db)
+) -> AdminInviteCreatedOut:
+    return AdminInvitesService(db).create_family_invite(body, admin)
+
+
+@router.get("/beta-requests", response_model=list[BetaAccessRequestOut])
+def list_beta_requests(
+    _admin: AppAdmin, db: Session = Depends(get_db)
+) -> list[BetaAccessRequestOut]:
+    return BetaAccessService(db).list_requests()
+
+
+@router.post("/beta-requests/{request_id}/approve", response_model=BetaAccessApprovedOut)
+def approve_beta_request(
+    request_id: int,
+    body: BetaAccessApproveBody,
+    admin: AppAdmin,
+    db: Session = Depends(get_db),
+) -> BetaAccessApprovedOut:
+    return BetaAccessService(db).approve(request_id, body, admin)
+
+
+@router.post("/beta-requests/{request_id}/reject", response_model=BetaAccessRequestOut)
+def reject_beta_request(
+    request_id: int, _admin: AppAdmin, db: Session = Depends(get_db)
+) -> BetaAccessRequestOut:
+    return BetaAccessService(db).reject(request_id)
 
 
 @router.delete("/invites/{invite_id}", status_code=status.HTTP_204_NO_CONTENT)

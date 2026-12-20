@@ -76,7 +76,7 @@ describe('AuthPage', () => {
       },
     })
     renderPage('/login', '/login', <AuthPage mode="login" />, { withBabies: false })
-    expect(await screen.findByText(/invite link/i)).toBeTruthy()
+    expect(await screen.findByRole('link', { name: 'Request a family space' })).toBeTruthy()
   })
 
   it('fails closed if registration status cannot load', async () => {

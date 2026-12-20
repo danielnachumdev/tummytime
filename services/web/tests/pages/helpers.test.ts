@@ -52,6 +52,7 @@ describe('baby detail catalog helpers', () => {
 describe('settings helpers', () => {
   it('maps hashes onto settings panels', () => {
     expect(panelFromHash('#push')).toBe('push')
+    expect(panelFromHash('#family-invites')).toBe('family-invites')
     expect(panelFromHash('#access')).toBe('account')
     expect(panelFromHash('#nope')).toBeNull()
     expect(REMINDER_META.feed_gap.titleKey).toBe('reminderFeedGap')

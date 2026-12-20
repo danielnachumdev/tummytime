@@ -169,6 +169,65 @@ describe('admin console sections', () => {
     )
   })
 
+  it('creates a new-family invite and reviews beta requests', async () => {
+    stubRichAdmin()
+    const { unmount } = renderPage('/admin?tab=invites', '/admin', <AdminAccessPage />)
+    expect(await screen.findByRole('heading', { name: 'Invite a new family' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Family name'), { target: { value: 'New Household' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create family invite' }))
+    expect(await screen.findByDisplayValue(/invite\/new-family-token/)).toBeTruthy()
+    unmount()
+
+    stubFamilyApi({
+      user: { ...adminUser, family_id: 1 },
+      override: (url, init) => {
+        const method = (init?.method ?? 'GET').toUpperCase()
+        if (url === '/api/v1/admin/users') return jsonResponse([demoAdminUser])
+        if (url === '/api/v1/admin/families' && method === 'GET') {
+          return jsonResponse([demoAdminFamily])
+        }
+        if (url === '/api/v1/admin/roles' && method === 'GET') return jsonResponse([demoAdminRole])
+        if (url === '/api/v1/admin/permissions') return jsonResponse([demoPermission])
+        if (url === '/api/v1/admin/invites' && method === 'GET') return jsonResponse([])
+        if (url === '/api/v1/admin/beta-requests' && method === 'GET') {
+          return jsonResponse([
+            {
+              id: 4,
+              display_name: 'Alex Parent',
+              email: 'alex@example.com',
+              locale: 'en',
+              note: 'Two parents, one baby',
+              status: 'pending',
+              family_id: null,
+              invite_id: null,
+              created_at: '2026-03-01T00:00:00Z',
+              reviewed_at: null,
+            },
+            {
+              id: 5,
+              display_name: 'Sam Parent',
+              email: 'sam@example.com',
+              locale: 'he',
+              note: null,
+              status: 'rejected',
+              family_id: null,
+              invite_id: null,
+              created_at: '2026-03-01T00:00:00Z',
+              reviewed_at: '2026-03-02T00:00:00Z',
+            },
+          ])
+        }
+        return undefined
+      },
+    })
+    renderPage('/admin?tab=requests', '/admin', <AdminAccessPage />)
+    expect(await screen.findByText('Alex Parent')).toBeTruthy()
+    expect(screen.getByText('Two parents, one baby')).toBeTruthy()
+    expect(screen.getByText('Sam Parent')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+    expect(await screen.findByDisplayValue(/invite\/beta-invite-token/)).toBeTruthy()
+  })
+
   it('revokes a pending invite and lists accepted or expired rows', async () => {
     const fetchMock = stubRichAdmin()
     renderPage('/admin?tab=invites', '/admin', <AdminAccessPage />)

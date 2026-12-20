@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AdminAccessPage } from '../../src/pages/AdminAccessPage'
 import { renderPage } from '../helpers/render'
@@ -29,10 +29,13 @@ describe('admin console actions', () => {
     renderPage('/admin', '/admin', <AdminAccessPage />)
     await screen.findByRole('heading', { name: 'Admin console' })
     fireEvent.click(screen.getByRole('radio', { name: 'Invites' }))
-    fireEvent.change(await screen.findByLabelText('Invitee email (optional)'), {
+    const inviteSection = (await screen.findByRole('heading', { name: 'Invites' })).closest(
+      'section',
+    ) as HTMLElement
+    fireEvent.change(within(inviteSection).getByLabelText('Invitee email (optional)'), {
       target: { value: 'invitee@example.com' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Create invite link' }))
+    fireEvent.click(within(inviteSection).getByRole('button', { name: 'Create invite link' }))
     expect(await screen.findByDisplayValue(/invite\/demo-invite-token/)).toBeTruthy()
     fireEvent.click(screen.getByRole('radio', { name: 'Backup' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Export backup' }))

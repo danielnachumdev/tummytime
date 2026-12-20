@@ -7,6 +7,7 @@ class Permission(StrEnum):
     """Every grantable permission code. Use at Depends(AuthDeps.require(...)) call sites."""
 
     FAMILY_READ = "family:read"
+    FAMILY_INVITE = "family:invite"
     BABIES_READ = "babies:read"
     BABIES_WRITE = "babies:write"
     CARE_READ = "care:read"
@@ -25,6 +26,7 @@ class Permission(StrEnum):
 
 PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
     Permission.FAMILY_READ: "Read family profile and preferences",
+    Permission.FAMILY_INVITE: "Invite a co-parent into this family",
     Permission.BABIES_READ: "List and view babies",
     Permission.BABIES_WRITE: "Create and update babies and avatars",
     Permission.CARE_READ: "Read care events and stats",
@@ -57,3 +59,4 @@ APP_ADMIN_PERMISSION = Permission.APP_ADMIN
 
 # Permissions that only apply to signed-in sessions (never via API tokens).
 APP_PERMISSION_CODES = frozenset({APP_ADMIN_PERMISSION.value})
+SESSION_ONLY_PERMISSION_CODES = APP_PERMISSION_CODES | {Permission.FAMILY_INVITE.value}

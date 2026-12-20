@@ -7,6 +7,7 @@ import { LoadingState, Notice } from '../components/Feedback'
 import { PageHeader } from '../components/PageHeader'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { AdminBackupSection } from './admin/AdminBackupSection'
+import { AdminBetaRequestsSection } from './admin/AdminBetaRequestsSection'
 import { AdminFamiliesSection } from './admin/AdminFamiliesSection'
 import { AdminInvitesSection } from './admin/AdminInvitesSection'
 import { AdminRolesSection } from './admin/AdminRolesSection'
@@ -14,7 +15,7 @@ import { AdminUsersSection } from './admin/AdminUsersSection'
 import { useAdminConsole } from '../hooks/useAdminConsole'
 import './AdminAccessPage.css'
 
-const TABS = ['users', 'roles', 'families', 'invites', 'backup'] as const
+const TABS = ['users', 'roles', 'families', 'invites', 'requests', 'backup'] as const
 type Tab = (typeof TABS)[number]
 
 function asTab(value: string | null): Tab {
@@ -56,6 +57,7 @@ function AdminConsole({ user }: { user: User }) {
             { value: 'roles', label: t('adminTabRoles') },
             { value: 'families', label: t('adminTabFamilies') },
             { value: 'invites', label: t('adminTabInvites') },
+            { value: 'requests', label: t('adminTabRequests') },
             { value: 'backup', label: t('adminTabBackup') },
           ]}
         />
@@ -78,6 +80,8 @@ function AdminConsole({ user }: { user: User }) {
         <AdminRolesSection {...section} />
       ) : tab === 'families' ? (
         <AdminFamiliesSection {...section} currentFamilyId={user.family_id} />
+      ) : tab === 'requests' ? (
+        <AdminBetaRequestsSection {...section} />
       ) : (
         <AdminInvitesSection {...section} defaultFamilyId={user.family_id} />
       )}
