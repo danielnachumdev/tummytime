@@ -50,7 +50,7 @@
   /* Counts, times, durations — never Fraunces (soft figures look awkward in log/stats). */
   --font-numeric: var(--font-body);
   /* Vocalized Hebrew names only — includes niqqud glyphs. */
-  --font-hebrew-name: 'Frank Ruhl Libre', 'David Libre', 'Times New Roman', serif;
+  --font-hebrew-name: 'Heebo', 'Assistant', 'Rubik', sans-serif;
 
   --radius-sm: 10px;
   --radius: 14px;
