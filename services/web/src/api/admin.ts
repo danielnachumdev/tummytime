@@ -58,6 +58,24 @@ export type Permission = {
   description: string
 }
 
+export type BetaAccessRequest = {
+  id: number
+  display_name: string
+  email: string
+  locale: string
+  note: string | null
+  status: 'pending' | 'approved' | 'rejected'
+  family_id: number | null
+  invite_id: number | null
+  created_at: string
+  reviewed_at: string | null
+}
+
+export type BetaAccessApproved = {
+  request: BetaAccessRequest
+  invite: AdminInviteCreated
+}
+
 export const adminApi = {
   listUsers: () => api.get<AdminUser[]>('/admin/users'),
   setUserRole: (userId: number, role: string) =>
@@ -83,7 +101,17 @@ export const adminApi = {
   listInvites: () => api.get<AdminInvite[]>('/admin/invites'),
   createInvite: (body: { family_id: number; role: string; email: string | null }) =>
     api.post<AdminInviteCreated>('/admin/invites', body),
+  createFamilyInvite: (body: { family_name: string; email: string | null }) =>
+    api.post<AdminInviteCreated>('/admin/invites/new-family', body),
   revokeInvite: (inviteId: number) => api.delete<void>(`/admin/invites/${inviteId}`),
+
+  listBetaRequests: () => api.get<BetaAccessRequest[]>('/admin/beta-requests'),
+  approveBetaRequest: (requestId: number, familyName?: string) =>
+    api.post<BetaAccessApproved>(`/admin/beta-requests/${requestId}/approve`, {
+      family_name: familyName ?? null,
+    }),
+  rejectBetaRequest: (requestId: number) =>
+    api.post<BetaAccessRequest>(`/admin/beta-requests/${requestId}/reject`),
 
   listPermissions: () => api.get<Permission[]>('/admin/permissions'),
   listRoles: () => api.get<AdminRole[]>('/admin/roles'),

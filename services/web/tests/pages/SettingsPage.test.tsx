@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SettingsPage } from '../../src/pages/settings/SettingsPage'
 import { renderPage } from '../helpers/render'
@@ -51,6 +51,44 @@ describe('SettingsPage', () => {
     expect(await screen.findByText('Lupa connected')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
     fireEvent.click(await screen.findByRole('switch', { name: 'Activity updates' }))
+  })
+
+  it('lets a parent mint and revoke a co-parent invite', async () => {
+    const fetchMock = stubFamilyApi({
+      user: { ...demoUser, permissions: ['tokens:manage', 'family:invite'] },
+      override: (url, init) => {
+        if (url === '/api/v1/family/invites' && (init?.method ?? 'GET') === 'GET') {
+          return jsonResponse([
+            {
+              id: 11,
+              email: 'partner@example.com',
+              status: 'pending',
+              expires_at: '2026-04-01T00:00:00Z',
+              accepted_at: null,
+              created_at: '2026-03-01T00:00:00Z',
+            },
+          ])
+        }
+        return undefined
+      },
+    })
+    renderPage('/settings#family-invites', '/settings', <SettingsPage />)
+    expect(await screen.findByText('Invite co-parent')).toBeTruthy()
+    expect(await screen.findByText('partner@example.com')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Invitee email (optional)'), {
+      target: { value: 'partner@example.com' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Create invite link' }))
+    expect(await screen.findByDisplayValue(/invite\/family-invite-token/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Revoke' }))
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) => String(url).includes('/family/invites/11') && init?.method === 'DELETE',
+        ),
+      ).toBe(true),
+    )
   })
 
   it('shows a load error', async () => {

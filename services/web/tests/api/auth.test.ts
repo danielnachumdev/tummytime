@@ -62,6 +62,20 @@ describe('authApi', () => {
     expect(lastCall(prefs).init?.method).toBe('PATCH')
   })
 
+  it('submits a closed-beta access request', async () => {
+    const fetchMock = stubFetch(() => jsonResponse({ status: 'received' }))
+    await expect(
+      api.requestBetaAccess({
+        display_name: 'Alex Parent',
+        email: 'alex@example.com',
+        locale: 'en',
+        note: null,
+      }),
+    ).resolves.toEqual({ status: 'received' })
+    expect(lastCall(fetchMock).url).toBe('/api/v1/auth/beta-requests')
+    expect(lastCall(fetchMock).init?.method).toBe('POST')
+  })
+
   it('previews and accepts invites with encoded tokens', async () => {
     const fetchMock = stubFetch((url) => {
       if (url.includes('/invites/')) {

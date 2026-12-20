@@ -1,11 +1,12 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, update
 
 from ..db.models import (
     ApiToken,
     Baby,
     BabyCelebration,
+    BetaAccessRequest,
     CareEvent,
     Family,
     FamilyInvite,
@@ -178,6 +179,11 @@ class AdminGateway(BaseGateway[User]):
         )
         self._db.execute(delete(Track).where(Track.family_id == family_id))
         self._db.execute(delete(Baby).where(Baby.family_id == family_id))
+        self._db.execute(
+            update(BetaAccessRequest)
+            .where(BetaAccessRequest.family_id == family_id)
+            .values(family_id=None, invite_id=None)
+        )
         self._db.execute(delete(FamilyInvite).where(FamilyInvite.family_id == family_id))
         self._db.execute(delete(Notification).where(Notification.user_id.in_(member_ids)))
         self._db.execute(delete(FamilyMembership).where(FamilyMembership.family_id == family_id))

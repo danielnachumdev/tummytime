@@ -1,6 +1,13 @@
-export type PanelId = 'push' | 'care-nudges' | 'reminders' | 'lupa' | 'account'
+export type PanelId = 'push' | 'care-nudges' | 'reminders' | 'lupa' | 'family-invites' | 'account'
 
-export const PANEL_IDS: PanelId[] = ['push', 'care-nudges', 'reminders', 'lupa', 'account']
+export const PANEL_IDS: PanelId[] = [
+  'push',
+  'care-nudges',
+  'reminders',
+  'lupa',
+  'family-invites',
+  'account',
+]
 
 export function panelFromHash(hash: string): PanelId | null {
   const id = decodeURIComponent(hash.replace(/^#/, ''))

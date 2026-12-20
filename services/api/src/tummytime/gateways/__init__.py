@@ -5,6 +5,7 @@ from .album_shares import AlbumShareGateway
 from .auth import AuthGateway
 from .babies import BabyGateway
 from .base import BaseGateway
+from .beta import BetaAccessGateway
 from .care import CareGateway
 from .growth import GrowthGateway
 from .lupa_auth import LupaAuthGateway
@@ -28,6 +29,7 @@ __all__ = [
     "AuthGateway",
     "BabyGateway",
     "BaseGateway",
+    "BetaAccessGateway",
     "CareGateway",
     "GithubReleasesGateway",
     "GrowthGateway",

@@ -91,6 +91,10 @@ ADMIN_ENDPOINTS = [
     ("DELETE", "/api/v1/admin/families/1", {"confirm_name": "Demo Family"}),
     ("GET", "/api/v1/admin/invites", None),
     ("POST", "/api/v1/admin/invites", {"family_id": 1, "role": "parent"}),
+    ("POST", "/api/v1/admin/invites/new-family", {"family_name": "New Family"}),
+    ("GET", "/api/v1/admin/beta-requests", None),
+    ("POST", "/api/v1/admin/beta-requests/1/approve", {}),
+    ("POST", "/api/v1/admin/beta-requests/1/reject", None),
     ("DELETE", "/api/v1/admin/invites/1", None),
     ("GET", "/api/v1/admin/permissions", None),
     ("GET", "/api/v1/admin/roles", None),
@@ -115,7 +119,7 @@ class TestAdminApi(AdminTestCase):
             assert self.parent_http.get("/api/v1/auth/me").parse(UserOut).is_app_admin is False
             perms = set(self.parent_user.permissions)
             assert "app:admin" not in perms
-            assert "family:invite" not in perms
+            assert "family:invite" in perms
             assert "users:admin" not in perms
             assert {"care:write", "tokens:manage"} <= perms
 
@@ -145,11 +149,13 @@ class TestAdminApi(AdminTestCase):
             assert me.parse(UserOut).is_app_admin is False
             self.http_for(self.fresh_client()).get("/api/v1/admin/users", expect_status=401)
 
-    def test_parents_cannot_create_invites_anywhere(self, tmp_path, monkeypatch) -> None:
+    def test_parents_can_invite_into_their_family_but_not_admin_invites(
+        self, tmp_path, monkeypatch
+    ) -> None:
         with self.admin_with_parent(tmp_path, monkeypatch):
             parent_http = self.parent_http
-            legacy = parent_http.post("/api/v1/family/invites", json={}, expect_status=None)
-            assert legacy.status in {404, 405}
+            created = parent_http.post("/api/v1/family/invites", json={}, expect_status=201)
+            assert created.json()["accept_path"].startswith("/invite/")
             parent_http.post(
                 "/api/v1/admin/invites",
                 json={"family_id": self.parent_user.family_id},
@@ -325,7 +331,7 @@ class TestAdminApi(AdminTestCase):
                 for p in admin_http.get("/api/v1/admin/permissions").parse_list(PermissionOut)
             }
             assert "app:admin" in codes
-            assert "family:invite" not in codes
+            assert "family:invite" in codes
             assert "users:admin" not in codes
             assert set(roles["parent"].permissions) == codes - {"app:admin"}
             token_roles = {

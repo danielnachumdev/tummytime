@@ -1,0 +1,42 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { api } from '../../src/api'
+import { jsonResponse, lastCall, stubFetch } from '../helpers/fetchMock'
+
+const invite = {
+  id: 11,
+  email: 'partner@example.com',
+  status: 'pending',
+  expires_at: '2026-04-01T00:00:00Z',
+  accepted_at: null,
+  created_at: '2026-03-01T00:00:00Z',
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('familyApi', () => {
+  it('lists, creates, and revokes co-parent invites', async () => {
+    const fetchMock = stubFetch((_url, init) => {
+      if (init?.method === 'DELETE') return new Response(null, { status: 204 })
+      if (init?.method === 'POST') {
+        return jsonResponse(
+          { ...invite, token: 'family-invite-token', accept_path: '/invite/family-invite-token' },
+          { status: 201 },
+        )
+      }
+      return jsonResponse([invite])
+    })
+
+    await expect(api.listInvites()).resolves.toEqual([invite])
+    expect(lastCall(fetchMock).url).toBe('/api/v1/family/invites')
+    await expect(api.createInvite('partner@example.com')).resolves.toMatchObject({
+      accept_path: '/invite/family-invite-token',
+    })
+    expect(JSON.parse(String(lastCall(fetchMock).init?.body))).toEqual({
+      email: 'partner@example.com',
+    })
+    await expect(api.revokeInvite(11)).resolves.toBeUndefined()
+    expect(lastCall(fetchMock).url).toBe('/api/v1/family/invites/11')
+  })
+})

@@ -65,6 +65,14 @@ describe('adminApi', () => {
 
     await api.admin.listInvites()
     await api.admin.createInvite({ family_id: 1, role: 'parent', email: 'parent@example.com' })
+    await api.admin.createFamilyInvite({ family_name: 'New Household', email: 'alex@example.com' })
+    expect(lastCall(fetchMock).url).toBe('/api/v1/admin/invites/new-family')
+    await api.admin.listBetaRequests()
+    expect(lastCall(fetchMock).url).toBe('/api/v1/admin/beta-requests')
+    await api.admin.approveBetaRequest(4)
+    expect(lastCall(fetchMock).url).toBe('/api/v1/admin/beta-requests/4/approve')
+    await api.admin.rejectBetaRequest(4)
+    expect(lastCall(fetchMock).url).toBe('/api/v1/admin/beta-requests/4/reject')
     await api.admin.revokeInvite(9)
 
     await api.admin.listPermissions()

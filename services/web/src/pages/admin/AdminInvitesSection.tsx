@@ -30,6 +30,8 @@ export function AdminInvitesSection({ data, busy, run, defaultFamilyId }: Props)
   )
   const [role, setRole] = useState('parent')
   const [email, setEmail] = useState('')
+  const [familyName, setFamilyName] = useState('')
+  const [familyEmail, setFamilyEmail] = useState('')
   const [link, setLink] = useState('')
   const roles = membershipRoles(data.roles)
 
@@ -46,6 +48,24 @@ export function AdminInvitesSection({ data, busy, run, defaultFamilyId }: Props)
         })
         setLink(`${window.location.origin}${created.accept_path}`)
         setEmail('')
+      },
+      t('adminInviteCreated'),
+    )
+  }
+
+  function createFamily(e: FormEvent) {
+    e.preventDefault()
+    if (!familyName.trim()) return
+    void run(
+      'invite-family',
+      async () => {
+        const created = await api.admin.createFamilyInvite({
+          family_name: familyName.trim(),
+          email: familyEmail.trim() ? familyEmail.trim() : null,
+        })
+        setLink(`${window.location.origin}${created.accept_path}`)
+        setFamilyName('')
+        setFamilyEmail('')
       },
       t('adminInviteCreated'),
     )
@@ -127,8 +147,43 @@ export function AdminInvitesSection({ data, busy, run, defaultFamilyId }: Props)
       {link && (
         <CopyField value={link} label={t('inviteLink')} copiedMessage={t('copyInvite')} />
       )}
+      </Section>
 
-      <h3 className="admin-subheading">{t('adminInvitesListTitle')}</h3>
+      <Section
+        title={t('adminNewFamilyInviteTitle')}
+        icon="home"
+        id="admin-new-family-invite"
+        description={t('adminNewFamilyInviteHint')}
+      >
+        <form className="form" onSubmit={createFamily}>
+          <TextField
+            label={t('familyName')}
+            value={familyName}
+            onChange={(e) => setFamilyName(e.target.value)}
+            required
+          />
+          <TextField
+            label={t('inviteEmailOptional')}
+            type="email"
+            inputMode="email"
+            autoComplete="off"
+            value={familyEmail}
+            onChange={(e) => setFamilyEmail(e.target.value)}
+            hint={t('inviteEmailOptionalHint')}
+            placeholder="parent@example.com"
+          />
+          <Button
+            variant="primary"
+            type="submit"
+            icon="userPlus"
+            busy={busy === 'invite-family'}
+          >
+            {t('adminNewFamilyInviteSubmit')}
+          </Button>
+        </form>
+      </Section>
+
+      <Section title={t('adminInvitesListTitle')} icon="link" id="admin-invites-list">
       {data.invites.length === 0 ? (
         <EmptyState icon="link" title={t('adminInvitesEmpty')} />
       ) : (

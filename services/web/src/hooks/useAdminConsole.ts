@@ -6,6 +6,7 @@ import {
   type AdminInvite,
   type AdminRole,
   type AdminUser,
+  type BetaAccessRequest,
   type Permission,
 } from '../api'
 import { errorMessage } from '../components/Feedback'
@@ -17,6 +18,7 @@ export type AdminData = {
   roles: AdminRole[]
   permissions: Permission[]
   invites: AdminInvite[]
+  betaRequests: BetaAccessRequest[]
 }
 
 export type AdminRun = (
@@ -39,14 +41,15 @@ export function useAdminConsole() {
   const [busy, setBusy] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
-    const [users, families, roles, permissions, invites] = await Promise.all([
+    const [users, families, roles, permissions, invites, betaRequests] = await Promise.all([
       api.admin.listUsers(),
       api.admin.listFamilies(),
       api.admin.listRoles(),
       api.admin.listPermissions(),
       api.admin.listInvites(),
+      api.admin.listBetaRequests(),
     ])
-    setData({ users, families, roles, permissions, invites })
+    setData({ users, families, roles, permissions, invites, betaRequests })
   }, [])
 
   useEffect(() => {

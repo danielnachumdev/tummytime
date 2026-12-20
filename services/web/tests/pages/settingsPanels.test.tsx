@@ -74,7 +74,13 @@ describe('settings panels', () => {
           run={(_key, action) => void action()}
           onDisconnected={vi.fn()}
         />
-        <SettingsAccountPanel open onOpenChange={vi.fn()} user={demoUser} canAdmin={false} />
+        <SettingsAccountPanel
+          open
+          onOpenChange={vi.fn()}
+          user={demoUser}
+          canAdmin={false}
+          canInvite={false}
+        />
       </AppProviders>,
     )
     expect(screen.getByText(/does not support push/i)).toBeTruthy()

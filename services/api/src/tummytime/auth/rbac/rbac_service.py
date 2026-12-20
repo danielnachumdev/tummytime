@@ -2,7 +2,7 @@ from sqlalchemy.orm import Session
 
 from ...gateways.rbac import RbacGateway
 from ..principal import Principal
-from .permissions import APP_PERMISSION_CODES, Permission, try_parse_permission
+from .permissions import SESSION_ONLY_PERMISSION_CODES, Permission, try_parse_permission
 
 
 class RbacService:
@@ -14,8 +14,8 @@ class RbacService:
     def permissions_for_principal(self, principal: Principal) -> set[Permission]:
         user_perms = self._gateway.permission_codes_for_user(principal.user_id)
         if principal.token is not None:
-            # App-scoped permissions (e.g. app:admin) are session-only.
-            user_perms -= APP_PERMISSION_CODES
+            # Session-only permissions (app admin, family invites) never ride on tokens.
+            user_perms -= SESSION_ONLY_PERMISSION_CODES
             if principal.token.role_id is not None:
                 token_perms = self._gateway.permission_codes_for_role(principal.token.role_id)
                 user_perms = user_perms & token_perms

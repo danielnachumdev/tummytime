@@ -29,6 +29,12 @@ export const PASSWORD_LOGIN_STRATEGY = 'password'
 export const authApi = {
   me: () => api.get<User | null>('/auth/me'),
   registrationOpen: () => api.get<{ open: boolean }>('/auth/registration-open'),
+  requestBetaAccess: (body: {
+    display_name: string
+    email: string
+    locale: 'en' | 'he'
+    note?: string | null
+  }) => api.post<{ status: 'received' }>('/auth/beta-requests', body),
   loginStrategies: () => api.get<{ strategies: LoginStrategy[] }>('/auth/login-strategies'),
   register: (body: {
     email: string

@@ -81,7 +81,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         {t('noAccount')} <Link to="/register">{t('register')}</Link>
       </>
     ) : registrationOpen === false ? (
-      <span>{t('registrationInviteOnlyHint')}</span>
+      <span>
+        {t('registrationInviteOnlyHint')} <Link to="/request">{t('betaRequestTitle')}</Link>
+      </span>
     ) : null
   ) : (
     <>
@@ -110,7 +112,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       {registerLoading && <LoadingState />}
       {registerClosed && (
         <Notice tone="info">
-          {t('registrationInviteOnlyDetail')}
+          {t('registrationInviteOnlyDetail')}{' '}
+          <Link to="/request">{t('betaRequestTitle')}</Link>
         </Notice>
       )}
       {!passwordLogin && <Notice tone="info">{t('passwordLoginUnavailable')}</Notice>}

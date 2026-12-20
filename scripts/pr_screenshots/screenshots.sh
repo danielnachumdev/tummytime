@@ -11,6 +11,7 @@
 # Built-in shot names → paths (see --list-shots for the live table):
 #   login          /login                 (logged-out; theme-neutral, once)
 #   register       /register              (logged-out; theme-neutral, once)
+#   request        /request               (logged-out beta request; theme-neutral, once)
 #   landing        /                      (logged-out product landing; theme-neutral, once)
 #   home           /                      (signed-in babies list)
 #   babies         /                      (alias of home)
@@ -83,6 +84,7 @@ Built-in --shots catalog (pick only surfaces this PR changes):
   --------------  --------------------------------
   login           /login
   register        /register
+  request         /request                   (logged-out)
   landing         /                          (logged-out)
   home            /
   babies          /                          (alias of home)
@@ -110,7 +112,7 @@ EOF
 }
 
 builtin_shot_names() {
-  echo "login register landing home babies log growth baby-detail baby-names week album firsts growth-story wrapped routine exercises music settings tokens admin"
+  echo "login register request landing home babies log growth baby-detail baby-names week album firsts growth-story wrapped routine exercises music settings tokens admin"
 }
 
 is_baby_scoped() {
@@ -273,6 +275,7 @@ path_for_shot() {
 IFS=',' read -r -a SHOT_NAMES <<<"$SHOTS_CSV"
 NEED_LOGIN_PAGE=0
 NEED_REGISTER_PAGE=0
+NEED_REQUEST_PAGE=0
 NEED_LANDING_PAGE=0
 NEED_AUTH=0
 ROUTES=()
@@ -284,6 +287,10 @@ for name in "${SHOT_NAMES[@]}"; do
   fi
   if [[ "$name" == "register" ]]; then
     NEED_REGISTER_PAGE=1
+    continue
+  fi
+  if [[ "$name" == "request" ]]; then
+    NEED_REQUEST_PAGE=1
     continue
   fi
   if [[ "$name" == "landing" ]]; then
@@ -409,6 +416,12 @@ if [[ "$NEED_REGISTER_PAGE" -eq 1 ]]; then
   capture_logged_out /register
   ab screenshot --full "$OUT/register.png" >/dev/null
   echo "wrote $OUT/register.png"
+fi
+
+if [[ "$NEED_REQUEST_PAGE" -eq 1 ]]; then
+  capture_logged_out /request
+  ab screenshot --full "$OUT/request.png" >/dev/null
+  echo "wrote $OUT/request.png"
 fi
 
 if [[ "$NEED_LANDING_PAGE" -eq 1 ]]; then

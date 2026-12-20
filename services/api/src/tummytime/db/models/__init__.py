@@ -3,6 +3,7 @@
 from .album import AlbumShareLink
 from .baby import Baby
 from .base import Base
+from .beta import BetaAccessRequest
 from .care import CareEvent, Measurement, TummytimeTimer
 from .catalog import RoutineDayCheck, RoutineItem, Tip
 from .celebration import BabyCelebration
@@ -22,6 +23,7 @@ __all__ = [
     "Baby",
     "BabyCelebration",
     "Base",
+    "BetaAccessRequest",
     "CareEvent",
     "Family",
     "FamilyInvite",
