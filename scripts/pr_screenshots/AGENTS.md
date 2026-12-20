@@ -62,6 +62,7 @@ scripts/pr_screenshots/screenshots.sh --list-shots
 | `log` | `/babies/<id>/log` | Needs seed `primary_baby_id` |
 | `growth` | `/babies/<id>` | Baby detail / growth |
 | `baby-detail` | `/babies/<id>` | Alias of `growth` |
+| `baby-names` | `/babies/<id>` | Opens Edit names and types a fictional Hebrew demo name |
 | `week` | `/babies/<id>/week` | Printable week sheet |
 | `album` | `/babies/<id>/album` | Milestone photo album (+ Lupa export UI) |
 | `firsts` | `/babies/<id>/firsts` | Firsts timeline reel |
@@ -74,7 +75,7 @@ scripts/pr_screenshots/screenshots.sh --list-shots
 | `tokens` | `/tokens` | API tokens |
 | `admin` | `/admin` | App admin console (seed owner is first user → admin) |
 
-Baby-scoped shots (`log`, `growth`, `baby-detail`, `week`, `album`, `firsts`, `growth-story`, `wrapped`, `routine`, `exercises`) need seed `primary_baby_id` or `TUMMYTIME_DEMO_BABY_ID`.
+Baby-scoped shots (`log`, `growth`, `baby-detail`, `baby-names`, `week`, `album`, `firsts`, `growth-story`, `wrapped`, `routine`, `exercises`) need seed `primary_baby_id` or `TUMMYTIME_DEMO_BABY_ID`.
 
 ### Intentional omissions
 

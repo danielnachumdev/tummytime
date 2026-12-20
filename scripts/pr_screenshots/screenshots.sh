@@ -17,6 +17,7 @@
 #   log            /babies/<id>/log       (needs seed primary_baby_id)
 #   growth         /babies/<id>           (baby detail / growth; needs seed id)
 #   baby-detail    /babies/<id>           (alias of growth)
+#   baby-names     /babies/<id>           (opens Edit names; needs seed id)
 #   week           /babies/<id>/week      (printable week sheet; needs seed id)
 #   album          /babies/<id>/album     (milestone photo album; needs seed id)
 #   firsts         /babies/<id>/firsts    (firsts timeline reel; needs seed id)
@@ -66,7 +67,7 @@ LIST_SHOTS=0
 OUT=
 
 # Baby-scoped shots need seed primary_baby_id or TUMMYTIME_DEMO_BABY_ID.
-BABY_SCOPED_SHOTS=(log growth baby-detail week album firsts growth-story wrapped routine exercises)
+BABY_SCOPED_SHOTS=(log growth baby-detail baby-names week album firsts growth-story wrapped routine exercises)
 
 # Catalog templates shown by --list-shots (path uses <id> until baby id is known).
 list_shot_catalog() {
@@ -88,6 +89,7 @@ Built-in --shots catalog (pick only surfaces this PR changes):
   log             /babies/${id_path}/log
   growth          /babies/${id_path}
   baby-detail     /babies/${id_path}         (alias of growth)
+  baby-names      /babies/${id_path}         (opens Edit names)
   week            /babies/${id_path}/week
   album           /babies/${id_path}/album
   firsts          /babies/${id_path}/firsts
@@ -108,7 +110,7 @@ EOF
 }
 
 builtin_shot_names() {
-  echo "login register landing home babies log growth baby-detail week album firsts growth-story wrapped routine exercises music settings tokens admin"
+  echo "login register landing home babies log growth baby-detail baby-names week album firsts growth-story wrapped routine exercises music settings tokens admin"
 }
 
 is_baby_scoped() {
@@ -230,6 +232,7 @@ if [[ -n "$BABY_ID" ]]; then
   BUILTIN_PATHS[log]="/babies/$BABY_ID/log"
   BUILTIN_PATHS[growth]="/babies/$BABY_ID"
   BUILTIN_PATHS[baby-detail]="/babies/$BABY_ID"
+  BUILTIN_PATHS[baby-names]="/babies/$BABY_ID"
   BUILTIN_PATHS[week]="/babies/$BABY_ID/week"
   BUILTIN_PATHS[album]="/babies/$BABY_ID/album"
   BUILTIN_PATHS[firsts]="/babies/$BABY_ID/firsts"
@@ -357,6 +360,37 @@ login_spa() {
   ab wait 2500 >/dev/null
 }
 
+prepare_baby_names_shot() {
+  # Edit names is behind a button, and the nikkud editor appears only after a Hebrew name is typed.
+  local snap ref
+  snap=$(ab snapshot -i 2>/dev/null || true)
+  ref=$(echo "$snap" | grep -E 'button "Edit names"|button "עריכת שמות"' | head -1 | grep -oE 'ref=e[0-9]+|@e[0-9]+' | head -1 | sed 's/^ref=/@/' || true)
+  if [[ -z "$ref" ]]; then
+    echo "Could not find Edit names. Snapshot:" >&2
+    echo "$snap" >&2
+    exit 1
+  fi
+  ab click "$ref" >/dev/null
+  ab wait 600 >/dev/null
+  snap=$(ab snapshot -i 2>/dev/null || true)
+  ref=$(echo "$snap" | grep -E 'textbox "Hebrew name"|textbox "שם בעברית"' | head -1 | grep -oE 'ref=e[0-9]+|@e[0-9]+' | head -1 | sed 's/^ref=/@/' || true)
+  if [[ -z "$ref" ]]; then
+    echo "Could not find Hebrew name field. Snapshot:" >&2
+    echo "$snap" >&2
+    exit 1
+  fi
+  ab fill "$ref" "תינוק הדגמה" >/dev/null
+  ab wait 400 >/dev/null
+  if ab snapshot -i 2>/dev/null | grep -Eq 'button "Kamatz"|button "קמץ"'; then
+    snap=$(ab snapshot -i 2>/dev/null || true)
+    ref=$(echo "$snap" | grep -E 'button "Kamatz"|button "קמץ"' | head -1 | grep -oE 'ref=e[0-9]+|@e[0-9]+' | head -1 | sed 's/^ref=/@/' || true)
+    if [[ -n "$ref" ]]; then
+      ab click "$ref" >/dev/null
+      ab wait 300 >/dev/null
+    fi
+  fi
+}
+
 capture_logged_out() {
   local path=$1
   ab open "$WEB$path" >/dev/null
@@ -417,6 +451,9 @@ for theme in $THEMES; do
       ab eval "localStorage.setItem('tummytime.baby', '$BABY_ID');" >/dev/null
     fi
     ab wait 2000 >/dev/null
+    if [[ "$name" == "baby-names" ]]; then
+      prepare_baby_names_shot
+    fi
     ab screenshot --full "$OUT/$name-$theme.png" >/dev/null
     echo "wrote $OUT/$name-$theme.png"
   done
