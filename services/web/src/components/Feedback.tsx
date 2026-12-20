@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useAlbumLocale } from './AlbumLocaleContext'
 import { Icon, type IconName } from './Icon'
 import './Feedback.css'
 
@@ -46,7 +46,7 @@ export function EmptyState({ icon, title, body, action }: EmptyStateProps) {
 }
 
 export function LoadingState({ label, fullscreen }: { label?: string; fullscreen?: boolean }) {
-  const { t } = useTranslation()
+  const { t } = useAlbumLocale()
   return (
     <div className={fullscreen ? 'loading-state loading-state-screen' : 'loading-state'} role="status">
       <span className="spinner" aria-hidden="true" />

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { api, type WrappedReport } from '../../api'
 import { useRouteBaby } from '../../babies'
 import { Button, ButtonLink } from '../../components/Button'
+import { CelebrationSharePanel } from '../../components/CelebrationSharePanel'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../../components/Feedback'
 import { PageHeader } from '../../components/PageHeader'
 import { StoryReel } from '../../components/StoryReel'
@@ -32,6 +33,7 @@ export function BabyWrappedPage() {
   const [index, setIndex] = useState(0)
   const [shareBusy, setShareBusy] = useState(false)
   const [shareNote, setShareNote] = useState('')
+  const [shareOpen, setShareOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -138,6 +140,13 @@ export function BabyWrappedPage() {
         title={title}
         subtitle={periodLabel}
         backTo={`/babies/${id}`}
+        actions={
+          celebrating && celebrationKey ? (
+            <Button variant="secondary" icon="link" onClick={() => setShareOpen(true)}>
+              {t('celebrateShareLink')}
+            </Button>
+          ) : undefined
+        }
       />
 
       {!report.enough_data ? (
@@ -205,6 +214,14 @@ export function BabyWrappedPage() {
       )}
 
       {shareNote && <p className="wrapped-hint">{shareNote}</p>}
+      {celebrating && celebrationKey && (
+        <CelebrationSharePanel
+          babyId={id}
+          celebrationKey={celebrationKey}
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
     </div>
   )
 }

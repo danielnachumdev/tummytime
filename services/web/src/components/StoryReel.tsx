@@ -5,7 +5,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useAlbumLocale } from './AlbumLocaleContext'
 import {
   STORY_HOLD_NAV_MAX_MS,
   STORY_SWIPE_MIN_PX,
@@ -47,8 +47,8 @@ export function StoryReel({
   paused,
   disableAutoAdvance,
 }: StoryReelProps) {
-  const { t, i18n } = useTranslation()
-  const rtl = i18n.dir(i18n.language) === 'rtl'
+  const { t, dir } = useAlbumLocale()
+  const rtl = dir === 'rtl'
   const stageRef = useRef<HTMLDivElement>(null)
   const pointerRef = useRef<{
     id: number

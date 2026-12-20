@@ -13,6 +13,7 @@ from .milestones import Milestone, MilestoneMedia
 from .music import Track
 from .notify import Notification, PushSubscription, ReminderRule
 from .rbac import ApiToken, Permission, Role, RolePermission, UserRole
+from .share import ShareLink
 
 __all__ = [
     "AlbumShareLink",
@@ -38,6 +39,7 @@ __all__ = [
     "RolePermission",
     "RoutineDayCheck",
     "RoutineItem",
+    "ShareLink",
     "Tip",
     "Track",
     "TummytimeTimer",

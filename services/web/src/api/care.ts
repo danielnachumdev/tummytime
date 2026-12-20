@@ -95,6 +95,30 @@ export type Celebration = {
   url: string
 }
 
+export type CelebrationShare = {
+  id: number
+  baby_id: number
+  kind: string
+  resource_key: string | null
+  name: string
+  token_prefix: string
+  expires_at: string | null
+  revoked_at: string | null
+  created_at: string
+  active: boolean
+}
+
+export type CelebrationShareCreated = CelebrationShare & {
+  token: string
+  share_path: string
+}
+
+export type PublicCelebrationShare = {
+  share_name: string
+  celebration_key: string
+  report: WrappedReport
+}
+
 export type WrappedReport = {
   baby_id: number
   baby_name: string
@@ -184,6 +208,31 @@ export const careApi = {
     params.set('tz_offset_minutes', String(tzOffsetMinutes))
     return api.get<WrappedReport>(
       `/babies/${babyId}/celebrations/${encodeURIComponent(key)}/wrapped?${params}`,
+    )
+  },
+  listCelebrationShares: (babyId: number, key: string) =>
+    api.get<CelebrationShare[]>(
+      `/babies/${babyId}/celebrations/${encodeURIComponent(key)}/shares`,
+    ),
+  createCelebrationShare: (
+    babyId: number,
+    key: string,
+    body: { name: string; expires_at?: string | null; lang?: 'en' | 'he' },
+  ) =>
+    api.post<CelebrationShareCreated>(
+      `/babies/${babyId}/celebrations/${encodeURIComponent(key)}/shares`,
+      body,
+    ),
+  revokeCelebrationShare: (babyId: number, key: string, shareId: number) =>
+    api.post<CelebrationShare>(
+      `/babies/${babyId}/celebrations/${encodeURIComponent(key)}/shares/${shareId}/revoke`,
+    ),
+  getPublicCelebrationShare: (token: string, lang?: string, tzOffsetMinutes = 0) => {
+    const params = new URLSearchParams()
+    if (lang) params.set('lang', lang)
+    params.set('tz_offset_minutes', String(tzOffsetMinutes))
+    return api.get<PublicCelebrationShare>(
+      `/public/celebration-shares/${encodeURIComponent(token)}?${params}`,
     )
   },
   listNudges: () => api.get<CareNudgesResponse>('/me/nudges'),

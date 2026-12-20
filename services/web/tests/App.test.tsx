@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '../src/App'
 import { AuthProvider } from '../src/auth'
+import i18n from '../src/i18n'
 import { stubFamilyApi } from './helpers/apiRouter'
 import { jsonResponse } from './helpers/fetchMock'
 
@@ -62,5 +63,21 @@ describe('App routing', () => {
     stubFamilyApi({ user: null })
     renderApp('/share/album/demo-share')
     expect((await screen.findAllByText('Demo Baby')).length).toBeGreaterThan(0)
+  })
+
+  it('opens the public celebration share route without a session', async () => {
+    stubFamilyApi({ user: null })
+    renderApp('/share/celebration/demo-share')
+    expect(await screen.findByRole('heading', { name: 'Shared celebration' })).toBeTruthy()
+  })
+
+  it('renders a public celebration share in the requested language', async () => {
+    await i18n.changeLanguage('he')
+    stubFamilyApi({ user: null })
+    renderApp('/share/celebration/demo-share?lang=en')
+    expect(await screen.findByRole('heading', { name: 'Shared celebration' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Demo Baby’s celebration' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Next slide' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Album language' })).toBeTruthy()
   })
 })

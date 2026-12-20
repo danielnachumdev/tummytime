@@ -82,6 +82,7 @@ from .music import TrackCreateExternal, TrackOut
 from .push import PushSubscribeBody, PushSubscriptionOut, VapidPublicOut
 from .reminders import NotificationOut, ReminderRuleCreate, ReminderRuleOut, ReminderRuleUpdate
 from .routine import RoutineCheckBody, RoutineItemOut, RoutineMediaOut, RoutineTodayOut
+from .shares import PublicCelebrationShareOut, ShareCreate, ShareCreatedOut, ShareOut
 
 __all__ = [
     "AcceptInviteBody",
@@ -147,6 +148,7 @@ __all__ = [
     "PreferencesPatch",
     "PublicAlbumShareBabyOut",
     "PublicAlbumShareOut",
+    "PublicCelebrationShareOut",
     "PushSubscribeBody",
     "PushSubscriptionOut",
     "RegisterBody",
@@ -159,6 +161,9 @@ __all__ = [
     "RoutineItemOut",
     "RoutineMediaOut",
     "RoutineTodayOut",
+    "ShareCreate",
+    "ShareCreatedOut",
+    "ShareOut",
     "StatusOkOut",
     "TipOut",
     "TrackCreateExternal",

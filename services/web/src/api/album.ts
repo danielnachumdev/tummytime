@@ -36,8 +36,10 @@ export const albumApi = {
   listAlbumExportOptions: (babyId: number) =>
     api.get<AlbumExportCatalogRow[]>(`/babies/${babyId}/album/export-options`),
   listAlbumShares: (babyId: number) => api.get<AlbumShare[]>(`/babies/${babyId}/album/shares`),
-  createAlbumShare: (babyId: number, body: { name: string; expires_at?: string | null }) =>
-    api.post<AlbumShareCreated>(`/babies/${babyId}/album/shares`, body),
+  createAlbumShare: (
+    babyId: number,
+    body: { name: string; expires_at?: string | null; lang?: 'en' | 'he' },
+  ) => api.post<AlbumShareCreated>(`/babies/${babyId}/album/shares`, body),
   revokeAlbumShare: (babyId: number, shareId: number) =>
     api.post<AlbumShare>(`/babies/${babyId}/album/shares/${shareId}/revoke`),
   getPublicAlbumShare: (token: string) =>

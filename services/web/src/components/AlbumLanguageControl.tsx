@@ -1,5 +1,5 @@
-import { useTranslation } from 'react-i18next'
 import type { AlbumLang } from '../lib/albumLocale'
+import { useAlbumLocale } from './AlbumLocaleContext'
 import { Button } from './Button'
 import './AlbumLanguageControl.css'
 
@@ -10,7 +10,7 @@ type Props = {
 
 /** Album / share language switch — updates album strings + direction only. */
 export function AlbumLanguageControl({ value, onChange }: Props) {
-  const { t } = useTranslation()
+  const { t } = useAlbumLocale()
   return (
     <div className="album-lang" role="group" aria-label={t('albumLanguageLabel')}>
       <Button

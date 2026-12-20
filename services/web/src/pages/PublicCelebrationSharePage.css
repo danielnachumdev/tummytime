@@ -1,0 +1,12 @@
+.public-celebration-share {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: calc(1.25rem + var(--safe-top, 0px)) calc(1rem + var(--safe-right, 0px))
+    calc(2.5rem + var(--safe-bottom, 0px)) calc(1rem + var(--safe-left, 0px));
+  min-width: 0;
+}
+
+.public-celebration-share.wrapped {
+  min-height: calc(100dvh - 2rem);
+  margin-inline: auto;
+}
