@@ -7,6 +7,7 @@ import { Button, ButtonLink } from '../../components/Button'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../../components/Feedback'
 import { PageHeader } from '../../components/PageHeader'
 import { StoryReel } from '../../components/StoryReel'
+import { celebrationPeriod } from '../../lib/celebrations'
 import { formatDate } from '../../lib/format'
 import {
   canvasToPngBlob,
@@ -18,8 +19,9 @@ import { WrappedSlideBody } from './WrappedSlideBody'
 import './BabyWrappedPage.css'
 
 export function BabyWrappedPage() {
-  const { babyId = '' } = useParams()
+  const { babyId = '', key: celebrationKey } = useParams()
   const id = Number(babyId)
+  const celebrating = Boolean(celebrationKey)
   const { t, i18n } = useTranslation()
   useRouteBaby(id)
   const lang = i18n.language
@@ -33,8 +35,10 @@ export function BabyWrappedPage() {
 
   useEffect(() => {
     let cancelled = false
-    api
-      .wrapped(id, year)
+    const load = celebrating && celebrationKey
+      ? api.celebrationWrapped(id, celebrationKey)
+      : api.wrapped(id, year)
+    load
       .then((data) => {
         if (cancelled) return
         setReport(data)
@@ -47,13 +51,23 @@ export function BabyWrappedPage() {
     return () => {
       cancelled = true
     }
-  }, [id, year, t])
+  }, [id, year, t, celebrating, celebrationKey])
 
   const slides = useMemo(() => (report ? buildWrappedSlides(report) : []), [report])
   const total = slides.length
   const current = total ? Math.min(index, total - 1) : 0
   const slide = slides[current]
   const onClosing = slide?.kind === 'closing'
+  const periodLabel = celebrating && celebrationKey
+    ? celebrationPeriod(t, celebrationKey)
+    : report?.period_kind === 'year' && report.year != null
+      ? t('wrappedYearLabel', { year: report.year })
+      : report?.period_kind === 'range'
+        ? t('celebratePeriodLabel')
+        : t('wrappedAllTimeLabel')
+  const shareTitle = celebrating
+    ? t('celebrateShareTitle', { name: report?.baby_name ?? '', period: periodLabel })
+    : t('wrappedShareTitle', { name: report?.baby_name ?? '', year: report?.year ?? '' })
 
   const exportShare = async () => {
     if (!report) return
@@ -62,7 +76,7 @@ export function BabyWrappedPage() {
     try {
       const canvas = drawWrappedShareCard(report, {
         brand: t('brand'),
-        title: t('wrappedShareTitle', { name: report.baby_name, year: report.year ?? '' }),
+        title: shareTitle,
         loggedLine: t('wrappedShareLogged', { count: report.total_events }),
         feedsLine: t('wrappedShareFeeds', { count: report.feeds_total }),
         diapersLine: t('wrappedShareDiapers', { count: report.diapers_total }),
@@ -72,12 +86,14 @@ export function BabyWrappedPage() {
         }),
       })
       const blob = await canvasToPngBlob(canvas)
-      const filename = `tummytime-wrapped-${report.baby_id}-${report.year ?? 'all'}.png`
+      const filename = celebrating
+        ? `tummytime-celebrate-${report.baby_id}-${celebrationKey}.png`
+        : `tummytime-wrapped-${report.baby_id}-${report.year ?? 'all'}.png`
       const file = new File([blob], filename, { type: 'image/png' })
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: t('wrappedShareTitle', { name: report.baby_name, year: report.year ?? '' }),
+          title: shareTitle,
         })
         setShareNote(t('wrappedShareDone'))
       } else {
@@ -95,12 +111,15 @@ export function BabyWrappedPage() {
     }
   }
 
+  const eyebrow = celebrating ? t('celebrateEyebrow') : t('wrappedEyebrow')
+  const title = celebrating ? t('celebrateTitle') : t('wrappedTitle')
+
   if (error) {
     return (
       <>
         <PageHeader
-          eyebrow={t('wrappedEyebrow')}
-          title={t('wrappedTitle')}
+          eyebrow={eyebrow}
+          title={title}
           backTo={`/babies/${id}`}
         />
         <Notice tone="error">{error}</Notice>
@@ -115,21 +134,17 @@ export function BabyWrappedPage() {
   return (
     <div className="wrapped">
       <PageHeader
-        eyebrow={t('wrappedEyebrow')}
-        title={t('wrappedTitle')}
-        subtitle={
-          report.period_kind === 'year' && report.year != null
-            ? t('wrappedYearLabel', { year: report.year })
-            : t('wrappedAllTimeLabel')
-        }
+        eyebrow={eyebrow}
+        title={title}
+        subtitle={periodLabel}
         backTo={`/babies/${id}`}
       />
 
       {!report.enough_data ? (
         <EmptyState
           icon="star"
-          title={t('wrappedEmptyTitle')}
-          body={t('wrappedEmptyBody')}
+          title={celebrating ? t('celebrateEmptyTitle') : t('wrappedEmptyTitle')}
+          body={celebrating ? t('celebrateEmptyBody') : t('wrappedEmptyBody')}
           action={
             <ButtonLink to={`/babies/${id}/log`} variant="primary" icon="clock">
               {t('quickLog')}
@@ -142,7 +157,7 @@ export function BabyWrappedPage() {
           count={total}
           index={current}
           onIndexChange={setIndex}
-          label={t('wrappedStoryLabel')}
+          label={celebrating ? t('celebrateStoryLabel') : t('wrappedStoryLabel')}
           paused={shareBusy}
           footer={
             onClosing ? (
@@ -176,7 +191,12 @@ export function BabyWrappedPage() {
                 aria-hidden={i !== current}
               >
                 {i === current || i === current - 1 ? (
-                  <WrappedSlideBody slide={s} report={report} lang={lang} />
+                  <WrappedSlideBody
+                    slide={s}
+                    report={report}
+                    lang={lang}
+                    periodLabel={periodLabel}
+                  />
                 ) : null}
               </div>
             ))}

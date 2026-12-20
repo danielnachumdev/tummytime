@@ -12,16 +12,21 @@ export function WrappedSlideBody({
   slide,
   report,
   lang,
+  periodLabel,
 }: {
   slide: WrappedSlide
   report: WrappedReport
   lang: string
+  periodLabel?: string
 }) {
   const { t } = useTranslation()
   const period =
-    report.period_kind === 'year' && report.year != null
+    periodLabel ??
+    (report.period_kind === 'year' && report.year != null
       ? t('wrappedYearLabel', { year: report.year })
-      : t('wrappedAllTimeLabel')
+      : report.period_kind === 'range'
+        ? t('celebratePeriodLabel')
+        : t('wrappedAllTimeLabel'))
 
   switch (slide.kind) {
     case 'intro':
@@ -36,7 +41,11 @@ export function WrappedSlideBody({
             />
           </div>
           <p className="wrapped-kicker">{period}</p>
-          <h2 className="wrapped-title">{t('wrappedIntroTitle', { name: report.baby_name })}</h2>
+          <h2 className="wrapped-title">
+            {report.period_kind === 'range'
+              ? t('celebrateIntroTitle', { name: report.baby_name })
+              : t('wrappedIntroTitle', { name: report.baby_name })}
+          </h2>
           <p className="wrapped-body">
             {t('wrappedIntroBody', {
               from: formatDate(report.range_start, lang),

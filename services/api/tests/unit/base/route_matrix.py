@@ -34,8 +34,9 @@ def probe_path(path: str) -> str:
         "role_id",
         "invite_id",
         "item_key",
+        "key",
     ):
-        out = out.replace("{" + name + "}", "1")
+        out = out.replace("{" + name + "}", "week1" if name == "key" else "1")
     out = out.replace("{token}", "probe-token")
     return out
 
@@ -254,6 +255,15 @@ ROUTE_MATRIX: tuple[RouteSpec, ...] = (
         "required",
         "care:write",
         True,
+        True,
+    ),
+    RouteSpec("GET", "/api/v1/babies/{baby_id}/celebrations", "required", "care:read", True, True),
+    RouteSpec(
+        "GET",
+        "/api/v1/babies/{baby_id}/celebrations/{key}/wrapped",
+        "required",
+        "care:read",
+        False,
         True,
     ),
     RouteSpec("GET", "/api/v1/babies/{baby_id}/wrapped", "required", "care:read", False, True),

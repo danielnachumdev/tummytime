@@ -1,3 +1,5 @@
+from datetime import UTC, date, datetime, time, timedelta
+
 from sqlalchemy.orm import Session
 
 from ...db.models import Baby
@@ -30,6 +32,27 @@ class CareWrappedService:
             self._measurement_rows(baby.id),
             year=year,
             tz_offset_minutes=tz_offset_minutes,
+        )
+        return self._out(baby, report, locale=locale)
+
+    def wrapped_range(
+        self,
+        *,
+        baby: Baby,
+        start_on: date,
+        end_on: date,
+        tz_offset_minutes: int,
+        locale: str,
+    ) -> WrappedReportOut:
+        start = datetime.combine(start_on, time.min, tzinfo=UTC)
+        end = datetime.combine(end_on + timedelta(days=1), time.min, tzinfo=UTC)
+        report = WrappedReporter().build(
+            self._event_rows(baby.id),
+            self._milestone_rows(baby.id),
+            self._measurement_rows(baby.id),
+            tz_offset_minutes=tz_offset_minutes,
+            range_start=start,
+            range_end=end,
         )
         return self._out(baby, report, locale=locale)
 

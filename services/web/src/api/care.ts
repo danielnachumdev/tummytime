@@ -88,11 +88,18 @@ export type WrappedGrowth = {
   end_at: string | null
 }
 
+export type Celebration = {
+  baby_id: number
+  key: string
+  reached_on: string
+  url: string
+}
+
 export type WrappedReport = {
   baby_id: number
   baby_name: string
   avatar_url: string | null
-  period_kind: 'year' | 'all_time'
+  period_kind: 'year' | 'all_time' | 'range'
   year: number | null
   range_start: string
   range_end: string
@@ -165,6 +172,19 @@ export const careApi = {
     params.set('tz_offset_minutes', String(tzOffsetMinutes))
     const q = params.toString()
     return api.get<WrappedReport>(`/babies/${babyId}/wrapped?${q}`)
+  },
+  listCelebrations: (babyId: number) =>
+    api.get<Celebration[]>(`/babies/${babyId}/celebrations`),
+  celebrationWrapped: (
+    babyId: number,
+    key: string,
+    tzOffsetMinutes = new Date().getTimezoneOffset(),
+  ) => {
+    const params = new URLSearchParams()
+    params.set('tz_offset_minutes', String(tzOffsetMinutes))
+    return api.get<WrappedReport>(
+      `/babies/${babyId}/celebrations/${encodeURIComponent(key)}/wrapped?${params}`,
+    )
   },
   listNudges: () => api.get<CareNudgesResponse>('/me/nudges'),
   exportEventsCsv: (babyId: number) =>

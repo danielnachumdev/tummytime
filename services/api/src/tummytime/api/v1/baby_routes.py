@@ -18,6 +18,7 @@ from ...schemas import (
     CareEventOut,
     CareEventUpdate,
     CareStatsOut,
+    CelebrationOut,
     TummytimeTimerOut,
     TummytimeTimerStart,
     TummytimeTimerStatusOut,
@@ -32,6 +33,7 @@ from ...services.care import (
     CareTimerService,
     CareWrappedService,
 )
+from ...services.celebrations import CelebrationService
 
 router = APIRouter()
 
@@ -244,6 +246,36 @@ def baby_wrapped(
     return CareWrappedService(db).wrapped(
         baby=baby,
         year=year,
+        tz_offset_minutes=tz_offset_minutes,
+        locale=UserLocale.for_user(ctx.user),
+    )
+
+
+@router.get("/babies/{baby_id}/celebrations", response_model=list[CelebrationOut])
+def list_celebrations(
+    baby_id: int,
+    baby: Baby = Depends(AuthDeps.family_baby),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.CARE_READ)),
+    db: Session = Depends(get_db),
+) -> list[CelebrationOut]:
+    return CelebrationService(db).list_for_baby(baby)
+
+
+@router.get(
+    "/babies/{baby_id}/celebrations/{key}/wrapped",
+    response_model=WrappedReportOut,
+)
+def celebration_wrapped(
+    baby_id: int,
+    key: str,
+    baby: Baby = Depends(AuthDeps.family_baby),
+    tz_offset_minutes: int = Query(default=0, ge=-840, le=840),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.CARE_READ)),
+    db: Session = Depends(get_db),
+) -> WrappedReportOut:
+    return CelebrationService(db).wrapped(
+        baby=baby,
+        key=key,
         tz_offset_minutes=tz_offset_minutes,
         locale=UserLocale.for_user(ctx.user),
     )

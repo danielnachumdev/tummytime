@@ -213,6 +213,12 @@ export function stubFamilyApi(
     if (url.includes('/routine/today/') && method === 'POST') {
       return jsonResponse({ ...demoRoutine.items[0], checked: true })
     }
+    if (/\/celebrations\/[^/?]+\/wrapped/.test(url)) {
+      return jsonResponse(wrappedReport({ period_kind: 'range', year: null }))
+    }
+    if (/\/babies\/\d+\/celebrations(?:\?|$)/.test(url) && method === 'GET') {
+      return jsonResponse([])
+    }
     if (url.includes('/wrapped')) return jsonResponse(wrappedReport())
     if (url.startsWith('/api/v1/public/album-shares/')) {
       return jsonResponse({

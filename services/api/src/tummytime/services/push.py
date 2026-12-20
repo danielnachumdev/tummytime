@@ -100,6 +100,26 @@ class PushNotifier:
     def __init__(self, db: Session) -> None:
         self._gateway = WebPushGateway(db)
 
+    def record_user(
+        self,
+        *,
+        user_id: int,
+        kind: str,
+        title: str,
+        body: str,
+        url: str = "/",
+    ) -> Notification:
+        """Store an in-app notification without sending a web push."""
+        return self._gateway.add_notification(
+            Notification(
+                user_id=user_id,
+                kind=kind,
+                title=title,
+                body=body,
+                url=url,
+            )
+        )
+
     def notify_user(
         self,
         *,
@@ -109,17 +129,38 @@ class PushNotifier:
         body: str,
         url: str = "/",
     ) -> Notification:
-        note = self._gateway.add_notification(
-            Notification(
+        note = self.record_user(
+            user_id=user_id,
+            kind=kind,
+            title=title,
+            body=body,
+            url=url,
+        )
+        self._send_web_push(user_id=user_id, note=note)
+        return note
+
+    def send_web_push(
+        self,
+        *,
+        user_id: int,
+        kind: str,
+        title: str,
+        body: str,
+        url: str = "/",
+        notification_id: int | None = None,
+    ) -> None:
+        """Send a web push for a notification that is already stored."""
+        self._send_web_push(
+            user_id=user_id,
+            note=Notification(
+                id=notification_id,
                 user_id=user_id,
                 kind=kind,
                 title=title,
                 body=body,
                 url=url,
-            )
+            ),
         )
-        self._send_web_push(user_id=user_id, note=note)
-        return note
 
     def notify_care_event_activity(
         self,

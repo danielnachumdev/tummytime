@@ -5,6 +5,7 @@ from .baby import Baby
 from .base import Base
 from .care import CareEvent, Measurement, TummytimeTimer
 from .catalog import RoutineDayCheck, RoutineItem, Tip
+from .celebration import BabyCelebration
 from .family import Family, FamilyInvite, FamilyMembership, User
 from .identity import AuthIdentity
 from .lupa import LupaOAuthConnection, LupaOAuthPending
@@ -18,6 +19,7 @@ __all__ = [
     "ApiToken",
     "AuthIdentity",
     "Baby",
+    "BabyCelebration",
     "Base",
     "CareEvent",
     "Family",
