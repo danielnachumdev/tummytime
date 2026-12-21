@@ -255,6 +255,7 @@
   "loggedKind": "Logged: {{kind}}",
   "undo": "Undo",
   "genericError": "Something went wrong. Please try again.",
+  "invalidRequest": "Check the details and try again.",
   "authKicker": "For the whole family",
   "authHeadline": "Every feed, nap and first — in one shared place.",
   "authPointLog": "One-tap logging for feeds, diapers, and sleep",

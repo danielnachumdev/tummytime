@@ -7,7 +7,7 @@ import { afterAuthPath } from '../lib/registration'
 import { AuthShell } from '../components/AuthShell'
 import { Button } from '../components/Button'
 import { TextField } from '../components/Field'
-import { errorMessage, LoadingState, Notice } from '../components/Feedback'
+import { apiErrorMessage, LoadingState, Notice } from '../components/Feedback'
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { t } = useTranslation()
@@ -67,7 +67,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       setUser(user)
       navigate(afterAuthPath(user))
     } catch (err) {
-      setError(errorMessage(err, t('genericError')))
+      setError(apiErrorMessage(err, t))
     } finally {
       setBusy(false)
     }

@@ -6,7 +6,7 @@ import { useAuth } from '../auth'
 import { AuthShell } from '../components/AuthShell'
 import { Button } from '../components/Button'
 import { TextField } from '../components/Field'
-import { errorMessage, LoadingState, Notice } from '../components/Feedback'
+import { apiErrorMessage, LoadingState, Notice } from '../components/Feedback'
 import { needsEmailConfirm } from '../lib/registration'
 
 export function ConfirmEmailPage() {
@@ -29,7 +29,7 @@ export function ConfirmEmailPage() {
       setUser(next)
       navigate('/', { replace: true })
     } catch (err) {
-      setError(errorMessage(err, t('genericError')))
+      setError(apiErrorMessage(err, t))
     } finally {
       setBusy(false)
     }
@@ -49,7 +49,7 @@ export function ConfirmEmailPage() {
       }
       setNotice(t('confirmEmailSent'))
     } catch (err) {
-      setError(errorMessage(err, t('genericError')))
+      setError(apiErrorMessage(err, t))
     } finally {
       setResending(false)
     }
@@ -62,7 +62,7 @@ export function ConfirmEmailPage() {
       setUser(null)
       navigate('/login', { replace: true })
     } catch (err) {
-      setError(errorMessage(err, t('genericError')))
+      setError(apiErrorMessage(err, t))
       setBusy(false)
     }
   }

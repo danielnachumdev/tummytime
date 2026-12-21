@@ -6,7 +6,7 @@ import { api } from '../../api'
 import { useAuth } from '../../auth'
 import { Button } from '../../components/Button'
 import { TextField } from '../../components/Field'
-import { errorMessage, Notice } from '../../components/Feedback'
+import { apiErrorMessage, Notice } from '../../components/Feedback'
 import { Section } from '../../components/Section'
 import '../../components/ConfirmDialog.css'
 
@@ -85,7 +85,7 @@ export function SettingsDangerZone({ familyName }: Props) {
       }
       await finishDelete(typed.trim(), code.trim())
     } catch (err) {
-      setError(errorMessage(err, t('genericError')))
+      setError(apiErrorMessage(err, t))
       setBusy(false)
     }
   }
@@ -97,7 +97,7 @@ export function SettingsDangerZone({ familyName }: Props) {
     try {
       await api.requestFamilyDeleteCode(typed.trim())
     } catch (err) {
-      setError(errorMessage(err, t('genericError')))
+      setError(apiErrorMessage(err, t))
     } finally {
       setBusy(false)
     }

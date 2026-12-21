@@ -55,6 +55,25 @@ export function LoadingState({ label, fullscreen }: { label?: string; fullscreen
   )
 }
 
+function looksLikeStructuredDump(message: string): boolean {
+  const trimmed = message.trim()
+  return (
+    (trimmed.startsWith('{') && trimmed.endsWith('}')) ||
+    (trimmed.startsWith('[') && trimmed.endsWith(']'))
+  )
+}
+
 export function errorMessage(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback
+  if (!(err instanceof Error) || !err.message) return fallback
+  if (looksLikeStructuredDump(err.message)) return fallback
+  return err.message
+}
+
+export function apiErrorMessage(
+  err: unknown,
+  t: (key: string) => string,
+  fallbackKey = 'genericError',
+): string {
+  const message = errorMessage(err, t(fallbackKey))
+  return message === 'Invalid request' ? t('invalidRequest') : message
 }

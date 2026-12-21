@@ -1,6 +1,24 @@
 limit_req_zone $binary_remote_addr zone=tummytime_api_flood:10m rate=100r/s;
 
+map $uri $tummytime_log_uri {
+    default $uri;
+    "~^/api/v1/auth/invites/[^/]+$" /api/v1/auth/invites/[redacted];
+    "~^/api/auth/invites/[^/]+$" /api/auth/invites/[redacted];
+    "~^/invite/[^/]+$" /invite/[redacted];
+    "~^/share/album/[^/]+$" /share/album/[redacted];
+    "~^/share/celebration/[^/]+$" /share/celebration/[redacted];
+    "~^/api/v1/public/album-shares/[^/]+(?<album_rest>/.*)?$" /api/v1/public/album-shares/[redacted]$album_rest;
+    "~^/api/public/album-shares/[^/]+(?<legacy_album_rest>/.*)?$" /api/public/album-shares/[redacted]$legacy_album_rest;
+    "~^/api/v1/public/celebration-shares/[^/]+(?<celeb_rest>/.*)?$" /api/v1/public/celebration-shares/[redacted]$celeb_rest;
+    "~^/api/public/celebration-shares/[^/]+(?<legacy_celeb_rest>/.*)?$" /api/public/celebration-shares/[redacted]$legacy_celeb_rest;
+}
+
+log_format tummytime_safe '$remote_addr - $remote_user [$time_local] '
+                         '"$request_method $tummytime_log_uri $server_protocol" $status '
+                         '$body_bytes_sent "$http_referer" "$http_user_agent"';
+
 server {
+    access_log /var/log/nginx/access.log tummytime_safe;
     listen 80;
     server_name _;
     root /usr/share/nginx/html;

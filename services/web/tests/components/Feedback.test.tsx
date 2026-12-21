@@ -1,12 +1,24 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { EmptyState, errorMessage, LoadingState, Notice } from '../../src/components/Feedback'
+import { apiErrorMessage, EmptyState, errorMessage, LoadingState, Notice } from '../../src/components/Feedback'
 
 describe('Feedback helpers', () => {
   it('prefers Error messages and falls back otherwise', () => {
     expect(errorMessage(new Error('Nope'), 'fallback')).toBe('Nope')
     expect(errorMessage('Nope', 'fallback')).toBe('fallback')
     expect(errorMessage(new Error(''), 'fallback')).toBe('fallback')
+    expect(
+      errorMessage(
+        new Error('[{"input":{"password":"dummy-secret-password"}}]'),
+        'fallback',
+      ),
+    ).toBe('fallback')
+  })
+
+  it('translates the safe validation detail', () => {
+    const t = (key: string) => (key === 'invalidRequest' ? 'Check the details and try again.' : key)
+    expect(apiErrorMessage(new Error('Invalid request'), t)).toBe('Check the details and try again.')
+    expect(apiErrorMessage(new Error('Invalid credentials'), t)).toBe('Invalid credentials')
   })
 
   it('renders notice, empty, and loading states', () => {
