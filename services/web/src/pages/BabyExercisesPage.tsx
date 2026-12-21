@@ -74,7 +74,7 @@ export function BabyExercisesPage() {
             size="lg"
           />
         }
-        backTo={`/babies/${id}`}
+        backTo="/activities"
       />
 
       {error && <Notice tone="error">{error}</Notice>}

@@ -147,7 +147,7 @@ export function BabyRoutinePage() {
             size="lg"
           />
         }
-        backTo={`/babies/${id}`}
+        backTo="/activities"
       />
 
       {error && <Notice tone="error">{error}</Notice>}

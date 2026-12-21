@@ -179,7 +179,7 @@ export function MusicPage() {
   return (
     <>
       {confirmDialog}
-      <PageHeader title={t('music')} subtitle={t('musicSubtitle')} />
+      <PageHeader title={t('music')} subtitle={t('musicSubtitle')} backTo="/activities" />
       {error && <Notice tone="error">{error}</Notice>}
       {youtubeLoopbackHint && (
         <Notice tone="info">

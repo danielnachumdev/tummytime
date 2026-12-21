@@ -62,7 +62,7 @@ export function BabyFirstsPage() {
         eyebrow={t('firstsEyebrow')}
         title={t('firstsTitle')}
         subtitle={<BabyNameLabel name={displayBabyName(baby, lang)} />}
-        backTo={`/babies/${id}`}
+        backTo={`/babies/${id}/memories`}
       />
 
       {total === 0 ? (
@@ -71,7 +71,7 @@ export function BabyFirstsPage() {
           title={t('firstsEmptyTitle')}
           body={t('firstsEmptyBody')}
           action={
-            <ButtonLink to={`/babies/${id}#milestones`} variant="primary" icon="star">
+            <ButtonLink to={`/babies/${id}/memories#milestones`} variant="primary" icon="star">
               {t('milestones')}
             </ButtonLink>
           }

@@ -7,8 +7,9 @@ import { BabyAvatar } from './BabyAvatar'
 import { Icon } from './Icon'
 import './BabySwitcher.css'
 
-/** Rewrites `/babies/:id[/sub]` to the newly selected baby; other routes stay put. */
+/** Rewrites `/babies/:id[/sub]` to the newly selected baby; family routes stay put. */
 function retarget(pathname: string, id: number): string | null {
+  if (pathname === '/activities' || pathname === '/music' || pathname === '/pump') return null
   const match = pathname.match(/^\/babies\/\d+(\/.*)?$/)
   return match ? `/babies/${id}${match[1] ?? ''}` : null
 }

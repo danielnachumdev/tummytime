@@ -3,9 +3,7 @@ import type { Baby, TransferProgress } from '../../api'
 import { BabyAvatar } from '../../components/BabyAvatar'
 import { BabyAvatarField } from '../../components/BabyAvatarField'
 import { Button, ButtonLink } from '../../components/Button'
-import { Disclosure } from '../../components/Disclosure'
 import { EditBabyNamesForm } from '../../components/EditBabyNamesForm'
-import { List, ListRow } from '../../components/List'
 import { PageHeader } from '../../components/PageHeader'
 import { displayBabyName, hebrewBabyNameClass } from '../../lib/babyName'
 import { formatAge, formatDate } from '../../lib/format'
@@ -101,23 +99,13 @@ export function BabyDetailHeader({
       )}
 
       <nav className="baby-detail-destinations" aria-label={t('babyDestinationsLabel')}>
-        <ButtonLink to={`/babies/${id}/album`} variant="secondary" size="sm" icon="book">
-          {t('destAlbum')}
+        <ButtonLink to={`/babies/${id}/memories`} variant="secondary" size="sm" icon="book">
+          {t('navMemories')}
         </ButtonLink>
-        <ButtonLink to={`/babies/${id}/routine`} variant="secondary" size="sm" icon="calendar">
-          {t('destRoutine')}
+        <ButtonLink to={`/babies/${id}/growth-story`} variant="secondary" size="sm" icon="sprout">
+          {t('destGrowthStory')}
         </ButtonLink>
       </nav>
-
-      <Disclosure label={t('babyMorePages')} icon="star" meta={t('babyMorePagesHint')}>
-        <List label={t('babyMorePages')}>
-          <ListRow title={t('destFirsts')} icon="star" to={`/babies/${id}/firsts`} />
-          <ListRow title={t('destGrowthStory')} icon="sprout" to={`/babies/${id}/growth-story`} />
-          <ListRow title={t('destWrapped')} icon="star" to={`/babies/${id}/wrapped`} />
-          <ListRow title={t('destExercises')} icon="baby" to={`/babies/${id}/exercises`} />
-          <ListRow title={t('openWeekSheet')} icon="calendar" to={`/babies/${id}/week`} />
-        </List>
-      </Disclosure>
     </>
   )
 }

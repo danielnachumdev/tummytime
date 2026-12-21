@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BabyDetailPage } from '../../src/pages/baby-detail/BabyDetailPage'
+import { BabyMemoriesPage } from '../../src/pages/BabyMemoriesPage'
 import { renderPage } from '../helpers/render'
 import { stubFamilyApi } from '../helpers/apiRouter'
 
@@ -21,10 +22,12 @@ describe('BabyDetailPage flows', () => {
     expect(screen.getByLabelText('Weight (kg)')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
   })
+})
 
+describe('BabyMemoriesPage flows', () => {
   it('edits a milestone and shows media chrome', async () => {
     stubFamilyApi()
-    renderPage('/babies/7', '/babies/:babyId', <BabyDetailPage />)
+    renderPage('/babies/7/memories', '/babies/:babyId/memories', <BabyMemoriesPage />)
     await screen.findByText('First smile')
     fireEvent.click(screen.getByRole('button', { name: 'Edit milestone' }))
     expect(screen.getByLabelText(/Title/)).toBeTruthy()
@@ -37,7 +40,7 @@ describe('BabyDetailPage flows', () => {
 
   it('switches to memories and opens a custom memory form', async () => {
     stubFamilyApi()
-    renderPage('/babies/7', '/babies/:babyId', <BabyDetailPage />)
+    renderPage('/babies/7/memories', '/babies/:babyId/memories', <BabyMemoriesPage />)
     await screen.findByRole('heading', { name: 'Demo Baby' })
     fireEvent.click(screen.getByRole('radio', { name: /Memories/i }))
     fireEvent.click(screen.getByRole('button', { name: 'Add memory' }))

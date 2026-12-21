@@ -104,7 +104,7 @@ export function PumpPage() {
   return (
     <>
       {dialog}
-      <PageHeader title={t('pumpTitle')} subtitle={t('pumpHint')} />
+      <PageHeader title={t('pumpTitle')} subtitle={t('pumpHint')} backTo="/" />
       {error && <Notice tone="error">{error}</Notice>}
       <Section title={editingId != null ? t('editPump') : t('addPump')}>
         <form className="form" onSubmit={(e) => void onSubmit(e)}>

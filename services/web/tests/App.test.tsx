@@ -57,6 +57,18 @@ describe('App routing', () => {
     stubFamilyApi()
     renderApp('/')
     expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: 'Activities' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: 'Memories' }).length).toBeGreaterThan(0)
+  })
+
+  it('opens the activities and memories hubs', async () => {
+    stubFamilyApi()
+    const activities = renderApp('/activities')
+    expect(await screen.findByRole('heading', { name: 'Activities' })).toBeTruthy()
+    activities.unmount()
+    renderApp('/babies/7/memories')
+    expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Album' })).toBeTruthy()
   })
 
   it('sends a new family to setup before the home dashboard', async () => {
