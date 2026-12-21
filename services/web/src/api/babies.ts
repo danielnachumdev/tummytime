@@ -1,4 +1,9 @@
 import { compressImageIfTooLarge } from '../lib/compressImage'
+import {
+  emitTransfer,
+  transferProgress,
+  type TransferRequestOptions,
+} from '../lib/transferProgress'
 import { api, formDataWithFile } from './httpRequestManager'
 
 export type Baby = {
@@ -31,11 +36,12 @@ export const babiesApi = {
   }) => api.post<Baby>('/babies', body),
   getBaby: (id: number) => api.get<Baby>(`/babies/${id}`),
   updateBaby: (id: number, body: Partial<Baby>) => api.patch<Baby>(`/babies/${id}`, body),
-  uploadBabyAvatar: async (id: number, file: File) => {
+  uploadBabyAvatar: async (id: number, file: File, options?: TransferRequestOptions) => {
+    emitTransfer(options?.onProgress, transferProgress('upload', 'preparing'))
     const ready = await compressImageIfTooLarge(file)
     const form = await formDataWithFile('file', ready)
     // POST (not PUT): matches other media uploads and avoids Safari FormData+PUT quirks.
-    return api.post<Baby>(`/babies/${id}/avatar`, form)
+    return api.post<Baby>(`/babies/${id}/avatar`, form, options)
   },
   deleteBabyAvatar: (id: number) => api.delete<Baby>(`/babies/${id}/avatar`),
 }

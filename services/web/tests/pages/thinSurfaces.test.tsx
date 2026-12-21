@@ -116,6 +116,7 @@ describe('thin SPA surfaces', () => {
           csvBusy="import"
           importResult={{ created: 0, skipped: 1, errors: ['row 2: demo'] }}
           fileInputRef={fileInputRef}
+          transfer={null}
           onExport={vi.fn()}
           onImportFile={vi.fn()}
         />

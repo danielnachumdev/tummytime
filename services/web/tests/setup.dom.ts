@@ -1,6 +1,7 @@
 import { afterEach, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import { setBuildRefreshEffectsForTests } from '../src/lib/buildRefresh'
+import { installFetchBackedXhr } from './helpers/fetchBackedXhr'
 
 localStorage.setItem('tummytime.locale', 'en')
 
@@ -52,6 +53,7 @@ function installDomDefaults() {
   HTMLMediaElement.prototype.load = () => {}
   localStorage.clear()
   localStorage.setItem('tummytime.locale', 'en')
+  installFetchBackedXhr()
 }
 
 installDomDefaults()

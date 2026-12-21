@@ -73,6 +73,7 @@ export function BabyDetailPage() {
         editingAvatar={data.editingAvatar}
         editingNames={data.editingNames}
         avatarBusy={data.avatarBusy}
+        avatarProgress={data.avatarProgress}
         onToggleAvatar={() => data.setEditingAvatar((open) => !open)}
         onCloseAvatar={() => data.setEditingAvatar(false)}
         onToggleNames={() => data.setEditingNames((open) => !open)}

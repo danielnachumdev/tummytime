@@ -6,8 +6,10 @@ import { useAuth } from '../../auth'
 import { Button } from '../../components/Button'
 import { Notice, errorMessage } from '../../components/Feedback'
 import { Section } from '../../components/Section'
+import { TransferProgressBar } from '../../components/TransferProgressBar'
 import { useToast } from '../../components/Toast'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
+import { useTransferProgress } from '../../hooks/useTransferProgress'
 import './AdminBackupSection.css'
 
 type Props = {
@@ -24,6 +26,7 @@ export function AdminBackupSection({ busy, setExternalBusy, onError }: Props) {
   const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const fileRef = useRef<HTMLInputElement>(null)
   const [localBusy, setLocalBusy] = useState<string | null>(null)
+  const transfer = useTransferProgress()
 
   const activeBusy = busy ?? localBusy
 
@@ -32,7 +35,7 @@ export function AdminBackupSection({ busy, setExternalBusy, onError }: Props) {
     setLocalBusy('backup-export')
     setExternalBusy('backup-export')
     try {
-      const { blob, filename } = await api.admin.exportBackup()
+      const { blob, filename } = await api.admin.exportBackup({ onProgress: transfer.onProgress })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -43,6 +46,7 @@ export function AdminBackupSection({ busy, setExternalBusy, onError }: Props) {
     } catch (err) {
       onError(errorMessage(err, t('genericError')))
     } finally {
+      transfer.clearProgress()
       setLocalBusy(null)
       setExternalBusy(null)
     }
@@ -61,7 +65,7 @@ export function AdminBackupSection({ busy, setExternalBusy, onError }: Props) {
     setLocalBusy('backup-import')
     setExternalBusy('backup-import')
     try {
-      const result = await api.admin.importBackup(file)
+      const result = await api.admin.importBackup(file, { onProgress: transfer.onProgress })
       toast({ message: result.message || t('adminBackupImportDone') })
       await refresh()
       const me = await api.me()
@@ -76,6 +80,7 @@ export function AdminBackupSection({ busy, setExternalBusy, onError }: Props) {
       const me = await api.me().catch(() => null)
       if (!me) navigate('/login', { replace: true })
     } finally {
+      transfer.clearProgress()
       setLocalBusy(null)
       setExternalBusy(null)
       if (fileRef.current) fileRef.current.value = ''
@@ -118,6 +123,7 @@ export function AdminBackupSection({ busy, setExternalBusy, onError }: Props) {
           }}
         />
       </div>
+      <TransferProgressBar progress={transfer.progress} />
       {confirmDialog}
     </Section>
   )

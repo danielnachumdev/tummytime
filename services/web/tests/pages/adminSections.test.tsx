@@ -257,6 +257,33 @@ describe('admin console sections', () => {
     expect(await screen.findByText('Backup restored')).toBeTruthy()
   })
 
+  it('shows backup transfer progress while an export is in flight', async () => {
+    let release: ((value: Response) => void) | undefined
+    stubFamilyApi({
+      user: adminUser,
+      override: (url) => {
+        if (url.startsWith('/api/v1/admin/backup/export')) {
+          return new Promise<Response>((resolve) => {
+            release = resolve
+          })
+        }
+        return undefined
+      },
+    })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    renderPage('/admin?tab=backup', '/admin', <AdminAccessPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Export backup' }))
+    expect(await screen.findByRole('progressbar')).toBeTruthy()
+    expect(screen.getByText('Preparing…')).toBeTruthy()
+    release?.(
+      new Response('zip', {
+        status: 200,
+        headers: { 'Content-Disposition': 'attachment; filename="tummytime-backup.zip"' },
+      }),
+    )
+    expect(await screen.findByText('Backup downloaded')).toBeTruthy()
+  })
+
   it('shows a backup import error without leaving the console', async () => {
     stubFamilyApi({
       user: adminUser,

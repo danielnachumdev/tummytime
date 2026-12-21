@@ -168,6 +168,7 @@ describe('album surfaces', () => {
           tAlbum={tStub}
           error="Album error"
           exportError="Export failed"
+          exportProgress={null}
           mcpBusy
           mcpPhase="uploading"
           mcpDone={null}
@@ -176,6 +177,7 @@ describe('album surfaces', () => {
           tAlbum={tStub}
           error=""
           exportError=""
+          exportProgress={null}
           mcpBusy={false}
           mcpPhase=""
           mcpDone={{ uploaded: 2, openUrl: 'https://example.com/album', closed: true, hint: 'Done' }}

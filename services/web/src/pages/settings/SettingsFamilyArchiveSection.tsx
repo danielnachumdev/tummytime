@@ -6,8 +6,10 @@ import { useBabies } from '../../babies'
 import { Button } from '../../components/Button'
 import { Disclosure } from '../../components/Disclosure'
 import { errorMessage, Notice } from '../../components/Feedback'
+import { TransferProgressBar } from '../../components/TransferProgressBar'
 import { useToast } from '../../components/Toast'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
+import { useTransferProgress } from '../../hooks/useTransferProgress'
 
 type Props = {
   open: boolean
@@ -23,12 +25,13 @@ export function SettingsFamilyArchiveSection({ open, onOpenChange }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const transfer = useTransferProgress()
 
   async function exportArchive() {
     setError('')
     setBusy('export')
     try {
-      const { blob, filename } = await api.exportFamilyArchive()
+      const { blob, filename } = await api.exportFamilyArchive({ onProgress: transfer.onProgress })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -39,6 +42,7 @@ export function SettingsFamilyArchiveSection({ open, onOpenChange }: Props) {
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     } finally {
+      transfer.clearProgress()
       setBusy(null)
     }
   }
@@ -50,13 +54,16 @@ export function SettingsFamilyArchiveSection({ open, onOpenChange }: Props) {
       const ok = await confirm(confirmCopy(status.has_records, t))
       if (!ok) return
       setBusy('import')
-      const result = await api.importFamilyArchive(file, status.has_records)
+      const result = await api.importFamilyArchive(file, status.has_records, {
+        onProgress: transfer.onProgress,
+      })
       await refreshAuth()
       await refreshBabies()
       toast({ message: result.replaced ? t('familyArchiveImportReplaced') : t('familyArchiveImportDone') })
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     } finally {
+      transfer.clearProgress()
       setBusy(null)
       if (fileRef.current) fileRef.current.value = ''
     }
@@ -104,6 +111,7 @@ export function SettingsFamilyArchiveSection({ open, onOpenChange }: Props) {
           }}
         />
       </div>
+      <TransferProgressBar progress={transfer.progress} />
       {confirmDialog}
     </Disclosure>
   )

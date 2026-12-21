@@ -1,4 +1,9 @@
-import { api } from './httpRequestManager'
+import { api, formDataWithFile } from './httpRequestManager'
+import {
+  emitTransfer,
+  transferProgress,
+  type TransferRequestOptions,
+} from '../lib/transferProgress'
 
 export type CareEvent = {
   id: number
@@ -245,11 +250,15 @@ export const careApi = {
     )
   },
   listNudges: () => api.get<CareNudgesResponse>('/me/nudges'),
-  exportEventsCsv: (babyId: number) =>
-    api.download(`/babies/${babyId}/events/export.csv`, `tummytime-care-events-baby-${babyId}.csv`),
-  importEventsCsv: async (babyId: number, file: File) => {
-    const form = new FormData()
-    form.append('file', file)
-    return api.post<CareEventImportResult>(`/babies/${babyId}/events/import`, form)
+  exportEventsCsv: (babyId: number, options?: TransferRequestOptions) =>
+    api.download(
+      `/babies/${babyId}/events/export.csv`,
+      `tummytime-care-events-baby-${babyId}.csv`,
+      options,
+    ),
+  importEventsCsv: async (babyId: number, file: File, options?: TransferRequestOptions) => {
+    emitTransfer(options?.onProgress, transferProgress('upload', 'preparing'))
+    const form = await formDataWithFile('file', file)
+    return api.post<CareEventImportResult>(`/babies/${babyId}/events/import`, form, options)
   },
 }

@@ -1,4 +1,9 @@
 import { api, formDataWithFile } from './httpRequestManager'
+import {
+  emitTransfer,
+  transferProgress,
+  type TransferRequestOptions,
+} from '../lib/transferProgress'
 
 export type AdminUser = {
   id: number
@@ -120,8 +125,10 @@ export const adminApi = {
     api.patch<AdminRole>(`/admin/roles/${roleId}`, body),
   deleteRole: (roleId: number) => api.delete<void>(`/admin/roles/${roleId}`),
 
-  exportBackup: () => api.download('/admin/backup/export', 'tummytime-backup.zip'),
-  importBackup: async (file: File) => {
+  exportBackup: (options?: TransferRequestOptions) =>
+    api.download('/admin/backup/export', 'tummytime-backup.zip', options),
+  importBackup: async (file: File, options?: TransferRequestOptions) => {
+    emitTransfer(options?.onProgress, transferProgress('upload', 'preparing'))
     const form = await formDataWithFile('file', file)
     return api.post<{
       status: string
@@ -129,6 +136,6 @@ export const adminApi = {
       created_at: string
       app_version: string
       message: string
-    }>('/admin/backup/import', form)
+    }>('/admin/backup/import', form, options)
   },
 }

@@ -101,11 +101,17 @@ export const milestonesApi = {
     return api.postMultipart<MilestoneMedia>(
       `/babies/${babyId}/milestones/${milestoneId}/media`,
       form,
-      (loaded, total) => {
-        onProgress?.({
-          phase: 'uploading',
-          ratio: total > 0 ? Math.min(1, loaded / total) : null,
-        })
+      {
+        onProgress: (progress) => {
+          if (progress.phase === 'preparing') {
+            onProgress?.({ phase: 'preparing', ratio: null })
+            return
+          }
+          onProgress?.({
+            phase: 'uploading',
+            ratio: progress.phase === 'processing' ? 1 : progress.ratio,
+          })
+        },
       },
     )
   },

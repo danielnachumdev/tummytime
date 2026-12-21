@@ -6,8 +6,10 @@ import { useBabies } from '../../babies'
 import { Button } from '../../components/Button'
 import { Disclosure } from '../../components/Disclosure'
 import { errorMessage, Notice } from '../../components/Feedback'
+import { TransferProgressBar } from '../../components/TransferProgressBar'
 import { useToast } from '../../components/Toast'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
+import { useTransferProgress } from '../../hooks/useTransferProgress'
 
 type Props = {
   open: boolean
@@ -23,12 +25,15 @@ export function SettingsFamilyMigrationSection({ open, onOpenChange }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const transfer = useTransferProgress()
 
   async function downloadTemplate() {
     setError('')
     setBusy('download')
     try {
-      const { blob, filename } = await api.downloadMigrationTemplate()
+      const { blob, filename } = await api.downloadMigrationTemplate({
+        onProgress: transfer.onProgress,
+      })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -39,6 +44,7 @@ export function SettingsFamilyMigrationSection({ open, onOpenChange }: Props) {
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     } finally {
+      transfer.clearProgress()
       setBusy(null)
     }
   }
@@ -50,13 +56,14 @@ export function SettingsFamilyMigrationSection({ open, onOpenChange }: Props) {
       const ok = await confirm(confirmCopy(status.has_records, t))
       if (!ok) return
       setBusy('import')
-      await api.importMigrationTemplate(file)
+      await api.importMigrationTemplate(file, { onProgress: transfer.onProgress })
       await refreshAuth()
       await refreshBabies()
       toast({ message: t('familyMigrationImportDone') })
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     } finally {
+      transfer.clearProgress()
       setBusy(null)
       if (fileRef.current) fileRef.current.value = ''
     }
@@ -104,6 +111,7 @@ export function SettingsFamilyMigrationSection({ open, onOpenChange }: Props) {
           }}
         />
       </div>
+      <TransferProgressBar progress={transfer.progress} />
       {confirmDialog}
     </Disclosure>
   )

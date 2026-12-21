@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { api, type AlbumExportCatalogRow } from '../api'
 import { errorMessage } from '../components/Feedback'
 import { useToast } from '../components/Toast'
+import { useTransferProgress } from './useTransferProgress'
 import {
   albumExportOptionsFromCatalog,
   type AlbumExportOption,
@@ -14,6 +15,7 @@ export function useAlbumExport(id: number, rtl: boolean, total: number) {
   const { t } = useTranslation()
   const toast = useToast()
   const [exportBusy, setExportBusy] = useState(false)
+  const transfer = useTransferProgress()
   const [exportError, setExportError] = useState('')
   const [exportMenuOpen, setExportMenuOpen] = useState(false)
   const [sharePanelOpen, setSharePanelOpen] = useState(false)
@@ -40,7 +42,7 @@ export function useAlbumExport(id: number, rtl: boolean, total: number) {
     setExportError('')
     setExportMenuOpen(false)
     try {
-      const { blob, filename } = await api.exportAlbumEpb(id)
+      const { blob, filename } = await api.exportAlbumEpb(id, { onProgress: transfer.onProgress })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -50,6 +52,7 @@ export function useAlbumExport(id: number, rtl: boolean, total: number) {
     } catch (err) {
       setExportError(errorMessage(err, t('albumExportError')))
     } finally {
+      transfer.clearProgress()
       setExportBusy(false)
     }
   }
@@ -168,6 +171,7 @@ export function useAlbumExport(id: number, rtl: boolean, total: number) {
 
   return {
     exportError,
+    exportProgress: transfer.progress,
     exportMenuOpen,
     setExportMenuOpen,
     sharePanelOpen,

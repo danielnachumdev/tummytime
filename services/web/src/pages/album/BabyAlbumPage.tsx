@@ -190,6 +190,7 @@ export function BabyAlbumPage() {
         tAlbum={tAlbum}
         error={error}
         exportError={exportState.exportError}
+        exportProgress={exportState.exportProgress}
         mcpBusy={exportState.mcpBusy}
         mcpPhase={exportState.mcpPhase}
         mcpDone={exportState.mcpDone}
