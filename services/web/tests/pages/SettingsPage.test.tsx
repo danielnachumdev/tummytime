@@ -11,17 +11,38 @@ afterEach(() => {
 })
 
 describe('SettingsPage', () => {
-  it('shows appearance, destinations, and account details', async () => {
-    stubFamilyApi({ user: adminUser })
+  it('shows simple Me and Family settings, then advanced tools', async () => {
+    const fetchMock = stubFamilyApi({ user: adminUser })
     renderPage('/settings#account', '/settings', <SettingsPage />)
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'You' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Me' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Family' })).toBeTruthy()
     expect(screen.getByText('Everyone in the family shares these settings.')).toBeTruthy()
     expect(screen.getByText('Appearance')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Notifications/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Care nudges/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Family data/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Danger zone' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Admin console' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'API tokens' })).toBeNull()
+    expect((await screen.findAllByText('admin@example.com')).length).toBeGreaterThan(0)
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Advanced' }))
+    expect(await screen.findByRole('button', { name: /Care nudges/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Family data/ })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Danger zone' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Admin console' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'API tokens' })).toBeTruthy()
-    expect((await screen.findAllByText('admin@example.com')).length).toBeGreaterThan(0)
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) =>
+            String(url).includes('/me/preferences') &&
+            init?.method === 'PATCH' &&
+            String(init.body).includes('settings_advanced'),
+        ),
+      ).toBe(true),
+    )
   })
 
   it('changes theme and language, then logs out', async () => {
@@ -116,6 +137,7 @@ describe('SettingsPage', () => {
       revokeObjectURL: vi.fn(),
     })
     renderPage('/settings', '/settings', <SettingsPage />)
+    fireEvent.click(await screen.findByRole('radio', { name: 'Advanced' }))
     fireEvent.click(await screen.findByRole('button', { name: /Family data/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Download zip' }))
     await waitFor(() =>
@@ -151,6 +173,7 @@ describe('SettingsPage', () => {
       revokeObjectURL: vi.fn(),
     })
     renderPage('/settings', '/settings', <SettingsPage />)
+    fireEvent.click(await screen.findByRole('radio', { name: 'Advanced' }))
     fireEvent.click(await screen.findByRole('button', { name: /Migrate from another app/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Download template' }))
     await waitFor(() =>
@@ -186,6 +209,7 @@ describe('SettingsPage', () => {
   it('shows the danger zone and cancels confirmation', async () => {
     const fetchMock = stubFamilyApi({ user: demoUser })
     renderPage('/settings', '/settings', <SettingsPage />)
+    fireEvent.click(await screen.findByRole('radio', { name: 'Advanced' }))
     expect(await screen.findByRole('heading', { name: 'Danger zone' })).toBeTruthy()
     expect(screen.getByText(/cannot be undone/i)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Delete family data' }))
@@ -216,6 +240,7 @@ describe('SettingsPage', () => {
       },
     })
     renderPage('/settings', '/settings', <SettingsPage />)
+    fireEvent.click(await screen.findByRole('radio', { name: 'Advanced' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Delete family data' }))
     const dialog = await screen.findByRole('dialog')
     fireEvent.change(within(dialog).getByLabelText('Type “Demo Family” to confirm'), {
@@ -242,6 +267,7 @@ describe('SettingsPage', () => {
       },
     })
     renderPage('/settings', '/settings', <SettingsPage />)
+    fireEvent.click(await screen.findByRole('radio', { name: 'Advanced' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Delete family data' }))
     const dialog = await screen.findByRole('dialog')
     fireEvent.change(within(dialog).getByLabelText('Type “Demo Family” to confirm'), {

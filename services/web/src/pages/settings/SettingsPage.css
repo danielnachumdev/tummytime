@@ -1,5 +1,9 @@
 /* ---------- Settings hub ---------- */
 
+.settings-mode {
+  margin: 0 0 1.25rem;
+}
+
 .settings-destinations {
   display: flex;
   flex-wrap: wrap;

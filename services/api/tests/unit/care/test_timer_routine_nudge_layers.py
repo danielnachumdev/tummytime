@@ -269,6 +269,13 @@ class TestNudgePreferencesDb(CareTestCase):
             prefs = json.loads(row.preferences_json)
             assert prefs.get("locale") == "he"
             assert prefs.get("theme") == "dark"
+            patched = self.http.patch(
+                "/api/v1/me/preferences",
+                json={"settings_advanced": True},
+            ).parse(UserOut)
+            assert patched.preferences.settings_advanced is True
+            row = self.assert_row_exists(User, id=fam.user.id)
+            assert json.loads(row.preferences_json).get("settings_advanced") is True
 
 
 class TestNudgeDb(CareTestCase):

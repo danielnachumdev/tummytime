@@ -28,7 +28,7 @@ describe('admin console actions', () => {
     stubFamilyApi({ user: adminUser })
     renderPage('/admin', '/admin', <AdminAccessPage />)
     await screen.findByRole('heading', { name: 'Admin console' })
-    fireEvent.click(screen.getByRole('radio', { name: 'Invites' }))
+    fireEvent.click(await screen.findByRole('radio', { name: 'Invites' }))
     const inviteSection = (await screen.findByRole('heading', { name: 'Invites' })).closest(
       'section',
     ) as HTMLElement

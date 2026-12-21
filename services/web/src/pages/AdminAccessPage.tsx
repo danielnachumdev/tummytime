@@ -15,11 +15,11 @@ import { AdminUsersSection } from './admin/AdminUsersSection'
 import { useAdminConsole } from '../hooks/useAdminConsole'
 import './AdminAccessPage.css'
 
-const TABS = ['users', 'roles', 'families', 'invites', 'requests', 'backup'] as const
+const TABS = ['requests', 'invites', 'families', 'users', 'roles', 'backup'] as const
 type Tab = (typeof TABS)[number]
 
-function asTab(value: string | null): Tab {
-  return TABS.includes(value as Tab) ? (value as Tab) : 'users'
+function asTab(value: string | null): Tab | null {
+  return TABS.includes(value as Tab) ? (value as Tab) : null
 }
 
 export function AdminAccessPage() {
@@ -32,12 +32,14 @@ export function AdminAccessPage() {
 function AdminConsole({ user }: { user: User }) {
   const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
-  const tab = asTab(params.get('tab'))
+  const requested = asTab(params.get('tab'))
   const { data, error, setError, busy, setBusy, run } = useAdminConsole()
   const [backupError, setBackupError] = useState('')
+  const pendingRequests = Boolean(data?.betaRequests.some((row) => row.status === 'pending'))
+  const tab = requested ?? (data ? (pendingRequests ? 'requests' : 'users') : null)
 
   function selectTab(next: Tab) {
-    setParams(next === 'users' ? {} : { tab: next }, { replace: true })
+    setParams({ tab: next }, { replace: true })
   }
 
   const section = data && { data, busy, run }
@@ -46,22 +48,24 @@ function AdminConsole({ user }: { user: User }) {
   return (
     <>
       <PageHeader title={t('adminTitle')} subtitle={t('adminSubtitle')} backTo="/settings" />
-      <div className="admin-tabs">
-        <SegmentedControl<Tab>
-          label={t('adminTitle')}
-          value={tab}
-          onChange={selectTab}
-          stretch
-          options={[
-            { value: 'users', label: t('adminTabUsers') },
-            { value: 'roles', label: t('adminTabRoles') },
-            { value: 'families', label: t('adminTabFamilies') },
-            { value: 'invites', label: t('adminTabInvites') },
-            { value: 'requests', label: t('adminTabRequests') },
-            { value: 'backup', label: t('adminTabBackup') },
-          ]}
-        />
-      </div>
+      {tab && (
+        <div className="admin-tabs">
+          <SegmentedControl<Tab>
+            label={t('adminTitle')}
+            value={tab}
+            onChange={selectTab}
+            stretch
+            options={[
+              { value: 'requests', label: t('adminTabRequests') },
+              { value: 'invites', label: t('adminTabInvites') },
+              { value: 'families', label: t('adminTabFamilies') },
+              { value: 'users', label: t('adminTabUsers') },
+              { value: 'roles', label: t('adminTabRoles') },
+              { value: 'backup', label: t('adminTabBackup') },
+            ]}
+          />
+        </div>
+      )}
       {pageError && <Notice tone="error">{pageError}</Notice>}
       {tab === 'backup' ? (
         <AdminBackupSection
@@ -72,7 +76,7 @@ function AdminConsole({ user }: { user: User }) {
             setError('')
           }}
         />
-      ) : !section ? (
+      ) : !section || !tab ? (
         <LoadingState />
       ) : tab === 'users' ? (
         <AdminUsersSection {...section} currentUserId={user.id} />
