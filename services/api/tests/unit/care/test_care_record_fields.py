@@ -79,3 +79,17 @@ class TestCareRecordFields(CareTestCase):
             self.http.delete(f"/api/v1/pump-sessions/{created.id}")
             assert self.http.get("/api/v1/pump-sessions").parse_list(PumpSessionOut) == []
             assert fam.baby_id is not None
+
+    def test_pump_session_rejects_empty_and_negative_values(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch):
+            self.http.post("/api/v1/pump-sessions", json={}, expect_status=400)
+            self.http.post(
+                "/api/v1/pump-sessions",
+                json={"left_amount_ml": -1, "notes": "Demo pump"},
+                expect_status=400,
+            )
+            notes_only = self.http.post(
+                "/api/v1/pump-sessions",
+                json={"notes": "  Evening pump  "},
+            ).parse(PumpSessionOut)
+            assert notes_only.notes == "Evening pump"

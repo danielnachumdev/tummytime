@@ -54,7 +54,7 @@ class FamilyMigrationImporter:
         self, work: Path, payload: bytes, family_id: int, importer_id: int
     ) -> FamilyMigrationImportResult:
         root = self._unpack(work, payload)
-        keys, babies_created = self._import_babies(root, family_id)
+        keys, babies_created = self._import_babies(root, family_id, importer_id)
         result = self._import_records(root, keys, family_id, importer_id, babies_created)
         self._db.commit()
         return result
@@ -66,9 +66,11 @@ class FamilyMigrationImporter:
         extracted.mkdir()
         return self._zip.extract(archive, extracted)
 
-    def _import_babies(self, root: Path, family_id: int) -> tuple[dict[str, int], int]:
+    def _import_babies(
+        self, root: Path, family_id: int, importer_id: int
+    ) -> tuple[dict[str, int], int]:
         rows = self._table(root, BABIES_CSV, BABY_COLUMNS, ("baby_key", "name", "birth_date"))
-        return self._babies.apply(family_id, rows)
+        return self._babies.apply(family_id, rows, importer_id)
 
     def _import_records(
         self,

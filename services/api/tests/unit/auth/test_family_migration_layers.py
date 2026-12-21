@@ -8,12 +8,15 @@ from io import BytesIO, StringIO
 
 from tests.unit.auth.base import AuthTestCase
 from tummytime.schemas import BabyOut, ErrorBody, FamilyMigrationImportOut
+from tummytime.services.family_migration.csv_codec import MigrationCsvCodec
 from tummytime.services.family_migration.migration_format import (
     BABIES_CSV,
     BABY_COLUMNS,
+    CARE_COLUMNS,
     CARE_CSV,
     MEASUREMENTS_CSV,
     MILESTONES_CSV,
+    PUMP_COLUMNS,
     PUMP_CSV,
     README_NAME,
     TEMPLATE_FILES,
@@ -32,6 +35,22 @@ class FamilyMigrationCase(AuthTestCase):
             files={"file": ("migration.zip", BytesIO(zip_bytes), "application/zip")},
             expect_status=expect_status,
         )
+
+    def _replace_csv(
+        self,
+        zip_bytes: bytes,
+        filename: str,
+        columns: tuple[str, ...],
+        rows: list[dict[str, str]],
+    ) -> bytes:
+        out = BytesIO()
+        with zipfile.ZipFile(BytesIO(zip_bytes)) as src, zipfile.ZipFile(out, "w") as dest:
+            for name in src.namelist():
+                if name == filename:
+                    dest.writestr(name, MigrationCsvCodec.dump(columns, rows))
+                else:
+                    dest.writestr(name, src.read(name))
+        return out.getvalue()
 
     def _assert_template(self, zip_bytes: bytes) -> None:
         with zipfile.ZipFile(BytesIO(zip_bytes)) as zf:
@@ -106,6 +125,7 @@ class TestFamilyMigrationApi(FamilyMigrationCase):
                 for row in events
             )
             measurements = self.http.get(f"/api/v1/babies/{baby_id}/measurements").json()
+            assert any(row["weight_kg"] == 3.4 and row["height_cm"] == 50 for row in measurements)
             assert any(
                 row["weight_kg"] == 4.2 and row["height_cm"] == 52 and row["head_cm"] == 38
                 for row in measurements
@@ -147,3 +167,44 @@ class TestFamilyMigrationApi(FamilyMigrationCase):
                 zf.writestr("readme.txt", "nope")
             err2 = self._import_zip(incomplete.getvalue(), expect_status=400).parse(ErrorBody)
             assert "babies.csv" in str(err2.detail).lower()
+
+    def test_import_rejects_invalid_care_and_pump_rows(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch, with_baby=False):
+            template = self._download_template()
+            solids = self._replace_csv(
+                template,
+                CARE_CSV,
+                CARE_COLUMNS,
+                [
+                    {
+                        "baby_key": "demo-1",
+                        "recorded_at": "2026-03-01T08:00:00Z",
+                        "kind": "solids",
+                    }
+                ],
+            )
+            err = self._import_zip(solids, expect_status=400).parse(ErrorBody)
+            assert "label" in str(err.detail).lower()
+            pumps = self._replace_csv(
+                template,
+                PUMP_CSV,
+                PUMP_COLUMNS,
+                [{"recorded_at": "2026-03-01T10:00:00Z", "left_amount_ml": "-4"}],
+            )
+            err2 = self._import_zip(pumps, expect_status=400).parse(ErrorBody)
+            assert "amount" in str(err2.detail).lower()
+            babies = self._replace_csv(
+                template,
+                BABIES_CSV,
+                BABY_COLUMNS,
+                [
+                    {
+                        "baby_key": "demo-1",
+                        "name": "Demo Baby",
+                        "birth_date": "2026-01-15",
+                        "birth_weight_kg": "0",
+                    }
+                ],
+            )
+            err3 = self._import_zip(babies, expect_status=400).parse(ErrorBody)
+            assert "birth_weight_kg" in str(err3.detail)

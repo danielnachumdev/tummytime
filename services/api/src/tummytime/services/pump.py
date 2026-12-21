@@ -20,12 +20,13 @@ class PumpService:
     def create_session(
         self, *, family_id: int, body: PumpSessionCreate, reporter: User
     ) -> PumpSessionOut:
-        self._validate(
+        self.validate_values(
             body.left_duration_seconds,
             body.right_duration_seconds,
             body.left_amount_ml,
             body.right_amount_ml,
             body.start_side,
+            body.notes,
         )
         row = PumpSession(
             family_id=family_id,
@@ -35,7 +36,7 @@ class PumpService:
             right_duration_seconds=body.right_duration_seconds,
             left_amount_ml=body.left_amount_ml,
             right_amount_ml=body.right_amount_ml,
-            notes=body.notes,
+            notes=(body.notes or "").strip() or None,
             reporter_user_id=reporter.id,
         )
         return self._out(self._gateway.commit_refresh(self._gateway.add(row)))
@@ -55,13 +56,17 @@ class PumpService:
             "notes",
         ):
             if field in data and (field != "recorded_at" or data[field] is not None):
-                setattr(row, field, data[field])
-        self._validate(
+                value = data[field]
+                if field == "notes":
+                    value = (value or "").strip() or None
+                setattr(row, field, value)
+        self.validate_values(
             row.left_duration_seconds,
             row.right_duration_seconds,
             row.left_amount_ml,
             row.right_amount_ml,
             row.start_side,
+            row.notes,
         )
         row.reporter_user_id = reporter.id
         return self._out(self._gateway.commit_refresh(row))
@@ -77,13 +82,14 @@ class PumpService:
             raise HTTPException(status_code=404, detail="Pump session not found")
         return row
 
-    def _validate(
-        self,
+    @staticmethod
+    def validate_values(
         left_seconds: int | None,
         right_seconds: int | None,
         left_amount_ml: float | None,
         right_amount_ml: float | None,
         start_side: str | None,
+        notes: str | None,
     ) -> None:
         for value in (left_seconds, right_seconds):
             if value is not None and value < 0:
@@ -93,6 +99,26 @@ class PumpService:
                 raise HTTPException(status_code=400, detail="Amount cannot be negative")
         if start_side is not None and start_side not in _SIDES:
             raise HTTPException(status_code=400, detail="Invalid start_side")
+        if not PumpService._has_content(
+            left_seconds, right_seconds, left_amount_ml, right_amount_ml, notes
+        ):
+            raise HTTPException(
+                status_code=400, detail="Provide a duration, amount, or notes"
+            )
+
+    @staticmethod
+    def _has_content(
+        left_seconds: int | None,
+        right_seconds: int | None,
+        left_amount_ml: float | None,
+        right_amount_ml: float | None,
+        notes: str | None,
+    ) -> bool:
+        if any(value is not None for value in (left_seconds, right_seconds)):
+            return True
+        if any(value is not None for value in (left_amount_ml, right_amount_ml)):
+            return True
+        return bool((notes or "").strip())
 
     def _out(self, row: PumpSession) -> PumpSessionOut:
         user = self._gateway.get_user(row.reporter_user_id)

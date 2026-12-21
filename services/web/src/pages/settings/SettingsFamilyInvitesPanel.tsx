@@ -5,7 +5,7 @@ import { Button } from '../../components/Button'
 import { CopyField } from '../../components/CopyField'
 import { Disclosure } from '../../components/Disclosure'
 import { TextField } from '../../components/Field'
-import { errorMessage, Notice } from '../../components/Feedback'
+import { errorMessage, LoadingState, Notice } from '../../components/Feedback'
 import { List, ListRow } from '../../components/List'
 import { formatDate, parseApiDate } from '../../lib/format'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
@@ -23,6 +23,7 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
   const [link, setLink] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(false)
 
   const load = useCallback(async () => {
     setInvites(await api.listInvites())
@@ -30,7 +31,19 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
 
   useEffect(() => {
     if (!open) return
-    void load().catch((err: unknown) => setError(errorMessage(err, t('genericError'))))
+    let cancelled = false
+    setLoading(true)
+    setError('')
+    void load()
+      .catch((err: unknown) => {
+        if (!cancelled) setError(errorMessage(err, t('genericError')))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [load, open, t])
 
   function create(e: FormEvent) {
@@ -83,6 +96,7 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
       {confirmDialog}
       <p className="settings-panel-hint">{t('familyInviteHint')}</p>
       {error && <Notice tone="error">{error}</Notice>}
+      {loading && <LoadingState />}
       <form className="form" onSubmit={create}>
         <TextField
           label={t('inviteEmailOptional')}

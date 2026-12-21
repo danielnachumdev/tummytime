@@ -174,7 +174,13 @@ describe('SettingsPage', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText(/deleted immediately/i)).toBeTruthy()
     expect((within(dialog).getByRole('button', { name: 'Delete now' }) as HTMLButtonElement).disabled).toBe(true)
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(document.body.style.overflow).toBe('hidden')
+    expect(document.activeElement).toBe(within(dialog).getByLabelText('Type “Demo Family” to confirm'))
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.body.style.overflow).toBe('')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete family data' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(fetchMock.mock.calls.some(([url, init]) => String(url).includes('/family') && init?.method === 'DELETE')).toBe(
       false,
