@@ -34,6 +34,7 @@ def probe_path(path: str) -> str:
         "role_id",
         "invite_id",
         "request_id",
+        "session_id",
         "item_key",
         "key",
     ):
@@ -389,6 +390,14 @@ ROUTE_MATRIX: tuple[RouteSpec, ...] = (
         "-",
         False,
         False,
+    ),
+    RouteSpec("GET", "/api/v1/pump-sessions", "required", "care:read", False, False),
+    RouteSpec("POST", "/api/v1/pump-sessions", "required", "care:write", True, False),
+    RouteSpec(
+        "PATCH", "/api/v1/pump-sessions/{session_id}", "required", "care:write", True, False
+    ),
+    RouteSpec(
+        "DELETE", "/api/v1/pump-sessions/{session_id}", "required", "care:write", True, False
     ),
     RouteSpec("GET", "/api/v1/push/vapid-public-key", "public", "-", False, False),
     RouteSpec("GET", "/api/v1/reminders", "required", "reminders:manage", False, False),

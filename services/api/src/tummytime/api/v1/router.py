@@ -11,6 +11,7 @@ from .growth_routes import router as growth_router
 from .health_routes import router as health_router
 from .lupa_routes import router as lupa_router
 from .music_routes import router as music_router
+from .pump_routes import router as pump_router
 from .push_routes import router as push_router
 from .reminder_routes import router as reminder_router
 from .routine_routes import router as routine_router
@@ -29,6 +30,7 @@ legacy_router.include_router(lupa_router)
 legacy_router.include_router(routine_router)
 legacy_router.include_router(reminder_router)
 legacy_router.include_router(push_router)
+legacy_router.include_router(pump_router)
 legacy_router.include_router(music_router)
 legacy_router.include_router(token_router)
 legacy_router.include_router(album_share_router)

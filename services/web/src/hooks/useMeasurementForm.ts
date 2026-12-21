@@ -23,6 +23,7 @@ export function useMeasurementForm(
   const toast = useToast()
   const [weight, setWeight] = useState('')
   const [height, setHeight] = useState('')
+  const [head, setHead] = useState('')
   const [notes, setNotes] = useState('')
   const [recordedDate, setRecordedDate] = useState(() => toDateInputValue())
   const [recordedTime, setRecordedTime] = useState('')
@@ -34,6 +35,7 @@ export function useMeasurementForm(
   const resetMeasureForm = useCallback(() => {
     setWeight('')
     setHeight('')
+    setHead('')
     setNotes('')
     setRecordedDate(toDateInputValue())
     setRecordedTime('')
@@ -44,6 +46,7 @@ export function useMeasurementForm(
   function openAdd() {
     setWeight('')
     setHeight('')
+    setHead('')
     setNotes('')
     setRecordedDate(toDateInputValue())
     setRecordedTime('')
@@ -56,6 +59,7 @@ export function useMeasurementForm(
     setEditingId(m.id)
     setWeight(m.weight_kg != null ? String(m.weight_kg) : '')
     setHeight(m.height_cm != null ? String(m.height_cm) : '')
+    setHead(m.head_cm != null ? String(m.head_cm) : '')
     setNotes(m.notes ?? '')
     const at = parseApiDate(m.recorded_at)
     const dateOnly = isNoonUtcTimestamp(m.recorded_at)
@@ -71,13 +75,14 @@ export function useMeasurementForm(
 
   async function onMeasure(e: FormEvent) {
     e.preventDefault()
-    if (!weight && !height) return
+    if (!weight && !height && !head) return
     if (!recordedDate.trim()) return
     setSaving(true)
     setError('')
     const payload = {
       weight_kg: weight ? Number(weight) : null,
       height_cm: height ? Number(height) : null,
+      head_cm: head ? Number(head) : null,
       recorded_at: measurementRecordedAtPayload(recordedDate, recordedTime),
       notes: notes.trim() ? notes.trim() : null,
     }
@@ -89,6 +94,7 @@ export function useMeasurementForm(
         await api.createMeasurement(id, {
           weight_kg: payload.weight_kg ?? undefined,
           height_cm: payload.height_cm ?? undefined,
+          head_cm: payload.head_cm ?? undefined,
           recorded_at: payload.recorded_at,
           notes: payload.notes ?? undefined,
         })
@@ -125,6 +131,7 @@ export function useMeasurementForm(
   return {
     weight,
     height,
+    head,
     notes,
     recordedDate,
     recordedTime,
@@ -134,6 +141,7 @@ export function useMeasurementForm(
     showAllMeasurements,
     setWeight,
     setHeight,
+    setHead,
     setNotes,
     setRecordedDate,
     setRecordedTime,

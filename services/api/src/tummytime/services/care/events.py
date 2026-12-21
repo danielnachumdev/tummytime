@@ -7,6 +7,7 @@ from ...db.models import Baby, CareEvent, User
 from ...gateways.care import CareGateway
 from ...schemas import CareEventCreate, CareEventOut, CareEventUpdate
 from ..push import PushNotifier
+from .details import CareEventDetails
 from .presenter import CarePresenter
 
 
@@ -15,8 +16,18 @@ class CareEventService:
         self._gateway = CareGateway(db)
         self._push = PushNotifier(db)
         self._present = CarePresenter(self._gateway)
+        self._details = CareEventDetails()
 
     def create_event(self, *, baby: Baby, body: CareEventCreate, reporter: User) -> CareEventOut:
+        details = self._details.normalize(
+            body.kind,
+            amount=body.amount,
+            amount_unit=body.amount_unit,
+            label=body.label,
+            detail=body.detail,
+            milk_kind=body.milk_kind,
+            start_side=body.start_side,
+        )
         event = CareEvent(
             baby_id=baby.id,
             kind=body.kind,
@@ -24,6 +35,7 @@ class CareEventService:
             duration_seconds=body.duration_seconds,
             notes=body.notes,
             reporter_user_id=reporter.id,
+            **details,
         )
         self._gateway.add(event)
         self._push.notify_care_event_activity(
@@ -63,8 +75,7 @@ class CareEventService:
             raise HTTPException(status_code=404, detail="Event not found")
         return event
 
-    @staticmethod
-    def _apply_update(event: CareEvent, body: CareEventUpdate, reporter: User) -> None:
+    def _apply_update(self, event: CareEvent, body: CareEventUpdate, reporter: User) -> None:
         data = body.model_dump(exclude_unset=True)
         if "kind" in data and data["kind"] is not None:
             event.kind = data["kind"]
@@ -74,4 +85,19 @@ class CareEventService:
             event.duration_seconds = data["duration_seconds"]
         if "notes" in data:
             event.notes = data["notes"]
+        details = self._details.normalize(
+            event.kind,
+            amount=data.get("amount", event.amount),
+            amount_unit=data.get("amount_unit", event.amount_unit),
+            label=data.get("label", event.label),
+            detail=data.get("detail", event.detail),
+            milk_kind=data.get("milk_kind", event.milk_kind),
+            start_side=data.get("start_side", event.start_side),
+        )
+        event.amount = details["amount"]
+        event.amount_unit = details["amount_unit"]
+        event.label = details["label"]
+        event.detail = details["detail"]
+        event.milk_kind = details["milk_kind"]
+        event.start_side = details["start_side"]
         event.reporter_user_id = reporter.id

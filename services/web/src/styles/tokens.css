@@ -30,6 +30,12 @@
   --tone-sleep: #5a6f9a;
   --tone-wakeup: #c47a2c;
   --tone-tummytime: #3d8a6e;
+  --tone-diaper-dry: #7a8f6a;
+  --tone-solids: #6a8f4e;
+  --tone-bath: #4f86a8;
+  --tone-temperature: #c45c4a;
+  --tone-medication: #7a5ea8;
+  --tone-vaccine: #3d7a8a;
   --tone-milestone: #b07d12;
   --tone-brand: var(--brand);
 
@@ -107,6 +113,12 @@ html[data-theme='dark'] {
   --tone-sleep: #9aafd4;
   --tone-wakeup: #e0a05a;
   --tone-tummytime: #6bb89a;
+  --tone-diaper-dry: #a8c090;
+  --tone-solids: #9cbc78;
+  --tone-bath: #7eb0cc;
+  --tone-temperature: #e08a7a;
+  --tone-medication: #b49ad4;
+  --tone-vaccine: #7eb4c0;
   --tone-milestone: #e8c25a;
 
   --avatar-bg-female: #e09a7a;

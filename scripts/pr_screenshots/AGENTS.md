@@ -73,6 +73,7 @@ scripts/pr_screenshots/screenshots.sh --list-shots
 | `routine` | `/babies/<id>/routine` | Daily routine checklist |
 | `exercises` | `/babies/<id>/exercises` | Age-matched exercise infographics |
 | `music` | `/music` | |
+| `pump` | `/pump` | Family pumping log |
 | `settings` | `/settings` | Care-nudge toggles, theme, Lupa connect, links to tokens/admin |
 | `tokens` | `/tokens` | API tokens |
 | `admin` | `/admin` | App admin console (seed owner is first user → admin) |

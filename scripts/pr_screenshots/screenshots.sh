@@ -102,6 +102,7 @@ Built-in --shots catalog (pick only surfaces this PR changes):
   routine         /babies/${id_path}/routine
   exercises       /babies/${id_path}/exercises
   music           /music
+  pump            /pump
   settings        /settings
   tokens          /tokens
   admin           /admin
@@ -114,7 +115,7 @@ EOF
 }
 
 builtin_shot_names() {
-  echo "login register request privacy landing home babies log growth baby-detail baby-names week album firsts growth-story wrapped routine exercises music settings tokens admin"
+  echo "login register request privacy landing home babies log growth baby-detail baby-names week album firsts growth-story wrapped routine exercises music pump settings tokens admin"
 }
 
 is_baby_scoped() {
@@ -227,6 +228,7 @@ declare -A BUILTIN_PATHS=(
   [home]=/
   [babies]=/
   [music]=/music
+  [pump]=/pump
   [settings]=/settings
   [tokens]=/tokens
   [admin]=/admin

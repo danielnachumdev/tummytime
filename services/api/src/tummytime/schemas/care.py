@@ -6,13 +6,21 @@ from pydantic import BaseModel
 CareEventKind = Literal[
     "poop",
     "pee",
+    "diaper_dry",
     "feed_left",
     "feed_right",
     "feed_bottle",
+    "solids",
     "sleep",
     "wakeup",
     "tummytime",
+    "bath",
+    "temperature",
+    "medication",
+    "vaccine",
 ]
+MilkKind = Literal["formula", "expressed"]
+StartSide = Literal["left", "right"]
 
 
 class CareNudgeOut(BaseModel):
@@ -34,6 +42,12 @@ class CareEventCreate(BaseModel):
     recorded_at: datetime | None = None
     duration_seconds: int | None = None
     notes: str | None = None
+    amount: float | None = None
+    amount_unit: str | None = None
+    label: str | None = None
+    detail: str | None = None
+    milk_kind: MilkKind | None = None
+    start_side: StartSide | None = None
 
 
 class CareEventUpdate(BaseModel):
@@ -41,6 +55,12 @@ class CareEventUpdate(BaseModel):
     recorded_at: datetime | None = None
     duration_seconds: int | None = None
     notes: str | None = None
+    amount: float | None = None
+    amount_unit: str | None = None
+    label: str | None = None
+    detail: str | None = None
+    milk_kind: MilkKind | None = None
+    start_side: StartSide | None = None
 
 
 class TummytimeTimerOut(BaseModel):
@@ -66,6 +86,12 @@ class CareEventOut(BaseModel):
     recorded_at: datetime
     duration_seconds: int | None
     notes: str | None
+    amount: float | None = None
+    amount_unit: str | None = None
+    label: str | None = None
+    detail: str | None = None
+    milk_kind: str | None = None
+    start_side: str | None = None
     reporter_user_id: int
     reporter_display_name: str
 

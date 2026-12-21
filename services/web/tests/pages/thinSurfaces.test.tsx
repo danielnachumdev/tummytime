@@ -46,6 +46,7 @@ describe('thin SPA surfaces', () => {
       <MeasurementForm
         weight="4.1"
         height="54"
+        head="41.8"
         notes="Demo visit"
         recordedDate="2026-02-20"
         recordedTime="09:00"
@@ -55,6 +56,7 @@ describe('thin SPA surfaces', () => {
         formClassName="form"
         onWeight={vi.fn()}
         onHeight={vi.fn()}
+        onHead={vi.fn()}
         onNotes={vi.fn()}
         onRecordedDate={vi.fn()}
         onRecordedTime={vi.fn()}

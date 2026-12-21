@@ -50,9 +50,14 @@ export function BabyDetailPage() {
 
   if (!data.baby) return data.error ? <Notice tone="error">{data.error}</Notice> : <LoadingState />
 
-  const latest = data.measurements.reduce<{ weight?: Measurement; height?: Measurement }>((acc, m) => {
+  const latest = data.measurements.reduce<{
+    weight?: Measurement
+    height?: Measurement
+    head?: Measurement
+  }>((acc, m) => {
     if (m.weight_kg != null && !acc.weight) acc.weight = m
     if (m.height_cm != null && !acc.height) acc.height = m
+    if (m.head_cm != null && !acc.head) acc.head = m
     return acc
   }, {})
   const relevantTips = data.tips.filter(
@@ -89,6 +94,7 @@ export function BabyDetailPage() {
         editingId={measure.editingId}
         weight={measure.weight}
         height={measure.height}
+        head={measure.head}
         notes={measure.notes}
         recordedDate={measure.recordedDate}
         recordedTime={measure.recordedTime}
@@ -101,6 +107,7 @@ export function BabyDetailPage() {
         onToggleShowAll={() => measure.setShowAllMeasurements((open) => !open)}
         onWeight={measure.setWeight}
         onHeight={measure.setHeight}
+        onHead={measure.setHead}
         onNotes={measure.setNotes}
         onRecordedDate={measure.setRecordedDate}
         onRecordedTime={measure.setRecordedTime}

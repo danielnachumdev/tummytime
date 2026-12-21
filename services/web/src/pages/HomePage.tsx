@@ -156,9 +156,14 @@ export function HomePage() {
           />
         }
         actions={
-          <ButtonLink to={`/babies/${selected.id}/log`} variant="primary" icon="clock" iconEnd="chevronRight">
-            {t('openLog')}
-          </ButtonLink>
+          <>
+            <ButtonLink to="/pump" variant="secondary" icon="drop">
+              {t('pumpTitle')}
+            </ButtonLink>
+            <ButtonLink to={`/babies/${selected.id}/log`} variant="primary" icon="clock" iconEnd="chevronRight">
+              {t('openLog')}
+            </ButtonLink>
+          </>
         }
       />
 

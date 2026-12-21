@@ -34,6 +34,30 @@ html [data-tone='tummytime'] {
   --tone: var(--tone-tummytime);
 }
 
+html [data-tone='diaper-dry'] {
+  --tone: var(--tone-diaper-dry);
+}
+
+html [data-tone='solids'] {
+  --tone: var(--tone-solids);
+}
+
+html [data-tone='bath'] {
+  --tone: var(--tone-bath);
+}
+
+html [data-tone='temperature'] {
+  --tone: var(--tone-temperature);
+}
+
+html [data-tone='medication'] {
+  --tone: var(--tone-medication);
+}
+
+html [data-tone='vaccine'] {
+  --tone: var(--tone-vaccine);
+}
+
 html [data-tone='milestone'] {
   --tone: var(--tone-milestone);
 }

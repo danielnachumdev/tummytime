@@ -24,13 +24,16 @@ class GrowthService:
     def create_measurement(
         self, *, baby: Baby, user_id: int, body: MeasurementCreate
     ) -> MeasurementOut:
-        if body.weight_kg is None and body.height_cm is None:
-            raise HTTPException(status_code=400, detail="Provide weight_kg and/or height_cm")
+        if body.weight_kg is None and body.height_cm is None and body.head_cm is None:
+            raise HTTPException(
+                status_code=400, detail="Provide weight_kg, height_cm, and/or head_cm"
+            )
         m = Measurement(
             baby_id=baby.id,
             recorded_at=body.recorded_at or datetime.now(UTC),
             weight_kg=body.weight_kg,
             height_cm=body.height_cm,
+            head_cm=body.head_cm,
             notes=body.notes,
             created_by_user_id=user_id,
         )
@@ -53,10 +56,14 @@ class GrowthService:
             m.weight_kg = data["weight_kg"]
         if "height_cm" in data:
             m.height_cm = data["height_cm"]
+        if "head_cm" in data:
+            m.head_cm = data["head_cm"]
         if "notes" in data:
             m.notes = data["notes"]
-        if m.weight_kg is None and m.height_cm is None:
-            raise HTTPException(status_code=400, detail="Provide weight_kg and/or height_cm")
+        if m.weight_kg is None and m.height_cm is None and m.head_cm is None:
+            raise HTTPException(
+                status_code=400, detail="Provide weight_kg, height_cm, and/or head_cm"
+            )
         return self._measurement_out(self._gateway.commit_refresh(m), baby.birth_date, baby.sex)
 
     def delete_measurement(self, *, baby_id: int, measurement_id: int) -> None:
@@ -78,6 +85,7 @@ class GrowthService:
             recorded_at=m.recorded_at,
             weight_kg=m.weight_kg,
             height_cm=m.height_cm,
+            head_cm=m.head_cm,
             notes=m.notes,
             weight_percentile=(
                 percentile(m.weight_kg, age, sex, "weight") if m.weight_kg else None

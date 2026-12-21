@@ -19,6 +19,12 @@ class CarePresenter:
             recorded_at=event.recorded_at,
             duration_seconds=event.duration_seconds,
             notes=event.notes,
+            amount=event.amount,
+            amount_unit=event.amount_unit,
+            label=event.label,
+            detail=event.detail,
+            milk_kind=event.milk_kind,
+            start_side=event.start_side,
             reporter_user_id=event.reporter_user_id,
             reporter_display_name=self.reporter_display_name(event.reporter_user_id),
         )

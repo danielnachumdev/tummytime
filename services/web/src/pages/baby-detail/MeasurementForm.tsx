@@ -6,6 +6,7 @@ import { FieldRow, TextField } from '../../components/Field'
 export type MeasurementFormProps = {
   weight: string
   height: string
+  head: string
   notes: string
   recordedDate: string
   recordedTime: string
@@ -16,6 +17,7 @@ export type MeasurementFormProps = {
   formClassName: string
   onWeight: (value: string) => void
   onHeight: (value: string) => void
+  onHead: (value: string) => void
   onNotes: (value: string) => void
   onRecordedDate: (value: string) => void
   onRecordedTime: (value: string) => void
@@ -26,6 +28,7 @@ export type MeasurementFormProps = {
 export function MeasurementForm({
   weight,
   height,
+  head,
   notes,
   recordedDate,
   recordedTime,
@@ -36,6 +39,7 @@ export function MeasurementForm({
   formClassName,
   onWeight,
   onHeight,
+  onHead,
   onNotes,
   onRecordedDate,
   onRecordedTime,
@@ -65,6 +69,15 @@ export function MeasurementForm({
           onChange={(e) => onHeight(e.target.value)}
         />
       </FieldRow>
+      <TextField
+        label={t('headCm')}
+        type="number"
+        inputMode="decimal"
+        step="0.1"
+        min="0"
+        value={head}
+        onChange={(e) => onHead(e.target.value)}
+      />
       <FieldRow>
         <TextField
           label={t('measurementDate')}
@@ -88,7 +101,7 @@ export function MeasurementForm({
           type="submit"
           icon={submitIcon}
           busy={saving}
-          disabled={!weight && !height}
+          disabled={!weight && !height && !head}
         >
           {submitLabel}
         </Button>

@@ -12,6 +12,7 @@ from ..db.models import (
     Milestone,
     MilestoneMedia,
     Notification,
+    PumpSession,
     ReminderRule,
     RoutineDayCheck,
     ShareLink,
@@ -118,6 +119,7 @@ class FamilyPurgeGateway(BaseGateway[Family]):
             .where(BetaAccessRequest.family_id == family_id)
             .values(family_id=None, invite_id=None)
         )
+        self._db.execute(delete(PumpSession).where(PumpSession.family_id == family_id))
         self._db.execute(delete(FamilyInvite).where(FamilyInvite.family_id == family_id))
         self._db.execute(delete(Notification).where(Notification.user_id.in_(member_ids)))
         self._db.execute(delete(FamilyMembership).where(FamilyMembership.family_id == family_id))
