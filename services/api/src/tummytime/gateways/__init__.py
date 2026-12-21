@@ -16,6 +16,7 @@ from .milestones import MilestoneGateway
 from .music import MusicGateway
 from .rbac import RbacGateway
 from .reminders import ReminderGateway
+from .resend import ResendGateway
 from .routine import RoutineGateway
 from .shares import ShareLinkGateway
 from .tokens import ApiTokenGateway
@@ -42,6 +43,7 @@ __all__ = [
     "MusicGateway",
     "RbacGateway",
     "ReminderGateway",
+    "ResendGateway",
     "RoutineGateway",
     "ShareLinkGateway",
     "WebPushGateway",
