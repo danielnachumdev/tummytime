@@ -31,6 +31,9 @@ class User(Base):
     disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Bumped to invalidate every signed session cookie issued for this user.
     session_epoch: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    registration_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="pending", server_default="pending"
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     memberships: Mapped[list["FamilyMembership"]] = relationship(back_populates="user")

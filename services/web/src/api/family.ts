@@ -19,6 +19,11 @@ export const familyApi = {
   createInvite: (email: string | null) =>
     api.post<FamilyInviteCreated>('/family/invites', { email }),
   revokeInvite: (inviteId: number) => api.delete<void>(`/family/invites/${inviteId}`),
-  deleteFamilyData: (confirmName: string) =>
-    api.delete<void>('/family', { confirm_name: confirmName }),
+  requestFamilyDeleteCode: (confirmName: string) =>
+    api.post<{ required: boolean }>('/family/delete-code', { confirm_name: confirmName }),
+  deleteFamilyData: (confirmName: string, code?: string) =>
+    api.delete<void>('/family', {
+      confirm_name: confirmName,
+      ...(code ? { code } : {}),
+    }),
 }

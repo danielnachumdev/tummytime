@@ -32,6 +32,7 @@ from ..seed.rbac_seeder import rbac_seeder
 from .admin.account_access import AccountAccess
 from .care_nudges.prefs import CareNudgePrefs
 from .care_nudges.service import CareNudgeService
+from .email_confirmation import EmailConfirmationService
 from .login.login_registry import LoginRegistry
 from .reminders.engine import ReminderEngine
 
@@ -64,6 +65,7 @@ class AuthService:
         )
         self._ensure_rbac()
         AccountAccess(self._db).set_user_app_admin(user.id, enabled=True)
+        EmailConfirmationService(self._db).begin(user)
         self._gateway.commit()
         ReminderEngine(self._db).ensure_default_rules(family.id)
         self.set_session(response, user)
@@ -164,6 +166,7 @@ class AuthService:
             )
         )
         invite.accepted_at = datetime.now(UTC)
+        EmailConfirmationService(self._db).begin(user)
         self._gateway.commit()
         self.set_session(response, user)
         return self.user_out(user)
@@ -181,6 +184,7 @@ class AuthService:
             family_id=membership.family_id if membership else None,
             family_name=family.name if family else None,
             role=membership.role if membership else None,
+            registration_status=user.registration_status,
             preferences=self._prefs(user),
             permissions=permissions,
             is_app_admin=APP_ADMIN_PERMISSION in permissions,
@@ -215,6 +219,7 @@ class AuthService:
             email=email,
             display_name=display_name.strip(),
             preferences_json='{"locale":"he","theme":"light"}',
+            registration_status="pending",
         )
         return self._gateway.add(user)
 
