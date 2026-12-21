@@ -60,6 +60,53 @@ describe('AuthPage', () => {
     expect(await screen.findByText('Invalid credentials')).toBeTruthy()
   })
 
+  it('does not render a submitted password from a validation error blob', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/auth/login') {
+          return jsonResponse(
+            {
+              detail: [
+                {
+                  type: 'missing',
+                  loc: ['body', 'strategy'],
+                  msg: 'Field required',
+                  input: { email: 'parent@example.com', password: 'dummy-secret-password' },
+                },
+              ],
+            },
+            { status: 422, statusText: 'Unprocessable' },
+          )
+        }
+        return undefined
+      },
+    })
+    renderPage('/login', '/login', <AuthPage mode="login" />, { withBabies: false })
+    await screen.findByRole('heading', { name: 'Welcome back' })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'parent@example.com' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    expect(await screen.findByText('Something went wrong. Please try again.')).toBeTruthy()
+    expect(screen.queryByText(/dummy-secret-password/)).toBeNull()
+  })
+
+  it('shows a safe message when the API rejects a malformed login body', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/auth/login') {
+          return jsonResponse({ detail: 'Invalid request' }, { status: 422, statusText: 'Unprocessable' })
+        }
+        return undefined
+      },
+    })
+    renderPage('/login', '/login', <AuthPage mode="login" />, { withBabies: false })
+    await screen.findByRole('heading', { name: 'Welcome back' })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'parent@example.com' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    expect(await screen.findByText('Check the details and try again.')).toBeTruthy()
+  })
+
   it('registers when signup is open and blocks closed registration', async () => {
     stubFamilyApi()
     const { unmount } = renderPage('/register', '/register', <AuthPage mode="register" />, {

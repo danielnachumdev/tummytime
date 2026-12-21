@@ -70,7 +70,7 @@ export async function errorDetail(res: Response): Promise<string> {
   try {
     const body = JSON.parse(text) as { detail?: unknown }
     if (typeof body.detail === 'string' && body.detail) return body.detail
-    if (body.detail != null) return JSON.stringify(body.detail)
+    if (body.detail != null) return ''
   } catch {
     /* plain-text or empty error bodies fall through */
   }

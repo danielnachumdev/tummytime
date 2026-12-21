@@ -118,4 +118,5 @@ def main() -> None:
             host=host,
             port=int(os.getenv("PORT", "8000")),
             reload=reload,
+            access_log=False,
         )

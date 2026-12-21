@@ -72,16 +72,36 @@ describe('HttpRequestManager', () => {
 })
 
 describe('errorDetail', () => {
-  it('falls back to status text, stringifies object details, or keeps plain text', async () => {
+  it('falls back to status text, hides structured details, or keeps plain text', async () => {
     await expect(errorDetail(textResponse('', { status: 500, statusText: 'Server' }))).resolves.toBe(
       'Server',
     )
     await expect(
       errorDetail(jsonResponse({ detail: { code: 'x' } }, { status: 422, statusText: 'Unprocessable' })),
-    ).resolves.toBe('{"code":"x"}')
+    ).resolves.toBe('')
+    await expect(
+      errorDetail(
+        jsonResponse(
+          {
+            detail: [
+              {
+                type: 'missing',
+                loc: ['body', 'strategy'],
+                msg: 'Field required',
+                input: { email: 'parent@example.com', password: 'dummy-secret-password' },
+              },
+            ],
+          },
+          { status: 422, statusText: 'Unprocessable' },
+        ),
+      ),
+    ).resolves.toBe('')
     await expect(errorDetail(textResponse('plain failure', { status: 400, statusText: 'Bad' }))).resolves.toBe(
       'plain failure',
     )
+    await expect(
+      errorDetail(jsonResponse({ detail: 'Invalid request' }, { status: 422, statusText: 'Unprocessable' })),
+    ).resolves.toBe('Invalid request')
   })
 })
 

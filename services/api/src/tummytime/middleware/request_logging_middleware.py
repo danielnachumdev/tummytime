@@ -5,7 +5,10 @@ import time
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from .access_log_path import AccessLogPath
+
 logger = logging.getLogger("tummytime.access")
+_access_log_path = AccessLogPath()
 
 _HEALTH_PATHS = frozenset({"/api/health", "/api/v1/health"})
 
@@ -22,7 +25,7 @@ class RequestLoggingMiddleware:
             return
 
         method = scope.get("method", "?")
-        path = scope.get("path", "?")
+        path = _access_log_path.redact(str(scope.get("path", "?")))
         started = time.perf_counter()
         status_code = 500
 
