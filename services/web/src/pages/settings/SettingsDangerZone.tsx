@@ -42,7 +42,8 @@ export function SettingsDangerZone({ familyName }: Props) {
     if (!open) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    panelRef.current?.focus()
+    const field = panelRef.current?.querySelector<HTMLInputElement>('input:not([readonly])')
+    ;(field ?? panelRef.current)?.focus()
     return () => {
       document.body.style.overflow = prev
     }
