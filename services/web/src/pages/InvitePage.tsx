@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api, PASSWORD_LOGIN_STRATEGY, type InvitePreview } from '../api'
 import { useAuth } from '../auth'
@@ -80,7 +80,15 @@ export function InvitePage() {
     : t('inviteSubtitle')
 
   return (
-    <AuthShell title={t('acceptInvite')} subtitle={subtitle}>
+    <AuthShell
+      title={t('acceptInvite')}
+      subtitle={subtitle}
+      footer={
+        <span className="auth-privacy">
+          <Link to="/privacy">{t('privacyLink')}</Link>
+        </span>
+      }
+    >
       {loadError && <Notice tone="error">{loadError}</Notice>}
       {!loadError && !preview && <LoadingState />}
       {preview && !passwordLogin && <Notice tone="info">{t('passwordLoginUnavailable')}</Notice>}

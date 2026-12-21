@@ -1038,5 +1038,18 @@
   "adminBetaStatus_rejected": "Rejected",
   "adminNewFamilyInviteTitle": "Invite a new family",
   "adminNewFamilyInviteHint": "Create a new family and invite its first parent.",
-  "adminNewFamilyInviteSubmit": "Create family invite"
+  "adminNewFamilyInviteSubmit": "Create family invite",
+  "privacyTitle": "Privacy",
+  "privacyKicker": "Your family records",
+  "privacyLede": "This page says what Tummytime keeps, who can see it, and what you can do about it.",
+  "privacyKeepTitle": "What this site keeps",
+  "privacyKeepBody": "An account keeps your name, email, and password, plus language and appearance choices. A family space keeps baby names, birth dates, care logs, measurements, photos, album pages, music you add, and reminder settings. A sign-in cookie keeps you logged in on this device. If you turn on notifications, this device keeps a push subscription. If you request a family space, the site keeps the name, email, and note you send. If you connect Lupa, the site keeps that connection so an album can be exported.",
+  "privacySeeTitle": "Who can see it",
+  "privacySeeBody": "Parents in your family space can see that family's babies and care log. The person who runs this site can see accounts and family spaces in order to run it. Care records stay on this site unless you export them or share a link.",
+  "privacyShareTitle": "Links you share",
+  "privacyShareBody": "A read-only album or celebration link shows only what that link was made for, and only while the link works. Anyone who has the link can open it.",
+  "privacyChoiceTitle": "What you can do",
+  "privacyChoiceBody": "You can turn notifications off in Settings. You can download a baby's care events as a spreadsheet from the log. To correct or remove information, ask the person who runs this site.",
+  "privacyBack": "Back to Tummytime",
+  "privacyLink": "Privacy"
 }

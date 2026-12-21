@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Brand } from '../components/Brand'
@@ -138,6 +139,9 @@ export function LandingPage() {
           </ButtonLink>
         </section>
       </main>
+      <footer className="landing-foot">
+        <Link to="/privacy">{t('privacyLink')}</Link>
+      </footer>
     </div>
   )
 }

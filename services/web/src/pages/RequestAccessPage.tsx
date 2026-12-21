@@ -42,6 +42,9 @@ export function RequestAccessPage() {
       footer={
         <>
           {t('haveAccount')} <Link to="/login">{t('login')}</Link>
+          <span className="auth-privacy">
+            <Link to="/privacy">{t('privacyLink')}</Link>
+          </span>
         </>
       }
     >

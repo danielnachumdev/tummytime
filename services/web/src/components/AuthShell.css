@@ -111,6 +111,11 @@
   text-align: center;
 }
 
+.auth-privacy {
+  display: block;
+  margin-top: 0.45rem;
+}
+
 @media (min-width: 900px) {
   .auth-grid {
     grid-template-columns: 1.15fr minmax(22rem, 26rem);

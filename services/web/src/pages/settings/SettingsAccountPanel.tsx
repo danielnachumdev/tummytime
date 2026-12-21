@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { User } from '../../api'
 import { Disclosure } from '../../components/Disclosure'
@@ -48,6 +49,9 @@ export function SettingsAccountPanel({ open, onOpenChange, user, canAdmin, canIn
           : canInvite
             ? t('familyAccessInviteHint')
             : t('familyAccessHint')}
+      </p>
+      <p className="settings-panel-hint">
+        <Link to="/privacy">{t('privacyLink')}</Link>
       </p>
     </Disclosure>
   )

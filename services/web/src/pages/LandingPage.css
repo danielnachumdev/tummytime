@@ -5,7 +5,8 @@
 }
 
 .landing-top,
-.landing-main {
+.landing-main,
+.landing-foot {
   width: 100%;
   max-width: 72rem;
   margin: 0 auto;
@@ -29,6 +30,16 @@
   display: grid;
   gap: 3.5rem;
   padding-top: 2rem;
+}
+
+.landing-foot {
+  padding-top: 2rem;
+  text-align: center;
+}
+
+.landing-foot a {
+  color: var(--muted);
+  font-weight: 700;
 }
 
 .landing-hero {
