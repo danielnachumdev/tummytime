@@ -49,6 +49,7 @@ export function BabySwitcher({ compact = false }: { compact?: boolean }) {
       {avatar}
       <Select
         variant="bare"
+        triggerRole="button"
         aria-label={t('switchBaby')}
         value={String(selected.id)}
         onChange={(e) => {

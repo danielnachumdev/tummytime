@@ -105,11 +105,11 @@ describe('app layout and album chrome', () => {
         </BabiesProvider>
       </MemoryRouter>,
     )
-    const select = await screen.findByRole('combobox', { name: 'Switch baby' })
+    const select = await screen.findByRole('button', { name: 'Switch baby' })
     fireEvent.click(select)
     fireEvent.click(screen.getAllByRole('option')[1]!)
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
-    fireEvent.click(screen.getByRole('combobox', { name: 'Switch baby' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Switch baby' }))
     expect(screen.getAllByRole('option')[1]).toHaveProperty('ariaSelected', 'true')
   })
 
@@ -125,7 +125,7 @@ describe('app layout and album chrome', () => {
         </BabiesProvider>
       </MemoryRouter>,
     )
-    const select = await screen.findByRole('combobox', { name: 'Switch baby' })
+    const select = await screen.findByRole('button', { name: 'Switch baby' })
     fireEvent.click(select)
     fireEvent.click(screen.getAllByRole('option')[1]!)
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())

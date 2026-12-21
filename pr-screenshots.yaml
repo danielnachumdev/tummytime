@@ -141,11 +141,8 @@ shots:
     path: /babies/{primary_baby_id}/log
     steps:
       - click_any: ["Log with details", "רישום עם פרטים"]
-      - click_any: ["Dry diaper", "חיתול יבש"]
   home-switcher:
     path: /
-    steps:
-      - click_any: ["Switch baby", "החלפת תינוק/ת"]
   growth:
     path: /babies/{primary_baby_id}
   baby-detail:

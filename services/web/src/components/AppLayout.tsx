@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth'
@@ -114,11 +114,26 @@ function useSyncedPreferences() {
   }, [userId])
 }
 
+function useDesktopLayout() {
+  const [desktop, setDesktop] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 900px)').matches,
+  )
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 900px)')
+    const sync = () => setDesktop(media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
+  return desktop
+}
+
 export function AppLayout() {
   const { t } = useTranslation()
   const { user } = useAuth()
   const { pathname, hash } = useLocation()
   const items = useNavItems()
+  const desktop = useDesktopLayout()
   useSyncedPreferences()
 
   useEffect(() => {
@@ -137,7 +152,7 @@ export function AppLayout() {
         <aside className="sidebar">
           <div className="sidebar-inner">
             <Brand />
-            <BabySwitcher />
+            {desktop && <BabySwitcher />}
             <nav className="sidebar-nav" aria-label={t('mainNav')}>
               <NavLinks items={items} />
             </nav>
@@ -157,7 +172,7 @@ export function AppLayout() {
 
         <header className="topbar">
           <Brand />
-          <BabySwitcher compact />
+          {!desktop && <BabySwitcher compact />}
         </header>
 
         <main className="content" id="main-content">

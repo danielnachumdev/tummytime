@@ -34,6 +34,7 @@ type MenuBox = {
 
 export type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size' | 'multiple'> & {
   variant?: 'field' | 'bare'
+  triggerRole?: 'combobox' | 'button'
 }
 
 function textOf(node: ReactNode): string {
@@ -100,6 +101,7 @@ function placeMenu(trigger: HTMLElement, menuHeight = 0, minWidth = 0): MenuBox 
 export function Select({
   id,
   variant = 'field',
+  triggerRole = 'combobox',
   value,
   defaultValue,
   onChange,
@@ -297,16 +299,16 @@ export function Select({
         id={selectId}
         type="button"
         className={triggerClass}
-        role="combobox"
+        role={triggerRole}
         aria-expanded={open}
         aria-controls={listId}
         aria-haspopup="listbox"
-        aria-activedescendant={activeId}
+        aria-activedescendant={triggerRole === 'combobox' ? activeId : undefined}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
         aria-describedby={ariaDescribedBy}
         aria-required={required || undefined}
-        aria-autocomplete="none"
+        aria-autocomplete={triggerRole === 'combobox' ? 'none' : undefined}
         disabled={disabled}
         autoFocus={autoFocus}
         onClick={() => (open ? setOpen(false) : openMenu())}
