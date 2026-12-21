@@ -87,7 +87,7 @@ jobs:
 
       - name: Path filter
         id: filter
-        uses: danielnachumdev/actions/.github/actions/path-filter@4b75eac1fa83e0e8e6b1337e83738c816f48edfb
+        uses: danielnachumdev/actions/.github/actions/path-filter@latest
         with:
           paths: |
             services/web/**
