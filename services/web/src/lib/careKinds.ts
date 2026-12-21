@@ -50,6 +50,11 @@ export const CARE_KINDS: CareKindMeta[] = [
 
 export const QUICK_LOG_KINDS = CARE_KINDS.filter((row) => row.quick)
 
+/** Tiles families already had before quick actions became configurable. */
+export const DEFAULT_QUICK_ACTIONS: CareKind[] = QUICK_LOG_KINDS.map((row) => row.kind)
+
+const DETAIL_FIRST_KINDS = new Set<CareKind>(['solids', 'temperature', 'medication', 'vaccine'])
+
 export function careKindMeta(kind: string): CareKindMeta | undefined {
   return CARE_KINDS.find((k) => k.kind === kind)
 }
@@ -60,4 +65,14 @@ export function isCareKind(value: string): value is CareKind {
 
 export function isQuickLogKind(value: string): value is CareKind {
   return QUICK_LOG_KINDS.some((k) => k.kind === value)
+}
+
+/** Kinds that cannot be saved from a single tap without the detail form. */
+export function careKindNeedsDetails(kind: CareKind): boolean {
+  return DETAIL_FIRST_KINDS.has(kind)
+}
+
+export function enabledQuickKinds(enabled: readonly string[]): CareKindMeta[] {
+  const wanted = new Set(enabled)
+  return CARE_KINDS.filter((row) => wanted.has(row.kind))
 }

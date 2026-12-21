@@ -7,6 +7,7 @@ export type PanelId =
   | 'account'
   | 'family-archive'
   | 'family-migration'
+  | 'quick-actions'
 
 export const PANEL_IDS: PanelId[] = [
   'push',
@@ -17,6 +18,7 @@ export const PANEL_IDS: PanelId[] = [
   'account',
   'family-archive',
   'family-migration',
+  'quick-actions',
 ]
 
 export function panelFromHash(hash: string): PanelId | null {

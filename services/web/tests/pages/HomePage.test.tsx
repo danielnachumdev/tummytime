@@ -71,6 +71,20 @@ describe('HomePage', () => {
     expect(screen.queryByText('One week with Demo Baby')).toBeNull()
   })
 
+  it('shows only the family quick actions', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/family/preferences') {
+          return jsonResponse({ quick_actions: ['bath'] })
+        }
+        return undefined
+      },
+    })
+    renderPage('/', '/', <HomePage />)
+    expect(await screen.findByRole('button', { name: /Bath/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Pee/ })).toBeNull()
+  })
+
   it('logs a quick care event from the dashboard', async () => {
     stubFamilyApi()
     renderPage('/', '/', <HomePage />)

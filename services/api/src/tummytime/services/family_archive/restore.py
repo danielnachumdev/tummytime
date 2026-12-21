@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from ...db.models import Family
 from ...gateways.family_archive import FamilyArchiveGateway
+from ..family_preferences import FamilyPreferencesService
 from .id_map import ArchiveIdMap
 from .media_paths import FamilyArchiveMedia
 from .payload import FamilyArchivePayload
@@ -43,8 +44,23 @@ class FamilyArchiveRestore:
         )
         media = FamilyArchiveMediaRestore(FamilyArchiveMedia(), extracted, family.id)
         family.name = payload.family_name
+        self._restore_preferences(family, payload)
         self._babies.insert(payload, ids, media, family.id)
         self._care.insert(payload, ids, users)
         self._milestones.insert(payload, ids, users, media)
         self._family_rows.insert(payload, ids, users, media, family.id)
         self._db.flush()
+
+    def _restore_preferences(self, family: Family, payload: FamilyArchivePayload) -> None:
+        service = FamilyPreferencesService(self._db)
+        raw_family = payload.data.get("family")
+        prefs = raw_family.get("preferences") if isinstance(raw_family, dict) else None
+        if isinstance(prefs, dict):
+            kinds = prefs.get("quick_actions")
+            if isinstance(kinds, list):
+                service.apply(family, [str(item) for item in kinds])
+            if prefs.get("onboarding_complete") is False:
+                service.write_onboarding_complete(family, False)
+                return
+        # Older archives have no flag. Restored families already have records.
+        service.write_onboarding_complete(family, True)

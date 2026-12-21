@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../api'
 import { Button } from '../../components/Button'
@@ -15,22 +15,28 @@ import {
 import { CARE_KINDS, type CareKind } from '../../lib/careKinds'
 import { datetimeLocalToIso, toDatetimeLocalValue } from '../../lib/format'
 
-const DETAIL_KINDS = CARE_KINDS.filter((row) => !row.quick)
-
 type Props = {
   babyId: number
   recordedAt?: string
+  initialKind?: CareKind
   onSaved: () => Promise<void> | void
 }
 
-export function CareDetailLog({ babyId, recordedAt, onSaved }: Props) {
+export function CareDetailLog({ babyId, recordedAt, initialKind, onSaved }: Props) {
   const { t } = useTranslation()
   const toast = useToast()
-  const [kind, setKind] = useState<CareKind>('diaper_dry')
+  const [kind, setKind] = useState<CareKind>(initialKind ?? 'diaper_dry')
   const [draft, setDraft] = useState<CareDetailDraft>(EMPTY_CARE_DETAILS)
   const [when, setWhen] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!initialKind) return
+    setKind(initialKind)
+    setDraft(EMPTY_CARE_DETAILS)
+    setError('')
+  }, [initialKind])
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -69,14 +75,11 @@ export function CareDetailLog({ babyId, recordedAt, onSaved }: Props) {
           setError('')
         }}
       >
-        {DETAIL_KINDS.map((row) => (
+        {CARE_KINDS.map((row) => (
           <option key={row.kind} value={row.kind}>
             {t(row.labelKey)}
           </option>
         ))}
-        <option value="feed_bottle">{t('feedBottle')}</option>
-        <option value="feed_left">{t('feedLeft')}</option>
-        <option value="feed_right">{t('feedRight')}</option>
       </SelectField>
       <CareEventFields kind={kind} draft={draft} onChange={setDraft} />
       {!recordedAt && (

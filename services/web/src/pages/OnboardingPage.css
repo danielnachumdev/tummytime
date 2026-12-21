@@ -1,0 +1,50 @@
+.onboarding-page {
+  min-height: 100dvh;
+  padding: calc(1rem + var(--safe-top)) calc(var(--page-pad-x) + var(--safe-right))
+    calc(1.5rem + var(--safe-bottom)) calc(var(--page-pad-x) + var(--safe-left));
+}
+
+.onboarding-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 36rem;
+  margin: 0 auto 1.25rem;
+}
+
+.onboarding-card {
+  max-width: 36rem;
+  margin: 0 auto;
+}
+
+.onboarding-kicker {
+  margin: 0 0 0.35rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.onboarding-card h1 {
+  margin: 0;
+  font-size: 1.7rem;
+}
+
+.onboarding-lead,
+.onboarding-section p {
+  margin: 0.45rem 0 0;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.onboarding-section {
+  margin: 1.35rem 0;
+}
+
+.onboarding-section h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.onboarding-section .setting-list {
+  margin-top: 0.75rem;
+}

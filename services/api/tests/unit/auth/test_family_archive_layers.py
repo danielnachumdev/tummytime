@@ -17,6 +17,7 @@ from tummytime.schemas import (
     ErrorBody,
     FamilyArchiveImportOut,
     FamilyArchiveStatusOut,
+    FamilyPreferencesOut,
     MeasurementOut,
     UserOut,
 )
@@ -241,6 +242,57 @@ class TestFamilyArchiveApi(FamilyArchiveCase):
                     assert identity.secret_hash.encode() not in blob
             assert any(name.startswith("media/") for name in names)
         assert db_has_media(self)
+
+    def test_restore_keeps_setup_state_and_finishes_old_archives(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        self.boot_registered_with_baby(tmp_path, monkeypatch)
+        zip_bytes = self._export_zip()
+        with zipfile.ZipFile(BytesIO(zip_bytes)) as zf:
+            data = json.loads(zf.read(DATA_NAME))
+        assert data["family"]["preferences"]["onboarding_complete"] is False
+
+        unfinished = self._rewrite_preferences(zip_bytes, onboarding_complete=False)
+        self._import_zip(unfinished, confirm_replace=True).parse(FamilyArchiveImportOut)
+        kept = self.http.get("/api/v1/family/preferences").parse(FamilyPreferencesOut)
+        assert kept.onboarding_complete is False
+
+        finished = self._rewrite_preferences(zip_bytes, onboarding_complete=None)
+        self._import_zip(finished, confirm_replace=True).parse(FamilyArchiveImportOut)
+        done = self.http.get("/api/v1/family/preferences").parse(FamilyPreferencesOut)
+        assert done.onboarding_complete is True
+
+        no_kinds = self._rewrite_preferences(
+            zip_bytes, onboarding_complete=False, drop_quick_actions=True
+        )
+        self._import_zip(no_kinds, confirm_replace=True).parse(FamilyArchiveImportOut)
+        partial = self.http.get("/api/v1/family/preferences").parse(FamilyPreferencesOut)
+        assert partial.onboarding_complete is False
+
+    def _rewrite_preferences(
+        self,
+        zip_bytes: bytes,
+        *,
+        onboarding_complete: bool | None,
+        drop_quick_actions: bool = False,
+    ) -> bytes:
+        source = zipfile.ZipFile(BytesIO(zip_bytes))
+        out = BytesIO()
+        with source, zipfile.ZipFile(out, "w") as dest:
+            for info in source.infolist():
+                payload = source.read(info.filename)
+                if info.filename == DATA_NAME:
+                    data = json.loads(payload)
+                    prefs = data["family"]["preferences"]
+                    if drop_quick_actions:
+                        prefs.pop("quick_actions", None)
+                    if onboarding_complete is None:
+                        prefs.pop("onboarding_complete", None)
+                    else:
+                        prefs["onboarding_complete"] = onboarding_complete
+                    payload = json.dumps(data).encode()
+                dest.writestr(info, payload)
+        return out.getvalue()
 
     def test_status_reports_records(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch, with_baby=False):

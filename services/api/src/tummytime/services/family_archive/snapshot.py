@@ -2,6 +2,7 @@ from pathlib import Path
 
 from ...db.models import Family
 from ...gateways.family_archive import FamilyArchiveGateway
+from ..family_preferences import read_onboarding_complete, read_quick_actions
 from .archive_codec import ArchiveCodec
 from .media_paths import FamilyArchiveMedia
 
@@ -20,7 +21,14 @@ class FamilyArchiveSnapshot:
         media_rows = self._gateway.milestone_media([row.id for row in milestones])
         files: dict[str, Path] = {}
         payload = {
-            "family": {"id": family.id, "name": family.name},
+            "family": {
+                "id": family.id,
+                "name": family.name,
+                "preferences": {
+                    "quick_actions": read_quick_actions(family),
+                    "onboarding_complete": read_onboarding_complete(family),
+                },
+            },
             "members": self._members(family.id),
             "babies": self._babies(babies, files),
             "care_events": self._care_events(baby_ids),

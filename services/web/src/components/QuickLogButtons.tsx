@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { CareStats } from '../api'
-import { QUICK_LOG_KINDS, type CareKind } from '../lib/careKinds'
+import type { CareKind, CareKindMeta } from '../lib/careKinds'
 import { formatElapsedLabel, formatHoursAgo } from '../lib/format'
 import { Icon } from './Icon'
 import './QuickLogButtons.css'
@@ -12,6 +12,7 @@ type Props = {
   showCounts?: boolean
   /** Live elapsed when a shared tummytime timer is running. */
   tummytimeElapsedSeconds?: number | null
+  kinds: CareKindMeta[]
   onLog: (kind: CareKind) => void
 }
 
@@ -20,13 +21,14 @@ export function QuickLogButtons({
   busyKind,
   showCounts = true,
   tummytimeElapsedSeconds = null,
+  kinds,
   onLog,
 }: Props) {
   const { t, i18n } = useTranslation()
   const timerRunning = tummytimeElapsedSeconds != null
   return (
     <div className="quick-log" role="group" aria-label={t('quickLog')}>
-      {QUICK_LOG_KINDS.map((k) => {
+      {kinds.map((k) => {
         const hours = stats?.hours_since[k.kind]
         const count = showCounts ? stats?.counts[k.kind] : undefined
         const busy = busyKind === k.kind

@@ -59,6 +59,23 @@ describe('App routing', () => {
     expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
   })
 
+  it('sends a new family to setup before the home dashboard', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/family/preferences') {
+          return jsonResponse({
+            quick_actions: ['pee', 'sleep'],
+            onboarding_complete: false,
+          })
+        }
+        return undefined
+      },
+    })
+    renderApp('/')
+    expect(await screen.findByRole('heading', { name: 'Set up your family' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Demo Baby' })).toBeNull()
+  })
+
   it('keeps a pending account on the confirmation screen', async () => {
     stubFamilyApi({
       user: {

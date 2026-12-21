@@ -1,4 +1,22 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+from .care import CareEventKind
+
+
+class FamilyPreferencesOut(BaseModel):
+    quick_actions: list[CareEventKind]
+    onboarding_complete: bool
+
+
+class FamilyPreferencesPatch(BaseModel):
+    quick_actions: list[CareEventKind] | None = None
+    onboarding_complete: bool | None = None
+
+    @model_validator(mode="after")
+    def require_a_change(self) -> "FamilyPreferencesPatch":
+        if self.quick_actions is None and self.onboarding_complete is None:
+            raise ValueError("Provide quick_actions or onboarding_complete")
+        return self
 
 
 class FamilyArchiveImportOut(BaseModel):

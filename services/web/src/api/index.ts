@@ -40,6 +40,8 @@ export type {
   FamilyInvite,
   FamilyInviteCreated,
   FamilyMigrationImportResult,
+  FamilyPreferences,
+  FamilyPreferencesPatch,
 } from './family'
 export type { ApiToken, ApiTokenCreated, TokenRole } from './tokens'
 export type { Baby } from './babies'

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api, type Baby, type CareEvent, type CareEventImportResult, type CareStats } from '../../api'
 import { useRouteBaby } from '../../babies'
@@ -17,7 +17,7 @@ import { TummytimeTimerBanner } from '../../components/TummytimeTimerBanner'
 import type { StatsWindow } from '../../lib/careActivitySeries'
 import { BabyNameLabel } from '../../components/BabyNameLabel'
 import { displayBabyName } from '../../lib/babyName'
-import { type CareKind } from '../../lib/careKinds'
+import { careKindNeedsDetails, isCareKind, type CareKind } from '../../lib/careKinds'
 import {
   datetimeLocalToIso,
   formatAge,
@@ -28,6 +28,7 @@ import {
 import { Icon } from '../../components/Icon'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 import { useTransferProgress } from '../../hooks/useTransferProgress'
+import { useFamilyQuickActions } from '../../hooks/useFamilyQuickActions'
 import { useQuickLog } from '../../hooks/useQuickLog'
 import { useTummytimeTimer } from '../../hooks/useTummytimeTimer'
 import { CareCsvSection } from './CareCsvSection'
@@ -53,6 +54,11 @@ export function BabyLogPage() {
   const [customTime, setCustomTime] = useState('')
   const [useCustomTime, setUseCustomTime] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedDetail = searchParams.get('detail')
+  const detailKind = requestedDetail && isCareKind(requestedDetail) ? requestedDetail : undefined
+  const [detailsOpen, setDetailsOpen] = useState(Boolean(detailKind))
+  const quickKinds = useFamilyQuickActions()
 
   const load = useCallback(async () => {
     try {
@@ -76,6 +82,17 @@ export function BabyLogPage() {
 
   const tummyTimer = useTummytimeTimer(id, load)
   const { busyKind, log } = useQuickLog(id, load, tummyTimer.start)
+
+  useEffect(() => {
+    if (detailKind) setDetailsOpen(true)
+  }, [detailKind])
+
+  function openDetail(kind: CareKind) {
+    setDetailsOpen(true)
+    const next = new URLSearchParams(searchParams)
+    next.set('detail', kind)
+    setSearchParams(next, { replace: true })
+  }
 
   async function removeEvent(event: CareEvent) {
     const ok = await confirm({
@@ -208,17 +225,29 @@ export function BabyLogPage() {
             </div>
           </div>
         )}
-        <QuickLogButtons
-          stats={stats}
-          busyKind={busyKind}
-          showCounts={statsWindow === 'today'}
-          tummytimeElapsedSeconds={tummyTimer.timer ? tummyTimer.elapsedSeconds : null}
-          onLog={(kind) => {
-            const recordedAt =
-              useCustomTime && customTime ? datetimeLocalToIso(customTime) : undefined
-            void log(kind, recordedAt)
-          }}
-        />
+        {quickKinds.length === 0 ? (
+          <p className="quick-log-empty">
+            {t('quickActionsEmpty')}{' '}
+            <Link to="/settings#quick-actions">{t('quickActionsSettings')}</Link>
+          </p>
+        ) : (
+          <QuickLogButtons
+            stats={stats}
+            busyKind={busyKind}
+            kinds={quickKinds}
+            showCounts={statsWindow === 'today'}
+            tummytimeElapsedSeconds={tummyTimer.timer ? tummyTimer.elapsedSeconds : null}
+            onLog={(kind) => {
+              if (careKindNeedsDetails(kind)) {
+                openDetail(kind)
+                return
+              }
+              const recordedAt =
+                useCustomTime && customTime ? datetimeLocalToIso(customTime) : undefined
+              void log(kind, recordedAt)
+            }}
+          />
+        )}
         <Disclosure label={t('customTime')} icon="clock">
           <TextField
             label={t('recordedAt')}
@@ -235,10 +264,16 @@ export function BabyLogPage() {
             hint={t('customTimeHint')}
           />
         </Disclosure>
-        <Disclosure label={t('logDetails')} icon="plus">
+        <Disclosure
+          label={t('logDetails')}
+          icon="plus"
+          open={detailsOpen}
+          onOpenChange={setDetailsOpen}
+        >
           <CareDetailLog
             babyId={id}
             recordedAt={useCustomTime && customTime ? datetimeLocalToIso(customTime) : undefined}
+            initialKind={detailKind}
             onSaved={load}
           />
         </Disclosure>

@@ -8,6 +8,7 @@ import { QuickLogButtons } from '../../src/components/QuickLogButtons'
 import { AppProviders } from '../helpers/render'
 import { stubFamilyApi } from '../helpers/apiRouter'
 import { demoEvent, emptyStats } from '../helpers/fixtures'
+import { QUICK_LOG_KINDS } from '../../src/lib/careKinds'
 import { afterEach } from 'vitest'
 import { jsonResponse } from '../helpers/fetchMock'
 
@@ -25,6 +26,7 @@ describe('care widgets', () => {
           counts: { pee: 2 },
           hours_since: { pee: 1.5 },
         }}
+        kinds={QUICK_LOG_KINDS}
         onLog={onLog}
       />,
     )
@@ -33,7 +35,14 @@ describe('care widgets', () => {
   })
 
   it('disables tiles while a tummy timer runs', () => {
-    render(<QuickLogButtons tummytimeElapsedSeconds={12} onLog={vi.fn()} showCounts={false} />)
+    render(
+      <QuickLogButtons
+        kinds={QUICK_LOG_KINDS}
+        tummytimeElapsedSeconds={12}
+        onLog={vi.fn()}
+        showCounts={false}
+      />,
+    )
     expect(screen.getByRole('button', { name: /Tummy time/ })).toHaveProperty('disabled', true)
   })
 
