@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { isCareKind, type CareKind } from '../lib/careKinds'
+import { isQuickLogKind, type CareKind } from '../lib/careKinds'
 
 /** Survives React Strict Mode remount so we neither drop nor double-fire a shortcut. */
 let capturedShortcut: { kind: CareKind | null } | undefined
@@ -28,7 +28,7 @@ export function useQuickLogShortcut(
     url.searchParams.delete('quick')
     const search = url.search
     window.history.replaceState(window.history.state, '', `${url.pathname}${search}${url.hash}`)
-    capturedShortcut = { kind: isCareKind(raw) ? raw : null }
+    capturedShortcut = { kind: isQuickLogKind(raw) ? raw : null }
     navigate({ pathname: url.pathname, search }, { replace: true })
   }, [navigate])
 

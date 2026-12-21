@@ -57,3 +57,7 @@ export function careKindMeta(kind: string): CareKindMeta | undefined {
 export function isCareKind(value: string): value is CareKind {
   return CARE_KINDS.some((k) => k.kind === value)
 }
+
+export function isQuickLogKind(value: string): value is CareKind {
+  return QUICK_LOG_KINDS.some((k) => k.kind === value)
+}
