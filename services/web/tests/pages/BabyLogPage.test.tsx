@@ -10,6 +10,30 @@ afterEach(() => {
 })
 
 describe('BabyLogPage', () => {
+  it('lists every care kind in the detail form', async () => {
+    stubFamilyApi()
+    renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+    await screen.findByRole('heading', { name: 'Log' })
+    fireEvent.click(screen.getByRole('button', { name: /Log with details/ }))
+    const kind = await screen.findByLabelText('Kind')
+    expect(kind.querySelector('option[value="pee"]')).toBeTruthy()
+    expect(kind.querySelector('option[value="vaccine"]')).toBeTruthy()
+  })
+
+  it('opens the detail form for a quick action that needs details', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/family/preferences') {
+          return jsonResponse({ quick_actions: ['solids'] })
+        }
+        return undefined
+      },
+    })
+    renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+    fireEvent.click(await screen.findByRole('button', { name: /Solids/ }))
+    expect(await screen.findByLabelText('Kind')).toHaveProperty('value', 'solids')
+  })
+
   it('loads the log, quick-logs, and shows the diary', async () => {
     stubFamilyApi()
     renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)

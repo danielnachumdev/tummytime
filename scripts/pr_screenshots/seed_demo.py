@@ -639,6 +639,15 @@ def ensure_prefs_en_light(client: ApiClient) -> None:
     )
 
 
+def ensure_onboarding_complete(client: ApiClient) -> None:
+    """Demo families are established, so skip first-run setup."""
+    client.request(
+        "PATCH",
+        "/api/v1/family/preferences",
+        {"onboarding_complete": True},
+    )
+
+
 def main() -> None:
     if len(OWNER_PASSWORD) < 8 or len(INVITEE_PASSWORD) < 8:
         raise SystemExit("demo passwords must be at least 8 characters")
@@ -668,6 +677,7 @@ def main() -> None:
         },
     )
     ensure_prefs_en_light(client)
+    ensure_onboarding_complete(client)
 
     babies = ensure_babies(client)
     primary_id = babies.get("Demo Baby")

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api, type CareNudge, type CareStats, type Celebration, type Tip } from '../api'
 import { useAuth } from '../auth'
@@ -18,7 +19,9 @@ import { TummytimeTimerBanner } from '../components/TummytimeTimerBanner'
 import { BabyNameLabel } from '../components/BabyNameLabel'
 import { displayBabyName, hebrewBabyNameClass } from '../lib/babyName'
 import { celebrationTitle } from '../lib/celebrations'
+import { careKindNeedsDetails } from '../lib/careKinds'
 import { formatAge } from '../lib/format'
+import { useFamilyQuickActions } from '../hooks/useFamilyQuickActions'
 import { useQuickLog } from '../hooks/useQuickLog'
 import { useQuickLogShortcut } from '../hooks/useQuickLogShortcut'
 import { useTummytimeTimer } from '../hooks/useTummytimeTimer'
@@ -116,6 +119,8 @@ export function HomePage() {
     (row) => !dismissedCelebrations.has(`${row.baby_id}:${row.key}`),
   )
 
+  const navigate = useNavigate()
+  const quickKinds = useFamilyQuickActions()
   const tummyTimer = useTummytimeTimer(babyId, loadStats)
   const { busyKind, log } = useQuickLog(babyId, loadStats, tummyTimer.start)
   useQuickLogShortcut(babyId, !loading, log)
@@ -172,12 +177,26 @@ export function HomePage() {
             onStop={() => void tummyTimer.stop()}
           />
         )}
-        <QuickLogButtons
-          stats={stats}
-          busyKind={busyKind}
-          tummytimeElapsedSeconds={tummyTimer.timer ? tummyTimer.elapsedSeconds : null}
-          onLog={(kind) => void log(kind)}
-        />
+        {quickKinds.length === 0 ? (
+          <p className="quick-log-empty">
+            {t('quickActionsEmpty')}{' '}
+            <Link to="/settings#quick-actions">{t('quickActionsSettings')}</Link>
+          </p>
+        ) : (
+          <QuickLogButtons
+            stats={stats}
+            busyKind={busyKind}
+            kinds={quickKinds}
+            tummytimeElapsedSeconds={tummyTimer.timer ? tummyTimer.elapsedSeconds : null}
+            onLog={(kind) => {
+              if (careKindNeedsDetails(kind) && babyId) {
+                navigate(`/babies/${babyId}/log?detail=${kind}`)
+                return
+              }
+              void log(kind)
+            }}
+          />
+        )}
         <div className="home-pump">
           <List>
             <ListRow title={t('pumpTitle')} meta={t('pumpHint')} icon="drop" to="/pump" />

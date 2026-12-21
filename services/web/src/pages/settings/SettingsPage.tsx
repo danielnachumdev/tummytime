@@ -20,6 +20,7 @@ import { SettingsAppearanceSection } from './SettingsAppearanceSection'
 import { SettingsLupaPanel } from './SettingsLupaPanel'
 import { SettingsNudgesPanel, type NudgePrefKey } from './SettingsNudgesPanel'
 import { SettingsPushPanel } from './SettingsPushPanel'
+import { SettingsQuickActionsPanel } from './SettingsQuickActionsPanel'
 import { SettingsRemindersPanel } from './SettingsRemindersPanel'
 import { panelFromHash, type PanelId } from './settingsPanels'
 import './SettingsPage.css'
@@ -232,84 +233,97 @@ export function SettingsPage() {
         </nav>
       )}
 
-      <SettingsAppearanceSection
-        language={i18n.language}
-        theme={theme}
-        onLocale={setLocale}
-        onTheme={setTheme}
-      />
-
-      <div className="settings-panels">
-        <SettingsPushPanel
-          open={openPanel === 'push'}
-          onOpenChange={(open) => togglePanel('push', open)}
-          permission={permission}
-          busy={busy}
-          activityUpdatesEnabled={activityUpdatesEnabled}
-          onPush={onPush}
-          onActivityUpdates={setActivityUpdates}
+      <section className="settings-scope" aria-labelledby="settings-you">
+        <h2 id="settings-you">{t('settingsYou')}</h2>
+        <p>{t('settingsYouHint')}</p>
+        <SettingsAppearanceSection
+          language={i18n.language}
+          theme={theme}
+          onLocale={setLocale}
+          onTheme={setTheme}
         />
-        <SettingsNudgesPanel
-          open={openPanel === 'care-nudges'}
-          onOpenChange={(open) => togglePanel('care-nudges', open)}
-          busy={busy}
-          nudgesEnabled={nudgesEnabled}
-          nudgesInApp={nudgesInApp}
-          nudgesPush={nudgesPush}
-          nudgeFeedGap={nudgeFeedGap}
-          nudgeDiaperGap={nudgeDiaperGap}
-          nudgeMeasurementGap={nudgeMeasurementGap}
-          onPref={setNudgePref}
-        />
-        <SettingsRemindersPanel
-          open={openPanel === 'reminders'}
-          onOpenChange={(open) => togglePanel('reminders', open)}
-          rules={rules}
-          enabledReminders={enabledReminders}
-          busy={busy}
-          customTitle={customTitle}
-          customBody={customBody}
-          fireAt={fireAt}
-          onCustomTitle={setCustomTitle}
-          onCustomBody={setCustomBody}
-          onFireAt={setFireAt}
-          onUpdateRule={updateRule}
-          onDeleteRule={deleteRule}
-          onAddCustom={addCustom}
-        />
-        <SettingsLupaPanel
-          open={openPanel === 'lupa'}
-          onOpenChange={(open) => togglePanel('lupa', open)}
-          lupaOauthAvailable={lupaOauthAvailable}
-          lupaConnected={lupaConnected}
-          busy={busy}
-          run={(key, action) => void run(key, action)}
-          onDisconnected={() => setLupaConnected(false)}
-        />
-        {canInvite && (
-          <SettingsFamilyInvitesPanel
-            open={openPanel === 'family-invites'}
-            onOpenChange={(open) => togglePanel('family-invites', open)}
+        <div className="settings-panels">
+          <SettingsPushPanel
+            open={openPanel === 'push'}
+            onOpenChange={(open) => togglePanel('push', open)}
+            permission={permission}
+            busy={busy}
+            activityUpdatesEnabled={activityUpdatesEnabled}
+            onPush={onPush}
+            onActivityUpdates={setActivityUpdates}
           />
-        )}
-        <SettingsAccountPanel
-          open={openPanel === 'account'}
-          onOpenChange={(open) => togglePanel('account', open)}
-          user={user}
-          canAdmin={canAdmin}
-          canInvite={canInvite}
-        />
-        <SettingsFamilyArchiveSection
-          open={openPanel === 'family-archive'}
-          onOpenChange={(open) => togglePanel('family-archive', open)}
-        />
-        <SettingsFamilyMigrationSection
-          open={openPanel === 'family-migration'}
-          onOpenChange={(open) => togglePanel('family-migration', open)}
-        />
-      </div>
+          <SettingsNudgesPanel
+            open={openPanel === 'care-nudges'}
+            onOpenChange={(open) => togglePanel('care-nudges', open)}
+            busy={busy}
+            nudgesEnabled={nudgesEnabled}
+            nudgesInApp={nudgesInApp}
+            nudgesPush={nudgesPush}
+            nudgeFeedGap={nudgeFeedGap}
+            nudgeDiaperGap={nudgeDiaperGap}
+            nudgeMeasurementGap={nudgeMeasurementGap}
+            onPref={setNudgePref}
+          />
+          <SettingsLupaPanel
+            open={openPanel === 'lupa'}
+            onOpenChange={(open) => togglePanel('lupa', open)}
+            lupaOauthAvailable={lupaOauthAvailable}
+            lupaConnected={lupaConnected}
+            busy={busy}
+            run={(key, action) => void run(key, action)}
+            onDisconnected={() => setLupaConnected(false)}
+          />
+          <SettingsAccountPanel
+            open={openPanel === 'account'}
+            onOpenChange={(open) => togglePanel('account', open)}
+            user={user}
+            canAdmin={canAdmin}
+            canInvite={canInvite}
+          />
+        </div>
+      </section>
 
-      <SettingsDangerZone familyName={user?.family_name} />
+      <section className="settings-scope" aria-labelledby="settings-family">
+        <h2 id="settings-family">{t('settingsFamily')}</h2>
+        <p>{t('settingsFamilyHint')}</p>
+        <div className="settings-panels">
+          <SettingsQuickActionsPanel
+            open={openPanel === 'quick-actions'}
+            onOpenChange={(open) => togglePanel('quick-actions', open)}
+          />
+          <SettingsRemindersPanel
+            open={openPanel === 'reminders'}
+            onOpenChange={(open) => togglePanel('reminders', open)}
+            rules={rules}
+            enabledReminders={enabledReminders}
+            busy={busy}
+            customTitle={customTitle}
+            customBody={customBody}
+            fireAt={fireAt}
+            onCustomTitle={setCustomTitle}
+            onCustomBody={setCustomBody}
+            onFireAt={setFireAt}
+            onUpdateRule={updateRule}
+            onDeleteRule={deleteRule}
+            onAddCustom={addCustom}
+          />
+          {canInvite && (
+            <SettingsFamilyInvitesPanel
+              open={openPanel === 'family-invites'}
+              onOpenChange={(open) => togglePanel('family-invites', open)}
+            />
+          )}
+          <SettingsFamilyArchiveSection
+            open={openPanel === 'family-archive'}
+            onOpenChange={(open) => togglePanel('family-archive', open)}
+          />
+          <SettingsFamilyMigrationSection
+            open={openPanel === 'family-migration'}
+            onOpenChange={(open) => togglePanel('family-migration', open)}
+          />
+        </div>
+        <SettingsDangerZone familyName={user?.family_name} />
+      </section>
 
       <AppVersion info={appVersion} />
     </div>

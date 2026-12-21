@@ -15,13 +15,33 @@ from ...schemas import (
     FamilyInviteCreatedOut,
     FamilyInviteOut,
     FamilyMigrationImportOut,
+    FamilyPreferencesOut,
+    FamilyPreferencesPatch,
 )
 from ...services.family_archive.service import FamilyArchiveService
 from ...services.family_data_delete import FamilyDataDeleteService
 from ...services.family_invites import FamilyInvitesService
 from ...services.family_migration.service import FamilyMigrationService
+from ...services.family_preferences import FamilyPreferencesService
 
 router = APIRouter()
+
+
+@router.get("/family/preferences", response_model=FamilyPreferencesOut)
+def get_family_preferences(
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.FAMILY_READ)),
+    db: Session = Depends(get_db),
+) -> FamilyPreferencesOut:
+    return FamilyPreferencesService(db).get(ctx.family_id)
+
+
+@router.patch("/family/preferences", response_model=FamilyPreferencesOut)
+def patch_family_preferences(
+    body: FamilyPreferencesPatch,
+    ctx: AuthContext = Depends(AuthDeps.require_session_family),
+    db: Session = Depends(get_db),
+) -> FamilyPreferencesOut:
+    return FamilyPreferencesService(db).patch(ctx.family_id, body)
 
 
 @router.get("/family/archive", response_model=FamilyArchiveStatusOut)

@@ -62,6 +62,33 @@ export function stubFamilyApi(
     if (url === '/api/v1/auth/beta-requests' && method === 'POST') {
       return jsonResponse({ status: 'received' })
     }
+    if (url === '/api/v1/family/preferences' && method === 'GET') {
+      return jsonResponse({
+        quick_actions: [
+          'feed_left',
+          'feed_right',
+          'feed_bottle',
+          'pee',
+          'poop',
+          'sleep',
+          'wakeup',
+          'tummytime',
+        ],
+        onboarding_complete: true,
+      })
+    }
+    if (url === '/api/v1/family/preferences' && method === 'PATCH') {
+      const body = init?.body
+        ? (JSON.parse(String(init.body)) as {
+            quick_actions?: string[]
+            onboarding_complete?: boolean
+          })
+        : {}
+      return jsonResponse({
+        quick_actions: body.quick_actions ?? [],
+        onboarding_complete: body.onboarding_complete ?? true,
+      })
+    }
     if (url === '/api/v1/family/archive' && method === 'GET') {
       return jsonResponse({ has_records: babies.length > 0 })
     }

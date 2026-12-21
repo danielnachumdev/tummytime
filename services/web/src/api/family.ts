@@ -19,6 +19,16 @@ export type FamilyInviteCreated = FamilyInvite & {
   accept_path: string
 }
 
+export type FamilyPreferences = {
+  quick_actions: string[]
+  onboarding_complete: boolean
+}
+
+export type FamilyPreferencesPatch = {
+  quick_actions?: string[]
+  onboarding_complete?: boolean
+}
+
 export type FamilyArchiveStatus = {
   has_records: boolean
 }
@@ -42,6 +52,9 @@ export type FamilyMigrationImportResult = {
 }
 
 export const familyApi = {
+  familyPreferences: () => api.get<FamilyPreferences>('/family/preferences'),
+  patchFamilyPreferences: (body: FamilyPreferencesPatch) =>
+    api.patch<FamilyPreferences>('/family/preferences', body),
   listInvites: () => api.get<FamilyInvite[]>('/family/invites'),
   createInvite: (email: string | null) =>
     api.post<FamilyInviteCreated>('/family/invites', { email }),

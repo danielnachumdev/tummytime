@@ -15,6 +15,9 @@ describe('SettingsPage', () => {
     stubFamilyApi({ user: adminUser })
     renderPage('/settings#account', '/settings', <SettingsPage />)
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'You' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Family' })).toBeTruthy()
+    expect(screen.getByText('Everyone in the family shares these settings.')).toBeTruthy()
     expect(screen.getByText('Appearance')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Admin console' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'API tokens' })).toBeTruthy()
@@ -34,6 +37,21 @@ describe('SettingsPage', () => {
       expect(fetchMock.mock.calls.some(([url, init]) => String(url).includes('/auth/logout') && init?.method === 'POST')).toBe(
         true,
       ),
+    )
+  })
+
+  it('toggles a family quick action', async () => {
+    const fetchMock = stubFamilyApi()
+    renderPage('/settings#quick-actions', '/settings', <SettingsPage />)
+    expect(await screen.findByRole('switch', { name: 'Bath' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('switch', { name: 'Bath' }))
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) =>
+            String(url).includes('/family/preferences') && init?.method === 'PATCH',
+        ),
+      ).toBe(true),
     )
   })
 

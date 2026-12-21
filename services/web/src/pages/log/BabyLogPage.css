@@ -1,3 +1,8 @@
+.quick-log-empty {
+  margin: 0;
+  color: var(--muted);
+}
+
 /* ---------- Custom quick-log time ---------- */
 
 .custom-time-banner {

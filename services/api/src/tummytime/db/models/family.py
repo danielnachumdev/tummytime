@@ -43,11 +43,30 @@ class User(Base):
     user_roles: Mapped[list["UserRole"]] = relationship(back_populates="user")
 
 
+# Matches the quick-log tiles families already had before the setting existed.
+# A missing onboarding_complete key means the family already finished setup.
+DEFAULT_FAMILY_PREFERENCES_JSON = (
+    '{"quick_actions":["feed_left","feed_right","feed_bottle",'
+    '"pee","poop","sleep","wakeup","tummytime"]}'
+)
+# New families choose quick actions on first sign-in.
+NEW_FAMILY_PREFERENCES_JSON = (
+    '{"quick_actions":["feed_left","feed_right","feed_bottle",'
+    '"pee","poop","sleep","wakeup","tummytime"],"onboarding_complete":false}'
+)
+
+
 class Family(Base):
     __tablename__ = "families"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
+    preferences_json: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+        default=NEW_FAMILY_PREFERENCES_JSON,
+        server_default=DEFAULT_FAMILY_PREFERENCES_JSON,
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     memberships: Mapped[list["FamilyMembership"]] = relationship(back_populates="family")

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { CARE_KINDS, careKindMeta, isCareKind } from '../../src/lib/careKinds'
+import {
+  CARE_KINDS,
+  careKindMeta,
+  careKindNeedsDetails,
+  enabledQuickKinds,
+  isCareKind,
+} from '../../src/lib/careKinds'
 
 describe('care kinds', () => {
   it('lists the quick-log catalog with a shared tummy-time timer', () => {
@@ -28,5 +34,11 @@ describe('care kinds', () => {
     expect(isCareKind('pee')).toBe(true)
     expect(isCareKind('bath')).toBe(true)
     expect(isCareKind('unknown')).toBe(false)
+  })
+
+  it('keeps detail kinds on the form and filters quick tiles', () => {
+    expect(careKindNeedsDetails('solids')).toBe(true)
+    expect(careKindNeedsDetails('bath')).toBe(false)
+    expect(enabledQuickKinds(['bath', 'pee']).map((row) => row.kind)).toEqual(['pee', 'bath'])
   })
 })

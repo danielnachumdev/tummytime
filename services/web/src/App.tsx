@@ -2,7 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth'
 import { BabiesProvider } from './babies'
 import { needsEmailConfirm } from './lib/registration'
-import { AppLayout } from './components/AppLayout'
+import { FamilyOnboardingGate } from './components/FamilyOnboardingGate'
 import { LoadingState } from './components/Feedback'
 import { AuthPage } from './pages/AuthPage'
 import { ConfirmEmailPage } from './pages/ConfirmEmailPage'
@@ -37,7 +37,7 @@ function SignedInApp() {
   if (needsEmailConfirm(user)) return <Navigate to="/confirm-email" replace />
   return (
     <BabiesProvider key={user.id}>
-      <AppLayout />
+      <FamilyOnboardingGate />
     </BabiesProvider>
   )
 }
@@ -78,6 +78,7 @@ export default function App() {
         <Route path="/babies/:babyId/exercises" element={<BabyExercisesPage />} />
         <Route path="/music" element={<MusicPage />} />
         <Route path="/pump" element={<PumpPage />} />
+        <Route path="/onboarding" element={null} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/admin" element={<AdminAccessPage />} />
         <Route path="/tokens" element={<TokensPage />} />
