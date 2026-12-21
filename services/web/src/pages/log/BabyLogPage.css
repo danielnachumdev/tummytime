@@ -37,7 +37,17 @@
   white-space: nowrap;
 }
 
+.log-tools {
+  display: grid;
+  gap: 0.75rem;
+}
+
 /* ---------- Log activity visuals wrapper ---------- */
+
+.care-stats {
+  display: grid;
+  gap: 0.85rem;
+}
 
 .care-visuals {
   display: grid;
@@ -47,6 +57,11 @@
 }
 
 /* ---------- Care-event CSV backup ---------- */
+
+.csv-backup {
+  display: grid;
+  gap: 0.75rem;
+}
 
 .csv-notes {
   display: grid;

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import type { CareEventImportResult } from '../../api'
 import { Button } from '../../components/Button'
 import { Notice } from '../../components/Feedback'
-import { Section } from '../../components/Section'
 
 type Props = {
   csvBusy: 'export' | 'import' | null
@@ -23,7 +22,7 @@ export function CareCsvSection({
   const { t } = useTranslation()
 
   return (
-    <Section title={t('csvBackup')} icon="download" description={t('csvBackupHint')}>
+    <div className="csv-backup">
       <div className="csv-notes">
         <p className="csv-schema">{t('csvSchema')}</p>
         <p>{t('csvIdempotencyHint')}</p>
@@ -72,6 +71,6 @@ export function CareCsvSection({
           )}
         </div>
       )}
-    </Section>
+    </div>
   )
 }

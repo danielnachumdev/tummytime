@@ -4,12 +4,17 @@ import { api } from '../../api'
 import { useAuth } from '../../auth'
 import { useBabies } from '../../babies'
 import { Button } from '../../components/Button'
+import { Disclosure } from '../../components/Disclosure'
 import { errorMessage, Notice } from '../../components/Feedback'
-import { Section } from '../../components/Section'
 import { useToast } from '../../components/Toast'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 
-export function SettingsFamilyArchiveSection() {
+type Props = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+export function SettingsFamilyArchiveSection({ open, onOpenChange }: Props) {
   const { t } = useTranslation()
   const toast = useToast()
   const { refresh: refreshAuth } = useAuth()
@@ -58,12 +63,15 @@ export function SettingsFamilyArchiveSection() {
   }
 
   return (
-    <Section
+    <Disclosure
       id="family-archive"
-      title={t('familyArchiveTitle')}
+      label={t('familyArchiveTitle')}
       icon="download"
-      description={t('familyArchiveHint')}
+      meta={t('familyArchiveShort')}
+      open={open}
+      onOpenChange={onOpenChange}
     >
+      <p className="settings-panel-hint">{t('familyArchiveHint')}</p>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="settings-archive-actions">
         <Button
@@ -97,7 +105,7 @@ export function SettingsFamilyArchiveSection() {
         />
       </div>
       {confirmDialog}
-    </Section>
+    </Disclosure>
   )
 }
 

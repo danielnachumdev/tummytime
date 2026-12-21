@@ -4,12 +4,17 @@ import { api } from '../../api'
 import { useAuth } from '../../auth'
 import { useBabies } from '../../babies'
 import { Button } from '../../components/Button'
+import { Disclosure } from '../../components/Disclosure'
 import { errorMessage, Notice } from '../../components/Feedback'
-import { Section } from '../../components/Section'
 import { useToast } from '../../components/Toast'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 
-export function SettingsFamilyMigrationSection() {
+type Props = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+export function SettingsFamilyMigrationSection({ open, onOpenChange }: Props) {
   const { t } = useTranslation()
   const toast = useToast()
   const { refresh: refreshAuth } = useAuth()
@@ -58,12 +63,15 @@ export function SettingsFamilyMigrationSection() {
   }
 
   return (
-    <Section
+    <Disclosure
       id="family-migration"
-      title={t('familyMigrationTitle')}
+      label={t('familyMigrationTitle')}
       icon="upload"
-      description={t('familyMigrationHint')}
+      meta={t('familyMigrationShort')}
+      open={open}
+      onOpenChange={onOpenChange}
     >
+      <p className="settings-panel-hint">{t('familyMigrationHint')}</p>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="settings-archive-actions">
         <Button
@@ -97,7 +105,7 @@ export function SettingsFamilyMigrationSection() {
         />
       </div>
       {confirmDialog}
-    </Section>
+    </Disclosure>
   )
 }
 

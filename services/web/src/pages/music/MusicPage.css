@@ -1,5 +1,10 @@
 /* ---------- Music ---------- */
 
+.add-track {
+  display: grid;
+  gap: 0.85rem;
+}
+
 .now-playing {
   display: none;
 }

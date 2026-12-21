@@ -299,11 +299,15 @@ export function SettingsPage() {
           canAdmin={canAdmin}
           canInvite={canInvite}
         />
+        <SettingsFamilyArchiveSection
+          open={openPanel === 'family-archive'}
+          onOpenChange={(open) => togglePanel('family-archive', open)}
+        />
+        <SettingsFamilyMigrationSection
+          open={openPanel === 'family-migration'}
+          onOpenChange={(open) => togglePanel('family-migration', open)}
+        />
       </div>
-
-      <SettingsFamilyArchiveSection />
-
-      <SettingsFamilyMigrationSection />
 
       <SettingsDangerZone familyName={user?.family_name} />
 

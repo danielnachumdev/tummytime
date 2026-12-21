@@ -3,7 +3,9 @@ import type { Baby } from '../../api'
 import { BabyAvatar } from '../../components/BabyAvatar'
 import { BabyAvatarField } from '../../components/BabyAvatarField'
 import { Button, ButtonLink } from '../../components/Button'
+import { Disclosure } from '../../components/Disclosure'
 import { EditBabyNamesForm } from '../../components/EditBabyNamesForm'
+import { List, ListRow } from '../../components/List'
 import { PageHeader } from '../../components/PageHeader'
 import { displayBabyName, hebrewBabyNameClass } from '../../lib/babyName'
 import { formatAge, formatDate } from '../../lib/format'
@@ -99,22 +101,20 @@ export function BabyDetailHeader({
         <ButtonLink to={`/babies/${id}/album`} variant="secondary" size="sm" icon="book">
           {t('destAlbum')}
         </ButtonLink>
-        <ButtonLink to={`/babies/${id}/firsts`} variant="secondary" size="sm" icon="star">
-          {t('destFirsts')}
-        </ButtonLink>
-        <ButtonLink to={`/babies/${id}/growth-story`} variant="secondary" size="sm" icon="sprout">
-          {t('destGrowthStory')}
-        </ButtonLink>
-        <ButtonLink to={`/babies/${id}/wrapped`} variant="secondary" size="sm" icon="star">
-          {t('destWrapped')}
-        </ButtonLink>
         <ButtonLink to={`/babies/${id}/routine`} variant="secondary" size="sm" icon="calendar">
           {t('destRoutine')}
         </ButtonLink>
-        <ButtonLink to={`/babies/${id}/exercises`} variant="secondary" size="sm" icon="baby">
-          {t('destExercises')}
-        </ButtonLink>
       </nav>
+
+      <Disclosure label={t('babyMorePages')} icon="star" meta={t('babyMorePagesHint')}>
+        <List label={t('babyMorePages')}>
+          <ListRow title={t('destFirsts')} icon="star" to={`/babies/${id}/firsts`} />
+          <ListRow title={t('destGrowthStory')} icon="sprout" to={`/babies/${id}/growth-story`} />
+          <ListRow title={t('destWrapped')} icon="star" to={`/babies/${id}/wrapped`} />
+          <ListRow title={t('destExercises')} icon="baby" to={`/babies/${id}/exercises`} />
+          <ListRow title={t('openWeekSheet')} icon="calendar" to={`/babies/${id}/week`} />
+        </List>
+      </Disclosure>
     </>
   )
 }

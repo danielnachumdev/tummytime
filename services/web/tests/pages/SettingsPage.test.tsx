@@ -98,7 +98,7 @@ describe('SettingsPage', () => {
       revokeObjectURL: vi.fn(),
     })
     renderPage('/settings', '/settings', <SettingsPage />)
-    expect(await screen.findByRole('heading', { name: 'Family data' })).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: /Family data/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Download zip' }))
     await waitFor(() =>
       expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/family/archive/export'))).toBe(true),
@@ -133,7 +133,7 @@ describe('SettingsPage', () => {
       revokeObjectURL: vi.fn(),
     })
     renderPage('/settings', '/settings', <SettingsPage />)
-    expect(await screen.findByRole('heading', { name: 'Migrate from another app' })).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: /Migrate from another app/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Download template' }))
     await waitFor(() =>
       expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/family/migration/template'))).toBe(

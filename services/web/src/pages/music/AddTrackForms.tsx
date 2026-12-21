@@ -2,7 +2,6 @@ import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/Button'
 import { TextField } from '../../components/Field'
-import { Section } from '../../components/Section'
 import { SegmentedControl } from '../../components/SegmentedControl'
 
 export type AddMode = 'link' | 'upload'
@@ -37,22 +36,16 @@ export function AddTrackForms({
   const { t } = useTranslation()
 
   return (
-    <Section
-      title={t('addTrack')}
-      icon="plus"
-      variant="raised"
-      action={
-        <SegmentedControl<AddMode>
-          label={t('addTrack')}
-          value={mode}
-          onChange={onMode}
-          options={[
-            { value: 'link', label: t('linkTab'), icon: 'link' },
-            { value: 'upload', label: t('uploadTab'), icon: 'upload' },
-          ]}
-        />
-      }
-    >
+    <div className="add-track">
+      <SegmentedControl<AddMode>
+        label={t('addTrack')}
+        value={mode}
+        onChange={onMode}
+        options={[
+          { value: 'link', label: t('linkTab'), icon: 'link' },
+          { value: 'upload', label: t('uploadTab'), icon: 'upload' },
+        ]}
+      />
       {mode === 'link' ? (
         <form className="form" onSubmit={onAddExternal}>
           <TextField label={t('title')} value={title} onChange={(e) => onTitle(e.target.value)} required />
@@ -84,6 +77,6 @@ export function AddTrackForms({
           </Button>
         </form>
       )}
-    </Section>
+    </div>
   )
 }

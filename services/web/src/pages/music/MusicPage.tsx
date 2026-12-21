@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { api, type Track } from '../../api'
 import { Badge } from '../../components/Badge'
 import { Button } from '../../components/Button'
+import { Disclosure } from '../../components/Disclosure'
 import { EmptyState, errorMessage, Notice } from '../../components/Feedback'
 import { List, ListRow } from '../../components/List'
 import { PageHeader } from '../../components/PageHeader'
@@ -262,19 +263,21 @@ export function MusicPage() {
         )}
       </Section>
 
-      <AddTrackForms
-        mode={mode}
-        title={title}
-        url={url}
-        uploadTitle={uploadTitle}
-        busy={busy}
-        onMode={setMode}
-        onTitle={setTitle}
-        onUrl={setUrl}
-        onUploadTitle={setUploadTitle}
-        onAddExternal={(e) => void addExternal(e)}
-        onUpload={(e) => void onUpload(e)}
-      />
+      <Disclosure label={t('addTrack')} icon="plus">
+        <AddTrackForms
+          mode={mode}
+          title={title}
+          url={url}
+          uploadTitle={uploadTitle}
+          busy={busy}
+          onMode={setMode}
+          onTitle={setTitle}
+          onUrl={setUrl}
+          onUploadTitle={setUploadTitle}
+          onAddExternal={(e) => void addExternal(e)}
+          onUpload={(e) => void onUpload(e)}
+        />
+      </Disclosure>
     </>
   )
 }

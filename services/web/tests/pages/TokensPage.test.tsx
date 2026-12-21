@@ -16,8 +16,9 @@ describe('TokensPage', () => {
     renderPage('/tokens', '/tokens', <TokensPage />)
     expect(await screen.findByRole('heading', { name: 'API tokens' })).toBeTruthy()
     expect(await screen.findByText('Demo agent')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Create token/ }))
     fireEvent.change(screen.getByLabelText('Token name'), { target: { value: 'Night agent' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Create token' }))
+    fireEvent.click(screen.getAllByRole('button', { name: /Create token/ }).at(-1)!)
     expect(await screen.findByDisplayValue('tt_demo_secret')).toBeTruthy()
   })
 

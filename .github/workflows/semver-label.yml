@@ -1,0 +1,21 @@
+name: Semver label
+
+on:
+  pull_request:
+    branches: [main]
+    types: [labeled, unlabeled]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  semver:
+    name: Semver
+    uses: danielnachumdev/actions/.github/workflows/semver-ci.yml@latest
+    with:
+      standards-ref: latest

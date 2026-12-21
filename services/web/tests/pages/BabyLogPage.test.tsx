@@ -15,6 +15,7 @@ describe('BabyLogPage', () => {
     renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
     expect(await screen.findByRole('heading', { name: 'Log' })).toBeTruthy()
     expect(screen.getByText('Demo Baby')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Print week' })).toBeTruthy()
     expect(await screen.findByText(/by Parent One/)).toBeTruthy()
     expect(screen.getByRole('list', { name: 'Today' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Poop/ }))
@@ -48,7 +49,9 @@ describe('BabyLogPage', () => {
     stubFamilyApi()
     renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
     await screen.findByRole('heading', { name: 'Log' })
+    fireEvent.click(screen.getByRole('button', { name: /Stats/ }))
     fireEvent.click(screen.getByRole('radio', { name: /7/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Backup & import/ }))
     expect(screen.getByRole('button', { name: 'Export CSV' })).toBeTruthy()
   })
 

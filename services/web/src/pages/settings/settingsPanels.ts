@@ -1,4 +1,12 @@
-export type PanelId = 'push' | 'care-nudges' | 'reminders' | 'lupa' | 'family-invites' | 'account'
+export type PanelId =
+  | 'push'
+  | 'care-nudges'
+  | 'reminders'
+  | 'lupa'
+  | 'family-invites'
+  | 'account'
+  | 'family-archive'
+  | 'family-migration'
 
 export const PANEL_IDS: PanelId[] = [
   'push',
@@ -7,6 +15,8 @@ export const PANEL_IDS: PanelId[] = [
   'lupa',
   'family-invites',
   'account',
+  'family-archive',
+  'family-migration',
 ]
 
 export function panelFromHash(hash: string): PanelId | null {

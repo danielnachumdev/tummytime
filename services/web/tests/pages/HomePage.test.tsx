@@ -41,6 +41,8 @@ describe('HomePage', () => {
     })
     renderPage('/', '/', <HomePage />)
     expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Full log' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Pumping/ })).toBeTruthy()
     expect(await screen.findByText('Demo tummy tip')).toBeTruthy()
     expect(await screen.findByText('Demo feed gap')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))

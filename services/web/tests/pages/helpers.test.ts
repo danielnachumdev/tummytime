@@ -53,6 +53,8 @@ describe('settings helpers', () => {
   it('maps hashes onto settings panels', () => {
     expect(panelFromHash('#push')).toBe('push')
     expect(panelFromHash('#family-invites')).toBe('family-invites')
+    expect(panelFromHash('#family-archive')).toBe('family-archive')
+    expect(panelFromHash('#family-migration')).toBe('family-migration')
     expect(panelFromHash('#access')).toBe('account')
     expect(panelFromHash('#nope')).toBeNull()
     expect(REMINDER_META.feed_gap.titleKey).toBe('reminderFeedGap')
