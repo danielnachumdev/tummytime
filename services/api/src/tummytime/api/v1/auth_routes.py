@@ -9,6 +9,7 @@ from ...schemas import (
     BetaAccessRequestCreate,
     BetaAccessRequestReceivedOut,
     CareNudgesOut,
+    EmailConfirmBody,
     InvitePreviewOut,
     LoginBody,
     LoginStrategiesOut,
@@ -19,6 +20,7 @@ from ...schemas import (
 )
 from ...services.auth import AuthService
 from ...services.beta_access import BetaAccessService
+from ...services.email_confirmation import EmailConfirmationService
 
 router = APIRouter()
 
@@ -59,6 +61,24 @@ def logout(response: Response, db: Session = Depends(get_db)) -> dict[str, str]:
 def me(request: Request, db: Session = Depends(get_db)):
     principal = AuthDeps.resolve_principal(request, db)
     return AuthService(db).me(principal)
+
+
+@router.post("/auth/email/confirm", response_model=UserOut)
+def confirm_email(
+    body: EmailConfirmBody,
+    user: User = Depends(AuthDeps.signed_in_user),
+    db: Session = Depends(get_db),
+) -> UserOut:
+    confirmed = EmailConfirmationService(db).confirm(user, body.code)
+    return AuthService(db).user_out(confirmed)
+
+
+@router.post("/auth/email/resend")
+def resend_email(
+    user: User = Depends(AuthDeps.signed_in_user),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    return EmailConfirmationService(db).resend(user)
 
 
 @router.patch("/me/preferences", response_model=UserOut)

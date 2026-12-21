@@ -61,6 +61,7 @@ export function renderPage(
           <Route path="/" element={<p>Home stub</p>} />
           <Route path="/login" element={<p>Login stub</p>} />
           <Route path="/settings" element={<p>Settings stub</p>} />
+          <Route path="/confirm-email" element={<p>Confirm email stub</p>} />
         </Routes>
       </AuthReady>
     </SessionProviders>,

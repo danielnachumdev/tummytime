@@ -29,6 +29,7 @@
 #   exercises      /babies/<id>/exercises (age-matched exercise infographics; needs seed id)
 #   music          /music
 #   settings       /settings              (includes care-nudge toggles, Lupa connect)
+#   confirm-email  /confirm-email         (pending account confirmation screen)
 #   tokens         /tokens                (API tokens)
 #   admin          /admin                 (app admin console; seed owner is admin)
 #
@@ -103,6 +104,7 @@ Built-in --shots catalog (pick only surfaces this PR changes):
   exercises       /babies/${id_path}/exercises
   music           /music
   settings        /settings
+  confirm-email   /confirm-email
   tokens          /tokens
   admin           /admin
 
@@ -114,7 +116,7 @@ EOF
 }
 
 builtin_shot_names() {
-  echo "login register request privacy landing home babies log growth baby-detail baby-names week album firsts growth-story wrapped routine exercises music settings tokens admin"
+  echo "login register request privacy landing home babies log growth baby-detail baby-names week album firsts growth-story wrapped routine exercises music settings confirm-email tokens admin"
 }
 
 is_baby_scoped() {
@@ -228,6 +230,7 @@ declare -A BUILTIN_PATHS=(
   [babies]=/
   [music]=/music
   [settings]=/settings
+  [confirm-email]=/confirm-email
   [tokens]=/tokens
   [admin]=/admin
 )

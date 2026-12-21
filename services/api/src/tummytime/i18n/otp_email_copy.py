@@ -15,7 +15,13 @@ class OtpEmailCopy:
         )
 
     @staticmethod
-    def intro(locale: str) -> str:
+    def intro(locale: str, purpose: str = "email_confirm") -> str:
+        if purpose == "family_delete":
+            return UserLocale.pick(
+                locale,
+                en="Use this code to confirm deleting your family's data.",
+                he="השתמשו בקוד הזה כדי לאשר את מחיקת נתוני המשפחה.",
+            )
         return UserLocale.pick(
             locale,
             en="Use this code to confirm your email.",

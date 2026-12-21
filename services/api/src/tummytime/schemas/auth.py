@@ -60,6 +60,7 @@ class UserOut(BaseModel):
     family_id: int | None
     family_name: str | None
     role: str | None
+    registration_status: str = "completed"
     preferences: UserPreferences
     permissions: list[str] = []
     is_app_admin: bool = False
@@ -75,6 +76,10 @@ class PreferencesPatch(BaseModel):
     nudge_feed_gap: bool | None = None
     nudge_diaper_gap: bool | None = None
     nudge_measurement_gap: bool | None = None
+
+
+class EmailConfirmBody(BaseModel):
+    code: str = Field(min_length=6, max_length=6)
 
 
 class InvitePreviewOut(BaseModel):

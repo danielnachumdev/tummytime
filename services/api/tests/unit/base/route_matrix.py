@@ -89,6 +89,8 @@ ROUTE_MATRIX: tuple[RouteSpec, ...] = (
     RouteSpec("POST", "/api/v1/admin/users/{user_id}/move", "required", "app:admin", True, False),
     RouteSpec("PATCH", "/api/v1/admin/users/{user_id}/role", "required", "app:admin", True, False),
     RouteSpec("POST", "/api/v1/auth/accept-invite", "public", "-", True, False),
+    RouteSpec("POST", "/api/v1/auth/email/confirm", "required", "authenticated", True, False),
+    RouteSpec("POST", "/api/v1/auth/email/resend", "required", "authenticated", True, False),
     RouteSpec("GET", "/api/v1/auth/invites/{token}", "public", "-", False, False),
     RouteSpec("GET", "/api/v1/auth/login-strategies", "public", "-", False, False),
     RouteSpec("POST", "/api/v1/auth/login", "public", "-", True, False),
@@ -98,6 +100,7 @@ ROUTE_MATRIX: tuple[RouteSpec, ...] = (
     RouteSpec("GET", "/api/v1/auth/registration-open", "public", "-", False, False),
     RouteSpec("POST", "/api/v1/auth/beta-requests", "public", "-", True, False),
     RouteSpec("DELETE", "/api/v1/family", "required", "authenticated", True, False),
+    RouteSpec("POST", "/api/v1/family/delete-code", "required", "authenticated", True, False),
     RouteSpec("GET", "/api/v1/family/invites", "required", "family:invite", False, False),
     RouteSpec("POST", "/api/v1/family/invites", "required", "family:invite", True, False),
     RouteSpec(

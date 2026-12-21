@@ -24,8 +24,15 @@ class _RecordingOtpProvider(OtpProvider):
     def __init__(self) -> None:
         self.sent: list[tuple[str, str, str]] = []
 
-    def send(self, *, to: str, code: str, locale: str = "en") -> None:
-        self.sent.append((to, code, locale))
+    def send(
+        self,
+        *,
+        to: str,
+        code: str,
+        locale: str = "en",
+        purpose: str = "email_confirm",
+    ) -> None:
+        self.sent.append((to, code, locale, purpose))
 
 
 class TestOtpCodes:
@@ -48,7 +55,7 @@ class TestOtpProviderContract:
     def test_strategy_honors_send_contract(self) -> None:
         provider = _RecordingOtpProvider()
         provider.send(to="parent@example.com", code="482913", locale="en")
-        assert provider.sent == [("parent@example.com", "482913", "en")]
+        assert provider.sent == [("parent@example.com", "482913", "en", "email_confirm")]
 
 
 class TestOtpProviderFactory:
@@ -75,6 +82,16 @@ class TestOtpEmailRenderer:
         assert "confirm your email" in message.html
         assert 'dir="ltr"' in message.html
         assert "#2b6a58" in message.html
+
+    def test_family_delete_purpose_changes_the_intro(self) -> None:
+        message = OtpEmailRenderer().render(
+            to_email="parent@example.com",
+            code="482913",
+            locale="en",
+            purpose="family_delete",
+        )
+        assert "deleting your family's data" in message.text
+        assert "confirm your email" not in message.text
 
     def test_hebrew_html_is_rtl(self) -> None:
         message = OtpEmailRenderer().render(

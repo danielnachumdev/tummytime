@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api, PASSWORD_LOGIN_STRATEGY } from '../api'
 import { useAuth } from '../auth'
+import { afterAuthPath } from '../lib/registration'
 import { AuthShell } from '../components/AuthShell'
 import { Button } from '../components/Button'
 import { TextField } from '../components/Field'
@@ -64,7 +65,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             family_name: familyName,
           })
       setUser(user)
-      navigate('/')
+      navigate(afterAuthPath(user))
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     } finally {

@@ -9,6 +9,7 @@ const demoUser = {
   family_id: 1,
   family_name: 'Demo Family',
   role: 'parent',
+  registration_status: 'completed',
   preferences: {},
   permissions: [],
   is_app_admin: false,

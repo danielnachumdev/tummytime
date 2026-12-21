@@ -7,6 +7,7 @@ export type User = {
   family_id: number | null
   family_name: string | null
   role: string | null
+  registration_status: 'pending' | 'completed'
   preferences: Record<string, string | boolean | number | null>
   permissions: string[]
   is_app_admin: boolean
@@ -48,6 +49,8 @@ export const authApi = {
       credentials: body,
     }),
   logout: () => api.post<{ status: string }>('/auth/logout'),
+  confirmEmail: (code: string) => api.post<User>('/auth/email/confirm', { code }),
+  resendEmailCode: () => api.post<{ status: string }>('/auth/email/resend'),
   acceptInvite: (body: {
     token: string
     email: string

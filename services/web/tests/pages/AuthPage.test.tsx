@@ -26,6 +26,23 @@ describe('AuthPage', () => {
     expect(await screen.findByText('Home stub')).toBeTruthy()
   })
 
+  it('returns a pending sign-in to the confirmation screen', async () => {
+    stubFamilyApi({
+      override: (url, init) => {
+        if (url === '/api/v1/auth/login' && init?.method === 'POST') {
+          return jsonResponse({ ...demoUser, registration_status: 'pending' })
+        }
+        return undefined
+      },
+    })
+    renderPage('/login', '/login', <AuthPage mode="login" />, { withBabies: false })
+    await screen.findByRole('heading', { name: 'Welcome back' })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'parent@example.com' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    expect(await screen.findByText('Confirm email stub')).toBeTruthy()
+  })
+
   it('shows an error when login fails', async () => {
     stubFamilyApi({
       override: (url) => {
@@ -56,6 +73,25 @@ describe('AuthPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create family' }))
     expect(await screen.findByText('Home stub')).toBeTruthy()
     unmount()
+
+    stubFamilyApi({
+      override: (url, init) => {
+        if (url === '/api/v1/auth/register' && init?.method === 'POST') {
+          return jsonResponse({ ...demoUser, registration_status: 'pending' })
+        }
+        return undefined
+      },
+    })
+    const pending = renderPage('/register', '/register', <AuthPage mode="register" />, {
+      withBabies: false,
+    })
+    fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Parent One' } })
+    fireEvent.change(screen.getByLabelText('Family name'), { target: { value: 'Demo Family' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'parent@example.com' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create family' }))
+    expect(await screen.findByText('Confirm email stub')).toBeTruthy()
+    pending.unmount()
 
     stubFamilyApi({
       override: (url) => {

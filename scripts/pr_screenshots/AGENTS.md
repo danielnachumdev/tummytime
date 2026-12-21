@@ -74,6 +74,7 @@ scripts/pr_screenshots/screenshots.sh --list-shots
 | `exercises` | `/babies/<id>/exercises` | Age-matched exercise infographics |
 | `music` | `/music` | |
 | `settings` | `/settings` | Care-nudge toggles, theme, Lupa connect, links to tokens/admin |
+| `confirm-email` | `/confirm-email` | Pending account email confirmation; signed-in pending user |
 | `tokens` | `/tokens` | API tokens |
 | `admin` | `/admin` | App admin console (seed owner is first user → admin) |
 
