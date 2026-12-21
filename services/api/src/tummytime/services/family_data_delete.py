@@ -7,10 +7,11 @@ from ..db.models import Family, User
 from ..gateways.auth import AuthGateway
 from ..gateways.family_account import FamilyAccountGateway
 from ..gateways.family_purge import FamilyPurgeGateway
-from ..schemas import FamilyDataDeleteBody
+from ..schemas import FamilyDataDeleteBody, FamilyDeleteCodeBody, FamilyDeleteCodeOut
 from .admin.account_access import AccountAccess
 from .admin.family_purge import FamilyPurge
 from .auth import AuthService
+from .otp import FAMILY_DELETE, OtpChallengeService
 
 
 class FamilyDataDeleteService:
@@ -22,16 +23,32 @@ class FamilyDataDeleteService:
         self._purge_rows = FamilyPurgeGateway(db)
         self._accounts = FamilyAccountGateway(db)
         self._access = AccountAccess(db)
+        self._challenges = OtpChallengeService(db)
+
+    def request_code(self, ctx: AuthContext, body: FamilyDeleteCodeBody) -> FamilyDeleteCodeOut:
+        family = self._require_family(ctx.family_id)
+        self._require_confirm(family, body.confirm_name)
+        required = self._challenges.issue(ctx.user, FAMILY_DELETE)
+        self._db.commit()
+        return FamilyDeleteCodeOut(required=required)
 
     def delete(self, ctx: AuthContext, body: FamilyDataDeleteBody, response: Response) -> None:
         family = self._require_family(ctx.family_id)
         self._require_confirm(family, body.confirm_name)
+        self._require_code(ctx.user, body.code)
         member_ids = self._purge_rows.member_ids(family.id)
         preserve = self._preserved_admin_ids(member_ids)
         FamilyPurge(self._db).purge(family, disable_members=False)
         self._retire_members(member_ids, preserve)
         self._accounts.commit()
         AuthService.clear_session(response)
+
+    def _require_code(self, user: User, code: str | None) -> None:
+        if not self._challenges.configured():
+            return
+        if not code:
+            raise HTTPException(status_code=400, detail="Enter the code we sent to your email")
+        self._challenges.verify(user, FAMILY_DELETE, code)
 
     def _require_family(self, family_id: int) -> Family:
         family = self._auth.get_family(family_id)

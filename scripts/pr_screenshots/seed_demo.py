@@ -649,6 +649,13 @@ def main() -> None:
 
     client = ApiClient(API)
     owner = ensure_owner(client)
+    me = client.request("GET", "/api/v1/auth/me")
+    if me.get("registration_status") == "pending":
+        raise SystemExit(
+            "demo owner is waiting for email confirmation, so signed-in pages "
+            "will not open. Start the screenshot API with RESEND_API_KEY empty "
+            "(scripts/pr_screenshots/demo.sh up does this)."
+        )
     invitee = ensure_invitee(client)
 
     # Re-establish owner session after invitee registration.
@@ -688,6 +695,7 @@ def main() -> None:
         "primary_baby_id": primary_id,
         "milestone_id": milestone_id,
         "track_id": track_id,
+        "db_path": os.environ.get("TUMMYTIME_DEMO_DB", ""),
         "note": "Fabricated demo data only — not for production. No real PII.",
     }
     STATE_PATH.parent.mkdir(parents=True, exist_ok=True)

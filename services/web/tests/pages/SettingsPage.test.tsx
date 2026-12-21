@@ -165,6 +165,42 @@ describe('SettingsPage', () => {
     ).toBe(true)
   })
 
+  it('asks for the emailed code before deleting when email is configured', async () => {
+    const fetchMock = stubFamilyApi({
+      user: demoUser,
+      override: (url, init) => {
+        if (url === '/api/v1/family/delete-code' && (init?.method ?? 'GET') === 'POST') {
+          return jsonResponse({ required: true })
+        }
+        if (url === '/api/v1/family' && (init?.method ?? 'GET') === 'DELETE') {
+          return new Response(null, { status: 204 })
+        }
+        return undefined
+      },
+    })
+    renderPage('/settings', '/settings', <SettingsPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete family data' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('Type “Demo Family” to confirm'), {
+      target: { value: 'Demo Family' },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete now' }))
+    expect(await within(dialog).findByLabelText('Code from email')).toBeTruthy()
+    expect(
+      fetchMock.mock.calls.some(([url, init]) => String(url).includes('/api/v1/family') && init?.method === 'DELETE'),
+    ).toBe(false)
+    fireEvent.change(within(dialog).getByLabelText('Code from email'), { target: { value: '482913' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete now' }))
+    expect(await screen.findByText('Login stub')).toBeTruthy()
+    const deleteCall = fetchMock.mock.calls.find(
+      ([url, init]) => String(url).includes('/api/v1/family') && init?.method === 'DELETE',
+    )
+    expect(JSON.parse(String(deleteCall?.[1]?.body))).toEqual({
+      confirm_name: 'Demo Family',
+      code: '482913',
+    })
+  })
+
   it('shows a load error', async () => {
     stubFamilyApi({
       override: (url) => {

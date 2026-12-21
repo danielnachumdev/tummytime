@@ -8,6 +8,8 @@ from ...schemas import (
     FamilyArchiveImportOut,
     FamilyArchiveStatusOut,
     FamilyDataDeleteBody,
+    FamilyDeleteCodeBody,
+    FamilyDeleteCodeOut,
     FamilyInviteCreate,
     FamilyInviteCreatedOut,
     FamilyInviteOut,
@@ -43,6 +45,15 @@ async def import_family_archive(
     confirm_replace: bool = Form(False),
 ) -> FamilyArchiveImportOut:
     return await FamilyArchiveService(db).import_archive(ctx, file, confirm_replace=confirm_replace)
+
+
+@router.post("/family/delete-code", response_model=FamilyDeleteCodeOut)
+def request_family_delete_code(
+    body: FamilyDeleteCodeBody,
+    ctx: AuthContext = Depends(AuthDeps.require_session_family),
+    db: Session = Depends(get_db),
+) -> FamilyDeleteCodeOut:
+    return FamilyDataDeleteService(db).request_code(ctx, body)
 
 
 @router.delete("/family", status_code=status.HTTP_204_NO_CONTENT)

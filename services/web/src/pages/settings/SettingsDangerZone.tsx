@@ -20,6 +20,8 @@ export function SettingsDangerZone({ familyName }: Props) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [typed, setTyped] = useState('')
+  const [code, setCode] = useState('')
+  const [needsCode, setNeedsCode] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const titleId = useId()
@@ -30,7 +32,15 @@ export function SettingsDangerZone({ familyName }: Props) {
     if (busy) return
     setOpen(false)
     setTyped('')
+    setCode('')
+    setNeedsCode(false)
     setError('')
+  }
+
+  async function finishDelete(confirmName: string, deleteCode?: string) {
+    await api.deleteFamilyData(confirmName, deleteCode)
+    setUser(null)
+    navigate('/login', { replace: true })
   }
 
   async function submit(e: FormEvent) {
@@ -39,11 +49,32 @@ export function SettingsDangerZone({ familyName }: Props) {
     setBusy(true)
     setError('')
     try {
-      await api.deleteFamilyData(typed.trim())
-      setUser(null)
-      navigate('/login', { replace: true })
+      if (!needsCode) {
+        const issued = await api.requestFamilyDeleteCode(typed.trim())
+        if (issued.required) {
+          setNeedsCode(true)
+          setBusy(false)
+          return
+        }
+        await finishDelete(typed.trim())
+        return
+      }
+      await finishDelete(typed.trim(), code.trim())
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
+      setBusy(false)
+    }
+  }
+
+  async function resend() {
+    if (!matches) return
+    setBusy(true)
+    setError('')
+    try {
+      await api.requestFamilyDeleteCode(typed.trim())
+    } catch (err) {
+      setError(errorMessage(err, t('genericError')))
+    } finally {
       setBusy(false)
     }
   }
@@ -73,7 +104,9 @@ export function SettingsDangerZone({ familyName }: Props) {
               <h2 id={titleId} className="confirm-dialog-title">
                 {t('familyDeleteDialogTitle')}
               </h2>
-              <p className="confirm-dialog-message">{t('familyDeleteDialogBody', { name })}</p>
+              <p className="confirm-dialog-message">
+                {needsCode ? t('familyDeleteCodeBody') : t('familyDeleteDialogBody', { name })}
+              </p>
               {error && <Notice tone="error">{error}</Notice>}
               <form className="form" onSubmit={(e) => void submit(e)}>
                 <TextField
@@ -81,17 +114,41 @@ export function SettingsDangerZone({ familyName }: Props) {
                   value={typed}
                   onChange={(e) => setTyped(e.target.value)}
                   autoComplete="off"
-                  autoFocus
+                  autoFocus={!needsCode}
+                  readOnly={needsCode}
                 />
+                {needsCode && (
+                  <TextField
+                    label={t('familyDeleteCode')}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    autoFocus
+                    required
+                    minLength={6}
+                    maxLength={6}
+                  />
+                )}
                 <div className="confirm-dialog-actions">
                   <Button variant="secondary" type="button" onClick={close} disabled={busy}>
                     {t('cancel')}
                   </Button>
+                  {needsCode && (
+                    <Button
+                      variant="secondary"
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void resend()}
+                    >
+                      {t('familyDeleteResend')}
+                    </Button>
+                  )}
                   <Button
                     variant="danger"
                     type="submit"
                     icon="trash"
-                    disabled={!matches}
+                    disabled={!matches || (needsCode && code.trim().length !== 6)}
                     busy={busy}
                   >
                     {t('familyDeleteConfirm')}

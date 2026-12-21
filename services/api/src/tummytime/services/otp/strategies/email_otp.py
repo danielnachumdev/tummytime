@@ -16,8 +16,21 @@ class EmailOtpProvider(OtpProvider):
         self._email = email
         self._renderer = renderer or OtpEmailRenderer()
 
-    def send(self, *, to: str, code: str, locale: str = "en") -> None:
+    def send(
+        self,
+        *,
+        to: str,
+        code: str,
+        locale: str = "en",
+        purpose: str = "email_confirm",
+    ) -> None:
         recipient = to.strip()
         if not recipient:
             raise ValueError("OTP email needs a recipient")
-        self._email.send(self._renderer.render(to_email=recipient, code=code, locale=locale))
+        message = self._renderer.render(
+            to_email=recipient,
+            code=code,
+            locale=locale,
+            purpose=purpose,
+        )
+        self._email.send(message)

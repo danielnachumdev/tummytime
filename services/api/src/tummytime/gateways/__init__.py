@@ -17,6 +17,7 @@ from .lupa_oauth import LupaOAuthGateway
 from .lupa_upload import LupaUploadGateway
 from .milestones import MilestoneGateway
 from .music import MusicGateway
+from .otp import OtpChallengeGateway
 from .rbac import RbacGateway
 from .reminders import ReminderGateway
 from .resend import ResendGateway
@@ -47,6 +48,7 @@ __all__ = [
     "LupaUploadGateway",
     "MilestoneGateway",
     "MusicGateway",
+    "OtpChallengeGateway",
     "RbacGateway",
     "ReminderGateway",
     "ResendGateway",

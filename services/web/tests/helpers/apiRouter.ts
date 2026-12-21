@@ -110,6 +110,15 @@ export function stubFamilyApi(
       return jsonResponse(user ?? demoUser)
     }
     if (url === '/api/v1/auth/logout') return jsonResponse({ status: 'ok' })
+    if (url === '/api/v1/auth/email/confirm' && method === 'POST') {
+      return jsonResponse({ ...(user ?? demoUser), registration_status: 'completed' })
+    }
+    if (url === '/api/v1/auth/email/resend' && method === 'POST') {
+      return jsonResponse({ status: 'sent' })
+    }
+    if (url === '/api/v1/family/delete-code' && method === 'POST') {
+      return jsonResponse({ required: false })
+    }
     if (url.startsWith('/api/v1/auth/invites/')) {
       return jsonResponse({
         valid: true,

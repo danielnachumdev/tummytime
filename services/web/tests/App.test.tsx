@@ -59,6 +59,26 @@ describe('App routing', () => {
     expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
   })
 
+  it('keeps a pending account on the confirmation screen', async () => {
+    stubFamilyApi({
+      user: {
+        id: 1,
+        email: 'parent@example.com',
+        display_name: 'Parent One',
+        family_id: 1,
+        family_name: 'Demo Family',
+        role: 'parent',
+        registration_status: 'pending',
+        preferences: {},
+        permissions: ['tokens:manage'],
+        is_app_admin: false,
+      },
+    })
+    renderApp('/')
+    expect(await screen.findByRole('heading', { name: 'Confirm your email' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Demo Baby' })).toBeNull()
+  })
+
   it('opens the public album share route without a session', async () => {
     stubFamilyApi({ user: null })
     renderApp('/share/album/demo-share')

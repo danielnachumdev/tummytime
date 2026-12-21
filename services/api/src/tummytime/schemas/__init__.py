@@ -30,6 +30,7 @@ from .auth import (
     ApiTokenCreate,
     ApiTokenCreatedOut,
     ApiTokenOut,
+    EmailConfirmBody,
     InvitePreviewOut,
     LoginBody,
     LoginStrategiesOut,
@@ -74,7 +75,13 @@ from .care import (
     WrappedReportOut,
 )
 from .common import ErrorBody, HealthOut, StatusOkOut, VersionStatusOut
-from .family import FamilyArchiveImportOut, FamilyArchiveStatusOut, FamilyDataDeleteBody
+from .family import (
+    FamilyArchiveImportOut,
+    FamilyArchiveStatusOut,
+    FamilyDataDeleteBody,
+    FamilyDeleteCodeBody,
+    FamilyDeleteCodeOut,
+)
 from .growth import MeasurementCreate, MeasurementOut, MeasurementRecordedAt, MeasurementUpdate
 from .lupa import LupaAuthorizeOut, LupaStatusOut
 from .milestones import (
@@ -142,10 +149,13 @@ __all__ = [
     "CareStatsOut",
     "CatalogMilestoneOut",
     "CelebrationOut",
+    "EmailConfirmBody",
     "ErrorBody",
     "FamilyArchiveImportOut",
     "FamilyArchiveStatusOut",
     "FamilyDataDeleteBody",
+    "FamilyDeleteCodeBody",
+    "FamilyDeleteCodeOut",
     "FamilyInviteCreate",
     "FamilyInviteCreatedOut",
     "FamilyInviteOut",
