@@ -26,6 +26,10 @@ from .milestones.media import MilestoneMediaService
 from .milestones.service import MilestoneService
 from .milestones.tips import TipService
 from .music import MusicService
+from .otp.otp_codes import OtpCodes
+from .otp.otp_factory import OtpProviderFactory
+from .otp.otp_provider import OtpProvider
+from .otp.strategies.email_otp import EmailOtpProvider
 from .push import PushNotifier, vapid_key_store
 from .reminders.engine import ReminderEngine
 from .reminders.service import ReminderService
@@ -51,6 +55,7 @@ __all__ = [
     "CareWrappedService",
     "CelebrationShareService",
     "EmailMessage",
+    "EmailOtpProvider",
     "EmailProvider",
     "EmailProviderFactory",
     "FamilyDataDeleteService",
@@ -61,6 +66,9 @@ __all__ = [
     "MilestoneMediaService",
     "MilestoneService",
     "MusicService",
+    "OtpCodes",
+    "OtpProvider",
+    "OtpProviderFactory",
     "PushNotifier",
     "ReminderEngine",
     "ReminderService",
