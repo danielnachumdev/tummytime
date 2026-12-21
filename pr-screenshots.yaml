@@ -1,0 +1,176 @@
+name: tummytime
+
+urls:
+  web_env: TUMMYTIME_WEB_URL
+  api_env: TUMMYTIME_API_URL
+  web_default: http://127.0.0.1:5173
+  api_default: http://127.0.0.1:8000
+  web_health: /
+  api_health: /api/v1/health
+
+auth:
+  mode: form
+  login_path: /login
+  email_default: parent@example.com
+  password_default: password1234
+  email_env: TUMMYTIME_DEMO_EMAIL
+  password_env: TUMMYTIME_DEMO_PASSWORD
+  email_selector: "input[type=email]"
+  password_selector: "input[type=password]"
+  submit_selector: "button[type=submit]"
+
+theme:
+  storage_key: tummytime.theme
+  locale_key: tummytime.locale
+  locales: [en, he]
+  default: [light, dark]
+  dataset: true
+  preferences:
+    path: /api/v1/me/preferences
+    method: PATCH
+    theme_field: theme
+    locale_field: locale
+
+capture:
+  viewport: [1440, 900]
+  layouts:
+    desktop: [1440, 900]
+  proof_layouts: [desktop]
+  ready_attempts: 40
+  ready_js: >-
+    document.readyState !== 'loading' && !!document.body && document.body.innerText.trim().length > 0 && ![...document.querySelectorAll('.loading-state')].some((el) => el.getClientRects().length > 0)
+  state_env: TUMMYTIME_DEMO_STATE
+  state_default: /tmp/tummytime-pr-demo/state.json
+  db_env: TUMMYTIME_DEMO_DB
+  value_envs:
+    primary_baby_id: TUMMYTIME_DEMO_BABY_ID
+  storage_from_state:
+    tummytime.baby: primary_baby_id
+  hide_selectors:
+    - ".app-version--update"
+
+stack:
+  demo_root: /tmp/tummytime-demo
+  ports:
+    api: 8100
+    web: 5200
+  ready_timeout: 90
+  db: "{demo_dir}/tummytime.db"
+  mkdir: [media]
+  prepare:
+    - node_modules: services/web
+      bin: vite
+      env: TUMMYTIME_NODE_MODULES
+  before_start:
+    - cwd: services/api
+      command: [uv, run, alembic, upgrade, head]
+      env: &tummy_api_env
+        DATABASE_URL: "sqlite:///{db}"
+        MEDIA_LOCAL_ROOT: "{demo_dir}/media"
+        CORS_ORIGINS: "{web_url},http://localhost:{web_port}"
+        PUBLIC_BASE_URL: "{web_url}"
+        HOST: "127.0.0.1"
+        PORT: "{api_port}"
+        RELOAD: "0"
+        RESEND_API_KEY: ""
+  services:
+    - name: api
+      cwd: services/api
+      command: [uv, run, tummytime]
+      health: "{api_url}/api/v1/health"
+      env: *tummy_api_env
+    - name: web
+      cwd: services/web
+      command: [npm, run, dev, --, --host, "127.0.0.1", --port, "{web_port}", --strictPort, --bypass-lock]
+      health: "{web_url}/"
+      env:
+        VITE_API_PROXY: "{api_url}"
+  seed:
+    command: [python3, scripts/pr_screenshots/seed_demo.py]
+    env:
+      TUMMYTIME_API_URL: "{api_url}"
+      TUMMYTIME_DEMO_STATE: "{state}"
+      TUMMYTIME_DEMO_DB: "{db}"
+  flags:
+    pending:
+      after_seed:
+        - sqlite:
+            db: "{db}"
+            require_column: users.registration_status
+            sql: "UPDATE users SET registration_status = 'pending' WHERE email = ?"
+            params: ["{email}"]
+  exports:
+    TUMMYTIME_WEB_URL: "{web_url}"
+    TUMMYTIME_API_URL: "{api_url}"
+    TUMMYTIME_DEMO_STATE: "{state}"
+    TUMMYTIME_DEMO_DB: "{db}"
+
+shots:
+  login:
+    path: /login
+    auth: logged_out
+  register:
+    path: /register
+    auth: logged_out
+  request:
+    path: /request
+    auth: logged_out
+  privacy:
+    path: /privacy
+    auth: logged_out
+  landing:
+    path: /
+    auth: logged_out
+  home:
+    path: /
+  babies:
+    alias: home
+  log:
+    path: /babies/{primary_baby_id}/log
+  growth:
+    path: /babies/{primary_baby_id}
+  baby-detail:
+    alias: growth
+  baby-names:
+    path: /babies/{primary_baby_id}
+    steps:
+      - click_any: ["Edit names", "עריכת שמות"]
+      - fill_any:
+          labels: ["Hebrew name", "שם בעברית"]
+          text: "תינוק הדגמה"
+      - click_any_optional: ["Kamatz", "קמץ"]
+  week:
+    path: /babies/{primary_baby_id}/week
+  album:
+    path: /babies/{primary_baby_id}/album
+  firsts:
+    path: /babies/{primary_baby_id}/firsts
+  growth-story:
+    path: /babies/{primary_baby_id}/growth-story
+  wrapped:
+    path: /babies/{primary_baby_id}/wrapped
+  routine:
+    path: /babies/{primary_baby_id}/routine
+  exercises:
+    path: /babies/{primary_baby_id}/exercises
+  music:
+    path: /music
+  pump:
+    path: /pump
+  settings:
+    path: /settings
+  confirm-email:
+    path: /confirm-email
+    alone: true
+    stack_flag: pending
+    prepare:
+      - sqlite:
+          db: "{db}"
+          require_column: users.registration_status
+          sql: "UPDATE users SET registration_status = 'pending' WHERE email = ?"
+          params: ["{email}"]
+  tokens:
+    path: /tokens
+  admin:
+    path: /admin
+    note: seed owner is admin
