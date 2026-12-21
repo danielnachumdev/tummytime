@@ -1,4 +1,4 @@
-import { api } from './httpRequestManager'
+import { api, formDataWithFile } from './httpRequestManager'
 
 export type FamilyInvite = {
   id: number
@@ -14,6 +14,19 @@ export type FamilyInviteCreated = FamilyInvite & {
   accept_path: string
 }
 
+export type FamilyArchiveStatus = {
+  has_records: boolean
+}
+
+export type FamilyArchiveImportResult = {
+  status: string
+  format_version: number
+  created_at: string
+  app_version: string
+  family_name: string
+  replaced: boolean
+}
+
 export const familyApi = {
   listInvites: () => api.get<FamilyInvite[]>('/family/invites'),
   createInvite: (email: string | null) =>
@@ -21,4 +34,11 @@ export const familyApi = {
   revokeInvite: (inviteId: number) => api.delete<void>(`/family/invites/${inviteId}`),
   deleteFamilyData: (confirmName: string) =>
     api.delete<void>('/family', { confirm_name: confirmName }),
+  familyArchiveStatus: () => api.get<FamilyArchiveStatus>('/family/archive'),
+  exportFamilyArchive: () => api.download('/family/archive/export', 'tummytime-family.zip'),
+  importFamilyArchive: async (file: File, confirmReplace: boolean) => {
+    const form = await formDataWithFile('file', file)
+    form.append('confirm_replace', confirmReplace ? 'true' : 'false')
+    return api.post<FamilyArchiveImportResult>('/family/archive/import', form)
+  },
 }

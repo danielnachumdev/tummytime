@@ -39,4 +39,24 @@ describe('familyApi', () => {
     await expect(api.revokeInvite(11)).resolves.toBeUndefined()
     expect(lastCall(fetchMock).url).toBe('/api/v1/family/invites/11')
   })
+
+  it('reads archive status and imports a family zip', async () => {
+    const fetchMock = stubFetch((url) => {
+      if (String(url).includes('/family/archive/import')) {
+        return jsonResponse({
+          status: 'ok',
+          format_version: 1,
+          created_at: '2026-03-01T00:00:00Z',
+          app_version: '0.1.15',
+          family_name: 'Demo Family',
+          replaced: true,
+        })
+      }
+      return jsonResponse({ has_records: true })
+    })
+    await expect(api.familyArchiveStatus()).resolves.toEqual({ has_records: true })
+    const file = new File(['zip'], 'family.zip', { type: 'application/zip' })
+    await expect(api.importFamilyArchive(file, true)).resolves.toMatchObject({ replaced: true })
+    expect(String(lastCall(fetchMock).url)).toContain('/family/archive/import')
+  })
 })

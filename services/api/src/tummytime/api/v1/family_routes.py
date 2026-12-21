@@ -1,19 +1,48 @@
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from ...auth.deps import AuthContext, AuthDeps
 from ...auth.rbac.permissions import Permission
 from ...db.session import get_db
 from ...schemas import (
+    FamilyArchiveImportOut,
+    FamilyArchiveStatusOut,
     FamilyDataDeleteBody,
     FamilyInviteCreate,
     FamilyInviteCreatedOut,
     FamilyInviteOut,
 )
+from ...services.family_archive.service import FamilyArchiveService
 from ...services.family_data_delete import FamilyDataDeleteService
 from ...services.family_invites import FamilyInvitesService
 
 router = APIRouter()
+
+
+@router.get("/family/archive", response_model=FamilyArchiveStatusOut)
+def family_archive_status(
+    ctx: AuthContext = Depends(AuthDeps.require_session_family),
+    db: Session = Depends(get_db),
+) -> FamilyArchiveStatusOut:
+    return FamilyArchiveService(db).status(ctx)
+
+
+@router.get("/family/archive/export")
+def export_family_archive(
+    ctx: AuthContext = Depends(AuthDeps.require_session_family),
+    db: Session = Depends(get_db),
+):
+    return FamilyArchiveService(db).export_archive(ctx)
+
+
+@router.post("/family/archive/import", response_model=FamilyArchiveImportOut)
+async def import_family_archive(
+    ctx: AuthContext = Depends(AuthDeps.require_session_family),
+    db: Session = Depends(get_db),
+    file: UploadFile = File(...),
+    confirm_replace: bool = Form(False),
+) -> FamilyArchiveImportOut:
+    return await FamilyArchiveService(db).import_archive(ctx, file, confirm_replace=confirm_replace)
 
 
 @router.delete("/family", status_code=status.HTTP_204_NO_CONTENT)
