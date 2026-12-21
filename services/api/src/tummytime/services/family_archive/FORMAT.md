@@ -34,6 +34,10 @@ Required lists: `members`, `babies`, `care_events`, `measurements`,
 `tummytime_timers`, `milestones`, `milestone_media`, `routine_day_checks`,
 `baby_celebrations`, `reminder_rules`, `tracks`.
 
+`care_events` also stores amount, amount unit, label, detail, milk kind, and
+start side. `measurements` stores head circumference. `pump_sessions` is
+optional so an older zip still restores; new exports include it.
+
 `members` stores id, email, and display name only so reporter fields can be
 remapped. Password hashes, session secrets, API tokens, invite/share token
 hashes, push keys, Lupa OAuth secrets, VAPID keys, and other families are

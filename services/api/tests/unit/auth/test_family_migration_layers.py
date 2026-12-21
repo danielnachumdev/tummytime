@@ -14,6 +14,7 @@ from tummytime.services.family_migration.migration_format import (
     CARE_CSV,
     MEASUREMENTS_CSV,
     MILESTONES_CSV,
+    PUMP_CSV,
     README_NAME,
     TEMPLATE_FILES,
 )
@@ -46,6 +47,8 @@ class FamilyMigrationCase(AuthTestCase):
             assert "Sample bottle" in zf.read(CARE_CSV).decode()
             assert "4.2" in zf.read(MEASUREMENTS_CSV).decode()
             assert "First smile" in zf.read(MILESTONES_CSV).decode()
+            assert "Sample pump" in zf.read(PUMP_CSV).decode()
+            assert "head_cm" in zf.read(MEASUREMENTS_CSV).decode()
         assert b"password_hash" not in zip_bytes
         assert b"secret_hash" not in zip_bytes
         assert b"token_hash" not in zip_bytes
@@ -91,15 +94,24 @@ class TestFamilyMigrationApi(FamilyMigrationCase):
             assert imported.care_events_created == 1
             assert imported.measurements_created == 1
             assert imported.milestones_created == 1
+            assert imported.pump_sessions_created == 1
             babies = self.http.get("/api/v1/babies").parse_list(BabyOut)
             assert [baby.name for baby in babies] == ["Demo Baby"]
             baby_id = babies[0].id
             events = self.http.get(f"/api/v1/babies/{baby_id}/events").json()
             assert any(
-                row["notes"] == "Sample bottle" and row["kind"] == "feed_bottle" for row in events
+                row["notes"] == "Sample bottle"
+                and row["kind"] == "feed_bottle"
+                and row["amount"] == 120
+                for row in events
             )
             measurements = self.http.get(f"/api/v1/babies/{baby_id}/measurements").json()
-            assert any(row["weight_kg"] == 4.2 and row["height_cm"] == 52 for row in measurements)
+            assert any(
+                row["weight_kg"] == 4.2 and row["height_cm"] == 52 and row["head_cm"] == 38
+                for row in measurements
+            )
+            pumps = self.http.get("/api/v1/pump-sessions").json()
+            assert any(row["notes"] == "Sample pump" and row["left_amount_ml"] == 80 for row in pumps)
             milestones = self.http.get(f"/api/v1/babies/{baby_id}/milestones").json()
             assert any(row["title"] == "First smile" for row in milestones)
 

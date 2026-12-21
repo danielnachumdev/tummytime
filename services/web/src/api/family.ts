@@ -33,6 +33,7 @@ export type FamilyMigrationImportResult = {
   care_events_created: number
   measurements_created: number
   milestones_created: number
+  pump_sessions_created: number
 }
 
 export const familyApi = {

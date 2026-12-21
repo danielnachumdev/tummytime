@@ -33,3 +33,4 @@ class FamilyMigrationImportOut(BaseModel):
     care_events_created: int
     measurements_created: int
     milestones_created: int
+    pump_sessions_created: int = 0

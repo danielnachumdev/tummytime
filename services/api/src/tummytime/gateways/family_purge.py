@@ -87,6 +87,7 @@ class FamilyPurgeGateway(BaseGateway[Family]):
         baby_ids = self.baby_ids_for_family(family_id)
         milestone_ids = self.milestone_ids_for_babies(baby_ids)
         self._delete_baby_rows(family_id, baby_ids, milestone_ids)
+        self._db.execute(delete(PumpSession).where(PumpSession.family_id == family_id))
 
     def delete_family_rows(
         self,

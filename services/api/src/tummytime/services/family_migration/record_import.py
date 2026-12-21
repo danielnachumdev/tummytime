@@ -1,9 +1,10 @@
 from sqlalchemy.orm import Session
 
-from ...db.models import CareEvent, Measurement, Milestone
+from ...db.models import CareEvent, Measurement, Milestone, PumpSession
 from ...gateways.care import CareGateway
 from ...gateways.growth import GrowthGateway
 from ...gateways.milestones import MilestoneGateway
+from ...gateways.pump import PumpGateway
 from ...services.care.kinds import CareEventKinds
 from .csv_codec import MigrationCsvCodec
 from .migration_error import FamilyMigrationError
@@ -16,6 +17,7 @@ class FamilyMigrationRecordImport:
         self._care = CareGateway(db)
         self._growth = GrowthGateway(db)
         self._milestones = MilestoneGateway(db)
+        self._pumps = PumpGateway(db)
         self._csv = MigrationCsvCodec()
 
     def care(self, rows: list[dict[str, str]], keys: dict[str, int], reporter_id: int) -> int:
@@ -32,7 +34,7 @@ class FamilyMigrationRecordImport:
     ) -> int:
         created = 0
         for index, row in enumerate(rows, start=2):
-            if self._blank(row, "recorded_at", "weight_kg", "height_cm"):
+            if self._blank(row, "recorded_at", "weight_kg", "height_cm", "head_cm"):
                 continue
             self._growth.add(self._measurement(row, keys, reporter_id, index))
             created += 1
@@ -64,6 +66,12 @@ class FamilyMigrationRecordImport:
                 self._csv.cell(row, "duration_seconds"), field="duration_seconds"
             ),
             notes=self._csv.cell(row, "notes") or None,
+            amount=self._csv.parse_optional_float(self._csv.cell(row, "amount"), field="amount"),
+            amount_unit=self._csv.cell(row, "amount_unit") or None,
+            label=self._csv.cell(row, "label") or None,
+            detail=self._csv.cell(row, "detail") or None,
+            milk_kind=self._csv.cell(row, "milk_kind") or None,
+            start_side=self._csv.cell(row, "start_side") or None,
             reporter_user_id=reporter_id,
         )
 
@@ -75,13 +83,17 @@ class FamilyMigrationRecordImport:
             raise FamilyMigrationError(f"measurements.csv row {index} is missing recorded_at")
         weight = self._csv.parse_optional_float(self._csv.cell(row, "weight_kg"), field="weight_kg")
         height = self._csv.parse_optional_float(self._csv.cell(row, "height_cm"), field="height_cm")
-        if weight is None and height is None:
-            raise FamilyMigrationError(f"measurements.csv row {index} needs weight_kg or height_cm")
+        head = self._csv.parse_optional_float(self._csv.cell(row, "head_cm"), field="head_cm")
+        if weight is None and height is None and head is None:
+            raise FamilyMigrationError(
+                f"measurements.csv row {index} needs weight_kg, height_cm, or head_cm"
+            )
         return Measurement(
             baby_id=self._baby_id(row, keys, "measurements.csv", index),
             recorded_at=self._csv.parse_dt(recorded, field="recorded_at"),
             weight_kg=weight,
             height_cm=height,
+            head_cm=head,
             notes=self._csv.cell(row, "notes") or None,
             created_by_user_id=reporter_id,
         )
@@ -102,6 +114,44 @@ class FamilyMigrationRecordImport:
             ),
             notes=self._csv.cell(row, "notes") or None,
             created_by_user_id=reporter_id,
+        )
+
+    def pumps(self, rows: list[dict[str, str]], family_id: int, reporter_id: int) -> int:
+        created = 0
+        for index, row in enumerate(rows, start=2):
+            if self._blank(row, "recorded_at"):
+                continue
+            self._pumps.add(self._pump(row, family_id, reporter_id, index))
+            created += 1
+        return created
+
+    def _pump(
+        self, row: dict[str, str], family_id: int, reporter_id: int, index: int
+    ) -> PumpSession:
+        recorded = self._csv.cell(row, "recorded_at")
+        if not recorded:
+            raise FamilyMigrationError(f"pump_sessions.csv row {index} is missing recorded_at")
+        side = self._csv.cell(row, "start_side").lower() or None
+        if side is not None and side not in {"left", "right"}:
+            raise FamilyMigrationError(f"pump_sessions.csv row {index} has invalid start_side")
+        return PumpSession(
+            family_id=family_id,
+            recorded_at=self._csv.parse_dt(recorded, field="recorded_at"),
+            start_side=side,
+            left_duration_seconds=self._csv.parse_optional_int(
+                self._csv.cell(row, "left_duration_seconds"), field="left_duration_seconds"
+            ),
+            right_duration_seconds=self._csv.parse_optional_int(
+                self._csv.cell(row, "right_duration_seconds"), field="right_duration_seconds"
+            ),
+            left_amount_ml=self._csv.parse_optional_float(
+                self._csv.cell(row, "left_amount_ml"), field="left_amount_ml"
+            ),
+            right_amount_ml=self._csv.parse_optional_float(
+                self._csv.cell(row, "right_amount_ml"), field="right_amount_ml"
+            ),
+            notes=self._csv.cell(row, "notes") or None,
+            reporter_user_id=reporter_id,
         )
 
     def _baby_id(self, row: dict[str, str], keys: dict[str, int], filename: str, index: int) -> int:

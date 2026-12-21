@@ -9,6 +9,7 @@ from ..db.models import (
     Measurement,
     Milestone,
     MilestoneMedia,
+    PumpSession,
     ReminderRule,
     RoutineDayCheck,
     Track,
@@ -81,6 +82,15 @@ class FamilyArchiveGateway(BaseGateway[Family]):
             ).all()
         )
 
+    def pump_sessions(self, family_id: int) -> list[PumpSession]:
+        return list(
+            self._db.scalars(
+                select(PumpSession)
+                .where(PumpSession.family_id == family_id)
+                .order_by(PumpSession.id.asc())
+            ).all()
+        )
+
     def tracks(self, family_id: int) -> list[Track]:
         return list(
             self._db.scalars(
@@ -91,7 +101,8 @@ class FamilyArchiveGateway(BaseGateway[Family]):
     def has_records(self, family_id: int) -> bool:
         babies = self._count(Baby, Baby.family_id == family_id)
         tracks = self._count(Track, Track.family_id == family_id)
-        return babies > 0 or tracks > 0
+        pumps = self._count(PumpSession, PumpSession.family_id == family_id)
+        return babies > 0 or tracks > 0 or pumps > 0
 
     def id_taken(self, model: type, ident: int) -> bool:
         return self._db.get(model, ident) is not None
