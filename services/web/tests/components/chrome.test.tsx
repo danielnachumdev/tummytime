@@ -34,6 +34,11 @@ function VersionProbe() {
   return <AppVersion info={info} />
 }
 
+function CompactVersionProbe() {
+  const info = useAppVersion()
+  return <AppVersion compact info={info} />
+}
+
 describe('page chrome', () => {
   it('sets a titled header with back, subtitle, and actions', () => {
     render(
@@ -151,7 +156,7 @@ describe('page chrome', () => {
     expect(onStop).toHaveBeenCalled()
   })
 
-  it('renders current and upgrade version labels', async () => {
+  it('shows the running version beside the brand and an update banner only when needed', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
@@ -167,10 +172,20 @@ describe('page chrome', () => {
       ),
     )
     render(
-      <>
+      <MemoryRouter>
+        <Brand />
         <VersionProbe />
+        <CompactVersionProbe />
         <AppVersion
           compact
+          info={{
+            version: '0.1.15',
+            latest_version: '0.2.0',
+            update_available: true,
+            release_url: 'https://example.com/release',
+          }}
+        />
+        <AppVersion
           info={{
             version: '0.1.15',
             latest_version: null,
@@ -179,9 +194,42 @@ describe('page chrome', () => {
           }}
         />
         <AppVersion info={null} />
-      </>,
+      </MemoryRouter>,
     )
-    expect(await screen.findByText('0.2.0', { exact: false })).toBeTruthy()
-    expect(screen.getByText('v0.1.15')).toBeTruthy()
+    expect(await screen.findByText('Update available')).toBeTruthy()
+    expect(screen.getByText('v0.1.15 → v0.2.0')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Release notes' })).toBeTruthy()
+    expect(screen.getAllByText('v0.1.15').length).toBeGreaterThan(1)
+    expect(screen.getByRole('link', { name: 'Tummytime' })).toBeTruthy()
+  })
+
+  it('shows update copy when a newer release has no notes URL', () => {
+    render(
+      <AppVersion
+        info={{
+          version: '0.1.15',
+          latest_version: '0.2.0',
+          update_available: true,
+          release_url: null,
+        }}
+      />,
+    )
+    expect(screen.getByText('Update available')).toBeTruthy()
+    expect(screen.getByTitle('Update available: v0.2.0')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Release notes' })).toBeNull()
+  })
+
+  it('hides the settings update banner when the running version is current', () => {
+    const { container } = render(
+      <AppVersion
+        info={{
+          version: '0.1.15',
+          latest_version: '0.1.15',
+          update_available: false,
+          release_url: null,
+        }}
+      />,
+    )
+    expect(container.querySelector('.app-version--banner')).toBeNull()
   })
 })

@@ -70,36 +70,30 @@ export function AppVersion({
   const { t } = useTranslation()
   if (!hasUsableVersion(info)) return null
 
-  const parts = appVersionLabelParts(info)
-  const upgrade = showVersionUpgrade(info)
-  const label =
-    parts.kind === 'upgrade'
-      ? t('versionUpgrade', { current: parts.current, latest: parts.latest })
-      : `v${parts.current}`
-  const href = upgrade ? info.release_url : null
-  const title = upgrade
-    ? href
-      ? t('releaseNotes')
-      : t('updateAvailableVersion', { version: info.latest_version })
-    : undefined
+  if (compact) {
+    return (
+      <span className="app-version app-version--compact" dir="ltr">
+        {`v${info.version}`}
+      </span>
+    )
+  }
 
-  const className = [
-    'app-version',
-    compact ? 'app-version--compact' : 'app-version--footer',
-    upgrade ? 'app-version--update' : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
+  if (!showVersionUpgrade(info)) return null
+
+  const parts = appVersionLabelParts(info)
+  const label = t('versionUpgrade', { current: parts.current, latest: parts.latest as string })
+  const href = info.release_url
+  const title = href
+    ? t('releaseNotes')
+    : t('updateAvailableVersion', { version: info.latest_version })
 
   return (
-    <div className={className}>
-      {!compact && upgrade ? (
-        <span className="app-version__badge">{t('updateAvailable')}</span>
-      ) : null}
+    <div className="app-version app-version--banner app-version--update">
+      <span className="app-version__badge">{t('updateAvailable')}</span>
       <ReleaseNotesLink href={href} className="app-version__label" title={title}>
         {label}
       </ReleaseNotesLink>
-      {!compact && upgrade && href ? (
+      {href ? (
         <a
           className="app-version__notes"
           href={href}

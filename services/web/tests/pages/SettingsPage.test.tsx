@@ -264,6 +264,28 @@ describe('SettingsPage', () => {
     })
   })
 
+  it('shows an update banner at the top of Settings when a newer release exists', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/version') {
+          return jsonResponse({
+            version: '0.1.15',
+            latest_version: '0.2.0',
+            update_available: true,
+            release_url: 'https://example.com/release',
+          })
+        }
+        return undefined
+      },
+    })
+    renderPage('/settings', '/settings', <SettingsPage />)
+    const banner = await screen.findByText('Update available')
+    const heading = screen.getByRole('heading', { name: 'Settings' })
+    expect(heading.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText('v0.1.15 → v0.2.0')).toBeTruthy()
+    expect(screen.queryByText('v0.1.15')).toBeNull()
+  })
+
   it('shows a load error', async () => {
     stubFamilyApi({
       override: (url) => {

@@ -217,6 +217,7 @@ export function SettingsPage() {
         }
       />
       {error && <Notice tone="error">{error}</Notice>}
+      <AppVersion info={appVersion} />
 
       {(canAdmin || canTokens) && (
         <nav className="settings-destinations" aria-label={t('settingsDestinationsLabel')}>
@@ -324,8 +325,6 @@ export function SettingsPage() {
         </div>
         <SettingsDangerZone familyName={user?.family_name} />
       </section>
-
-      <AppVersion info={appVersion} />
     </div>
   )
 }
