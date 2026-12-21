@@ -1,5 +1,6 @@
 import type { Baby } from './babies'
 import { api } from './httpRequestManager'
+import type { TransferRequestOptions } from '../lib/transferProgress'
 import type { Milestone } from './milestones'
 
 export type AlbumExportCatalogRow = {
@@ -44,6 +45,10 @@ export const albumApi = {
     api.post<AlbumShare>(`/babies/${babyId}/album/shares/${shareId}/revoke`),
   getPublicAlbumShare: (token: string) =>
     api.get<PublicAlbumShare>(`/public/album-shares/${encodeURIComponent(token)}`),
-  exportAlbumEpb: (babyId: number) =>
-    api.download(`/babies/${babyId}/album/export.epb`, `tummytime-album-baby-${babyId}.epb`),
+  exportAlbumEpb: (babyId: number, options?: TransferRequestOptions) =>
+    api.download(
+      `/babies/${babyId}/album/export.epb`,
+      `tummytime-album-baby-${babyId}.epb`,
+      options,
+    ),
 }

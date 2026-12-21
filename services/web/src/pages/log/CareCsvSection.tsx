@@ -3,11 +3,14 @@ import { useTranslation } from 'react-i18next'
 import type { CareEventImportResult } from '../../api'
 import { Button } from '../../components/Button'
 import { Notice } from '../../components/Feedback'
+import { TransferProgressBar } from '../../components/TransferProgressBar'
+import type { TransferProgress } from '../../lib/transferProgress'
 
 type Props = {
   csvBusy: 'export' | 'import' | null
   importResult: CareEventImportResult | null
   fileInputRef: RefObject<HTMLInputElement | null>
+  transfer: TransferProgress | null
   onExport: () => void
   onImportFile: (file: File | undefined) => void
 }
@@ -16,6 +19,7 @@ export function CareCsvSection({
   csvBusy,
   importResult,
   fileInputRef,
+  transfer,
   onExport,
   onImportFile,
 }: Props) {
@@ -53,6 +57,7 @@ export function CareCsvSection({
           onChange={(e) => onImportFile(e.target.files?.[0])}
         />
       </div>
+      <TransferProgressBar progress={transfer} />
       {importResult && (
         <div className="csv-import-result">
           <Notice tone={importResult.errors.length ? 'error' : 'info'}>

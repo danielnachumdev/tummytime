@@ -27,6 +27,7 @@ import {
 } from '../../lib/format'
 import { Icon } from '../../components/Icon'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
+import { useTransferProgress } from '../../hooks/useTransferProgress'
 import { useQuickLog } from '../../hooks/useQuickLog'
 import { useTummytimeTimer } from '../../hooks/useTummytimeTimer'
 import { CareCsvSection } from './CareCsvSection'
@@ -47,6 +48,7 @@ export function BabyLogPage() {
   const [statsWindow, setStatsWindow] = useState<StatsWindow>('today')
   const [error, setError] = useState('')
   const [csvBusy, setCsvBusy] = useState<'export' | 'import' | null>(null)
+  const transfer = useTransferProgress()
   const [importResult, setImportResult] = useState<CareEventImportResult | null>(null)
   const [customTime, setCustomTime] = useState('')
   const [useCustomTime, setUseCustomTime] = useState(false)
@@ -120,7 +122,7 @@ export function BabyLogPage() {
     setCsvBusy('export')
     setError('')
     try {
-      const { blob, filename } = await api.exportEventsCsv(id)
+      const { blob, filename } = await api.exportEventsCsv(id, { onProgress: transfer.onProgress })
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
       anchor.href = url
@@ -131,6 +133,7 @@ export function BabyLogPage() {
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     } finally {
+      transfer.clearProgress()
       setCsvBusy(null)
     }
   }
@@ -141,7 +144,7 @@ export function BabyLogPage() {
     setError('')
     setImportResult(null)
     try {
-      const result = await api.importEventsCsv(id, file)
+      const result = await api.importEventsCsv(id, file, { onProgress: transfer.onProgress })
       setImportResult(result)
       await load()
       toast({
@@ -154,6 +157,7 @@ export function BabyLogPage() {
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     } finally {
+      transfer.clearProgress()
       setCsvBusy(null)
       if (fileInputRef.current) fileInputRef.current.value = ''
     }
@@ -266,6 +270,7 @@ export function BabyLogPage() {
             csvBusy={csvBusy}
             importResult={importResult}
             fileInputRef={fileInputRef}
+            transfer={transfer.progress}
             onExport={() => void exportCsv()}
             onImportFile={(file) => void onImportFile(file)}
           />

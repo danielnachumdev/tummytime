@@ -11,6 +11,7 @@ import {
 import { useBabies } from '../babies'
 import { errorMessage } from '../components/Feedback'
 import { useToast } from '../components/Toast'
+import { useTransferProgress } from './useTransferProgress'
 
 export function useBabyDetailData(id: number) {
   const { t, i18n } = useTranslation()
@@ -25,6 +26,7 @@ export function useBabyDetailData(id: number) {
   const [tips, setTips] = useState<Tip[]>([])
   const [error, setError] = useState('')
   const [avatarBusy, setAvatarBusy] = useState(false)
+  const avatarTransfer = useTransferProgress()
   const [editingAvatar, setEditingAvatar] = useState(false)
   const [editingNames, setEditingNames] = useState(false)
 
@@ -58,13 +60,16 @@ export function useBabyDetailData(id: number) {
     setAvatarBusy(true)
     setError('')
     try {
-      const updated = await api.uploadBabyAvatar(id, file)
+      const updated = await api.uploadBabyAvatar(id, file, {
+        onProgress: avatarTransfer.onProgress,
+      })
       setBaby(updated)
       await refresh()
       toast({ message: t('photoUpdated') })
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     } finally {
+      avatarTransfer.clearProgress()
       setAvatarBusy(false)
     }
   }
@@ -103,6 +108,7 @@ export function useBabyDetailData(id: number) {
     load,
     lang,
     avatarBusy,
+    avatarProgress: avatarTransfer.progress,
     editingAvatar,
     setEditingAvatar,
     editingNames,

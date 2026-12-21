@@ -20,6 +20,7 @@ import { tokensApi } from './tokens'
 import { versionApi } from './version'
 
 export type { MediaUploadProgress } from './milestones'
+export type { TransferProgress, TransferRequestOptions } from './httpRequestManager'
 export { PASSWORD_LOGIN_STRATEGY } from './auth'
 export type { User, InvitePreview, LoginStrategy } from './auth'
 export type {

@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { AvatarCropDialog } from './AvatarCropDialog'
 import { BabyAvatar } from './BabyAvatar'
 import { Button } from './Button'
+import { TransferProgressBar } from './TransferProgressBar'
+import type { TransferProgress } from '../lib/transferProgress'
 import './BabyAvatarField.css'
 
 const ACCEPT = 'image/jpeg,image/png,image/webp'
@@ -18,6 +20,7 @@ type Props = {
   onUpload?: (file: File) => Promise<void>
   onRemove?: () => Promise<void>
   busy?: boolean
+  progress?: TransferProgress | null
   /** When false, omit the visible label (e.g. Section already titles the block). */
   showLabel?: boolean
 }
@@ -31,6 +34,7 @@ export function BabyAvatarField({
   onUpload,
   onRemove,
   busy = false,
+  progress = null,
   showLabel = true,
 }: Props) {
   const { t } = useTranslation()
@@ -121,6 +125,7 @@ export function BabyAvatarField({
           </Button>
         )}
         <p className="field-hint">{t('photoHint')}</p>
+        <TransferProgressBar progress={progress} />
       </div>
       {cropFile && (
         <AvatarCropDialog

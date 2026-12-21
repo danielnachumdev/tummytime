@@ -1,10 +1,12 @@
 import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/Button'
+import { TransferProgressBar } from '../../components/TransferProgressBar'
 import {
   overallMediaUploadRatio,
   type MediaUploadProgress,
 } from '../../lib/mediaUpload'
+import type { TransferProgress } from '../../lib/transferProgress'
 
 export type MilestoneUploadState = {
   index: number
@@ -20,14 +22,34 @@ type Props = {
   onPick: (files: FileList | null) => void
 }
 
+function milestoneTransfer(upload: MilestoneUploadState): TransferProgress {
+  const ratio = overallMediaUploadRatio(upload.index, upload.total, upload.phase, upload.ratio)
+  const indeterminate = upload.phase === 'preparing' || upload.ratio == null
+  return {
+    direction: 'upload',
+    phase: upload.phase,
+    loaded: 0,
+    total: indeterminate ? null : 1,
+    ratio: indeterminate ? null : ratio,
+  }
+}
+
 export function MilestoneMediaUploadBar({ inputRef, busy, upload, onPick }: Props) {
   const { t } = useTranslation()
-  const uploadPercent =
+  const label =
     upload == null
-      ? 0
-      : Math.round(
-          overallMediaUploadRatio(upload.index, upload.total, upload.phase, upload.ratio) * 100,
-        )
+      ? undefined
+      : [
+          upload.phase === 'preparing' ? t('mediaUploadPreparing') : t('mediaUploadUploading'),
+          upload.total > 1
+            ? t('mediaUploadFileOf', {
+                current: upload.index + 1,
+                total: upload.total,
+              })
+            : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')
 
   return (
     <div className="milestone-media-actions">
@@ -53,52 +75,7 @@ export function MilestoneMediaUploadBar({ inputRef, busy, upload, onPick }: Prop
         {upload ? t('mediaUploading') : t('attachMilestoneMedia')}
       </Button>
       {upload && (
-        <div
-          className="milestone-media-upload"
-          role="status"
-          aria-live="polite"
-          aria-busy="true"
-        >
-          <span className="spinner" aria-hidden="true" />
-          <div className="milestone-media-upload-body">
-            <p className="milestone-media-upload-label">
-              {upload.phase === 'preparing'
-                ? t('mediaUploadPreparing')
-                : t('mediaUploadUploading')}
-              {upload.total > 1
-                ? ` · ${t('mediaUploadFileOf', {
-                    current: upload.index + 1,
-                    total: upload.total,
-                  })}`
-                : null}
-            </p>
-            <div
-              className="milestone-media-upload-track"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={uploadPercent}
-              aria-label={t('mediaUploading')}
-            >
-              <div
-                className={[
-                  'milestone-media-upload-fill',
-                  uploadPercent === 0 &&
-                    (upload.phase === 'preparing' || upload.ratio == null) &&
-                    'is-indeterminate',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                style={
-                  uploadPercent === 0 &&
-                  (upload.phase === 'preparing' || upload.ratio == null)
-                    ? undefined
-                    : { width: `${Math.max(uploadPercent, 2)}%` }
-                }
-              />
-            </div>
-          </div>
-        </div>
+        <TransferProgressBar progress={milestoneTransfer(upload)} label={label} />
       )}
       {!upload && <p className="field-hint">{t('milestoneMediaHint')}</p>}
     </div>

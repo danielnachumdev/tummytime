@@ -1,4 +1,9 @@
 import { api, formDataWithFile } from './httpRequestManager'
+import {
+  emitTransfer,
+  transferProgress,
+  type TransferRequestOptions,
+} from '../lib/transferProgress'
 
 export type FamilyInvite = {
   id: number
@@ -49,16 +54,23 @@ export const familyApi = {
       ...(code ? { code } : {}),
     }),
   familyArchiveStatus: () => api.get<FamilyArchiveStatus>('/family/archive'),
-  exportFamilyArchive: () => api.download('/family/archive/export', 'tummytime-family.zip'),
-  importFamilyArchive: async (file: File, confirmReplace: boolean) => {
+  exportFamilyArchive: (options?: TransferRequestOptions) =>
+    api.download('/family/archive/export', 'tummytime-family.zip', options),
+  importFamilyArchive: async (
+    file: File,
+    confirmReplace: boolean,
+    options?: TransferRequestOptions,
+  ) => {
+    emitTransfer(options?.onProgress, transferProgress('upload', 'preparing'))
     const form = await formDataWithFile('file', file)
     form.append('confirm_replace', confirmReplace ? 'true' : 'false')
-    return api.post<FamilyArchiveImportResult>('/family/archive/import', form)
+    return api.post<FamilyArchiveImportResult>('/family/archive/import', form, options)
   },
-  downloadMigrationTemplate: () =>
-    api.download('/family/migration/template', 'tummytime-migration-template.zip'),
-  importMigrationTemplate: async (file: File) => {
+  downloadMigrationTemplate: (options?: TransferRequestOptions) =>
+    api.download('/family/migration/template', 'tummytime-migration-template.zip', options),
+  importMigrationTemplate: async (file: File, options?: TransferRequestOptions) => {
+    emitTransfer(options?.onProgress, transferProgress('upload', 'preparing'))
     const form = await formDataWithFile('file', file)
-    return api.post<FamilyMigrationImportResult>('/family/migration/import', form)
+    return api.post<FamilyMigrationImportResult>('/family/migration/import', form, options)
   },
 }

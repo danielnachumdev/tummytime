@@ -9,6 +9,8 @@ import { List, ListRow } from '../../components/List'
 import { PageHeader } from '../../components/PageHeader'
 import { Section } from '../../components/Section'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
+import { useTransferProgress } from '../../hooks/useTransferProgress'
+import { TransferProgressBar } from '../../components/TransferProgressBar'
 import {
   isLoopbackIpHost,
   localhostMirrorUrl,
@@ -32,6 +34,7 @@ export function MusicPage() {
   const [uploadTitle, setUploadTitle] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const transfer = useTransferProgress()
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [current, setCurrent] = useState<Track | null>(null)
   const [playMode, setPlayMode] = useState<PlayMode>(null)
@@ -93,13 +96,14 @@ export function MusicPage() {
     setError('')
     setBusy(true)
     try {
-      await api.uploadTrack(uploadTitle || file.name, file)
+      await api.uploadTrack(uploadTitle || file.name, file, { onProgress: transfer.onProgress })
       setUploadTitle('')
       form.reset()
       await load()
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     } finally {
+      transfer.clearProgress()
       setBusy(false)
     }
   }
@@ -277,6 +281,7 @@ export function MusicPage() {
           onAddExternal={(e) => void addExternal(e)}
           onUpload={(e) => void onUpload(e)}
         />
+        <TransferProgressBar progress={transfer.progress} />
       </Disclosure>
     </>
   )

@@ -6,6 +6,7 @@ import { BabyNameFields, canonicalBabyName } from './BabyNameFields'
 import { Button } from './Button'
 import { FieldRow, SelectField, TextField } from './Field'
 import { errorMessage, Notice } from './Feedback'
+import { useTransferProgress } from '../hooks/useTransferProgress'
 
 export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | Promise<void> }) {
   const { t } = useTranslation()
@@ -18,6 +19,7 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
   const [birthHeight, setBirthHeight] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const transfer = useTransferProgress()
   const today = new Date().toISOString().slice(0, 10)
 
   async function onSubmit(e: FormEvent) {
@@ -40,7 +42,9 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
         birth_height_cm: birthHeight ? Number(birthHeight) : null,
       })
       if (avatarFile) {
-        baby = await api.uploadBabyAvatar(baby.id, avatarFile)
+        baby = await api.uploadBabyAvatar(baby.id, avatarFile, {
+          onProgress: transfer.onProgress,
+        })
       }
       setNameEn('')
       setNameHe('')
@@ -53,6 +57,7 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     } finally {
+      transfer.clearProgress()
       setBusy(false)
     }
   }
@@ -65,6 +70,7 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
         pendingFile={avatarFile}
         onPendingFileChange={setAvatarFile}
         busy={busy}
+        progress={transfer.progress}
       />
       <BabyNameFields nameEn={nameEn} nameHe={nameHe} onNameEn={setNameEn} onNameHe={setNameHe} />
       <FieldRow>

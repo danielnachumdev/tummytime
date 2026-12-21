@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { Baby } from '../../api'
+import type { Baby, TransferProgress } from '../../api'
 import { BabyAvatar } from '../../components/BabyAvatar'
 import { BabyAvatarField } from '../../components/BabyAvatarField'
 import { Button, ButtonLink } from '../../components/Button'
@@ -17,6 +17,7 @@ type Props = {
   editingAvatar: boolean
   editingNames: boolean
   avatarBusy: boolean
+  avatarProgress: TransferProgress | null
   onToggleAvatar: () => void
   onCloseAvatar: () => void
   onToggleNames: () => void
@@ -33,6 +34,7 @@ export function BabyDetailHeader({
   editingAvatar,
   editingNames,
   avatarBusy,
+  avatarProgress,
   onToggleAvatar,
   onCloseAvatar,
   onToggleNames,
@@ -85,6 +87,7 @@ export function BabyDetailHeader({
             onUpload={onUpload}
             onRemove={onRemove}
             busy={avatarBusy}
+            progress={avatarProgress}
             showLabel={false}
           />
           <Button type="button" variant="ghost" size="sm" onClick={onCloseAvatar}>

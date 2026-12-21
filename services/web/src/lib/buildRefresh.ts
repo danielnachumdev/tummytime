@@ -53,8 +53,13 @@ export function setBuildRefreshEffectsForTests(next: Partial<Effects>): void {
   settled = false
 }
 
+export type BuildRefreshResponse = {
+  status: number
+  headers: { get(name: string): string | null }
+}
+
 /** Compare the served build with this bundle and act on a mismatch. */
-export async function refreshIfStaleBuild(res: Response): Promise<void> {
+export async function refreshIfStaleBuild(res: BuildRefreshResponse): Promise<void> {
   if (settled || res.status === 401) return
   const served = res.headers.get(BUILD_HEADER)
   const step = buildRefreshStep({

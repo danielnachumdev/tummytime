@@ -114,6 +114,24 @@ describe('download', () => {
     })
   })
 
+  it('reports download prepare and byte progress', async () => {
+    stubFetch(() =>
+      new Response('csv-bytes', {
+        status: 200,
+        headers: {
+          'Content-Disposition': 'attachment; filename="demo.csv"',
+          'Content-Length': '9',
+        },
+      }),
+    )
+    const phases: string[] = []
+    await api.download('/export.csv', 'fallback.csv', {
+      onProgress: (progress) => phases.push(progress.phase),
+    })
+    expect(phases[0]).toBe('preparing')
+    expect(phases).toContain('downloading')
+  })
+
   it('throws when the download fails', async () => {
     stubFetch(() => jsonResponse({ detail: 'Missing' }, { status: 404, statusText: 'Not Found' }))
     await expect(api.download('/export.csv', 'fallback.csv')).rejects.toThrow('Missing')
