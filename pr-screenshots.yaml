@@ -140,6 +140,10 @@ shots:
     path: /babies/{primary_baby_id}
   baby-detail:
     alias: growth
+  memories:
+    path: /babies/{primary_baby_id}/memories
+  activities:
+    path: /activities
   baby-names:
     path: /babies/{primary_baby_id}
     steps:

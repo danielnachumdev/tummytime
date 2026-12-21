@@ -7,6 +7,8 @@ import { LoadingState } from './components/Feedback'
 import { AuthPage } from './pages/AuthPage'
 import { ConfirmEmailPage } from './pages/ConfirmEmailPage'
 import { BabyAlbumPage } from './pages/album'
+import { ActivitiesPage } from './pages/ActivitiesPage'
+import { BabyMemoriesPage } from './pages/BabyMemoriesPage'
 import { BabyDetailPage } from './pages/baby-detail'
 import { BabyLogPage } from './pages/log'
 import { BabyFirstsPage } from './pages/BabyFirstsPage'
@@ -69,6 +71,7 @@ export default function App() {
         <Route path="/babies/:babyId" element={<BabyDetailPage />} />
         <Route path="/babies/:babyId/log" element={<BabyLogPage />} />
         <Route path="/babies/:babyId/week" element={<BabyWeekSheetPage />} />
+        <Route path="/babies/:babyId/memories" element={<BabyMemoriesPage />} />
         <Route path="/babies/:babyId/album" element={<BabyAlbumPage />} />
         <Route path="/babies/:babyId/firsts" element={<BabyFirstsPage />} />
         <Route path="/babies/:babyId/growth-story" element={<BabyGrowthStoryPage />} />
@@ -76,6 +79,7 @@ export default function App() {
         <Route path="/babies/:babyId/celebrate/:key" element={<BabyWrappedPage />} />
         <Route path="/babies/:babyId/routine" element={<BabyRoutinePage />} />
         <Route path="/babies/:babyId/exercises" element={<BabyExercisesPage />} />
+        <Route path="/activities" element={<ActivitiesPage />} />
         <Route path="/music" element={<MusicPage />} />
         <Route path="/pump" element={<PumpPage />} />
         <Route path="/onboarding" element={null} />

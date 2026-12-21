@@ -122,7 +122,7 @@ export function BabyWrappedPage() {
         <PageHeader
           eyebrow={eyebrow}
           title={title}
-          backTo={`/babies/${id}`}
+          backTo={`/babies/${id}/memories`}
         />
         <Notice tone="error">{error}</Notice>
       </>
@@ -139,7 +139,7 @@ export function BabyWrappedPage() {
         eyebrow={eyebrow}
         title={title}
         subtitle={periodLabel}
-        backTo={`/babies/${id}`}
+        backTo={`/babies/${id}/memories`}
         actions={
           celebrating && celebrationKey ? (
             <Button variant="secondary" icon="link" onClick={() => setShareOpen(true)}>

@@ -204,6 +204,14 @@ export function HomePage() {
         </div>
       </Section>
 
+      <Section title={t('homePlaces')} description={t('homePlacesHint')}>
+        <List>
+          <ListRow title={t('navLog')} icon="clock" to={`/babies/${selected.id}/log`} />
+          <ListRow title={t('navMemories')} icon="book" to={`/babies/${selected.id}/memories`} />
+          <ListRow title={t('navActivities')} icon="calendar" to="/activities" />
+        </List>
+      </Section>
+
       {visibleCelebrations.length > 0 && selected && (
         <Section title={t('celebrations')} icon="star" description={t('celebrationsHomeHint')}>
           {visibleCelebrations.map((row) => (

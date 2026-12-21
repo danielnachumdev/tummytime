@@ -9,8 +9,8 @@ export function useBabyDetailHash(
   milestones: Milestone[],
   timelineMilestones: Milestone[],
   editingAvatar: boolean,
-  setMomentKind: Dispatch<SetStateAction<MomentKind>>,
-  setAddingMoment: Dispatch<SetStateAction<boolean>>,
+  setMomentKind: Dispatch<SetStateAction<MomentKind>> | undefined,
+  setAddingMoment: Dispatch<SetStateAction<boolean>> | undefined,
   setEditingAvatar: Dispatch<SetStateAction<boolean>>,
 ) {
   const focusMilestoneId = Number(/^#milestone-(\d+)$/.exec(hash)?.[1] ?? NaN) || null
@@ -19,12 +19,12 @@ export function useBabyDetailHash(
   useEffect(() => {
     if (focusMilestoneId == null) return
     const focused = milestones.find((m) => m.id === focusMilestoneId)
-    if (focused) setMomentKind(focused.kind === 'memory' ? 'memory' : 'developmental')
-    setAddingMoment(false)
+    if (focused) setMomentKind?.(focused.kind === 'memory' ? 'memory' : 'developmental')
+    setAddingMoment?.(false)
   }, [focusMilestoneId, milestones, setMomentKind, setAddingMoment])
 
   useEffect(() => {
-    if (hash === '#memories') setMomentKind('memory')
+    if (hash === '#memories') setMomentKind?.('memory')
     if (hash === '#profile-photo') setEditingAvatar(true)
   }, [hash, setMomentKind, setEditingAvatar])
 
@@ -39,9 +39,7 @@ export function useBabyDetailHash(
             ? 'profile-photo'
             : hash === '#growth'
               ? 'growth'
-              : hash === '#exercises'
-                ? 'exercises'
-                : null
+              : null
     if (!target) return
     const el = document.getElementById(target)
     if (!el) return

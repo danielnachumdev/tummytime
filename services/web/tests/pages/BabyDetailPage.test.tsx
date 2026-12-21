@@ -1,7 +1,8 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BabyDetailPage } from '../../src/pages/baby-detail/BabyDetailPage'
-import { renderPage } from '../helpers/render'
+import { renderPage, SessionProviders } from '../helpers/render'
 import { jsonResponse } from '../helpers/fetchMock'
 import { stubFamilyApi } from '../helpers/apiRouter'
 
@@ -10,20 +11,15 @@ afterEach(() => {
 })
 
 describe('BabyDetailPage', () => {
-  it('renders growth, moments, and destinations', async () => {
+  it('renders growth and links to memories and the growth story', async () => {
     stubFamilyApi()
     renderPage('/babies/7', '/babies/:babyId', <BabyDetailPage />)
     expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
     expect(screen.getByText('Growth')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Album' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Daily plan' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /More pages/ }))
-    expect(screen.getByRole('link', { name: 'Exercises' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /^Exercises/ }))
-    expect(screen.getByRole('heading', { name: 'Supervised tummy time' })).toBeTruthy()
-    expect(screen.getByText('Moments')).toBeTruthy()
-    expect(screen.getByText('First smile')).toBeTruthy()
-    expect(await screen.findByText('Demo tummy tip')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Memories' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Growth story' })).toBeTruthy()
+    expect(screen.queryByText('Moments')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Daily plan' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Edit profile photo' }))
     expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Edit names' }))
@@ -31,15 +27,26 @@ describe('BabyDetailPage', () => {
     expect(screen.getByLabelText('Hebrew name')).toHaveProperty('value', 'תינוק הדגמה')
   })
 
-  it('opens the measurement form and milestone composer', async () => {
+  it('opens the measurement form', async () => {
     stubFamilyApi()
     renderPage('/babies/7', '/babies/:babyId', <BabyDetailPage />)
     await screen.findByRole('heading', { name: 'Demo Baby' })
     fireEvent.click(screen.getByRole('button', { name: 'Add measurement' }))
     expect(screen.getByLabelText(/Weight/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Add milestone' }))
-    expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
+  })
+
+  it('redirects old milestone hashes to Memories', async () => {
+    stubFamilyApi()
+    render(
+      <SessionProviders route="/babies/7#milestones">
+        <Routes>
+          <Route path="/babies/:babyId" element={<BabyDetailPage />} />
+          <Route path="/babies/:babyId/memories" element={<p>Memories hub</p>} />
+        </Routes>
+      </SessionProviders>,
+    )
+    expect(await screen.findByText('Memories hub')).toBeTruthy()
   })
 
   it('shows a load error', async () => {

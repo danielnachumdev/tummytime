@@ -164,7 +164,7 @@ export function BabyAlbumPage() {
       <PageHeader
         eyebrow={tAlbum('albumEyebrow')}
         title={tAlbum('albumTitle', { name: displayBabyName(baby, albumLang) })}
-        backTo={`/babies/${id}`}
+        backTo={`/babies/${id}/memories`}
         actions={
           <>
             <AlbumLanguageControl value={albumLang} onChange={setAlbumLang} />
@@ -224,7 +224,7 @@ export function BabyAlbumPage() {
           title={tAlbum('albumEmptyTitle')}
           body={tAlbum('albumEmptyHint')}
           action={
-            <ButtonLink to={`/babies/${id}#milestones`} variant="primary" icon="star">
+            <ButtonLink to={`/babies/${id}/memories#milestones`} variant="primary" icon="star">
               {tAlbum('milestones')}
             </ButtonLink>
           }

@@ -45,6 +45,8 @@ describe('app layout and album chrome', () => {
     expect(screen.getByRole('link', { name: 'Skip to content' })).toBeTruthy()
     expect((await screen.findAllByText('Demo Baby')).length).toBeGreaterThan(0)
     expect(screen.getByText('Parent One')).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: 'Activities' }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: 'Music' })).toBeNull()
   })
 
   it('switches babies and retargets baby routes', async () => {
@@ -61,6 +63,24 @@ describe('app layout and album chrome', () => {
     const select = await screen.findByRole('combobox')
     fireEvent.change(select, { target: { value: '8' } })
     await waitFor(() => expect(screen.getByRole('combobox')).toHaveProperty('value', '8'))
+  })
+
+  it('keeps the activities hub when switching babies', async () => {
+    stubFamilyApi({ babies: [demoBaby, siblingBaby] })
+    render(
+      <MemoryRouter initialEntries={['/activities']}>
+        <BabiesProvider>
+          <Routes>
+            <Route path="/activities" element={<BabySwitcher />} />
+            <Route path="/babies/:babyId" element={<p>Baby route</p>} />
+          </Routes>
+        </BabiesProvider>
+      </MemoryRouter>,
+    )
+    const select = await screen.findByRole('combobox')
+    fireEvent.change(select, { target: { value: '8' } })
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveProperty('value', '8'))
+    expect(screen.queryByText('Baby route')).toBeNull()
   })
 
   it('controls album language, pages, and media viewer', () => {
