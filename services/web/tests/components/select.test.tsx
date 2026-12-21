@@ -1,0 +1,67 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { Select } from '../../src/components/Select'
+
+describe('Select', () => {
+  it('opens, chooses with the keyboard, and skips a disabled option', () => {
+    const onChange = vi.fn()
+    render(
+      <Select aria-label="Demo kind" defaultValue="pee" onChange={onChange}>
+        <option value="pee">Pee</option>
+        <option value="sleep" disabled>
+          Sleep
+        </option>
+        <option value="solids">Solids</option>
+      </Select>,
+    )
+    const trigger = screen.getByRole('combobox', { name: 'Demo kind' })
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+    expect(screen.getByRole('listbox')).toBeTruthy()
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+    fireEvent.keyDown(trigger, { key: 'Enter' })
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ target: { value: 'solids' } }))
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('closes on Escape and outside click, and typeahead jumps to a match', () => {
+    render(
+      <div>
+        <Select aria-label="Demo side" defaultValue="">
+          <option value="">Unspecified</option>
+          <option value="left">Left</option>
+          <option value="right">Right</option>
+        </Select>
+        <button type="button">Outside</button>
+      </div>,
+    )
+    const trigger = screen.getByRole('combobox', { name: 'Demo side' })
+    fireEvent.click(trigger)
+    fireEvent.keyDown(trigger, { key: 'r' })
+    expect(screen.getByRole('option', { name: 'Right' }).className).toContain('is-active')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('listbox')).toBeNull()
+
+    fireEvent.click(trigger)
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Outside' }))
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('keeps an uncontrolled choice and ignores a disabled select', () => {
+    render(
+      <>
+        <Select aria-label="Open side" defaultValue="left">
+          <option value="left">Left</option>
+          <option value="right">Right</option>
+        </Select>
+        <Select aria-label="Locked side" defaultValue="left" disabled>
+          <option value="left">Left</option>
+        </Select>
+      </>,
+    )
+    fireEvent.click(screen.getByRole('combobox', { name: 'Open side' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Right' }))
+    expect(screen.getByRole('combobox', { name: 'Open side' }).textContent).toContain('Right')
+    fireEvent.click(screen.getByRole('combobox', { name: 'Locked side' }))
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+})

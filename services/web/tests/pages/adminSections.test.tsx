@@ -4,6 +4,7 @@ import { AdminAccessPage } from '../../src/pages/AdminAccessPage'
 import { renderPage } from '../helpers/render'
 import { jsonResponse } from '../helpers/fetchMock'
 import { stubFamilyApi } from '../helpers/apiRouter'
+import { chooseSelectOption } from '../helpers/select'
 import {
   adminUser,
   demoAdminFamily,
@@ -70,8 +71,8 @@ describe('admin console sections', () => {
     expect(await screen.findByText('Parent Two')).toBeTruthy()
     expect(screen.getByText('Sitter One')).toBeTruthy()
     fireEvent.click(within(userRow('Parent Two')).getByRole('button', { name: 'Manage' }))
-    fireEvent.change(within(userRow('Parent Two')).getByLabelText('Role'), { target: { value: 'sitter' } })
-    fireEvent.change(within(userRow('Parent Two')).getByLabelText('Family'), { target: { value: '2' } })
+    chooseSelectOption('Role', 'sitter', within(userRow('Parent Two')))
+    chooseSelectOption('Family', 'Sample Household', within(userRow('Parent Two')))
     expect(screen.getByText(/Moving revokes this user's API tokens/)).toBeTruthy()
     fireEvent.click(within(userRow('Parent Two')).getByRole('button', { name: 'Move to family' }))
     await waitFor(() =>

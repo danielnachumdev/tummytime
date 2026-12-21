@@ -105,9 +105,12 @@ describe('app layout and album chrome', () => {
         </BabiesProvider>
       </MemoryRouter>,
     )
-    const select = await screen.findByRole('combobox')
-    fireEvent.change(select, { target: { value: '8' } })
-    await waitFor(() => expect(screen.getByRole('combobox')).toHaveProperty('value', '8'))
+    const select = await screen.findByRole('combobox', { name: 'Switch baby' })
+    fireEvent.click(select)
+    fireEvent.click(screen.getAllByRole('option')[1]!)
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+    fireEvent.click(screen.getByRole('combobox', { name: 'Switch baby' }))
+    expect(screen.getAllByRole('option')[1]).toHaveProperty('ariaSelected', 'true')
   })
 
   it('keeps the activities hub when switching babies', async () => {
@@ -122,9 +125,10 @@ describe('app layout and album chrome', () => {
         </BabiesProvider>
       </MemoryRouter>,
     )
-    const select = await screen.findByRole('combobox')
-    fireEvent.change(select, { target: { value: '8' } })
-    await waitFor(() => expect(screen.getByRole('combobox')).toHaveProperty('value', '8'))
+    const select = await screen.findByRole('combobox', { name: 'Switch baby' })
+    fireEvent.click(select)
+    fireEvent.click(screen.getAllByRole('option')[1]!)
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
     expect(screen.queryByText('Baby route')).toBeNull()
   })
 

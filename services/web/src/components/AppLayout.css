@@ -144,7 +144,7 @@
 }
 
 @media (max-width: 420px) {
-  .topbar .baby-switcher select {
+  .topbar .baby-switcher .select-trigger {
     max-width: 7.5rem;
   }
 }
