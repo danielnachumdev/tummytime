@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -25,6 +25,7 @@ export function SettingsDangerZone({ familyName }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const titleId = useId()
+  const panelRef = useRef<HTMLDivElement>(null)
   const name = familyName?.trim() ?? ''
   const matches = Boolean(name) && typed.trim() === name
 
@@ -36,6 +37,28 @@ export function SettingsDangerZone({ familyName }: Props) {
     setNeedsCode(false)
     setError('')
   }
+
+  useEffect(() => {
+    if (!open) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    panelRef.current?.focus()
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        close()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, busy])
 
   async function finishDelete(confirmName: string, deleteCode?: string) {
     await api.deleteFamilyData(confirmName, deleteCode)
@@ -95,10 +118,12 @@ export function SettingsDangerZone({ familyName }: Props) {
         createPortal(
           <div className="confirm-dialog" role="presentation" onClick={close}>
             <div
+              ref={panelRef}
               className="confirm-dialog-panel settings-danger-dialog"
               role="dialog"
               aria-modal="true"
               aria-labelledby={titleId}
+              tabIndex={-1}
               onClick={(e) => e.stopPropagation()}
             >
               <h2 id={titleId} className="confirm-dialog-title">

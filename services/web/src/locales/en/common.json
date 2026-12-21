@@ -1094,7 +1094,7 @@
   "privacyShareTitle": "Links you share",
   "privacyShareBody": "A read-only album or celebration link shows only what that link was made for, and only while the link works. Anyone who has the link can open it.",
   "privacyChoiceTitle": "What you can do",
-  "privacyChoiceBody": "You can turn notifications off in Settings. You can download a baby's care events as a spreadsheet from the log. To correct or remove information, ask the person who runs this site.",
+  "privacyChoiceBody": "You can turn notifications off in Settings. You can download a family zip or a baby's care spreadsheet, and you can delete this family's stored records from Settings.",
   "privacyBack": "Back to Tummytime",
   "privacyLink": "Privacy",
   "diaperDry": "Dry diaper",
@@ -1138,5 +1138,8 @@
   "leftMinutes": "Left (minutes)",
   "rightMinutes": "Right (minutes)",
   "leftMl": "Left (ml)",
-  "rightMl": "Right (ml)"
+  "rightMl": "Right (ml)",
+  "pumpAmountMl": "{{n}} ml",
+  "pumpNeedDetails": "Add a duration, amount, or notes.",
+  "pumpInvalidNumber": "Enter a duration or amount of zero or more."
 }

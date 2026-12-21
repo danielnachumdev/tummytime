@@ -66,6 +66,15 @@ class AdminGateway(BaseGateway[User]):
             ).all()
         )
 
+    def list_invites_for_family(self, family_id: int) -> list[FamilyInvite]:
+        return list(
+            self._db.scalars(
+                select(FamilyInvite)
+                .where(FamilyInvite.family_id == family_id)
+                .order_by(FamilyInvite.created_at.desc(), FamilyInvite.id.desc())
+            ).all()
+        )
+
     def get_invite(self, invite_id: int) -> FamilyInvite | None:
         return self._db.get(FamilyInvite, invite_id)
 

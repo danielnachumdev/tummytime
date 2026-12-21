@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../../api'
 import { Button } from '../../components/Button'
 import { CareEventFields } from '../../components/CareEventFields'
-import { errorMessage } from '../../components/Feedback'
+import { errorMessage, Notice } from '../../components/Feedback'
 import { SelectField, TextField } from '../../components/Field'
 import { useToast } from '../../components/Toast'
 import {
@@ -45,7 +45,11 @@ export function CareDetailLog({ babyId, recordedAt, onSaved }: Props) {
       })
       setDraft(EMPTY_CARE_DETAILS)
       await onSaved()
-      toast({ message: t('loggedKind', { kind: t(CARE_KINDS.find((row) => row.kind === kind)!.labelKey) }) })
+      toast({
+        message: t('loggedKind', {
+          kind: t(CARE_KINDS.find((row) => row.kind === kind)!.labelKey),
+        }),
+      })
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     } finally {
@@ -55,8 +59,16 @@ export function CareDetailLog({ babyId, recordedAt, onSaved }: Props) {
 
   return (
     <form className="form" onSubmit={(e) => void onSubmit(e)}>
-      {error && <p className="field-hint">{error}</p>}
-      <SelectField label={t('kind')} value={kind} onChange={(e) => setKind(e.target.value as CareKind)}>
+      {error && <Notice tone="error">{error}</Notice>}
+      <SelectField
+        label={t('kind')}
+        value={kind}
+        onChange={(e) => {
+          setKind(e.target.value as CareKind)
+          setDraft(EMPTY_CARE_DETAILS)
+          setError('')
+        }}
+      >
         {DETAIL_KINDS.map((row) => (
           <option key={row.kind} value={row.kind}>
             {t(row.labelKey)}
@@ -76,7 +88,7 @@ export function CareDetailLog({ babyId, recordedAt, onSaved }: Props) {
         />
       )}
       <div className="form-actions">
-        <Button type="submit" icon="plus" disabled={saving || !careDetailReady(kind, draft)}>
+        <Button type="submit" icon="plus" busy={saving} disabled={!careDetailReady(kind, draft)}>
           {t('logDetails')}
         </Button>
       </div>

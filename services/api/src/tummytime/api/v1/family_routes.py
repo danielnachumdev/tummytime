@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from ...auth.deps import AuthContext, AuthDeps
@@ -35,7 +36,7 @@ def family_archive_status(
 def export_family_archive(
     ctx: AuthContext = Depends(AuthDeps.require_session_family),
     db: Session = Depends(get_db),
-):
+) -> FileResponse:
     return FamilyArchiveService(db).export_archive(ctx)
 
 
@@ -62,7 +63,7 @@ def request_family_delete_code(
 def download_family_migration_template(
     ctx: AuthContext = Depends(AuthDeps.require_session_family),
     db: Session = Depends(get_db),
-):
+) -> FileResponse:
     return FamilyMigrationService(db).download_template(ctx)
 
 

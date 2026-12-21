@@ -175,6 +175,44 @@ export function stubFamilyApi(
     if (url.endsWith('/events') && method === 'POST') return jsonResponse(demoEvent)
     if (url.includes('/events/') && method === 'DELETE') return jsonResponse({ status: 'deleted' })
     if (url.includes('/events/') && method === 'PATCH') return jsonResponse(demoEvent)
+    if (url === '/api/v1/pump-sessions' && method === 'GET') return jsonResponse([])
+    if (url === '/api/v1/pump-sessions' && method === 'POST') {
+      return jsonResponse({
+        id: 21,
+        family_id: 1,
+        recorded_at: '2026-03-03T07:15:00Z',
+        start_side: 'left',
+        left_duration_seconds: 600,
+        right_duration_seconds: null,
+        total_duration_seconds: 600,
+        left_amount_ml: 40,
+        right_amount_ml: null,
+        total_amount_ml: 40,
+        notes: 'Demo pump',
+        reporter_user_id: 1,
+        reporter_display_name: 'Parent One',
+      })
+    }
+    if (/^\/api\/v1\/pump-sessions\/\d+$/.test(url) && method === 'PATCH') {
+      return jsonResponse({
+        id: 21,
+        family_id: 1,
+        recorded_at: '2026-03-03T07:15:00Z',
+        start_side: 'left',
+        left_duration_seconds: 600,
+        right_duration_seconds: null,
+        total_duration_seconds: 600,
+        left_amount_ml: 40,
+        right_amount_ml: null,
+        total_amount_ml: 40,
+        notes: 'Demo pump',
+        reporter_user_id: 1,
+        reporter_display_name: 'Parent One',
+      })
+    }
+    if (/^\/api\/v1\/pump-sessions\/\d+$/.test(url) && method === 'DELETE') {
+      return jsonResponse({ status: 'deleted' })
+    }
     if (url === '/api/v1/me/nudges') return jsonResponse({ nudges: [] })
     if (url.includes('/tips/today')) return jsonResponse(demoTip)
     if (url.includes('/tips')) return jsonResponse([demoTip])

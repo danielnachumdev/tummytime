@@ -17,7 +17,9 @@ class FamilyInvitesService:
         self._issuer = InviteIssuer(db)
 
     def list_invites(self, ctx: AuthContext) -> list[FamilyInviteOut]:
-        return [self._out(invite) for invite in self._family_invites(ctx.family_id)]
+        return [
+            self._out(invite) for invite in self._gateway.list_invites_for_family(ctx.family_id)
+        ]
 
     def create_invite(self, ctx: AuthContext, body: FamilyInviteCreate) -> FamilyInviteCreatedOut:
         email = str(body.email).strip().lower() if body.email else None
@@ -41,9 +43,6 @@ class FamilyInvitesService:
             raise HTTPException(status_code=409, detail="Invite already accepted")
         self._gateway.delete(invite)
         self._gateway.commit()
-
-    def _family_invites(self, family_id: int) -> list[FamilyInvite]:
-        return [invite for invite in self._gateway.list_invites() if invite.family_id == family_id]
 
     @staticmethod
     def _out(invite: FamilyInvite) -> FamilyInviteOut:

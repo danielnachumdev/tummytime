@@ -68,6 +68,14 @@ class TestFamilyInviteApi(AdminTestCase):
             ).parse(FamilyInviteCreatedOut)
             listed = self.parent_http.get("/api/v1/family/invites").parse_list(FamilyInviteOut)
             assert any(row.id == created.id and row.status == "pending" for row in listed)
+            other = self.create_admin_family("Other Household")
+            self.admin_http.post(
+                "/api/v1/admin/invites",
+                json={"family_id": other.id, "role": "parent", "email": "other@example.com"},
+                expect_status=201,
+            )
+            listed_again = self.parent_http.get("/api/v1/family/invites").parse_list(FamilyInviteOut)
+            assert all(row.email != "other@example.com" for row in listed_again)
             self.logout()
             joined = self.http.post(
                 "/api/v1/auth/accept-invite",

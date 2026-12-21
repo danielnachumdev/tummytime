@@ -9,48 +9,15 @@ import { PageHeader } from '../components/PageHeader'
 import { Section } from '../components/Section'
 import { useToast } from '../components/Toast'
 import { useConfirmDialog } from '../hooks/useConfirmDialog'
+import { datetimeLocalToIso, formatDate, formatTime, parseApiDate } from '../lib/format'
 import {
-  datetimeLocalToIso,
-  formatDate,
-  formatTime,
-  parseApiDate,
-  toDatetimeLocalValue,
-} from '../lib/format'
+  draftFromPump,
+  emptyPumpDraft,
+  pumpDraftError,
+  pumpDraftPayload,
+  type PumpDraft,
+} from '../lib/pumpDraft'
 import { formatDuration } from '../lib/weekSheet'
-
-type Draft = {
-  recordedAt: string
-  startSide: '' | 'left' | 'right'
-  leftMinutes: string
-  rightMinutes: string
-  leftMl: string
-  rightMl: string
-  notes: string
-}
-
-function emptyDraft(): Draft {
-  return {
-    recordedAt: toDatetimeLocalValue(),
-    startSide: '',
-    leftMinutes: '',
-    rightMinutes: '',
-    leftMl: '',
-    rightMl: '',
-    notes: '',
-  }
-}
-
-function minutesToSeconds(raw: string): number | null {
-  const text = raw.trim()
-  if (!text) return null
-  return Math.max(0, Math.round(Number(text) * 60))
-}
-
-function optionalNumber(raw: string): number | null {
-  const text = raw.trim()
-  if (!text) return null
-  return Number(text)
-}
 
 export function PumpPage() {
   const { t, i18n } = useTranslation()
@@ -58,9 +25,10 @@ export function PumpPage() {
   const { confirm, dialog } = useConfirmDialog()
   const [rows, setRows] = useState<PumpSession[] | null>(null)
   const [error, setError] = useState('')
-  const [draft, setDraft] = useState<Draft>(emptyDraft)
+  const [draft, setDraft] = useState<PumpDraft>(emptyPumpDraft)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
+  const draftIssue = pumpDraftError(draft)
 
   const load = useCallback(async () => {
     try {
@@ -77,34 +45,31 @@ export function PumpPage() {
 
   function startEdit(row: PumpSession) {
     setEditingId(row.id)
-    setDraft({
-      recordedAt: toDatetimeLocalValue(parseApiDate(row.recorded_at)),
-      startSide: row.start_side === 'left' || row.start_side === 'right' ? row.start_side : '',
-      leftMinutes: row.left_duration_seconds != null ? String(row.left_duration_seconds / 60) : '',
-      rightMinutes: row.right_duration_seconds != null ? String(row.right_duration_seconds / 60) : '',
-      leftMl: row.left_amount_ml != null ? String(row.left_amount_ml) : '',
-      rightMl: row.right_amount_ml != null ? String(row.right_amount_ml) : '',
-      notes: row.notes ?? '',
-    })
+    setDraft(draftFromPump(row))
+    setError('')
   }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    setSaving(true)
-    const body = {
-      recorded_at: datetimeLocalToIso(draft.recordedAt),
-      start_side: draft.startSide || null,
-      left_duration_seconds: minutesToSeconds(draft.leftMinutes),
-      right_duration_seconds: minutesToSeconds(draft.rightMinutes),
-      left_amount_ml: optionalNumber(draft.leftMl),
-      right_amount_ml: optionalNumber(draft.rightMl),
-      notes: draft.notes.trim() || null,
+    const issue = pumpDraftError(draft)
+    if (issue === 'invalid') {
+      setError(t('pumpInvalidNumber'))
+      return
     }
+    if (issue === 'empty') {
+      setError(t('pumpNeedDetails'))
+      return
+    }
+    setSaving(true)
     try {
+      const body = {
+        recorded_at: datetimeLocalToIso(draft.recordedAt),
+        ...pumpDraftPayload(draft),
+      }
       if (editingId != null) await api.updatePumpSession(editingId, body)
       else await api.createPumpSession(body)
       setEditingId(null)
-      setDraft(emptyDraft())
+      setDraft(emptyPumpDraft())
       await load()
       toast({ message: t('pumpSaved') })
     } catch (err) {
@@ -126,7 +91,7 @@ export function PumpPage() {
       await api.deletePumpSession(row.id)
       if (editingId === row.id) {
         setEditingId(null)
-        setDraft(emptyDraft())
+        setDraft(emptyPumpDraft())
       }
       await load()
     } catch (err) {
@@ -153,7 +118,7 @@ export function PumpPage() {
           <SelectField
             label={t('startSide')}
             value={draft.startSide}
-            onChange={(e) => setDraft({ ...draft, startSide: e.target.value as Draft['startSide'] })}
+            onChange={(e) => setDraft({ ...draft, startSide: e.target.value as PumpDraft['startSide'] })}
           >
             <option value="">{t('startSideUnspecified')}</option>
             <option value="left">{t('sideLeft')}</option>
@@ -197,7 +162,7 @@ export function PumpPage() {
             onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
           />
           <div className="form-actions">
-            <Button type="submit" icon="check" disabled={saving}>
+            <Button type="submit" icon="check" busy={saving} disabled={draftIssue != null}>
               {t('save')}
             </Button>
             {editingId != null && (
@@ -206,7 +171,7 @@ export function PumpPage() {
                 variant="ghost"
                 onClick={() => {
                   setEditingId(null)
-                  setDraft(emptyDraft())
+                  setDraft(emptyPumpDraft())
                 }}
               >
                 {t('cancel')}
@@ -224,7 +189,7 @@ export function PumpPage() {
               const at = parseApiDate(row.recorded_at)
               const meta = [
                 `${formatDate(at, i18n.language)} · ${formatTime(at, i18n.language)}`,
-                row.total_amount_ml != null ? `${row.total_amount_ml} ml` : null,
+                row.total_amount_ml != null ? t('pumpAmountMl', { n: row.total_amount_ml }) : null,
                 formatDuration(row.total_duration_seconds),
                 row.start_side === 'left' ? t('startedLeft') : null,
                 row.start_side === 'right' ? t('startedRight') : null,
@@ -257,7 +222,9 @@ export function PumpPage() {
                       />
                     </span>
                   }
-                />
+                >
+                  {row.notes}
+                </ListRow>
               )
             })}
           </List>

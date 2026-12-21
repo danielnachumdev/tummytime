@@ -51,4 +51,27 @@ describe('BabyLogPage', () => {
     fireEvent.click(screen.getByRole('radio', { name: /7/ }))
     expect(screen.getByRole('button', { name: 'Export CSV' })).toBeTruthy()
   })
+
+  it('logs a detail event and reports a save error', async () => {
+    const fetchMock = stubFamilyApi({
+      override: (url, init) => {
+        if (url.endsWith('/events') && (init?.method ?? 'GET') === 'POST') {
+          return jsonResponse({ detail: 'Solids need a label' }, { status: 400, statusText: 'Bad Request' })
+        }
+        return undefined
+      },
+    })
+    renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+    await screen.findByRole('heading', { name: 'Log' })
+    fireEvent.click(screen.getByRole('button', { name: 'Log with details' }))
+    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'solids' } })
+    fireEvent.change(screen.getByLabelText('Food'), { target: { value: 'Pear' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Log with details' }).at(-1)!)
+    expect(await screen.findByText('Solids need a label')).toBeTruthy()
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, init]) => String(url).includes('/events') && init?.method === 'POST',
+      ),
+    ).toBe(true)
+  })
 })
