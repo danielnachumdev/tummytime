@@ -134,6 +134,10 @@
   white-space: nowrap;
 }
 
+.topbar .brand-lockup {
+  flex: none;
+}
+
 .topbar .baby-switcher {
   flex: 1 1 auto;
   min-width: 0;
@@ -185,7 +189,7 @@
     padding: 1.5rem 1rem;
   }
 
-  .sidebar .brand {
+  .sidebar .brand-lockup {
     padding-inline: 0.5rem;
   }
 

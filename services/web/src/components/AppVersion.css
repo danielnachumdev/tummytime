@@ -10,8 +10,8 @@
   letter-spacing: 0.01em;
 }
 
-.app-version--footer {
-  margin-top: 1.5rem;
+.app-version--banner {
+  margin: 0 0 0.25rem;
   padding: 0.85rem 1rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -19,7 +19,10 @@
 }
 
 .app-version--compact {
+  flex: none;
   font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
 }
 
 .app-version--update {
@@ -58,7 +61,7 @@ a.app-version__notes:hover {
   text-decoration: none;
 }
 
-html[data-theme='dark'] .app-version--footer {
+html[data-theme='dark'] .app-version--banner {
   background: color-mix(in srgb, var(--surface-solid) 92%, transparent);
 }
 
