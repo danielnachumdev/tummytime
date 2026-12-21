@@ -2,7 +2,6 @@ import { useLocation, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { Measurement } from '../../api'
 import { useRouteBaby } from '../../babies'
-import { ButtonLink } from '../../components/Button'
 import { EmptyState, LoadingState, Notice } from '../../components/Feedback'
 import { Section } from '../../components/Section'
 import { TipCard } from '../../components/TipCard'
@@ -113,7 +112,11 @@ export function BabyDetailPage() {
         onRecordedTime={measure.setRecordedTime}
       />
 
-      <ExercisesSection babyId={id} ageDays={data.baby.age_days} />
+      <ExercisesSection
+        babyId={id}
+        ageDays={data.baby.age_days}
+        defaultOpen={hash === '#exercises'}
+      />
 
       <MomentsSection
         babyId={id}
@@ -148,17 +151,7 @@ export function BabyDetailPage() {
         onNotes={moments.setMsNotes}
       />
 
-      <Section
-        title={t('tips')}
-        icon="bulb"
-        id="tips"
-        description={t('tipsHint')}
-        action={
-          <ButtonLink to={`/babies/${id}/routine`} variant="secondary" size="sm" icon="calendar">
-            {t('openRoutine')}
-          </ButtonLink>
-        }
-      >
+      <Section title={t('tips')} icon="bulb" id="tips" description={t('tipsHint')}>
         {featuredTip ? (
           <TipCard tip={featuredTip} label={t('todayTip')} />
         ) : (

@@ -22,6 +22,7 @@ import { formatAge } from '../lib/format'
 import { useQuickLog } from '../hooks/useQuickLog'
 import { useQuickLogShortcut } from '../hooks/useQuickLogShortcut'
 import { useTummytimeTimer } from '../hooks/useTummytimeTimer'
+import './HomePage.css'
 
 const NUDGE_DISMISS_KEY = 'tummytime.nudgeDismiss'
 const CELEBRATION_DISMISS_KEY = 'tummytime.celebrationDismiss'
@@ -156,14 +157,9 @@ export function HomePage() {
           />
         }
         actions={
-          <>
-            <ButtonLink to="/pump" variant="secondary" icon="drop">
-              {t('pumpTitle')}
-            </ButtonLink>
-            <ButtonLink to={`/babies/${selected.id}/log`} variant="primary" icon="clock" iconEnd="chevronRight">
-              {t('openLog')}
-            </ButtonLink>
-          </>
+          <ButtonLink to={`/babies/${selected.id}/log`} variant="primary" icon="clock" iconEnd="chevronRight">
+            {t('openLog')}
+          </ButtonLink>
         }
       />
 
@@ -182,6 +178,11 @@ export function HomePage() {
           tummytimeElapsedSeconds={tummyTimer.timer ? tummyTimer.elapsedSeconds : null}
           onLog={(kind) => void log(kind)}
         />
+        <div className="home-pump">
+          <List>
+            <ListRow title={t('pumpTitle')} meta={t('pumpHint')} icon="drop" to="/pump" />
+          </List>
+        </div>
       </Section>
 
       {visibleCelebrations.length > 0 && selected && (

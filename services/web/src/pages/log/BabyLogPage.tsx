@@ -3,9 +3,10 @@ import { useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api, type Baby, type CareEvent, type CareEventImportResult, type CareStats } from '../../api'
 import { useRouteBaby } from '../../babies'
-import { Button, ButtonLink } from '../../components/Button'
+import { Button } from '../../components/Button'
 import { DiaryTimeline } from '../../components/DiaryTimeline'
 import { Disclosure } from '../../components/Disclosure'
+import { List, ListRow } from '../../components/List'
 import { TextField } from '../../components/Field'
 import { errorMessage, LoadingState, Notice } from '../../components/Feedback'
 import { PageHeader } from '../../components/PageHeader'
@@ -178,11 +179,6 @@ export function BabyLogPage() {
         eyebrow={<BabyNameLabel name={displayBabyName(baby, i18n.language)} />}
         title={t('navLog')}
         subtitle={formatAge(baby.age_days, t)}
-        actions={
-          <ButtonLink to={`/babies/${id}/week`} variant="secondary" size="sm" icon="download">
-            {t('openWeekSheet')}
-          </ButtonLink>
-        }
       />
       {error && <Notice tone="error">{error}</Notice>}
 
@@ -244,13 +240,6 @@ export function BabyLogPage() {
         </Disclosure>
       </Section>
 
-      <CareStatsSection
-        stats={stats}
-        events={events}
-        statsWindow={statsWindow}
-        onWindow={setStatsWindow}
-      />
-
       <Section title={t('timeline')} icon="clock" description={t('timelineRecordsHint')}>
         <DiaryTimeline
           events={events}
@@ -259,13 +248,29 @@ export function BabyLogPage() {
         />
       </Section>
 
-      <CareCsvSection
-        csvBusy={csvBusy}
-        importResult={importResult}
-        fileInputRef={fileInputRef}
-        onExport={() => void exportCsv()}
-        onImportFile={(file) => void onImportFile(file)}
-      />
+      <div className="log-tools">
+        <List>
+          <ListRow title={t('openWeekSheet')} icon="calendar" to={`/babies/${id}/week`} />
+        </List>
+        <Disclosure label={t('stats')} icon="sprout" meta={t('logStatsHint')}>
+          <CareStatsSection
+            stats={stats}
+            events={events}
+            statsWindow={statsWindow}
+            onWindow={setStatsWindow}
+          />
+        </Disclosure>
+
+        <Disclosure label={t('csvBackup')} icon="download" meta={t('csvBackupHint')}>
+          <CareCsvSection
+            csvBusy={csvBusy}
+            importResult={importResult}
+            fileInputRef={fileInputRef}
+            onExport={() => void exportCsv()}
+            onImportFile={(file) => void onImportFile(file)}
+          />
+        </Disclosure>
+      </div>
     </>
   )
 }

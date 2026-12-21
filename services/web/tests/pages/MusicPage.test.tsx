@@ -19,6 +19,7 @@ describe('MusicPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Play' }))
     expect(await screen.findByTitle('Demo lullaby')).toBeTruthy()
     expect(screen.getAllByText('Demo lullaby').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Add music' }))
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Demo rain' } })
     fireEvent.change(screen.getByLabelText('URL'), {
       target: { value: 'https://open.spotify.com/track/demo' },
@@ -128,6 +129,7 @@ describe('MusicPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open externally' }))
     expect(open).toHaveBeenCalled()
 
+    fireEvent.click(screen.getByRole('button', { name: 'Add music' }))
     fireEvent.click(screen.getByRole('radio', { name: 'Upload' }))
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Demo upload' } })
     const file = new File(['audio'], 'demo.mp3', { type: 'audio/mpeg' })
@@ -160,6 +162,7 @@ describe('MusicPage', () => {
     })
     renderPage('/music', '/music', <MusicPage />)
     await screen.findByText('Demo lullaby')
+    fireEvent.click(screen.getByRole('button', { name: 'Add music' }))
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Demo rain' } })
     fireEvent.change(screen.getByLabelText('URL'), {
       target: { value: 'https://example.com/demo' },
