@@ -58,6 +58,7 @@ describe('App routing', () => {
     renderApp('/')
     expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
     expect(screen.getAllByRole('link', { name: 'Activities' }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: 'Memories' }).length).toBeGreaterThan(0)
   })
 
   it('opens the activities and memories hubs', async () => {

@@ -24,10 +24,9 @@ function useNavItems(): NavItem[] {
   const { selected } = useBabies()
   const babyBase = selected ? `/babies/${selected.id}` : null
   const onLog = /^\/babies\/\d+\/(log|week)\/?$/.test(pathname)
-  const onGrowth =
-    /^\/babies\/\d+(\/(growth-story|memories|album|firsts|wrapped)|\/celebrate\/[^/]+)?\/?$/.test(
-      pathname,
-    )
+  const onGrowth = /^\/babies\/\d+(\/growth-story)?\/?$/.test(pathname)
+  const onMemories =
+    /^\/babies\/\d+(\/(memories|album|firsts|wrapped)|\/celebrate\/[^/]+)\/?$/.test(pathname)
   const onActivities =
     pathname === '/activities' ||
     pathname === '/music' ||
@@ -54,6 +53,13 @@ function useNavItems(): NavItem[] {
       label: t('navGrowth'),
       icon: 'sprout',
       active: onGrowth,
+    },
+    {
+      key: 'memories',
+      to: babyBase ? `${babyBase}/memories` : '/',
+      label: t('navMemories'),
+      icon: 'book',
+      active: onMemories,
     },
     {
       key: 'activities',
