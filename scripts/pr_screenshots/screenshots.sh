@@ -12,6 +12,7 @@
 #   login          /login                 (logged-out; theme-neutral, once)
 #   register       /register              (logged-out; theme-neutral, once)
 #   request        /request               (logged-out beta request; theme-neutral, once)
+#   privacy        /privacy               (logged-out privacy page; theme-neutral, once)
 #   landing        /                      (logged-out product landing; theme-neutral, once)
 #   home           /                      (signed-in babies list)
 #   babies         /                      (alias of home)
@@ -85,6 +86,7 @@ Built-in --shots catalog (pick only surfaces this PR changes):
   login           /login
   register        /register
   request         /request                   (logged-out)
+  privacy         /privacy                   (logged-out)
   landing         /                          (logged-out)
   home            /
   babies          /                          (alias of home)
@@ -112,7 +114,7 @@ EOF
 }
 
 builtin_shot_names() {
-  echo "login register request landing home babies log growth baby-detail baby-names week album firsts growth-story wrapped routine exercises music settings tokens admin"
+  echo "login register request privacy landing home babies log growth baby-detail baby-names week album firsts growth-story wrapped routine exercises music settings tokens admin"
 }
 
 is_baby_scoped() {
@@ -276,6 +278,7 @@ IFS=',' read -r -a SHOT_NAMES <<<"$SHOTS_CSV"
 NEED_LOGIN_PAGE=0
 NEED_REGISTER_PAGE=0
 NEED_REQUEST_PAGE=0
+NEED_PRIVACY_PAGE=0
 NEED_LANDING_PAGE=0
 NEED_AUTH=0
 ROUTES=()
@@ -291,6 +294,10 @@ for name in "${SHOT_NAMES[@]}"; do
   fi
   if [[ "$name" == "request" ]]; then
     NEED_REQUEST_PAGE=1
+    continue
+  fi
+  if [[ "$name" == "privacy" ]]; then
+    NEED_PRIVACY_PAGE=1
     continue
   fi
   if [[ "$name" == "landing" ]]; then
@@ -422,6 +429,12 @@ if [[ "$NEED_REQUEST_PAGE" -eq 1 ]]; then
   capture_logged_out /request
   ab screenshot --full "$OUT/request.png" >/dev/null
   echo "wrote $OUT/request.png"
+fi
+
+if [[ "$NEED_PRIVACY_PAGE" -eq 1 ]]; then
+  capture_logged_out /privacy
+  ab screenshot --full "$OUT/privacy.png" >/dev/null
+  echo "wrote $OUT/privacy.png"
 fi
 
 if [[ "$NEED_LANDING_PAGE" -eq 1 ]]; then

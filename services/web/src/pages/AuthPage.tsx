@@ -75,19 +75,31 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const registerClosed = !isLogin && registrationOpen === false
   const registerLoading = !isLogin && registrationOpen === null
 
+  const privacyLink = (
+    <span className="auth-privacy">
+      <Link to="/privacy">{t('privacyLink')}</Link>
+    </span>
+  )
   const footer = isLogin ? (
     registrationOpen === true ? (
       <>
         {t('noAccount')} <Link to="/register">{t('register')}</Link>
+        {privacyLink}
       </>
     ) : registrationOpen === false ? (
-      <span>
-        {t('registrationInviteOnlyHint')} <Link to="/request">{t('betaRequestTitle')}</Link>
-      </span>
-    ) : null
+      <>
+        <span>
+          {t('registrationInviteOnlyHint')} <Link to="/request">{t('betaRequestTitle')}</Link>
+        </span>
+        {privacyLink}
+      </>
+    ) : (
+      privacyLink
+    )
   ) : (
     <>
       {t('haveAccount')} <Link to="/login">{t('login')}</Link>
+      {privacyLink}
     </>
   )
 
