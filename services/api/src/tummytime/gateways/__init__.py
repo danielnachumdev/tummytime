@@ -7,6 +7,8 @@ from .babies import BabyGateway
 from .base import BaseGateway
 from .beta import BetaAccessGateway
 from .care import CareGateway
+from .family_account import FamilyAccountGateway
+from .family_purge import FamilyPurgeGateway
 from .growth import GrowthGateway
 from .lupa_auth import LupaAuthGateway
 from .lupa_mcp import LupaMcpError, LupaMcpGateway
@@ -32,6 +34,8 @@ __all__ = [
     "BaseGateway",
     "BetaAccessGateway",
     "CareGateway",
+    "FamilyAccountGateway",
+    "FamilyPurgeGateway",
     "GithubReleasesGateway",
     "GrowthGateway",
     "LupaAuthGateway",

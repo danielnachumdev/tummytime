@@ -56,3 +56,19 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+.settings-danger {
+  margin: 0 0 1.25rem;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, var(--danger, #b42318) 35%, var(--line, #ddd));
+  border-radius: var(--radius-lg, 16px);
+}
+
+.settings-danger-title {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.settings-danger-dialog {
+  width: min(100%, 26rem);
+}

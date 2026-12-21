@@ -91,6 +91,45 @@ describe('SettingsPage', () => {
     )
   })
 
+  it('shows the danger zone and cancels confirmation', async () => {
+    const fetchMock = stubFamilyApi({ user: demoUser })
+    renderPage('/settings', '/settings', <SettingsPage />)
+    expect(await screen.findByRole('heading', { name: 'Danger zone' })).toBeTruthy()
+    expect(screen.getByText(/cannot be undone/i)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete family data' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/deleted immediately/i)).toBeTruthy()
+    expect((within(dialog).getByRole('button', { name: 'Delete now' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(fetchMock.mock.calls.some(([url, init]) => String(url).includes('/family') && init?.method === 'DELETE')).toBe(
+      false,
+    )
+  })
+
+  it('deletes family data after the name is typed and signs out', async () => {
+    const fetchMock = stubFamilyApi({
+      user: demoUser,
+      override: (url, init) => {
+        if (url === '/api/v1/family' && (init?.method ?? 'GET') === 'DELETE') {
+          return new Response(null, { status: 204 })
+        }
+        return undefined
+      },
+    })
+    renderPage('/settings', '/settings', <SettingsPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete family data' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('Type “Demo Family” to confirm'), {
+      target: { value: 'Demo Family' },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete now' }))
+    expect(await screen.findByText('Login stub')).toBeTruthy()
+    expect(
+      fetchMock.mock.calls.some(([url, init]) => String(url).includes('/api/v1/family') && init?.method === 'DELETE'),
+    ).toBe(true)
+  })
+
   it('shows a load error', async () => {
     stubFamilyApi({
       override: (url) => {

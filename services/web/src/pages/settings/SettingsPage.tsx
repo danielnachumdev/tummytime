@@ -12,6 +12,7 @@ import { applyTheme, readThemePreference, type ThemePreference } from '../../lib
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 import { enableWebPush, pushSupported } from '../../lib/webPush'
 import { SettingsAccountPanel } from './SettingsAccountPanel'
+import { SettingsDangerZone } from './SettingsDangerZone'
 import { SettingsFamilyInvitesPanel } from './SettingsFamilyInvitesPanel'
 import { SettingsAppearanceSection } from './SettingsAppearanceSection'
 import { SettingsLupaPanel } from './SettingsLupaPanel'
@@ -297,6 +298,8 @@ export function SettingsPage() {
           canInvite={canInvite}
         />
       </div>
+
+      <SettingsDangerZone familyName={user?.family_name} />
 
       <AppVersion info={appVersion} />
     </div>
