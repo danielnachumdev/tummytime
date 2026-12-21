@@ -84,6 +84,24 @@ export function stubFamilyApi(
         replaced: babies.length > 0,
       })
     }
+    if (url === '/api/v1/family/migration/template') {
+      return new Response(new Blob(['zip'], { type: 'application/zip' }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/zip',
+          'Content-Disposition': 'attachment; filename="tummytime-migration-template.zip"',
+        },
+      })
+    }
+    if (url === '/api/v1/family/migration/import' && method === 'POST') {
+      return jsonResponse({
+        status: 'ok',
+        babies_created: 1,
+        care_events_created: 1,
+        measurements_created: 1,
+        milestones_created: 1,
+      })
+    }
     if (url === '/api/v1/family/invites' && method === 'GET') return jsonResponse([])
     if (url === '/api/v1/family/invites' && method === 'POST') {
       return jsonResponse(

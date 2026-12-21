@@ -13,10 +13,12 @@ from ...schemas import (
     FamilyInviteCreate,
     FamilyInviteCreatedOut,
     FamilyInviteOut,
+    FamilyMigrationImportOut,
 )
 from ...services.family_archive.service import FamilyArchiveService
 from ...services.family_data_delete import FamilyDataDeleteService
 from ...services.family_invites import FamilyInvitesService
+from ...services.family_migration.service import FamilyMigrationService
 
 router = APIRouter()
 
@@ -54,6 +56,23 @@ def request_family_delete_code(
     db: Session = Depends(get_db),
 ) -> FamilyDeleteCodeOut:
     return FamilyDataDeleteService(db).request_code(ctx, body)
+
+
+@router.get("/family/migration/template")
+def download_family_migration_template(
+    ctx: AuthContext = Depends(AuthDeps.require_session_family),
+    db: Session = Depends(get_db),
+):
+    return FamilyMigrationService(db).download_template(ctx)
+
+
+@router.post("/family/migration/import", response_model=FamilyMigrationImportOut)
+async def import_family_migration_template(
+    ctx: AuthContext = Depends(AuthDeps.require_session_family),
+    db: Session = Depends(get_db),
+    file: UploadFile = File(...),
+) -> FamilyMigrationImportOut:
+    return await FamilyMigrationService(db).import_template(ctx, file)
 
 
 @router.delete("/family", status_code=status.HTTP_204_NO_CONTENT)

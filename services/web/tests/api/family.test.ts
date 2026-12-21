@@ -59,4 +59,32 @@ describe('familyApi', () => {
     await expect(api.importFamilyArchive(file, true)).resolves.toMatchObject({ replaced: true })
     expect(String(lastCall(fetchMock).url)).toContain('/family/archive/import')
   })
+
+  it('downloads and imports a migration template', async () => {
+    const fetchMock = stubFetch((url) => {
+      if (String(url).includes('/family/migration/import')) {
+        return jsonResponse({
+          status: 'ok',
+          babies_created: 1,
+          care_events_created: 1,
+          measurements_created: 1,
+          milestones_created: 1,
+        })
+      }
+      return new Response(new Blob(['zip'], { type: 'application/zip' }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/zip',
+          'Content-Disposition': 'attachment; filename="tummytime-migration-template.zip"',
+        },
+      })
+    })
+    await expect(api.downloadMigrationTemplate()).resolves.toMatchObject({
+      filename: 'tummytime-migration-template.zip',
+    })
+    expect(String(lastCall(fetchMock).url)).toContain('/family/migration/template')
+    const file = new File(['zip'], 'migration.zip', { type: 'application/zip' })
+    await expect(api.importMigrationTemplate(file)).resolves.toMatchObject({ babies_created: 1 })
+    expect(String(lastCall(fetchMock).url)).toContain('/family/migration/import')
+  })
 })

@@ -27,6 +27,14 @@ export type FamilyArchiveImportResult = {
   replaced: boolean
 }
 
+export type FamilyMigrationImportResult = {
+  status: string
+  babies_created: number
+  care_events_created: number
+  measurements_created: number
+  milestones_created: number
+}
+
 export const familyApi = {
   listInvites: () => api.get<FamilyInvite[]>('/family/invites'),
   createInvite: (email: string | null) =>
@@ -45,5 +53,11 @@ export const familyApi = {
     const form = await formDataWithFile('file', file)
     form.append('confirm_replace', confirmReplace ? 'true' : 'false')
     return api.post<FamilyArchiveImportResult>('/family/archive/import', form)
+  },
+  downloadMigrationTemplate: () =>
+    api.download('/family/migration/template', 'tummytime-migration-template.zip'),
+  importMigrationTemplate: async (file: File) => {
+    const form = await formDataWithFile('file', file)
+    return api.post<FamilyMigrationImportResult>('/family/migration/import', form)
   },
 }

@@ -14,6 +14,7 @@ import { enableWebPush, pushSupported } from '../../lib/webPush'
 import { SettingsAccountPanel } from './SettingsAccountPanel'
 import { SettingsDangerZone } from './SettingsDangerZone'
 import { SettingsFamilyArchiveSection } from './SettingsFamilyArchiveSection'
+import { SettingsFamilyMigrationSection } from './SettingsFamilyMigrationSection'
 import { SettingsFamilyInvitesPanel } from './SettingsFamilyInvitesPanel'
 import { SettingsAppearanceSection } from './SettingsAppearanceSection'
 import { SettingsLupaPanel } from './SettingsLupaPanel'
@@ -301,6 +302,8 @@ export function SettingsPage() {
       </div>
 
       <SettingsFamilyArchiveSection />
+
+      <SettingsFamilyMigrationSection />
 
       <SettingsDangerZone familyName={user?.family_name} />
 

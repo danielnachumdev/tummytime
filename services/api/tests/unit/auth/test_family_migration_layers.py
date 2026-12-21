@@ -1,0 +1,137 @@
+"""Family migration template download/import — Authn / Authz / Api layers."""
+
+from __future__ import annotations
+
+import csv
+import zipfile
+from io import BytesIO, StringIO
+
+from tests.unit.auth.base import AuthTestCase
+from tummytime.schemas import BabyOut, ErrorBody, FamilyMigrationImportOut
+from tummytime.services.family_migration.migration_format import (
+    BABIES_CSV,
+    BABY_COLUMNS,
+    CARE_CSV,
+    MEASUREMENTS_CSV,
+    MILESTONES_CSV,
+    README_NAME,
+    TEMPLATE_FILES,
+)
+
+
+class FamilyMigrationCase(AuthTestCase):
+    def _download_template(self) -> bytes:
+        export = self.http.get("/api/v1/family/migration/template")
+        assert export.raw.headers["content-type"].startswith("application/zip")
+        return export.raw.content
+
+    def _import_zip(self, zip_bytes: bytes, *, expect_status: int = 200):
+        return self.http.post(
+            "/api/v1/family/migration/import",
+            files={"file": ("migration.zip", BytesIO(zip_bytes), "application/zip")},
+            expect_status=expect_status,
+        )
+
+    def _assert_template(self, zip_bytes: bytes) -> None:
+        with zipfile.ZipFile(BytesIO(zip_bytes)) as zf:
+            names = set(zf.namelist())
+            assert names == set(TEMPLATE_FILES)
+            readme = zf.read(README_NAME).decode()
+            assert "baby_key" in readme
+            assert "feed_bottle" in readme
+            babies = list(csv.DictReader(StringIO(zf.read(BABIES_CSV).decode())))
+            assert list(babies[0].keys()) == list(BABY_COLUMNS)
+            assert babies[0]["name"] == "Demo Baby"
+            assert babies[0]["baby_key"] == "demo-1"
+            assert "Sample bottle" in zf.read(CARE_CSV).decode()
+            assert "4.2" in zf.read(MEASUREMENTS_CSV).decode()
+            assert "First smile" in zf.read(MILESTONES_CSV).decode()
+        assert b"password_hash" not in zip_bytes
+        assert b"secret_hash" not in zip_bytes
+        assert b"token_hash" not in zip_bytes
+
+
+class TestFamilyMigrationAuthn(AuthTestCase):
+    def test_migration_routes_require_auth(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        self.assert_requires_auth("GET", "/api/v1/family/migration/template")
+        self.assert_requires_auth(
+            "POST",
+            "/api/v1/family/migration/import",
+            files={"file": ("bad.zip", BytesIO(b"nope"), "application/zip")},
+        )
+
+
+class TestFamilyMigrationAuthz(FamilyMigrationCase):
+    def test_bearer_token_cannot_download_or_import(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch):
+            token = self.mint_api_token()
+            bearer = self.bearer_http(token)
+            self.assert_forbidden(bearer, "GET", "/api/v1/family/migration/template")
+            self.assert_forbidden(
+                bearer,
+                "POST",
+                "/api/v1/family/migration/import",
+                files={"file": ("bad.zip", BytesIO(b"nope"), "application/zip")},
+            )
+
+
+class TestFamilyMigrationApi(FamilyMigrationCase):
+    def test_template_shows_expected_columns_and_sample_rows(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch, with_baby=False):
+            self._assert_template(self._download_template())
+
+    def test_import_creates_babies_care_measurements_and_milestones(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        with self.family_session(tmp_path, monkeypatch, with_baby=False):
+            imported = self._import_zip(self._download_template()).parse(FamilyMigrationImportOut)
+            assert imported.status == "ok"
+            assert imported.babies_created == 1
+            assert imported.care_events_created == 1
+            assert imported.measurements_created == 1
+            assert imported.milestones_created == 1
+            babies = self.http.get("/api/v1/babies").parse_list(BabyOut)
+            assert [baby.name for baby in babies] == ["Demo Baby"]
+            baby_id = babies[0].id
+            events = self.http.get(f"/api/v1/babies/{baby_id}/events").json()
+            assert any(
+                row["notes"] == "Sample bottle" and row["kind"] == "feed_bottle" for row in events
+            )
+            measurements = self.http.get(f"/api/v1/babies/{baby_id}/measurements").json()
+            assert any(row["weight_kg"] == 4.2 and row["height_cm"] == 52 for row in measurements)
+            milestones = self.http.get(f"/api/v1/babies/{baby_id}/milestones").json()
+            assert any(row["title"] == "First smile" for row in milestones)
+
+    def test_import_appends_and_reuses_baby_by_name(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch, baby_name="Demo Baby"):
+            first = self._import_zip(self._download_template()).parse(FamilyMigrationImportOut)
+            assert first.babies_created == 0
+            second = self._import_zip(self._download_template()).parse(FamilyMigrationImportOut)
+            assert second.babies_created == 0
+            babies = self.http.get("/api/v1/babies").parse_list(BabyOut)
+            assert [baby.name for baby in babies] == ["Demo Baby"]
+            events = self.http.get(f"/api/v1/babies/{babies[0].id}/events").json()
+            assert sum(1 for row in events if row["notes"] == "Sample bottle") == 2
+
+    def test_import_stays_in_this_family(self, tmp_path, monkeypatch) -> None:
+        self.boot_registered_with_baby(tmp_path, monkeypatch, baby_name="Home Baby")
+        other_baby = self.seed_other_family_with_baby()
+        self.login()
+        self._import_zip(self._download_template())
+        names = {baby.name for baby in self.http.get("/api/v1/babies").parse_list(BabyOut)}
+        assert names == {"Home Baby", "Demo Baby"}
+        self.login(email="b@example.com")
+        other = self.http.get("/api/v1/babies").parse_list(BabyOut)
+        assert [baby.id for baby in other] == [other_baby]
+        assert [baby.name for baby in other] == ["Baby B"]
+
+    def test_bad_zip_is_rejected(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch, with_baby=False):
+            err = self._import_zip(b"hello", expect_status=400).parse(ErrorBody)
+            assert "zip" in str(err.detail).lower() or "valid" in str(err.detail).lower()
+            incomplete = BytesIO()
+            with zipfile.ZipFile(incomplete, "w") as zf:
+                zf.writestr("readme.txt", "nope")
+            err2 = self._import_zip(incomplete.getvalue(), expect_status=400).parse(ErrorBody)
+            assert "babies.csv" in str(err2.detail).lower()

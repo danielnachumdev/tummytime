@@ -19,6 +19,7 @@ from .email.email_provider import EmailProvider
 from .email.strategies.resend_email import ResendEmailProvider
 from .family_archive.service import FamilyArchiveService
 from .family_data_delete import FamilyDataDeleteService
+from .family_migration.service import FamilyMigrationService
 from .growth import GrowthService
 from .login.login_registry import LoginRegistry
 from .milestones.album import MilestoneAlbumService
@@ -61,6 +62,7 @@ __all__ = [
     "EmailProviderFactory",
     "FamilyArchiveService",
     "FamilyDataDeleteService",
+    "FamilyMigrationService",
     "GrowthService",
     "LoginRegistry",
     "MilestoneAlbumService",

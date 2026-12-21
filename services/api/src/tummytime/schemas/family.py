@@ -25,3 +25,11 @@ class FamilyDeleteCodeBody(BaseModel):
 
 class FamilyDeleteCodeOut(BaseModel):
     required: bool
+
+
+class FamilyMigrationImportOut(BaseModel):
+    status: str = "ok"
+    babies_created: int
+    care_events_created: int
+    measurements_created: int
+    milestones_created: int

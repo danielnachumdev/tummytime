@@ -104,6 +104,8 @@ ROUTE_MATRIX: tuple[RouteSpec, ...] = (
     RouteSpec("GET", "/api/v1/family/archive/export", "required", "authenticated", False, False),
     RouteSpec("POST", "/api/v1/family/archive/import", "required", "authenticated", True, False),
     RouteSpec("POST", "/api/v1/family/delete-code", "required", "authenticated", True, False),
+    RouteSpec("GET", "/api/v1/family/migration/template", "required", "authenticated", False, False),
+    RouteSpec("POST", "/api/v1/family/migration/import", "required", "authenticated", True, False),
     RouteSpec("GET", "/api/v1/family/invites", "required", "family:invite", False, False),
     RouteSpec("POST", "/api/v1/family/invites", "required", "family:invite", True, False),
     RouteSpec(

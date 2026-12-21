@@ -81,6 +81,7 @@ from .family import (
     FamilyDataDeleteBody,
     FamilyDeleteCodeBody,
     FamilyDeleteCodeOut,
+    FamilyMigrationImportOut,
 )
 from .growth import MeasurementCreate, MeasurementOut, MeasurementRecordedAt, MeasurementUpdate
 from .lupa import LupaAuthorizeOut, LupaStatusOut
@@ -159,6 +160,7 @@ __all__ = [
     "FamilyInviteCreate",
     "FamilyInviteCreatedOut",
     "FamilyInviteOut",
+    "FamilyMigrationImportOut",
     "HealthOut",
     "InvitePreviewOut",
     "LoginBody",
