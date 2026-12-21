@@ -75,7 +75,14 @@ from .care import (
     WrappedReportOut,
 )
 from .common import ErrorBody, HealthOut, StatusOkOut, VersionStatusOut
-from .family import FamilyDataDeleteBody, FamilyDeleteCodeBody, FamilyDeleteCodeOut
+from .family import (
+    FamilyArchiveImportOut,
+    FamilyArchiveStatusOut,
+    FamilyDataDeleteBody,
+    FamilyDeleteCodeBody,
+    FamilyDeleteCodeOut,
+    FamilyMigrationImportOut,
+)
 from .growth import MeasurementCreate, MeasurementOut, MeasurementRecordedAt, MeasurementUpdate
 from .lupa import LupaAuthorizeOut, LupaStatusOut
 from .milestones import (
@@ -146,12 +153,15 @@ __all__ = [
     "CelebrationOut",
     "EmailConfirmBody",
     "ErrorBody",
+    "FamilyArchiveImportOut",
+    "FamilyArchiveStatusOut",
     "FamilyDataDeleteBody",
     "FamilyDeleteCodeBody",
     "FamilyDeleteCodeOut",
     "FamilyInviteCreate",
     "FamilyInviteCreatedOut",
     "FamilyInviteOut",
+    "FamilyMigrationImportOut",
     "HealthOut",
     "InvitePreviewOut",
     "LoginBody",

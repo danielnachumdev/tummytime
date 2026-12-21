@@ -33,7 +33,13 @@ export type {
   BetaAccessRequest,
   Permission,
 } from './admin'
-export type { FamilyInvite, FamilyInviteCreated } from './family'
+export type {
+  FamilyArchiveImportResult,
+  FamilyArchiveStatus,
+  FamilyInvite,
+  FamilyInviteCreated,
+  FamilyMigrationImportResult,
+} from './family'
 export type { ApiToken, ApiTokenCreated, TokenRole } from './tokens'
 export type { Baby } from './babies'
 export type {
