@@ -171,6 +171,8 @@ shots:
     path: /settings
     steps:
       - click_any_optional: ["Quick actions", "פעולות מהירות"]
+  settings-hub:
+    path: /settings
   onboarding:
     path: /onboarding
     alone: true
