@@ -32,9 +32,13 @@ class FamilyPurgeGateway(BaseGateway[Family]):
         return list(self._db.scalars(select(Baby.id).where(Baby.family_id == family_id)))
 
     def milestone_ids_for_babies(self, baby_ids: list[int]) -> list[int]:
+        if not baby_ids:
+            return []
         return list(self._db.scalars(select(Milestone.id).where(Milestone.baby_id.in_(baby_ids))))
 
     def media_storage_keys(self, milestone_ids: list[int]) -> list[str]:
+        if not milestone_ids:
+            return []
         keys: list[str] = []
         rows = self._db.execute(
             select(MilestoneMedia.storage_key, MilestoneMedia.thumb_storage_key).where(
@@ -74,6 +78,15 @@ class FamilyPurgeGateway(BaseGateway[Family]):
     def users_by_ids(self, user_ids: list[int]) -> list[User]:
         return list(self._db.scalars(select(User).where(User.id.in_(user_ids))))
 
+    def clear_family_content(self, family_id: int) -> None:
+        """Remove babies, care records, media keys' rows, and family tracks.
+
+        Keeps the family, memberships, invites, and member accounts.
+        """
+        baby_ids = self.baby_ids_for_family(family_id)
+        milestone_ids = self.milestone_ids_for_babies(baby_ids)
+        self._delete_baby_rows(family_id, baby_ids, milestone_ids)
+
     def delete_family_rows(
         self,
         family_id: int,
@@ -87,30 +100,32 @@ class FamilyPurgeGateway(BaseGateway[Family]):
     def _delete_baby_rows(
         self, family_id: int, baby_ids: list[int], milestone_ids: list[int]
     ) -> None:
-        self._db.execute(
-            delete(MilestoneMedia).where(MilestoneMedia.milestone_id.in_(milestone_ids))
-        )
+        if milestone_ids:
+            self._db.execute(
+                delete(MilestoneMedia).where(MilestoneMedia.milestone_id.in_(milestone_ids))
+            )
+        if baby_ids:
+            self._delete_rows_for_babies(baby_ids)
+        self._delete_baby_links(family_id, baby_ids)
+        self._db.execute(delete(Track).where(Track.family_id == family_id))
+        self._db.execute(delete(Baby).where(Baby.family_id == family_id))
+
+    def _delete_rows_for_babies(self, baby_ids: list[int]) -> None:
         self._db.execute(delete(Milestone).where(Milestone.baby_id.in_(baby_ids)))
         self._db.execute(delete(Measurement).where(Measurement.baby_id.in_(baby_ids)))
         self._db.execute(delete(CareEvent).where(CareEvent.baby_id.in_(baby_ids)))
         self._db.execute(delete(TummytimeTimer).where(TummytimeTimer.baby_id.in_(baby_ids)))
         self._db.execute(delete(RoutineDayCheck).where(RoutineDayCheck.baby_id.in_(baby_ids)))
         self._db.execute(delete(BabyCelebration).where(BabyCelebration.baby_id.in_(baby_ids)))
-        self._delete_baby_links(family_id, baby_ids)
-        self._db.execute(delete(Track).where(Track.family_id == family_id))
-        self._db.execute(delete(Baby).where(Baby.family_id == family_id))
 
     def _delete_baby_links(self, family_id: int, baby_ids: list[int]) -> None:
-        self._db.execute(
-            delete(ShareLink).where(
-                or_(ShareLink.family_id == family_id, ShareLink.baby_id.in_(baby_ids))
-            )
-        )
-        self._db.execute(
-            delete(ReminderRule).where(
-                or_(ReminderRule.family_id == family_id, ReminderRule.baby_id.in_(baby_ids))
-            )
-        )
+        share_clause = ShareLink.family_id == family_id
+        reminder_clause = ReminderRule.family_id == family_id
+        if baby_ids:
+            share_clause = or_(share_clause, ShareLink.baby_id.in_(baby_ids))
+            reminder_clause = or_(reminder_clause, ReminderRule.baby_id.in_(baby_ids))
+        self._db.execute(delete(ShareLink).where(share_clause))
+        self._db.execute(delete(ReminderRule).where(reminder_clause))
 
     def _delete_family_records(self, family_id: int, member_ids: list[int]) -> None:
         self._db.execute(

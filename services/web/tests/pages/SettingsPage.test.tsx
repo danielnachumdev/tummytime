@@ -91,6 +91,80 @@ describe('SettingsPage', () => {
     )
   })
 
+  it('downloads and imports a family zip from Settings', async () => {
+    const fetchMock = stubFamilyApi({ user: demoUser })
+    vi.stubGlobal('URL', {
+      createObjectURL: vi.fn(() => 'blob:family-zip'),
+      revokeObjectURL: vi.fn(),
+    })
+    renderPage('/settings', '/settings', <SettingsPage />)
+    expect(await screen.findByRole('heading', { name: 'Family data' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Download zip' }))
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/family/archive/export'))).toBe(true),
+    )
+    const file = new File(['zip-bytes'], 'family.zip', { type: 'application/zip' })
+    const input = document.querySelector('input.settings-archive-file') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [file] } })
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/replace the babies, care logs, photos, music/i)).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(fetchMock.mock.calls.some(([url, init]) => String(url).includes('/family/archive/import') && init?.method === 'POST')).toBe(
+      false,
+    )
+    fireEvent.change(input, { target: { files: [file] } })
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Replace and import' }))
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) => String(url).includes('/family/archive/import') && init?.method === 'POST',
+        ),
+      ).toBe(true),
+    )
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([url]) => String(url) === '/api/v1/babies').length).toBeGreaterThan(1),
+    )
+  })
+
+  it('downloads and imports a migration template from Settings', async () => {
+    const fetchMock = stubFamilyApi({ user: demoUser })
+    vi.stubGlobal('URL', {
+      createObjectURL: vi.fn(() => 'blob:migration-zip'),
+      revokeObjectURL: vi.fn(),
+    })
+    renderPage('/settings', '/settings', <SettingsPage />)
+    expect(await screen.findByRole('heading', { name: 'Migrate from another app' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Download template' }))
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/family/migration/template'))).toBe(
+        true,
+      ),
+    )
+    const file = new File(['zip-bytes'], 'migration.zip', { type: 'application/zip' })
+    const input = document.querySelector('input.settings-migration-file') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [file] } })
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/add the babies and records from the zip/i)).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, init]) => String(url).includes('/family/migration/import') && init?.method === 'POST',
+      ),
+    ).toBe(false)
+    fireEvent.change(input, { target: { files: [file] } })
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Import' }))
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) => String(url).includes('/family/migration/import') && init?.method === 'POST',
+        ),
+      ).toBe(true),
+    )
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([url]) => String(url) === '/api/v1/babies').length).toBeGreaterThan(1),
+    )
+  })
+
   it('shows the danger zone and cancels confirmation', async () => {
     const fetchMock = stubFamilyApi({ user: demoUser })
     renderPage('/settings', '/settings', <SettingsPage />)

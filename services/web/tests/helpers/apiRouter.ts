@@ -62,6 +62,46 @@ export function stubFamilyApi(
     if (url === '/api/v1/auth/beta-requests' && method === 'POST') {
       return jsonResponse({ status: 'received' })
     }
+    if (url === '/api/v1/family/archive' && method === 'GET') {
+      return jsonResponse({ has_records: babies.length > 0 })
+    }
+    if (url === '/api/v1/family/archive/export') {
+      return new Response(new Blob(['zip'], { type: 'application/zip' }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/zip',
+          'Content-Disposition': 'attachment; filename="tummytime-family.zip"',
+        },
+      })
+    }
+    if (url === '/api/v1/family/archive/import' && method === 'POST') {
+      return jsonResponse({
+        status: 'ok',
+        format_version: 1,
+        created_at: '2026-03-01T00:00:00Z',
+        app_version: '0.1.15',
+        family_name: 'Demo Family',
+        replaced: babies.length > 0,
+      })
+    }
+    if (url === '/api/v1/family/migration/template') {
+      return new Response(new Blob(['zip'], { type: 'application/zip' }), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/zip',
+          'Content-Disposition': 'attachment; filename="tummytime-migration-template.zip"',
+        },
+      })
+    }
+    if (url === '/api/v1/family/migration/import' && method === 'POST') {
+      return jsonResponse({
+        status: 'ok',
+        babies_created: 1,
+        care_events_created: 1,
+        measurements_created: 1,
+        milestones_created: 1,
+      })
+    }
     if (url === '/api/v1/family/invites' && method === 'GET') return jsonResponse([])
     if (url === '/api/v1/family/invites' && method === 'POST') {
       return jsonResponse(
