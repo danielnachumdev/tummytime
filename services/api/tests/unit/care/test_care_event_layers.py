@@ -201,9 +201,12 @@ class TestCareEventApi(CareTestCase):
             assert "text/csv" in export.headers["content-type"]
             body = export.body
             lines = body.strip().split("\n")
-            assert lines[0] == "id,recorded_at,kind,duration_seconds,notes"
-            assert f"{event_id},2026-03-01T10:00:00Z,feed_left,420,morning feed" in lines
-            assert any(line.endswith(",pee,,") or ",pee,," in line for line in lines[1:])
+            assert lines[0] == (
+                "id,recorded_at,kind,duration_seconds,notes,"
+                "amount,amount_unit,label,detail,milk_kind,start_side"
+            )
+            assert f"{event_id},2026-03-01T10:00:00Z,feed_left,420,morning feed,,,,,," in lines
+            assert any(",pee,," in line for line in lines[1:])
             result = self.import_events_csv(baby_id, body)
             assert result.created == 0
             assert result.skipped == 2

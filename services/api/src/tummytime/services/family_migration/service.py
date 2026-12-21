@@ -40,4 +40,5 @@ class FamilyMigrationService:
             care_events_created=result.care_events_created,
             measurements_created=result.measurements_created,
             milestones_created=result.milestones_created,
+            pump_sessions_created=result.pump_sessions_created,
         )

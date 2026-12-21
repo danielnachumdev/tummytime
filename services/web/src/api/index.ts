@@ -12,6 +12,7 @@ import { growthApi } from './growth'
 import { lupaApi } from './lupa'
 import { milestonesApi } from './milestones'
 import { musicApi } from './music'
+import { pumpApi } from './pump'
 import { pushApi } from './push'
 import { remindersApi } from './reminders'
 import { routineApi } from './routine'
@@ -61,6 +62,7 @@ export type {
   WrappedReporter,
 } from './care'
 export type { Measurement } from './growth'
+export type { PumpSession, PumpSessionInput } from './pump'
 export type {
   CatalogMilestone,
   Milestone,
@@ -91,6 +93,7 @@ export const api = {
   ...lupaApi,
   ...routineApi,
   ...remindersApi,
+  ...pumpApi,
   ...pushApi,
   ...musicApi,
   ...tokensApi,

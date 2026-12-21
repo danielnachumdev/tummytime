@@ -20,6 +20,11 @@ class FamilyArchivePayload:
             raise FamilyArchiveError(f"Family archive is missing {key}")
         return [ArchiveCodec.row(item, label=key) for item in values]
 
+    def optional_rows(self, key: str) -> list[dict]:
+        if key not in self.data or self.data.get(key) is None:
+            return []
+        return self.rows(key)
+
     def _require_lists(self) -> None:
         for key in DATA_LISTS:
             if key not in self.data:

@@ -7,8 +7,27 @@ export type CareEvent = {
   recorded_at: string
   duration_seconds: number | null
   notes: string | null
+  amount?: number | null
+  amount_unit?: string | null
+  label?: string | null
+  detail?: string | null
+  milk_kind?: string | null
+  start_side?: string | null
   reporter_user_id: number
   reporter_display_name: string
+}
+
+export type CareEventWrite = {
+  kind?: string
+  recorded_at?: string
+  duration_seconds?: number | null
+  notes?: string | null
+  amount?: number | null
+  amount_unit?: string | null
+  label?: string | null
+  detail?: string | null
+  milk_kind?: 'formula' | 'expressed' | null
+  start_side?: 'left' | 'right' | null
 }
 
 export type CareStats = {
@@ -157,20 +176,10 @@ export type CareEventImportResult = {
 }
 
 export const careApi = {
-  createEvent: (
-    babyId: number,
-    body: { kind: string; recorded_at?: string; duration_seconds?: number; notes?: string },
-  ) => api.post<CareEvent>(`/babies/${babyId}/events`, body),
-  updateEvent: (
-    babyId: number,
-    eventId: number,
-    body: {
-      kind?: string
-      recorded_at?: string
-      duration_seconds?: number | null
-      notes?: string | null
-    },
-  ) => api.patch<CareEvent>(`/babies/${babyId}/events/${eventId}`, body),
+  createEvent: (babyId: number, body: CareEventWrite & { kind: string }) =>
+    api.post<CareEvent>(`/babies/${babyId}/events`, body),
+  updateEvent: (babyId: number, eventId: number, body: CareEventWrite) =>
+    api.patch<CareEvent>(`/babies/${babyId}/events/${eventId}`, body),
   listEvents: (babyId: number, limit = 500) =>
     api.get<CareEvent[]>(`/babies/${babyId}/events?limit=${Math.min(500, Math.max(1, limit))}`),
   deleteEvent: (babyId: number, eventId: number) =>

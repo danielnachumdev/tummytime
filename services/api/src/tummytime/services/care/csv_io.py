@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from ...db.models import CareEvent
 from ...gateways.care import CareGateway
 from ...schemas import CareEventImportResult
+from .details import CareEventDetails
 from .kinds import CareEventKinds
 from .presenter import CarePresenter
 
@@ -16,6 +17,7 @@ from .presenter import CarePresenter
 class CareCsvService:
     def __init__(self, db: Session) -> None:
         self._gateway = CareGateway(db)
+        self._details = CareEventDetails()
 
     def export_csv(
         self,
@@ -81,8 +83,11 @@ class CareCsvService:
                 self._cell(row, field_map, "duration_seconds")
             )
             event_id = self._parse_optional_int(self._cell(row, field_map, "id"))
+            details = self._row_details(kind, row, field_map)
         except ValueError:
-            return f"Row {row_num}: invalid id or duration_seconds"
+            return f"Row {row_num}: invalid id, duration_seconds, or amount"
+        except HTTPException as exc:
+            return f"Row {row_num}: {exc.detail}"
         return self._upsert(
             baby_id,
             reporter_id,
@@ -92,6 +97,7 @@ class CareCsvService:
             recorded_at,
             duration_seconds,
             self._cell(row, field_map, "notes").strip() or None,
+            details,
         )
 
     def _upsert(
@@ -104,6 +110,7 @@ class CareCsvService:
         recorded_at: datetime,
         duration_seconds: int | None,
         notes: str | None,
+        details: dict[str, float | str | None] | None,
     ) -> str:
         existing = self._existing(baby_id, event_id, row_num)
         if isinstance(existing, str):
@@ -114,18 +121,53 @@ class CareCsvService:
             existing.duration_seconds = duration_seconds
             existing.notes = notes
             existing.reporter_user_id = reporter_id
+            if details is not None:
+                self._apply_details(existing, details)
             return "skipped"
-        self._gateway.add(
-            CareEvent(
-                baby_id=baby_id,
-                kind=kind,
-                recorded_at=recorded_at,
-                duration_seconds=duration_seconds,
-                notes=notes,
-                reporter_user_id=reporter_id,
-            )
+        event = CareEvent(
+            baby_id=baby_id,
+            kind=kind,
+            recorded_at=recorded_at,
+            duration_seconds=duration_seconds,
+            notes=notes,
+            reporter_user_id=reporter_id,
         )
+        if details is not None:
+            self._apply_details(event, details)
+        self._gateway.add(event)
         return "created"
+
+    def _row_details(
+        self,
+        kind: str,
+        row: dict[str, str | None],
+        field_map: dict[str, str],
+    ) -> dict[str, float | str | None] | None:
+        detail_cols = ("amount", "amount_unit", "label", "detail", "milk_kind", "start_side")
+        if not any(col in field_map for col in detail_cols):
+            if kind == "temperature":
+                raise HTTPException(status_code=400, detail="Temperature needs an amount")
+            return None
+        amount_raw = self._cell(row, field_map, "amount").strip()
+        amount = float(amount_raw) if amount_raw else None
+        return self._details.normalize(
+            kind,
+            amount=amount,
+            amount_unit=self._cell(row, field_map, "amount_unit").strip() or None,
+            label=self._cell(row, field_map, "label").strip() or None,
+            detail=self._cell(row, field_map, "detail").strip() or None,
+            milk_kind=self._cell(row, field_map, "milk_kind").strip() or None,
+            start_side=self._cell(row, field_map, "start_side").strip() or None,
+        )
+
+    @staticmethod
+    def _apply_details(event: CareEvent, details: dict[str, float | str | None]) -> None:
+        event.amount = details["amount"] if isinstance(details["amount"], float) else None
+        event.amount_unit = _optional_str(details["amount_unit"])
+        event.label = _optional_str(details["label"])
+        event.detail = _optional_str(details["detail"])
+        event.milk_kind = _optional_str(details["milk_kind"])
+        event.start_side = _optional_str(details["start_side"])
 
     def _existing(self, baby_id: int, event_id: int | None, row_num: int) -> CareEvent | str | None:
         if event_id is None:
@@ -164,6 +206,12 @@ class CareCsvService:
             "kind": event.kind,
             "duration_seconds": ("" if event.duration_seconds is None else event.duration_seconds),
             "notes": event.notes or "",
+            "amount": "" if event.amount is None else event.amount,
+            "amount_unit": event.amount_unit or "",
+            "label": event.label or "",
+            "detail": event.detail or "",
+            "milk_kind": event.milk_kind or "",
+            "start_side": event.start_side or "",
         }
 
     @staticmethod
@@ -210,3 +258,7 @@ class CareCsvService:
         if not text:
             return None
         return int(text)
+
+
+def _optional_str(value: float | str | None) -> str | None:
+    return value if isinstance(value, str) else None

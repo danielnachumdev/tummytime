@@ -9,6 +9,7 @@ from .migration_format import (
     CARE_CSV,
     MEASUREMENTS_CSV,
     MILESTONES_CSV,
+    PUMP_CSV,
     README_NAME,
 )
 from .migration_samples import FamilyMigrationSamples
@@ -49,4 +50,5 @@ class FamilyMigrationTemplate:
             CARE_CSV: self._csv.dump(*FamilyMigrationSamples.CARE),
             MEASUREMENTS_CSV: self._csv.dump(*FamilyMigrationSamples.MEASUREMENTS),
             MILESTONES_CSV: self._csv.dump(*FamilyMigrationSamples.MILESTONES),
+            PUMP_CSV: self._csv.dump(*FamilyMigrationSamples.PUMP),
         }

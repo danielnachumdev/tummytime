@@ -36,7 +36,7 @@ const events = [
   event(2, 'feed_left', isoLocal(2026, 2, 15, 11)),
   event(3, 'poop', isoLocal(2026, 2, 14, 20)),
   event(4, 'sleep', isoLocal(2026, 2, 10, 8)),
-  event(5, 'bath', isoLocal(2026, 2, 15, 12)),
+  event(5, 'not_a_kind', isoLocal(2026, 2, 15, 12)),
   event(6, 'feed_bottle', isoLocal(2026, 1, 20, 8)),
 ]
 

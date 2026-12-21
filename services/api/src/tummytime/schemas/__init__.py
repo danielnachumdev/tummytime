@@ -99,6 +99,7 @@ from .milestones import (
     TipOut,
 )
 from .music import TrackCreateExternal, TrackOut
+from .pump import PumpSessionCreate, PumpSessionOut, PumpSessionUpdate
 from .push import PushSubscribeBody, PushSubscriptionOut, VapidPublicOut
 from .reminders import NotificationOut, ReminderRuleCreate, ReminderRuleOut, ReminderRuleUpdate
 from .routine import RoutineCheckBody, RoutineItemOut, RoutineMediaOut, RoutineTodayOut
@@ -185,6 +186,9 @@ __all__ = [
     "PublicAlbumShareBabyOut",
     "PublicAlbumShareOut",
     "PublicCelebrationShareOut",
+    "PumpSessionCreate",
+    "PumpSessionOut",
+    "PumpSessionUpdate",
     "PushSubscribeBody",
     "PushSubscriptionOut",
     "RegisterBody",

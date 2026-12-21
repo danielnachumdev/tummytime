@@ -29,6 +29,7 @@ import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 import { useQuickLog } from '../../hooks/useQuickLog'
 import { useTummytimeTimer } from '../../hooks/useTummytimeTimer'
 import { CareCsvSection } from './CareCsvSection'
+import { CareDetailLog } from './CareDetailLog'
 import { CareStatsSection } from './CareStatsSection'
 import './BabyLogPage.css'
 
@@ -96,6 +97,12 @@ export function BabyLogPage() {
       recorded_at: string
       duration_seconds: number | null
       notes: string | null
+      amount: number | null
+      amount_unit: string | null
+      label: string | null
+      detail: string | null
+      milk_kind: 'formula' | 'expressed' | null
+      start_side: 'left' | 'right' | null
     },
   ) {
     try {
@@ -226,6 +233,13 @@ export function BabyLogPage() {
               setUseCustomTime(Boolean(e.target.value))
             }}
             hint={t('customTimeHint')}
+          />
+        </Disclosure>
+        <Disclosure label={t('logDetails')} icon="plus">
+          <CareDetailLog
+            babyId={id}
+            recordedAt={useCustomTime && customTime ? datetimeLocalToIso(customTime) : undefined}
+            onSaved={load}
           />
         </Disclosure>
       </Section>

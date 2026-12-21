@@ -14,12 +14,13 @@ const MEASUREMENT_HISTORY_PREVIEW = 3
 type Props = {
   lang: string
   measurements: Measurement[]
-  latest: { weight?: Measurement; height?: Measurement }
+  latest: { weight?: Measurement; height?: Measurement; head?: Measurement }
   measureFormOpen: boolean
   showAllMeasurements: boolean
   editingId: number | null
   weight: string
   height: string
+  head: string
   notes: string
   recordedDate: string
   recordedTime: string
@@ -32,6 +33,7 @@ type Props = {
   onToggleShowAll: () => void
   onWeight: (value: string) => void
   onHeight: (value: string) => void
+  onHead: (value: string) => void
   onNotes: (value: string) => void
   onRecordedDate: (value: string) => void
   onRecordedTime: (value: string) => void
@@ -46,6 +48,7 @@ export function GrowthSection({
   editingId,
   weight,
   height,
+  head,
   notes,
   recordedDate,
   recordedTime,
@@ -58,6 +61,7 @@ export function GrowthSection({
   onToggleShowAll,
   onWeight,
   onHeight,
+  onHead,
   onNotes,
   onRecordedDate,
   onRecordedTime,
@@ -70,12 +74,14 @@ export function GrowthSection({
   const formProps = {
     weight,
     height,
+    head,
     notes,
     recordedDate,
     recordedTime,
     saving,
     onWeight,
     onHeight,
+    onHead,
     onNotes,
     onRecordedDate,
     onRecordedTime,
@@ -106,6 +112,11 @@ export function GrowthSection({
               : undefined
           }
         />
+        <StatTile
+          icon="baby"
+          label={t('head')}
+          value={latest.head?.head_cm != null ? `${latest.head.head_cm} ${t('unitCm')}` : '—'}
+        />
       </StatGrid>
 
       {!measureFormOpen ? (
@@ -135,6 +146,7 @@ export function GrowthSection({
                   title={[
                     m.weight_kg != null ? `${m.weight_kg} ${t('unitKg')}` : null,
                     m.height_cm != null ? `${m.height_cm} ${t('unitCm')}` : null,
+                    m.head_cm != null ? `${t('headShort')} ${m.head_cm} ${t('unitCm')}` : null,
                   ]
                     .filter(Boolean)
                     .join(' · ')}

@@ -2,6 +2,15 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CareEvent } from '../api'
 import { CARE_KINDS, careKindMeta, type CareKind } from '../lib/careKinds'
+import {
+  careDetailParts,
+  careDetailReady,
+  detailsPayload,
+  draftFromEvent,
+  EMPTY_CARE_DETAILS,
+  type CareDetailDraft,
+} from '../lib/careEventDetails'
+import { CareEventFields } from './CareEventFields'
 import { diaryDayDefaultOpen, groupEventsByDay } from '../lib/diaryGroups'
 import {
   datetimeLocalToIso,
@@ -31,6 +40,12 @@ type Props = {
       recorded_at: string
       duration_seconds: number | null
       notes: string | null
+      amount: number | null
+      amount_unit: string | null
+      label: string | null
+      detail: string | null
+      milk_kind: 'formula' | 'expressed' | null
+      start_side: 'left' | 'right' | null
     },
   ) => Promise<void> | void
 }
@@ -45,6 +60,7 @@ export function DiaryTimeline({ events, onDelete, onSave }: Props) {
   const [editRecordedAt, setEditRecordedAt] = useState('')
   const [editDuration, setEditDuration] = useState('')
   const [editNotes, setEditNotes] = useState('')
+  const [editDetails, setEditDetails] = useState<CareDetailDraft>(EMPTY_CARE_DETAILS)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -83,6 +99,7 @@ export function DiaryTimeline({ events, onDelete, onSave }: Props) {
     setEditRecordedAt(toDatetimeLocalValue(parseApiDate(event.recorded_at)))
     setEditDuration(event.duration_seconds != null ? String(event.duration_seconds) : '')
     setEditNotes(event.notes ?? '')
+    setEditDetails(draftFromEvent(event))
   }
 
   async function saveEdit(event: CareEvent) {
@@ -92,11 +109,13 @@ export function DiaryTimeline({ events, onDelete, onSave }: Props) {
       const duration_seconds =
         durationRaw === '' ? null : Math.max(0, Math.round(Number(durationRaw)))
       if (durationRaw !== '' && Number.isNaN(duration_seconds)) return
+      if (!careDetailReady(editKind, editDetails)) return
       await onSave(event, {
         kind: editKind,
         recorded_at: datetimeLocalToIso(editRecordedAt),
         duration_seconds,
         notes: editNotes.trim() || null,
+        ...detailsPayload(editKind, editDetails),
       })
       setEditingId(null)
     } finally {
@@ -176,6 +195,7 @@ export function DiaryTimeline({ events, onDelete, onSave }: Props) {
                     const metaParts = [
                       timeLabel,
                       durationLabel,
+                      ...careDetailParts(event, t),
                       event.reporter_display_name
                         ? t('reportedBy', { name: event.reporter_display_name })
                         : null,
@@ -248,6 +268,11 @@ export function DiaryTimeline({ events, onDelete, onSave }: Props) {
                                 value={editDuration}
                                 onChange={(e) => setEditDuration(e.target.value)}
                                 hint={t('durationSecondsHint')}
+                              />
+                              <CareEventFields
+                                kind={editKind}
+                                draft={editDetails}
+                                onChange={setEditDetails}
                               />
                               <TextAreaField
                                 label={t('notes')}

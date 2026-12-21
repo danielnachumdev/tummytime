@@ -25,6 +25,7 @@ class FamilyArchiveSnapshot:
             "babies": self._babies(babies, files),
             "care_events": self._care_events(baby_ids),
             "measurements": self._measurements(baby_ids),
+            "pump_sessions": self._pump_sessions(family.id),
             "tummytime_timers": self._timers(baby_ids),
             "milestones": self._milestones(milestones),
             "milestone_media": self._milestone_media(media_rows, files),
@@ -79,6 +80,12 @@ class FamilyArchiveSnapshot:
                 "recorded_at": ArchiveCodec.dump_dt(event.recorded_at),
                 "duration_seconds": event.duration_seconds,
                 "notes": event.notes,
+                "amount": event.amount,
+                "amount_unit": event.amount_unit,
+                "label": event.label,
+                "detail": event.detail,
+                "milk_kind": event.milk_kind,
+                "start_side": event.start_side,
                 "reporter_user_id": event.reporter_user_id,
                 "created_at": ArchiveCodec.dump_dt(event.created_at),
             }
@@ -93,11 +100,29 @@ class FamilyArchiveSnapshot:
                 "recorded_at": ArchiveCodec.dump_dt(row.recorded_at),
                 "weight_kg": row.weight_kg,
                 "height_cm": row.height_cm,
+                "head_cm": row.head_cm,
                 "notes": row.notes,
                 "created_by_user_id": row.created_by_user_id,
                 "created_at": ArchiveCodec.dump_dt(row.created_at),
             }
             for row in self._gateway.measurements(baby_ids)
+        ]
+
+    def _pump_sessions(self, family_id: int) -> list[dict]:
+        return [
+            {
+                "id": row.id,
+                "recorded_at": ArchiveCodec.dump_dt(row.recorded_at),
+                "start_side": row.start_side,
+                "left_duration_seconds": row.left_duration_seconds,
+                "right_duration_seconds": row.right_duration_seconds,
+                "left_amount_ml": row.left_amount_ml,
+                "right_amount_ml": row.right_amount_ml,
+                "notes": row.notes,
+                "reporter_user_id": row.reporter_user_id,
+                "created_at": ArchiveCodec.dump_dt(row.created_at),
+            }
+            for row in self._gateway.pump_sessions(family_id)
         ]
 
     def _timers(self, baby_ids: list[int]) -> list[dict]:

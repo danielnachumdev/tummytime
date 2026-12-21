@@ -21,6 +21,7 @@ class MeasurementCreate(BaseModel):
     recorded_at: MeasurementRecordedAt = None
     weight_kg: float | None = None
     height_cm: float | None = None
+    head_cm: float | None = None
     notes: str | None = None
 
 
@@ -28,6 +29,7 @@ class MeasurementUpdate(BaseModel):
     recorded_at: MeasurementRecordedAt = None
     weight_kg: float | None = None
     height_cm: float | None = None
+    head_cm: float | None = None
     notes: str | None = None
 
 
@@ -37,6 +39,7 @@ class MeasurementOut(BaseModel):
     recorded_at: datetime
     weight_kg: float | None
     height_cm: float | None
+    head_cm: float | None = None
     notes: str | None
     weight_percentile: float | None = None
     height_percentile: float | None = None

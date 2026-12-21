@@ -9,9 +9,15 @@ describe('care kinds', () => {
       'feed_bottle',
       'pee',
       'poop',
+      'diaper_dry',
+      'solids',
       'sleep',
       'wakeup',
       'tummytime',
+      'bath',
+      'temperature',
+      'medication',
+      'vaccine',
     ])
     expect(careKindMeta('tummytime')?.startsTimer).toBe(true)
     expect(careKindMeta('feed_left')?.side).toBe('left')
@@ -20,6 +26,7 @@ describe('care kinds', () => {
 
   it('narrows known care kinds', () => {
     expect(isCareKind('pee')).toBe(true)
-    expect(isCareKind('bath')).toBe(false)
+    expect(isCareKind('bath')).toBe(true)
+    expect(isCareKind('unknown')).toBe(false)
   })
 })

@@ -25,11 +25,27 @@ from tummytime.services.family_archive.archive_format import DATA_NAME, FORMAT_N
 
 class FamilyArchiveCase(AuthTestCase):
     def _seed_family_content(self, baby_id: int) -> dict[str, object]:
-        self.log_care_event(baby_id, "feed_bottle", notes="Evening bottle")
+        self.log_care_event(
+            baby_id,
+            "feed_bottle",
+            notes="Evening bottle",
+            amount=90,
+            amount_unit="ml",
+            milk_kind="formula",
+        )
         self.http.post(
             f"/api/v1/babies/{baby_id}/measurements",
-            json={"weight_kg": 4.2, "height_cm": 52.0},
+            json={"weight_kg": 4.2, "height_cm": 52.0, "head_cm": 38.0},
         ).parse(MeasurementOut)
+        self.http.post(
+            "/api/v1/pump-sessions",
+            json={
+                "recorded_at": "2026-03-01T10:00:00Z",
+                "start_side": "left",
+                "left_amount_ml": 70,
+                "notes": "Evening pump",
+            },
+        )
         self.upload_baby_avatar(baby_id, method="POST")
         milestone_id, media_id = self.create_milestone_with_media(baby_id, title="First smile")
         media_root = Path(get_settings().media_local_root)
@@ -124,7 +140,13 @@ class TestFamilyArchiveApi(FamilyArchiveCase):
         assert names == {"Demo Baby"}
         restored_id = self.http.get("/api/v1/babies").parse_list(BabyOut)[0].id
         events = self.http.get(f"/api/v1/babies/{restored_id}/events").json()
-        assert any(row["notes"] == "Evening bottle" for row in events)
+        assert any(
+            row["notes"] == "Evening bottle" and row["amount"] == 90 for row in events
+        )
+        measurements = self.http.get(f"/api/v1/babies/{restored_id}/measurements").json()
+        assert any(row["head_cm"] == 38 for row in measurements)
+        pumps = self.http.get("/api/v1/pump-sessions").json()
+        assert any(row["notes"] == "Evening pump" and row["left_amount_ml"] == 70 for row in pumps)
         avatar = self.http.get(f"/api/v1/babies/{restored_id}/avatar")
         assert avatar.status == 200
         media_root = Path(get_settings().media_local_root)

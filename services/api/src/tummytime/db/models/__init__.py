@@ -14,6 +14,7 @@ from .milestones import Milestone, MilestoneMedia
 from .music import Track
 from .notify import Notification, PushSubscription, ReminderRule
 from .otp import OtpChallenge
+from .pump import PumpSession
 from .rbac import ApiToken, Permission, Role, RolePermission, UserRole
 from .share import ShareLink
 
@@ -37,6 +38,7 @@ __all__ = [
     "Notification",
     "OtpChallenge",
     "Permission",
+    "PumpSession",
     "PushSubscription",
     "ReminderRule",
     "Role",

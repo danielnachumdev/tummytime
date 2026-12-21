@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 
-from ...db.models import ReminderRule, Track
+from ...db.models import PumpSession, ReminderRule, Track
 from .archive_codec import ArchiveCodec
 from .archive_error import FamilyArchiveError
 from .id_map import ArchiveIdMap
@@ -27,6 +27,34 @@ class FamilyArchiveFamilyRestore:
             self._db.add(self._reminder(row, ids, family_id))
         for row in payload.rows("tracks"):
             self._db.add(self._track(row, ids, users, media, family_id))
+        for row in payload.optional_rows("pump_sessions"):
+            self._db.add(self._pump(row, ids, users, family_id))
+
+    def _pump(
+        self, row: dict, ids: ArchiveIdMap, users: ArchiveUserRemap, family_id: int
+    ) -> PumpSession:
+        archive_id = ArchiveCodec.load_int(row.get("id"), field="pump_sessions.id")
+        reporter = ArchiveCodec.load_int(row.get("reporter_user_id"), field="reporter_user_id")
+        return PumpSession(
+            id=ids.assign("pump_sessions", PumpSession, archive_id),
+            family_id=family_id,
+            recorded_at=ArchiveCodec.load_dt(row.get("recorded_at"), field="recorded_at"),
+            start_side=ArchiveCodec.load_optional_str(row.get("start_side"), field="start_side"),
+            left_duration_seconds=ArchiveCodec.load_optional_int(
+                row.get("left_duration_seconds"), field="left_duration_seconds"
+            ),
+            right_duration_seconds=ArchiveCodec.load_optional_int(
+                row.get("right_duration_seconds"), field="right_duration_seconds"
+            ),
+            left_amount_ml=ArchiveCodec.load_optional_float(
+                row.get("left_amount_ml"), field="left_amount_ml"
+            ),
+            right_amount_ml=ArchiveCodec.load_optional_float(
+                row.get("right_amount_ml"), field="right_amount_ml"
+            ),
+            notes=ArchiveCodec.load_optional_str(row.get("notes"), field="pump_sessions.notes"),
+            reporter_user_id=users.resolve(reporter),
+        )
 
     def _reminder(self, row: dict, ids: ArchiveIdMap, family_id: int) -> ReminderRule:
         archive_id = ArchiveCodec.load_int(row.get("id"), field="reminder_rules.id")

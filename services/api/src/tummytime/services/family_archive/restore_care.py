@@ -45,6 +45,12 @@ class FamilyArchiveCareRestore:
                 row.get("duration_seconds"), field="duration_seconds"
             ),
             notes=ArchiveCodec.load_optional_str(row.get("notes"), field="care_events.notes"),
+            amount=ArchiveCodec.load_optional_float(row.get("amount"), field="amount"),
+            amount_unit=ArchiveCodec.load_optional_str(row.get("amount_unit"), field="amount_unit"),
+            label=ArchiveCodec.load_optional_str(row.get("label"), field="care_events.label"),
+            detail=ArchiveCodec.load_optional_str(row.get("detail"), field="care_events.detail"),
+            milk_kind=ArchiveCodec.load_optional_str(row.get("milk_kind"), field="milk_kind"),
+            start_side=ArchiveCodec.load_optional_str(row.get("start_side"), field="start_side"),
             reporter_user_id=users.resolve(reporter),
         )
 
@@ -57,6 +63,7 @@ class FamilyArchiveCareRestore:
             recorded_at=ArchiveCodec.load_dt(row.get("recorded_at"), field="recorded_at"),
             weight_kg=ArchiveCodec.load_optional_float(row.get("weight_kg"), field="weight_kg"),
             height_cm=ArchiveCodec.load_optional_float(row.get("height_cm"), field="height_cm"),
+            head_cm=ArchiveCodec.load_optional_float(row.get("head_cm"), field="head_cm"),
             notes=ArchiveCodec.load_optional_str(row.get("notes"), field="measurements.notes"),
             created_by_user_id=users.resolve(creator),
         )

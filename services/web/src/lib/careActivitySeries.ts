@@ -24,9 +24,15 @@ function emptyCounts(): CareKindCounts {
     feed_left: 0,
     feed_right: 0,
     feed_bottle: 0,
+    solids: 0,
     sleep: 0,
     wakeup: 0,
     tummytime: 0,
+    diaper_dry: 0,
+    bath: 0,
+    temperature: 0,
+    medication: 0,
+    vaccine: 0,
   }
 }
 

@@ -69,6 +69,7 @@ describe('familyApi', () => {
           care_events_created: 1,
           measurements_created: 1,
           milestones_created: 1,
+          pump_sessions_created: 1,
         })
       }
       return new Response(new Blob(['zip'], { type: 'application/zip' }), {

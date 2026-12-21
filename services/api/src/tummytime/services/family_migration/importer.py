@@ -16,6 +16,8 @@ from .migration_format import (
     MEASUREMENTS_CSV,
     MILESTONE_COLUMNS,
     MILESTONES_CSV,
+    PUMP_COLUMNS,
+    PUMP_CSV,
 )
 from .migration_zip import FamilyMigrationZip
 from .record_import import FamilyMigrationRecordImport
@@ -27,6 +29,7 @@ class FamilyMigrationImportResult:
     care_events_created: int
     measurements_created: int
     milestones_created: int
+    pump_sessions_created: int
 
 
 class FamilyMigrationImporter:
@@ -52,7 +55,7 @@ class FamilyMigrationImporter:
     ) -> FamilyMigrationImportResult:
         root = self._unpack(work, payload)
         keys, babies_created = self._import_babies(root, family_id)
-        result = self._import_records(root, keys, importer_id, babies_created)
+        result = self._import_records(root, keys, family_id, importer_id, babies_created)
         self._db.commit()
         return result
 
@@ -71,6 +74,7 @@ class FamilyMigrationImporter:
         self,
         root: Path,
         keys: dict[str, int],
+        family_id: int,
         importer_id: int,
         babies_created: int,
     ) -> FamilyMigrationImportResult:
@@ -91,6 +95,11 @@ class FamilyMigrationImporter:
             milestones_created=self._records.milestones(
                 self._optional(root, MILESTONES_CSV, MILESTONE_COLUMNS, ("baby_key", "title")),
                 keys,
+                importer_id,
+            ),
+            pump_sessions_created=self._records.pumps(
+                self._optional(root, PUMP_CSV, PUMP_COLUMNS, ("recorded_at",)),
+                family_id,
                 importer_id,
             ),
         )

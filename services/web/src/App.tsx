@@ -20,6 +20,7 @@ import { InvitePage } from './pages/InvitePage'
 import { LandingPage } from './pages/LandingPage'
 import { PrivacyPage } from './pages/PrivacyPage'
 import { RequestAccessPage } from './pages/RequestAccessPage'
+import { PumpPage } from './pages/PumpPage'
 import { MusicPage } from './pages/music'
 import { AdminAccessPage } from './pages/AdminAccessPage'
 import { PublicAlbumSharePage } from './pages/PublicAlbumSharePage'
@@ -76,6 +77,7 @@ export default function App() {
         <Route path="/babies/:babyId/routine" element={<BabyRoutinePage />} />
         <Route path="/babies/:babyId/exercises" element={<BabyExercisesPage />} />
         <Route path="/music" element={<MusicPage />} />
+        <Route path="/pump" element={<PumpPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/admin" element={<AdminAccessPage />} />
         <Route path="/tokens" element={<TokensPage />} />
