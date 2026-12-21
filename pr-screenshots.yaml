@@ -109,17 +109,6 @@ shots:
   login:
     path: /login
     auth: logged_out
-  login-error:
-    path: /login
-    auth: logged_out
-    steps:
-      - fill_any:
-          labels: ["Email", "אימייל"]
-          text: "parent@example.com"
-      - fill_any:
-          labels: ["Password", "סיסמה"]
-          text: "wrong-password"
-      - click_any: ["Log in", "התחברות"]
   register:
     path: /register
     auth: logged_out
