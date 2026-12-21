@@ -137,6 +137,13 @@ shots:
     alias: home
   log:
     path: /babies/{primary_baby_id}/log
+  log-kind:
+    path: /babies/{primary_baby_id}/log
+    steps:
+      - click_any: ["Log with details", "רישום עם פרטים"]
+  home-switcher:
+    path: /
+    capture: viewport
   growth:
     path: /babies/{primary_baby_id}
   baby-detail:

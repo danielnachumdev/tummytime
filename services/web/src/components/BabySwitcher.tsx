@@ -4,7 +4,7 @@ import { useBabies } from '../babies'
 import { displayBabyName } from '../lib/babyName'
 import { BabyNameLabel } from './BabyNameLabel'
 import { BabyAvatar } from './BabyAvatar'
-import { Icon } from './Icon'
+import { Select } from './Select'
 import './BabySwitcher.css'
 
 /** Rewrites `/babies/:id[/sub]` to the newly selected baby; family routes stay put. */
@@ -45,11 +45,13 @@ export function BabySwitcher({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <label className={`${className} has-select`}>
+    <div className={`${className} has-select`}>
       {avatar}
-      <span className="visually-hidden">{t('switchBaby')}</span>
-      <select
-        value={selected.id}
+      <Select
+        variant="bare"
+        triggerRole="button"
+        aria-label={t('switchBaby')}
+        value={String(selected.id)}
         onChange={(e) => {
           const id = Number(e.target.value)
           select(id)
@@ -62,8 +64,7 @@ export function BabySwitcher({ compact = false }: { compact?: boolean }) {
             {displayBabyName(b, i18n.language)}
           </option>
         ))}
-      </select>
-      <Icon name="chevronDown" size={16} className="baby-switcher-chevron" />
-    </label>
+      </Select>
+    </div>
   )
 }

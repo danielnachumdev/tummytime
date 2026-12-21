@@ -4,6 +4,7 @@ import { BabyLogPage } from '../../src/pages/log/BabyLogPage'
 import { renderPage } from '../helpers/render'
 import { jsonResponse } from '../helpers/fetchMock'
 import { stubFamilyApi } from '../helpers/apiRouter'
+import { chooseSelectOption } from '../helpers/select'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -15,9 +16,9 @@ describe('BabyLogPage', () => {
     renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
     await screen.findByRole('heading', { name: 'Log' })
     fireEvent.click(screen.getByRole('button', { name: /Log with details/ }))
-    const kind = await screen.findByLabelText('Kind')
-    expect(kind.querySelector('option[value="pee"]')).toBeTruthy()
-    expect(kind.querySelector('option[value="vaccine"]')).toBeTruthy()
+    fireEvent.click(await screen.findByLabelText('Kind'))
+    expect(screen.getByRole('option', { name: 'Pee' })).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'Vaccine' })).toBeTruthy()
   })
 
   it('opens the detail form for a quick action that needs details', async () => {
@@ -31,7 +32,7 @@ describe('BabyLogPage', () => {
     })
     renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
     fireEvent.click(await screen.findByRole('button', { name: /Solids/ }))
-    expect(await screen.findByLabelText('Kind')).toHaveProperty('value', 'solids')
+    expect((await screen.findByLabelText('Kind')).textContent).toContain('Solids')
   })
 
   it('loads the log, quick-logs, and shows the diary', async () => {
@@ -91,7 +92,7 @@ describe('BabyLogPage', () => {
     renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
     await screen.findByRole('heading', { name: 'Log' })
     fireEvent.click(screen.getByRole('button', { name: 'Log with details' }))
-    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'solids' } })
+    chooseSelectOption('Kind', 'Solids')
     fireEvent.change(screen.getByLabelText('Food'), { target: { value: 'Pear' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Log with details' }).at(-1)!)
     expect(await screen.findByText('Solids need a label')).toBeTruthy()

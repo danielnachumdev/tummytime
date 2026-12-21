@@ -5,6 +5,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
+import { Select } from './Select'
 import './Field.css'
 
 type FieldShellProps = {
@@ -63,14 +64,13 @@ export function SelectField({ label, hint, fieldClassName, id, children, ...rest
   const fieldId = id ?? autoId
   return (
     <FieldShell id={fieldId} label={label} hint={hint} className={fieldClassName}>
-      <select
+      <Select
         id={fieldId}
-        className="input select"
         aria-describedby={hint != null ? `${fieldId}-hint` : undefined}
         {...rest}
       >
         {children}
-      </select>
+      </Select>
     </FieldShell>
   )
 }

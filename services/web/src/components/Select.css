@@ -1,0 +1,126 @@
+/* App-styled dropdown. The native select stays in the form for constraint
+   validation; the open menu is the custom listbox. */
+
+.select {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.select-bare {
+  display: inline-flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.select-native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.select-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  text-align: start;
+  cursor: pointer;
+}
+
+.select-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.select-trigger-bare {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  font-size: max(1rem, 16px);
+}
+
+.select-trigger-bare:focus {
+  outline: none;
+}
+
+.select-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select-chevron {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+
+.select-trigger[aria-expanded='true'] .select-chevron {
+  transform: rotate(180deg);
+}
+
+.select-menu {
+  position: fixed;
+  z-index: 90;
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface-solid);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.select-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: var(--tap);
+  padding: 0.45rem 0.7rem;
+  border-radius: calc(var(--radius) - 0.2rem);
+  cursor: pointer;
+}
+
+.select-option span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.select-option.is-active,
+.select-option:hover:not(.is-disabled) {
+  background: var(--surface-hover);
+}
+
+.select-option.is-selected {
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+  font-weight: 600;
+}
+
+.select-option.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.select-check {
+  flex: none;
+  color: var(--brand);
+}

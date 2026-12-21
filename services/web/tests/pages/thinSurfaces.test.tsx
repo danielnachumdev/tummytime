@@ -7,6 +7,7 @@ import { CareCsvSection } from '../../src/pages/log/CareCsvSection'
 import { AppProviders, renderPage } from '../helpers/render'
 import { jsonResponse } from '../helpers/fetchMock'
 import { stubFamilyApi } from '../helpers/apiRouter'
+import { chooseSelectOption } from '../helpers/select'
 import { useRef } from 'react'
 
 afterEach(() => {
@@ -31,7 +32,7 @@ describe('thin SPA surfaces', () => {
     )
     fireEvent.change(screen.getByLabelText('English name'), { target: { value: 'Demo Baby' } })
     fireEvent.change(screen.getByLabelText('Birth date'), { target: { value: '2026-01-15' } })
-    fireEvent.change(screen.getByLabelText('Sex'), { target: { value: 'female' } })
+    chooseSelectOption('Sex', 'Female')
     fireEvent.change(screen.getByLabelText('Birth weight (kg)'), { target: { value: '3.2' } })
     fireEvent.change(screen.getByLabelText('Birth length (cm)'), { target: { value: '50' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add baby' }))

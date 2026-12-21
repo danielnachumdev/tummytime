@@ -47,6 +47,10 @@ describe('shared primitives', () => {
     expect(screen.getByLabelText('Email')).toHaveProperty('value', 'parent@example.com')
     expect(screen.getByText('Use a fictional address')).toBeTruthy()
     expect(screen.getByLabelText('Sex')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('Sex'))
+    expect(screen.getByRole('listbox')).toBeTruthy()
+    fireEvent.click(screen.getByRole('option', { name: 'Other' }))
+    expect(screen.queryByRole('listbox')).toBeNull()
     expect(screen.getByLabelText('Notes')).toHaveProperty('value', 'Demo note')
   })
 
