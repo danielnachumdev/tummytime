@@ -73,6 +73,18 @@ class AuthDeps:
         return _dep
 
     @staticmethod
+    def require_session_family(request: Request, db: Session = Depends(get_db)) -> AuthContext:
+        principal = AuthDeps.resolve_principal(request, db)
+        if principal is None:
+            raise HTTPException(status_code=401, detail="Not authenticated")
+        if principal.token is not None:
+            raise HTTPException(
+                status_code=403,
+                detail="This action requires a signed-in session, not an API token",
+            )
+        return AuthDeps.auth_ctx(request, db)
+
+    @staticmethod
     def require_app_admin(request: Request, db: Session = Depends(get_db)) -> User:
         principal = AuthDeps.resolve_principal(request, db)
         if principal is None:

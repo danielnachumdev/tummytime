@@ -17,6 +17,7 @@ from .email.email_factory import EmailProviderFactory
 from .email.email_message import EmailMessage
 from .email.email_provider import EmailProvider
 from .email.strategies.resend_email import ResendEmailProvider
+from .family_data_delete import FamilyDataDeleteService
 from .growth import GrowthService
 from .login.login_registry import LoginRegistry
 from .milestones.album import MilestoneAlbumService
@@ -52,6 +53,7 @@ __all__ = [
     "EmailMessage",
     "EmailProvider",
     "EmailProviderFactory",
+    "FamilyDataDeleteService",
     "GrowthService",
     "LoginRegistry",
     "MilestoneAlbumService",
