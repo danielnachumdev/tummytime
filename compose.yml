@@ -15,7 +15,7 @@ services:
       MEDIA_LOCAL_ROOT: /data/media
       TUMMYTIME_VERSION: ${TUMMYTIME_VERSION:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
-      EMAIL_FROM: ${EMAIL_FROM:-}
+      EMAIL_FROM: ${EMAIL_FROM:-noreply@tummytime.danielnachum.com}
     volumes:
       - tummytime-data:/data
     ports:

@@ -1,0 +1,89 @@
+"""Render the branded one-time code email."""
+
+from html import escape
+
+from ...i18n.locale import UserLocale
+from ...i18n.otp_email_copy import OtpEmailCopy
+from ..email.email_message import EmailMessage
+from .otp_codes import OtpCodes
+
+_BRAND = "#2b6a58"
+_INK = "#15241e"
+_MUTED = "#5c7067"
+_BG = "#eaf1ec"
+_CARD = "#fbfdfb"
+
+
+class OtpEmailRenderer:
+    """Turn a code and locale into a plain-text and HTML email."""
+
+    def render(self, *, to_email: str, code: str, locale: str = "en") -> EmailMessage:
+        clean = self._require_code(code)
+        lang = UserLocale.normalize(locale)
+        return EmailMessage(
+            to_email=to_email.strip(),
+            subject=OtpEmailCopy.subject(lang),
+            text=self._text(clean, lang),
+            html=self._html(clean, lang),
+        )
+
+    def _text(self, code: str, locale: str) -> str:
+        minutes = OtpCodes.TTL_MINUTES
+        return "\n".join(
+            [
+                "tummytime",
+                "",
+                OtpEmailCopy.intro(locale),
+                "",
+                code,
+                "",
+                OtpEmailCopy.expiry(locale, minutes),
+                OtpEmailCopy.ignore(locale),
+            ]
+        )
+
+    def _html(self, code: str, locale: str) -> str:
+        lang = UserLocale.normalize(locale)
+        direction = "rtl" if lang == "he" else "ltr"
+        align = "right" if lang == "he" else "left"
+        return self._document(code, lang, direction, align)
+
+    def _document(self, code: str, lang: str, direction: str, align: str) -> str:
+        minutes = OtpCodes.TTL_MINUTES
+        return (
+            f'<!DOCTYPE html><html lang="{lang}" dir="{direction}"><body '
+            f'style="margin:0;padding:24px;background:{_BG};">'
+            f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
+            f'<tr><td align="center">{self._card(code, lang, align, minutes)}'
+            f"</td></tr></table></body></html>"
+        )
+
+    def _card(self, code: str, lang: str, align: str, minutes: int) -> str:
+        return (
+            f'<table role="presentation" width="480" cellpadding="0" cellspacing="0" '
+            f'style="max-width:480px;background:{_CARD};border-radius:16px;overflow:hidden;">'
+            f'<tr><td style="background:{_BRAND};color:#ffffff;padding:18px 28px;'
+            f'font-family:Georgia,serif;font-size:22px;text-align:{align};">tummytime</td></tr>'
+            f'<tr><td style="padding:28px;color:{_INK};font-family:Georgia,serif;'
+            f'text-align:{align};">{self._body(code, lang, minutes)}</td></tr></table>'
+        )
+
+    def _body(self, code: str, lang: str, minutes: int) -> str:
+        return (
+            f'<p style="margin:0 0 18px;font-size:16px;line-height:1.5;">'
+            f"{escape(OtpEmailCopy.intro(lang))}</p>"
+            f'<p style="margin:0 0 18px;font-size:32px;letter-spacing:0.28em;'
+            f'font-family:ui-monospace,Menlo,Consolas,monospace;color:{_BRAND};">'
+            f"{escape(code)}</p>"
+            f'<p style="margin:0 0 8px;font-size:14px;line-height:1.5;color:{_MUTED};">'
+            f"{escape(OtpEmailCopy.expiry(lang, minutes))}</p>"
+            f'<p style="margin:0;font-size:14px;line-height:1.5;color:{_MUTED};">'
+            f"{escape(OtpEmailCopy.ignore(lang))}</p>"
+        )
+
+    @staticmethod
+    def _require_code(code: str) -> str:
+        clean = code.strip()
+        if len(clean) != OtpCodes.LENGTH or not clean.isdigit():
+            raise ValueError("OTP code must be six digits")
+        return clean
