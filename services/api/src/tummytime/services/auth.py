@@ -219,6 +219,7 @@ class AuthService:
             email=email,
             display_name=display_name.strip(),
             preferences_json='{"locale":"he","theme":"light"}',
+            registration_status="pending",
         )
         return self._gateway.add(user)
 

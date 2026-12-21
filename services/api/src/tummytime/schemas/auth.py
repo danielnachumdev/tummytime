@@ -60,7 +60,7 @@ class UserOut(BaseModel):
     family_id: int | None
     family_name: str | None
     role: str | None
-    registration_status: str = "completed"
+    registration_status: str = "pending"
     preferences: UserPreferences
     permissions: list[str] = []
     is_app_admin: bool = False

@@ -24,9 +24,10 @@ def upgrade() -> None:
             "registration_status",
             sa.String(length=16),
             nullable=False,
-            server_default="completed",
+            server_default="pending",
         ),
     )
+    op.execute(sa.text("UPDATE users SET registration_status = 'completed'"))
     op.create_table(
         "otp_challenges",
         sa.Column("id", sa.Integer(), primary_key=True),
