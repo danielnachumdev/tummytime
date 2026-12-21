@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api, type ReminderRule } from '../../api'
 import { useAuth } from '../../auth'
@@ -7,6 +7,7 @@ import { AppVersion, useAppVersion } from '../../components/AppVersion'
 import { Button, ButtonLink } from '../../components/Button'
 import { errorMessage, Notice } from '../../components/Feedback'
 import { PageHeader } from '../../components/PageHeader'
+import { SegmentedControl } from '../../components/SegmentedControl'
 import { useToast } from '../../components/Toast'
 import { applyTheme, readThemePreference, type ThemePreference } from '../../lib/theme'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
@@ -22,7 +23,7 @@ import { SettingsNudgesPanel, type NudgePrefKey } from './SettingsNudgesPanel'
 import { SettingsPushPanel } from './SettingsPushPanel'
 import { SettingsQuickActionsPanel } from './SettingsQuickActionsPanel'
 import { SettingsRemindersPanel } from './SettingsRemindersPanel'
-import { panelFromHash, type PanelId } from './settingsPanels'
+import { isAdvancedPanel, panelFromHash, type PanelId } from './settingsPanels'
 import './SettingsPage.css'
 
 function pushPermission(): NotificationPermission | 'unsupported' {
@@ -36,6 +37,7 @@ export function SettingsPage() {
   const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const appVersion = useAppVersion()
   const { hash } = useLocation()
+  const navigate = useNavigate()
   const [rules, setRules] = useState<ReminderRule[]>([])
   const [error, setError] = useState('')
   const [theme, setThemeState] = useState<ThemePreference>(readThemePreference)
@@ -48,6 +50,7 @@ export function SettingsPage() {
   const [lupaOauthAvailable, setLupaOauthAvailable] = useState(true)
   const [searchParams, setSearchParams] = useSearchParams()
   const [openPanel, setOpenPanel] = useState<PanelId | null>(() => panelFromHash(hash))
+  const [advanced, setAdvanced] = useState(user?.preferences?.settings_advanced === true)
 
   const load = useCallback(async () => {
     try {
@@ -86,6 +89,10 @@ export function SettingsPage() {
     const panel = panelFromHash(hash)
     if (panel) setOpenPanel(panel)
   }, [hash])
+
+  useEffect(() => {
+    setAdvanced(user?.preferences?.settings_advanced === true)
+  }, [user?.preferences?.settings_advanced])
 
   async function run(key: string, action: () => Promise<void>) {
     setError('')
@@ -202,6 +209,21 @@ export function SettingsPage() {
     setOpenPanel(next ? id : openPanel === id ? null : openPanel)
   }
 
+  const lupaCallback = searchParams.get('lupa') === 'connected' || searchParams.get('lupa') === 'error'
+  const showAdvanced = advanced || isAdvancedPanel(openPanel) || lupaCallback
+
+  function setSettingsMode(next: 'simple' | 'advanced') {
+    const on = next === 'advanced'
+    setAdvanced(on)
+    if (!on && (isAdvancedPanel(openPanel) || lupaCallback)) {
+      setOpenPanel(null)
+      navigate('/settings', { replace: true })
+    }
+    void run('settings_advanced', async () => {
+      setUser(await api.patchPreferences({ settings_advanced: on }))
+    })
+  }
+
   const headerSubtitle = [user?.display_name, user?.family_name].filter(Boolean).join(' · ')
 
   return (
@@ -219,20 +241,18 @@ export function SettingsPage() {
       {error && <Notice tone="error">{error}</Notice>}
       <AppVersion info={appVersion} />
 
-      {(canAdmin || canTokens) && (
-        <nav className="settings-destinations" aria-label={t('settingsDestinationsLabel')}>
-          {canAdmin && (
-            <ButtonLink to="/admin" variant="secondary" size="sm" icon="user">
-              {t('destAdmin')}
-            </ButtonLink>
-          )}
-          {canTokens && (
-            <ButtonLink to="/tokens" variant="secondary" size="sm" icon="key">
-              {t('destTokens')}
-            </ButtonLink>
-          )}
-        </nav>
-      )}
+      <div className="settings-mode">
+        <SegmentedControl<'simple' | 'advanced'>
+          label={t('settingsMode')}
+          value={showAdvanced ? 'advanced' : 'simple'}
+          stretch
+          onChange={setSettingsMode}
+          options={[
+            { value: 'simple', label: t('settingsSimple') },
+            { value: 'advanced', label: t('settingsAdvanced') },
+          ]}
+        />
+      </div>
 
       <section className="settings-scope" aria-labelledby="settings-you">
         <h2 id="settings-you">{t('settingsYou')}</h2>
@@ -253,27 +273,6 @@ export function SettingsPage() {
             onPush={onPush}
             onActivityUpdates={setActivityUpdates}
           />
-          <SettingsNudgesPanel
-            open={openPanel === 'care-nudges'}
-            onOpenChange={(open) => togglePanel('care-nudges', open)}
-            busy={busy}
-            nudgesEnabled={nudgesEnabled}
-            nudgesInApp={nudgesInApp}
-            nudgesPush={nudgesPush}
-            nudgeFeedGap={nudgeFeedGap}
-            nudgeDiaperGap={nudgeDiaperGap}
-            nudgeMeasurementGap={nudgeMeasurementGap}
-            onPref={setNudgePref}
-          />
-          <SettingsLupaPanel
-            open={openPanel === 'lupa'}
-            onOpenChange={(open) => togglePanel('lupa', open)}
-            lupaOauthAvailable={lupaOauthAvailable}
-            lupaConnected={lupaConnected}
-            busy={busy}
-            run={(key, action) => void run(key, action)}
-            onDisconnected={() => setLupaConnected(false)}
-          />
           <SettingsAccountPanel
             open={openPanel === 'account'}
             onOpenChange={(open) => togglePanel('account', open)}
@@ -281,6 +280,31 @@ export function SettingsPage() {
             canAdmin={canAdmin}
             canInvite={canInvite}
           />
+          {showAdvanced && (
+            <>
+              <SettingsNudgesPanel
+                open={openPanel === 'care-nudges'}
+                onOpenChange={(open) => togglePanel('care-nudges', open)}
+                busy={busy}
+                nudgesEnabled={nudgesEnabled}
+                nudgesInApp={nudgesInApp}
+                nudgesPush={nudgesPush}
+                nudgeFeedGap={nudgeFeedGap}
+                nudgeDiaperGap={nudgeDiaperGap}
+                nudgeMeasurementGap={nudgeMeasurementGap}
+                onPref={setNudgePref}
+              />
+              <SettingsLupaPanel
+                open={openPanel === 'lupa'}
+                onOpenChange={(open) => togglePanel('lupa', open)}
+                lupaOauthAvailable={lupaOauthAvailable}
+                lupaConnected={lupaConnected}
+                busy={busy}
+                run={(key, action) => void run(key, action)}
+                onDisconnected={() => setLupaConnected(false)}
+              />
+            </>
+          )}
         </div>
       </section>
 
@@ -314,17 +338,40 @@ export function SettingsPage() {
               onOpenChange={(open) => togglePanel('family-invites', open)}
             />
           )}
-          <SettingsFamilyArchiveSection
-            open={openPanel === 'family-archive'}
-            onOpenChange={(open) => togglePanel('family-archive', open)}
-          />
-          <SettingsFamilyMigrationSection
-            open={openPanel === 'family-migration'}
-            onOpenChange={(open) => togglePanel('family-migration', open)}
-          />
+          {showAdvanced && (
+            <>
+              <SettingsFamilyArchiveSection
+                open={openPanel === 'family-archive'}
+                onOpenChange={(open) => togglePanel('family-archive', open)}
+              />
+              <SettingsFamilyMigrationSection
+                open={openPanel === 'family-migration'}
+                onOpenChange={(open) => togglePanel('family-migration', open)}
+              />
+            </>
+          )}
         </div>
-        <SettingsDangerZone familyName={user?.family_name} />
+        {showAdvanced && <SettingsDangerZone familyName={user?.family_name} />}
       </section>
+
+      {showAdvanced && (canAdmin || canTokens) && (
+        <section className="settings-scope" aria-labelledby="settings-app">
+          <h2 id="settings-app">{t('settingsApp')}</h2>
+          <p>{t('settingsAppHint')}</p>
+          <nav className="settings-destinations" aria-label={t('settingsDestinationsLabel')}>
+            {canAdmin && (
+              <ButtonLink to="/admin" variant="secondary" size="sm" icon="user">
+                {t('destAdmin')}
+              </ButtonLink>
+            )}
+            {canTokens && (
+              <ButtonLink to="/tokens" variant="secondary" size="sm" icon="key">
+                {t('destTokens')}
+              </ButtonLink>
+            )}
+          </nav>
+        </section>
+      )}
     </div>
   )
 }

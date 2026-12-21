@@ -175,7 +175,12 @@ export function stubFamilyApi(
       })
     }
     if (url === '/api/v1/me/preferences' && method === 'PATCH') {
-      return jsonResponse({ ...(user ?? demoUser), preferences: { locale: 'en' } })
+      const base = user ?? demoUser
+      const patch = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {}
+      return jsonResponse({
+        ...base,
+        preferences: { ...base.preferences, locale: 'en', ...patch },
+      })
     }
     if (url === '/api/v1/babies' && method === 'GET') return jsonResponse(babies)
     if (url === '/api/v1/babies' && method === 'POST') return jsonResponse(demoBaby, { status: 201 })

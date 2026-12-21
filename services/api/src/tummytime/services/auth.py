@@ -102,6 +102,7 @@ class AuthService:
             "nudge_feed_gap",
             "nudge_diaper_gap",
             "nudge_measurement_gap",
+            "settings_advanced",
         ):
             value = getattr(body, key)
             if value is not None:
