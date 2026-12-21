@@ -13,6 +13,10 @@ from .care.timer import CareTimerService
 from .care.wrapped import CareWrappedService
 from .care_nudges.service import CareNudgeService
 from .celebration_shares import CelebrationShareService
+from .email.email_factory import EmailProviderFactory
+from .email.email_message import EmailMessage
+from .email.email_provider import EmailProvider
+from .email.strategies.resend_email import ResendEmailProvider
 from .growth import GrowthService
 from .login.login_registry import LoginRegistry
 from .milestones.album import MilestoneAlbumService
@@ -45,6 +49,9 @@ __all__ = [
     "CareTimerService",
     "CareWrappedService",
     "CelebrationShareService",
+    "EmailMessage",
+    "EmailProvider",
+    "EmailProviderFactory",
     "GrowthService",
     "LoginRegistry",
     "MilestoneAlbumService",
@@ -55,6 +62,7 @@ __all__ = [
     "PushNotifier",
     "ReminderEngine",
     "ReminderService",
+    "ResendEmailProvider",
     "RoutineService",
     "ShareLinkService",
     "TipService",

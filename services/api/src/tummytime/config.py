@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     vapid_public_key: str = ""
     vapid_private_key: str = ""
     vapid_subject: str = "mailto:admin@example.com"
+    # Empty RESEND_API_KEY keeps outbound email disabled (factory returns None).
+    resend_api_key: str = ""
+    email_from: str = ""
     reminder_tick_seconds: int = 60
     db_pool_size: int = 15
     db_pool_max_overflow: int = 30
