@@ -116,6 +116,13 @@
   margin-top: 0.45rem;
 }
 
+.confirm-email-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
 @media (min-width: 900px) {
   .auth-grid {
     grid-template-columns: 1.15fr minmax(22rem, 26rem);

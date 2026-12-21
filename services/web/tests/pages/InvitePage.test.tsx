@@ -26,6 +26,22 @@ describe('InvitePage', () => {
     expect(await screen.findByText('Home stub')).toBeTruthy()
   })
 
+  it('sends a pending invitee to the confirmation screen', async () => {
+    stubFamilyApi({
+      override: (url, init) => {
+        if (url === '/api/v1/auth/accept-invite' && init?.method === 'POST') {
+          return jsonResponse({ ...demoUser, registration_status: 'pending' })
+        }
+        return undefined
+      },
+    })
+    renderPage('/invite/demo-token', '/invite/:token', <InvitePage />, { withBabies: false })
+    fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Parent Two' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Join family' }))
+    expect(await screen.findByText('Confirm email stub')).toBeTruthy()
+  })
+
   it('shows an invalid invite error', async () => {
     stubFamilyApi({
       override: (url) => {

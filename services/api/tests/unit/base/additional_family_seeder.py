@@ -51,6 +51,7 @@ class AdditionalFamilySeeder:
             email=normalized,
             display_name=display_name.strip(),
             preferences_json='{"locale":"he","theme":"light"}',
+            registration_status="completed",
         )
         db.add(user)
         db.flush()

@@ -35,6 +35,7 @@ class AuthDeps:
         principal = AuthDeps.resolve_principal(request, db)
         if principal is None:
             raise HTTPException(status_code=401, detail="Not authenticated")
+        AuthDeps._require_completed(principal.user)
         return principal.user
 
     @staticmethod
@@ -43,10 +44,18 @@ class AuthDeps:
         return principal.user if principal else None
 
     @staticmethod
+    def signed_in_user(request: Request, db: Session = Depends(get_db)) -> User:
+        principal = AuthDeps.resolve_principal(request, db)
+        if principal is None:
+            raise HTTPException(status_code=401, detail="Not authenticated")
+        return principal.user
+
+    @staticmethod
     def auth_ctx(request: Request, db: Session = Depends(get_db)) -> AuthContext:
         principal = AuthDeps.resolve_principal(request, db)
         if principal is None:
             raise HTTPException(status_code=401, detail="Not authenticated")
+        AuthDeps._require_completed(principal.user)
         membership = AuthGateway(db).membership_for_user(principal.user_id)
         if membership is None:
             raise HTTPException(status_code=400, detail="User has no family")
@@ -94,10 +103,16 @@ class AuthDeps:
                 status_code=403,
                 detail="App admin actions require a signed-in session, not an API token",
             )
+        AuthDeps._require_completed(principal.user)
         AuthResolver(db).ensure_rbac()
         if not RbacService(db).principal_has_permission(principal, Permission.APP_ADMIN):
             raise HTTPException(status_code=403, detail="App admin only")
         return principal.user
+
+    @staticmethod
+    def _require_completed(user: User) -> None:
+        if user.registration_status != "completed":
+            raise HTTPException(status_code=403, detail="Confirm your email to continue")
 
     @staticmethod
     def require_baby(baby_id: int, ctx: AuthContext, db: Session) -> Baby:

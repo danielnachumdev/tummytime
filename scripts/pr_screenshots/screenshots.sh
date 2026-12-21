@@ -5,7 +5,8 @@
 #
 # Usage:
 #   scripts/pr_screenshots/screenshots.sh --list-shots
-#   scripts/pr_screenshots/screenshots.sh OUTDIR --shots home,log [--themes light dark]
+#   scripts/pr_screenshots/screenshots.sh OUTDIR --shots home,log [--themes light,dark]
+#   scripts/pr_screenshots/screenshots.sh OUTDIR --shots settings --click "Delete family data"
 #   TUMMYTIME_SHOTS=settings,music scripts/pr_screenshots/screenshots.sh OUTDIR
 #
 # Built-in shot names → paths (see --list-shots for the live table):
@@ -29,6 +30,7 @@
 #   exercises      /babies/<id>/exercises (age-matched exercise infographics; needs seed id)
 #   music          /music
 #   settings       /settings              (includes care-nudge toggles, Lupa connect)
+#   confirm-email  /confirm-email         (pending account confirmation screen)
 #   tokens         /tokens                (API tokens)
 #   admin          /admin                 (app admin console; seed owner is admin)
 #
@@ -53,20 +55,27 @@
 #   TUMMYTIME_SHOTS            comma-separated shot names (required unless --shots)
 #   TUMMYTIME_EXTRA_SHOTS      comma-separated name:/path extras
 #   TUMMYTIME_THEMES           space/comma themes (default light dark)
+#   TUMMYTIME_DEMO_LOCALE      en or he (default en)
+#   TUMMYTIME_SHOT_LABEL       optional filename prefix, e.g. before or after
+#   TUMMYTIME_DEMO_DB          SQLite path used to open a pending confirm-email shot
 #   XDG_RUNTIME_DIR            default /tmp/tummytime-ab-runtime (WSL-friendly)
 #
 # Requires: agent-browser, seeded local API, Vite (or compose) web up.
 # Dummy credentials only — never point at prod.
 set -euo pipefail
 
-USAGE='usage: screenshots.sh OUTDIR --shots name[,name...] [--themes light dark] [--extra name:/path]
+USAGE='usage: screenshots.sh OUTDIR --shots name[,name...] [--themes light,dark] [--extra name:/path]
+              [--label before|after] [--locale en|he] [--click TEXT] [--fill TEXT]
        screenshots.sh --list-shots'
 
 SHOTS_CSV=${TUMMYTIME_SHOTS:-}
 THEMES_RAW=${TUMMYTIME_THEMES:-light dark}
 EXTRA_CSV=${TUMMYTIME_EXTRA_SHOTS:-}
+LOCALE=${TUMMYTIME_DEMO_LOCALE:-en}
+LABEL=${TUMMYTIME_SHOT_LABEL:-}
 LIST_SHOTS=0
 OUT=
+STEPS=()
 
 # Baby-scoped shots need seed primary_baby_id or TUMMYTIME_DEMO_BABY_ID.
 BABY_SCOPED_SHOTS=(log growth baby-detail baby-names week album firsts growth-story wrapped routine exercises)
@@ -104,6 +113,7 @@ Built-in --shots catalog (pick only surfaces this PR changes):
   music           /music
   pump            /pump
   settings        /settings
+  confirm-email   /confirm-email
   tokens          /tokens
   admin           /admin
 
@@ -115,7 +125,7 @@ EOF
 }
 
 builtin_shot_names() {
-  echo "login register request privacy landing home babies log growth baby-detail baby-names week album firsts growth-story wrapped routine exercises music pump settings tokens admin"
+  echo "login register request privacy landing home babies log growth baby-detail baby-names week album firsts growth-story wrapped routine exercises music pump settings confirm-email tokens admin"
 }
 
 is_baby_scoped() {
@@ -147,8 +157,17 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     --themes)
-      THEMES_RAW=${2:?--themes needs a value}
-      shift 2
+      shift
+      THEMES_RAW=
+      while [[ $# -gt 0 && "$1" != --* ]]; do
+        if [[ -n "$THEMES_RAW" ]]; then
+          THEMES_RAW="${THEMES_RAW} $1"
+        else
+          THEMES_RAW=$1
+        fi
+        shift
+      done
+      [[ -n "$THEMES_RAW" ]] || { echo "--themes needs a value" >&2; exit 1; }
       ;;
     --extra)
       if [[ -n "$EXTRA_CSV" ]]; then
@@ -156,6 +175,22 @@ while [[ $# -gt 0 ]]; do
       else
         EXTRA_CSV=${2:?--extra needs name:/path}
       fi
+      shift 2
+      ;;
+    --label)
+      LABEL=${2:?--label needs a value}
+      shift 2
+      ;;
+    --locale)
+      LOCALE=${2:?--locale needs en or he}
+      shift 2
+      ;;
+    --click)
+      STEPS+=("click:${2:?--click needs button text}")
+      shift 2
+      ;;
+    --fill)
+      STEPS+=("fill:${2:?--fill needs text}")
       shift 2
       ;;
     light|dark|soft-*)
@@ -174,7 +209,15 @@ done
 STATE=${TUMMYTIME_DEMO_STATE:-/tmp/tummytime-pr-demo/state.json}
 BABY_ID=${TUMMYTIME_DEMO_BABY_ID:-}
 if [[ -z "$BABY_ID" && -f "$STATE" ]]; then
-  BABY_ID=$(jq -r '.primary_baby_id // empty' "$STATE")
+  if command -v jq >/dev/null 2>&1; then
+    BABY_ID=$(jq -r '.primary_baby_id // empty' "$STATE")
+  else
+    BABY_ID=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("primary_baby_id") or "")' "$STATE")
+  fi
+fi
+if [[ "$LOCALE" != "en" && "$LOCALE" != "he" ]]; then
+  echo "--locale must be en or he" >&2
+  exit 1
 fi
 
 if [[ "$LIST_SHOTS" -eq 1 ]]; then
@@ -209,17 +252,38 @@ if [[ -z "${XDG_RUNTIME_DIR:-}" || ! -d "${XDG_RUNTIME_DIR}" || ! -w "${XDG_RUNT
 fi
 mkdir -p "$OUT" "$XDG_RUNTIME_DIR"
 
-if ! command -v agent-browser >/dev/null 2>&1; then
+ensure_agent_browser() {
+  if [[ -z "${NVM_DIR:-}" ]]; then
+    export NVM_DIR="$HOME/.nvm"
+  fi
+  if [[ -s "$NVM_DIR/nvm.sh" ]]; then
+    # shellcheck disable=SC1091
+    . "$NVM_DIR/nvm.sh"
+    nvm use 24 >/dev/null 2>&1 || true
+  fi
+  if command -v agent-browser >/dev/null 2>&1; then
+    return 0
+  fi
+  local bin
+  for bin in "$HOME"/.nvm/versions/node/v*/bin; do
+    if [[ -x "$bin/agent-browser" ]]; then
+      export PATH="$bin:$PATH"
+      return 0
+    fi
+  done
   echo "agent-browser not found; install: npm i -g agent-browser && agent-browser install" >&2
+  echo "Or: source ~/.nvm/nvm.sh && nvm use 24" >&2
   exit 1
-fi
+}
+
+ensure_agent_browser
 
 curl -fsS "$API/api/v1/health" >/dev/null || {
-  echo "API not reachable at $API — start: cd services/api && uv run tummytime" >&2
+  echo "API not reachable at $API — start it with: scripts/pr_screenshots/demo.sh up --root ." >&2
   exit 1
 }
 curl -fsS "$WEB/" >/dev/null || {
-  echo "Web not reachable at $WEB — start: cd services/web && npm run dev" >&2
+  echo "Web not reachable at $WEB — start it with: scripts/pr_screenshots/demo.sh up --root ." >&2
   echo "Or Compose UI: TUMMYTIME_WEB_URL=http://127.0.0.1:8088" >&2
   exit 1
 }
@@ -230,6 +294,7 @@ declare -A BUILTIN_PATHS=(
   [music]=/music
   [pump]=/pump
   [settings]=/settings
+  [confirm-email]=/confirm-email
   [tokens]=/tokens
   [admin]=/admin
 )
@@ -320,7 +385,11 @@ for name in "${SHOT_NAMES[@]}"; do
   NEED_AUTH=1
 done
 
-SESSION=$(agent-browser session id --scope worktree --prefix tummytime-pr 2>/dev/null || true)
+if [[ -n "${AGENT_BROWSER_SESSION:-}" ]]; then
+  SESSION=$AGENT_BROWSER_SESSION
+else
+  SESSION=$(agent-browser session id --scope worktree --prefix tummytime-pr 2>/dev/null || true)
+fi
 AB=(agent-browser)
 if [[ -n "$SESSION" ]]; then
   AB=(agent-browser --session "$SESSION")
@@ -331,49 +400,110 @@ ab() { "${AB[@]}" "$@"; }
 # shellcheck disable=SC2086
 ab set viewport $VIEWPORT >/dev/null
 
+shot_path() {
+  local name=$1
+  if [[ -n "$LABEL" ]]; then
+    echo "$OUT/${LABEL}-${name}.png"
+  else
+    echo "$OUT/${name}.png"
+  fi
+}
+
+wait_page() {
+  ab wait --load domcontentloaded >/dev/null 2>&1 || true
+  ab wait --fn "document.readyState !== 'loading' && !!document.body && document.body.innerText.trim().length > 0" >/dev/null 2>&1 \
+    || ab wait 400 >/dev/null
+  ab eval "window.scrollTo(0, 0)" >/dev/null 2>&1 || true
+}
+
+apply_locale() {
+  ab eval "localStorage.setItem('tummytime.locale', '$LOCALE')" >/dev/null 2>&1 || true
+}
+
 clear_session() {
   ab eval "document.cookie.split(';').forEach(c=>{const n=c.split('=')[0].trim();document.cookie=n+'=;path=/;max-age=0'})" >/dev/null 2>&1 || true
   ab eval "localStorage.clear();sessionStorage.clear()" >/dev/null 2>&1 || true
 }
 
-prefer_english_ui() {
-  # Logged-out SPA often defaults to Hebrew; switch for predictable EN form labels.
-  local snap
-  snap=$(ab snapshot -i 2>/dev/null || true)
-  local en_ref
-  en_ref=$(echo "$snap" | grep -Ei 'button "English"' | head -1 | grep -oE 'ref=e[0-9]+|@e[0-9]+' | head -1 | sed 's/^ref=/@/' || true)
-  if [[ -n "$en_ref" ]]; then
-    ab click "$en_ref" >/dev/null
-    ab wait 800 >/dev/null
+click_named() {
+  local text=$1
+  if ab find role button click --name "$text" >/dev/null 2>&1; then
+    return 0
   fi
+  if ab find text "$text" click >/dev/null 2>&1; then
+    return 0
+  fi
+  echo "Could not click: $text" >&2
+  ab snapshot -i >&2 || true
+  exit 1
+}
+
+fill_visible() {
+  local text=$1
+  if ab fill '[role=dialog] input, [role=dialog] textarea' "$text" >/dev/null 2>&1; then
+    return 0
+  fi
+  if ab fill 'input[type=text], textarea' "$text" >/dev/null 2>&1; then
+    return 0
+  fi
+  echo "Could not fill a field with the requested text" >&2
+  ab snapshot -i >&2 || true
+  exit 1
+}
+
+run_steps() {
+  local step kind value
+  for step in "${STEPS[@]}"; do
+    kind=${step%%:*}
+    value=${step#*:}
+    if [[ "$kind" == "click" ]]; then
+      click_named "$value"
+    else
+      fill_visible "$value"
+    fi
+    ab wait --fn "document.readyState !== 'loading'" >/dev/null 2>&1 || true
+  done
 }
 
 login_spa() {
-  ab open "$WEB/" >/dev/null
-  ab wait 1500 >/dev/null
-  if ab snapshot -i 2>/dev/null | grep -Eqi 'Log out|התנתקות|nav:|Music|Settings|Demo Baby' \
-    && ! ab snapshot -i 2>/dev/null | grep -Eqi 'Welcome back|ברוכים השבים|Log in|התחברות'; then
-    return 0
-  fi
-  # Signed-out `/` is the product landing page; the login form lives at `/login`.
   ab open "$WEB/login" >/dev/null
-  ab wait 1500 >/dev/null
-  prefer_english_ui
-  local snap
-  snap=$(ab snapshot -i 2>/dev/null || true)
-  local email_ref pass_ref submit_ref
-  email_ref=$(echo "$snap" | grep -Ei 'textbox "EMAIL"|textbox "אימייל"|textbox .*[Ee]mail|type="email"' | head -1 | grep -oE 'ref=e[0-9]+|@e[0-9]+' | head -1 | sed 's/^ref=/@/' || true)
-  pass_ref=$(echo "$snap" | grep -Ei 'textbox "PASSWORD"|textbox "סיסמה"|textbox .*[Pp]assword|type="password"' | head -1 | grep -oE 'ref=e[0-9]+|@e[0-9]+' | head -1 | sed 's/^ref=/@/' || true)
-  submit_ref=$(echo "$snap" | grep -Ei 'button "Log in"|button "התחברות"|button "Create|button "Register|button "Sign' | head -1 | grep -oE 'ref=e[0-9]+|@e[0-9]+' | head -1 | sed 's/^ref=/@/' || true)
-  if [[ -z "$email_ref" || -z "$pass_ref" || -z "$submit_ref" ]]; then
-    echo "Could not find login form refs. Snapshot:" >&2
-    echo "$snap" >&2
+  apply_locale
+  ab open "$WEB/login" >/dev/null
+  wait_page
+  if ab eval "!!document.querySelector('input[type=password]')" 2>/dev/null | grep -q true; then
+    ab fill 'input[type=email]' "$EMAIL" >/dev/null
+    ab fill 'input[type=password]' "$PASSWORD" >/dev/null
+    ab click 'button[type=submit]' >/dev/null
+    ab wait --fn "!document.querySelector('input[type=password]')" >/dev/null 2>&1 \
+      || ab wait 800 >/dev/null
+  fi
+  if ab eval "!!document.querySelector('input[type=password]')" 2>/dev/null | grep -q true; then
+    echo "Login did not leave the password form for $EMAIL" >&2
+    ab snapshot -i >&2 || true
     exit 1
   fi
-  ab fill "$email_ref" "$EMAIL" >/dev/null
-  ab fill "$pass_ref" "$PASSWORD" >/dev/null
-  ab click "$submit_ref" >/dev/null
-  ab wait 2500 >/dev/null
+}
+
+mark_confirm_email_pending() {
+  local db=${TUMMYTIME_DEMO_DB:-}
+  if [[ -z "$db" && -f "$STATE" ]]; then
+    db=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("db_path") or "")' "$STATE")
+  fi
+  if [[ -z "$db" || ! -f "$db" ]]; then
+    echo "confirm-email needs a pending demo user. Start the stack with demo.sh up --pending, or set TUMMYTIME_DEMO_DB." >&2
+    exit 1
+  fi
+  python3 - "$db" "$EMAIL" <<'PY'
+import sqlite3, sys
+db, email = sys.argv[1], sys.argv[2]
+con = sqlite3.connect(db)
+cols = {row[1] for row in con.execute("PRAGMA table_info(users)")}
+if "registration_status" not in cols:
+    raise SystemExit("confirm-email needs an API with registration_status")
+con.execute("UPDATE users SET registration_status = 'pending' WHERE email = ?", (email,))
+con.commit()
+con.close()
+PY
 }
 
 prepare_baby_names_shot() {
@@ -411,38 +541,58 @@ capture_logged_out() {
   local path=$1
   ab open "$WEB$path" >/dev/null
   clear_session
+  apply_locale
   ab open "$WEB$path" >/dev/null
-  ab wait 1500 >/dev/null
+  wait_page
+}
+
+capture_named() {
+  local name=$1
+  local dest
+  dest=$(shot_path "$name")
+  run_steps
+  # A local build can finish the GitHub version check mid-capture and change the page.
+  ab eval "document.querySelectorAll('.app-version--update').forEach((el) => { el.style.display = 'none'; })" >/dev/null 2>&1 || true
+  ab eval "window.scrollTo(0, 0)" >/dev/null 2>&1 || true
+  ab screenshot --full "$dest" >/dev/null
+  echo "wrote $dest"
 }
 
 if [[ "$NEED_LOGIN_PAGE" -eq 1 ]]; then
   capture_logged_out /login
-  ab screenshot --full "$OUT/login.png" >/dev/null
-  echo "wrote $OUT/login.png"
+  capture_named login
 fi
 
 if [[ "$NEED_REGISTER_PAGE" -eq 1 ]]; then
   capture_logged_out /register
-  ab screenshot --full "$OUT/register.png" >/dev/null
-  echo "wrote $OUT/register.png"
+  capture_named register
 fi
 
 if [[ "$NEED_REQUEST_PAGE" -eq 1 ]]; then
   capture_logged_out /request
-  ab screenshot --full "$OUT/request.png" >/dev/null
-  echo "wrote $OUT/request.png"
+  capture_named request
 fi
 
 if [[ "$NEED_PRIVACY_PAGE" -eq 1 ]]; then
   capture_logged_out /privacy
-  ab screenshot --full "$OUT/privacy.png" >/dev/null
-  echo "wrote $OUT/privacy.png"
+  capture_named privacy
 fi
 
 if [[ "$NEED_LANDING_PAGE" -eq 1 ]]; then
   capture_logged_out /
-  ab screenshot --full "$OUT/landing.png" >/dev/null
-  echo "wrote $OUT/landing.png"
+  capture_named landing
+fi
+
+NEED_CONFIRM=0
+for route in "${ROUTES[@]+"${ROUTES[@]}"}"; do
+  [[ "${route%%:*}" == "confirm-email" ]] && NEED_CONFIRM=1
+done
+if [[ "$NEED_CONFIRM" -eq 1 && "${#ROUTES[@]}" -gt 1 ]]; then
+  echo "Capture confirm-email on its own; a pending account cannot open the other signed-in pages." >&2
+  exit 1
+fi
+if [[ "$NEED_CONFIRM" -eq 1 ]]; then
+  mark_confirm_email_pending
 fi
 
 if [[ "$NEED_AUTH" -eq 1 ]]; then
@@ -453,15 +603,15 @@ set_theme() {
   local theme=$1
   ab eval "
     localStorage.setItem('tummytime.theme', '$theme');
+    localStorage.setItem('tummytime.locale', '$LOCALE');
     document.documentElement.dataset.theme = '$theme';
     fetch('/api/v1/me/preferences', {
       method: 'PATCH',
       credentials: 'include',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({theme: '$theme', locale: 'en'})
+      body: JSON.stringify({theme: '$theme', locale: '$LOCALE'})
     }).catch(() => {});
   " >/dev/null
-  ab wait 800 >/dev/null
 }
 
 for theme in $THEMES; do
@@ -473,18 +623,22 @@ for theme in $THEMES; do
     ab open "$WEB$path" >/dev/null
     ab eval "
       localStorage.setItem('tummytime.theme', '$theme');
+      localStorage.setItem('tummytime.locale', '$LOCALE');
       document.documentElement.dataset.theme = '$theme';
     " >/dev/null
     if [[ -n "$BABY_ID" ]]; then
       ab eval "localStorage.setItem('tummytime.baby', '$BABY_ID');" >/dev/null
     fi
-    ab wait 2000 >/dev/null
+    wait_page
     if [[ "$name" == "baby-names" ]]; then
       prepare_baby_names_shot
     fi
-    ab screenshot --full "$OUT/$name-$theme.png" >/dev/null
-    echo "wrote $OUT/$name-$theme.png"
+    capture_named "$name-$theme"
   done
 done
+
+if [[ "$NEED_AUTH" -eq 1 ]]; then
+  set_theme light
+fi
 
 ls -1 "$OUT"

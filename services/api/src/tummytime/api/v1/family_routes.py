@@ -6,6 +6,8 @@ from ...auth.rbac.permissions import Permission
 from ...db.session import get_db
 from ...schemas import (
     FamilyDataDeleteBody,
+    FamilyDeleteCodeBody,
+    FamilyDeleteCodeOut,
     FamilyInviteCreate,
     FamilyInviteCreatedOut,
     FamilyInviteOut,
@@ -14,6 +16,15 @@ from ...services.family_data_delete import FamilyDataDeleteService
 from ...services.family_invites import FamilyInvitesService
 
 router = APIRouter()
+
+
+@router.post("/family/delete-code", response_model=FamilyDeleteCodeOut)
+def request_family_delete_code(
+    body: FamilyDeleteCodeBody,
+    ctx: AuthContext = Depends(AuthDeps.require_session_family),
+    db: Session = Depends(get_db),
+) -> FamilyDeleteCodeOut:
+    return FamilyDataDeleteService(db).request_code(ctx, body)
 
 
 @router.delete("/family", status_code=status.HTTP_204_NO_CONTENT)

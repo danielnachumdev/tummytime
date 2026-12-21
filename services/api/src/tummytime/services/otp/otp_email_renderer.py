@@ -17,23 +17,30 @@ _CARD = "#fbfdfb"
 class OtpEmailRenderer:
     """Turn a code and locale into a plain-text and HTML email."""
 
-    def render(self, *, to_email: str, code: str, locale: str = "en") -> EmailMessage:
+    def render(
+        self,
+        *,
+        to_email: str,
+        code: str,
+        locale: str = "en",
+        purpose: str = "email_confirm",
+    ) -> EmailMessage:
         clean = self._require_code(code)
         lang = UserLocale.normalize(locale)
         return EmailMessage(
             to_email=to_email.strip(),
             subject=OtpEmailCopy.subject(lang),
-            text=self._text(clean, lang),
-            html=self._html(clean, lang),
+            text=self._text(clean, lang, purpose),
+            html=self._html(clean, lang, purpose),
         )
 
-    def _text(self, code: str, locale: str) -> str:
+    def _text(self, code: str, locale: str, purpose: str) -> str:
         minutes = OtpCodes.TTL_MINUTES
         return "\n".join(
             [
                 "tummytime",
                 "",
-                OtpEmailCopy.intro(locale),
+                OtpEmailCopy.intro(locale, purpose),
                 "",
                 code,
                 "",
@@ -42,36 +49,36 @@ class OtpEmailRenderer:
             ]
         )
 
-    def _html(self, code: str, locale: str) -> str:
+    def _html(self, code: str, locale: str, purpose: str) -> str:
         lang = UserLocale.normalize(locale)
         direction = "rtl" if lang == "he" else "ltr"
         align = "right" if lang == "he" else "left"
-        return self._document(code, lang, direction, align)
+        return self._document(code, lang, direction, align, purpose)
 
-    def _document(self, code: str, lang: str, direction: str, align: str) -> str:
+    def _document(self, code: str, lang: str, direction: str, align: str, purpose: str) -> str:
         minutes = OtpCodes.TTL_MINUTES
         return (
             f'<!DOCTYPE html><html lang="{lang}" dir="{direction}"><body '
             f'style="margin:0;padding:24px;background:{_BG};">'
             f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
-            f'<tr><td align="center">{self._card(code, lang, align, minutes)}'
+            f'<tr><td align="center">{self._card(code, lang, align, minutes, purpose)}'
             f"</td></tr></table></body></html>"
         )
 
-    def _card(self, code: str, lang: str, align: str, minutes: int) -> str:
+    def _card(self, code: str, lang: str, align: str, minutes: int, purpose: str) -> str:
         return (
             f'<table role="presentation" width="480" cellpadding="0" cellspacing="0" '
             f'style="max-width:480px;background:{_CARD};border-radius:16px;overflow:hidden;">'
             f'<tr><td style="background:{_BRAND};color:#ffffff;padding:18px 28px;'
             f'font-family:Georgia,serif;font-size:22px;text-align:{align};">tummytime</td></tr>'
             f'<tr><td style="padding:28px;color:{_INK};font-family:Georgia,serif;'
-            f'text-align:{align};">{self._body(code, lang, minutes)}</td></tr></table>'
+            f'text-align:{align};">{self._body(code, lang, minutes, purpose)}</td></tr></table>'
         )
 
-    def _body(self, code: str, lang: str, minutes: int) -> str:
+    def _body(self, code: str, lang: str, minutes: int, purpose: str) -> str:
         return (
             f'<p style="margin:0 0 18px;font-size:16px;line-height:1.5;">'
-            f"{escape(OtpEmailCopy.intro(lang))}</p>"
+            f"{escape(OtpEmailCopy.intro(lang, purpose))}</p>"
             f'<p style="margin:0 0 18px;font-size:32px;letter-spacing:0.28em;'
             f'font-family:ui-monospace,Menlo,Consolas,monospace;color:{_BRAND};">'
             f"{escape(code)}</p>"

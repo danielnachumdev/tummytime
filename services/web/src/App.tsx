@@ -1,9 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth'
 import { BabiesProvider } from './babies'
+import { needsEmailConfirm } from './lib/registration'
 import { AppLayout } from './components/AppLayout'
 import { LoadingState } from './components/Feedback'
 import { AuthPage } from './pages/AuthPage'
+import { ConfirmEmailPage } from './pages/ConfirmEmailPage'
 import { BabyAlbumPage } from './pages/album'
 import { BabyDetailPage } from './pages/baby-detail'
 import { BabyLogPage } from './pages/log'
@@ -32,6 +34,7 @@ function SignedInApp() {
     return <LoadingState fullscreen />
   }
   if (!user) return <Navigate to="/login" replace />
+  if (needsEmailConfirm(user)) return <Navigate to="/confirm-email" replace />
   return (
     <BabiesProvider key={user.id}>
       <AppLayout />
@@ -56,6 +59,7 @@ export default function App() {
       <Route path="/request" element={<RequestAccessPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/invite/:token" element={<InvitePage />} />
+      <Route path="/confirm-email" element={<ConfirmEmailPage />} />
       <Route path="/share/album/:token" element={<PublicAlbumSharePage />} />
       <Route path="/share/celebration/:token" element={<PublicCelebrationSharePage />} />
       <Route path="/" element={<HomeRoute />}>
