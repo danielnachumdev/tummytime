@@ -13,11 +13,18 @@ export type WrappedSlideKind =
   | 'nightShift'
   | 'reporters'
   | 'milestones'
+  | 'photo'
   | 'growth'
   | 'closing'
 
 export type WrappedSlide = {
   kind: WrappedSlideKind
+  photoIndex?: number
+}
+
+export function wrappedSlideKey(slide: WrappedSlide, index: number): string {
+  if (slide.kind === 'photo') return `photo-${slide.photoIndex ?? index}`
+  return slide.kind
 }
 
 export function buildWrappedSlides(report: WrappedReport): WrappedSlide[] {
@@ -42,6 +49,10 @@ export function buildWrappedSlides(report: WrappedReport): WrappedSlide[] {
   if (report.milestone_count > 0 || report.milestones.length > 0) {
     slides.push({ kind: 'milestones' })
   }
+  const photos = report.photos ?? []
+  photos.forEach((_, photoIndex) => {
+    slides.push({ kind: 'photo', photoIndex })
+  })
   if (report.growth) {
     slides.push({ kind: 'growth' })
   }

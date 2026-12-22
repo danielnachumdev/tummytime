@@ -165,6 +165,44 @@ class TestCelebrationApi(CareTestCase):
                 expect_status=404,
             )
 
+    def test_celebration_wrapped_includes_full_size_photos(self, tmp_path, monkeypatch) -> None:
+        today = datetime.now(UTC).date()
+        birth = today - timedelta(days=7)
+        with self.family_session(tmp_path, monkeypatch, birth_date=birth) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            for i in range(6):
+                stamp = datetime.combine(
+                    birth + timedelta(days=i + 1), datetime.min.time(), tzinfo=UTC
+                ) + timedelta(hours=12)
+                self.log_care_event(
+                    baby_id,
+                    "feed_left",
+                    recorded_at=stamp.isoformat().replace("+00:00", "Z"),
+                )
+            milestone_id, first_media = self.create_milestone_with_media(
+                baby_id, title="First smile", achieved_at=birth + timedelta(days=2)
+            )
+            second = self.upload_milestone_media(baby_id, milestone_id, filename="smile-2.png")
+            for index in range(3):
+                self.create_milestone_with_media(
+                    baby_id,
+                    title=f"Demo first {index}",
+                    achieved_at=birth + timedelta(days=3),
+                    filename=f"first-{index}.png",
+                )
+            report = self.http.get(
+                f"/api/v1/babies/{baby_id}/celebrations/week1/wrapped?tz_offset_minutes=0"
+            ).parse(WrappedReportOut)
+            assert len(report.milestones) == 3
+            assert len(report.photos) == 5
+            assert report.photos[0].image_url == (
+                f"/api/v1/babies/{baby_id}/milestones/{milestone_id}/media/{first_media}/content"
+            )
+            assert report.photos[1].image_url.endswith(f"/media/{second.id}/content")
+            content = self.http.get(report.photos[0].image_url)
+            assert content.headers.get("content-type", "").startswith("image/")
+
     def test_other_family_cannot_read_celebrations(self, tmp_path, monkeypatch) -> None:
         birth = datetime.now(UTC).date() - timedelta(days=7)
         with self.family_session(tmp_path, monkeypatch, birth_date=birth) as fam:

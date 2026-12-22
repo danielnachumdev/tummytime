@@ -179,6 +179,8 @@ shots:
     path: /babies/{primary_baby_id}/growth-story
   wrapped:
     path: /babies/{primary_baby_id}/wrapped
+  celebrate:
+    path: /babies/{primary_baby_id}/celebrate/month3
   routine:
     path: /babies/{primary_baby_id}/routine
   exercises:

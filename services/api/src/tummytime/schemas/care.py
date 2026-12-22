@@ -199,6 +199,13 @@ class WrappedMilestoneOut(BaseModel):
     image_url: str | None
 
 
+class WrappedPhotoOut(BaseModel):
+    milestone_id: int
+    title: str
+    achieved_at: date | None
+    image_url: str
+
+
 class WrappedGrowthOut(BaseModel):
     start_weight_kg: float | None
     end_weight_kg: float | None
@@ -240,6 +247,7 @@ class WrappedReportOut(BaseModel):
     feed_streak_days: int
     reporters: list[WrappedReporterOut]
     milestones: list[WrappedMilestoneOut]
+    photos: list[WrappedPhotoOut]
     milestone_count: int
     media_count: int
     growth: WrappedGrowthOut | None

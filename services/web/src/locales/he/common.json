@@ -842,6 +842,8 @@
   "wrappedMilestonesKicker": "ראשונים",
   "wrappedMilestonesTitle": "{{count}} אבני דרך סומנו",
   "wrappedMilestonesMedia": "{{count}} תמונות וקטעים נשמרו בדרך.",
+  "wrappedPhotoKicker": "מהאלבום",
+  "wrappedPhotoBody": "תמונה {{index}} מתוך {{total}}",
   "wrappedGrowthKicker": "גדלים",
   "wrappedGrowthTitle": "מכאן לשם",
   "wrappedGrowthWeight": "משקל (ק״ג)",

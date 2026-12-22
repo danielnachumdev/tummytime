@@ -207,44 +207,33 @@ html[dir='rtl'] .wrapped-slide.is-exit-back {
   border-radius: inherit;
 }
 
-.wrapped-milestones {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-  gap: 0.75rem;
-  margin-top: 0.75rem;
-  max-width: 28rem;
-}
-
-.wrapped-milestone {
+.wrapped-milestone-list {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  min-width: 0;
-}
-
-.wrapped-milestone-photo {
-  aspect-ratio: 1;
-  border-radius: var(--radius);
-  object-fit: cover;
-  width: 100%;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-}
-
-.wrapped-milestone-photo.is-empty {
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  font-size: 0.8rem;
-  text-align: center;
-  padding: 0.5rem;
+  gap: 0.45rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: 28rem;
 }
 
 .wrapped-milestone-title {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 1.05rem;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.3;
+}
+
+.wrapped-photo {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  max-height: min(58svh, 32rem);
+  object-fit: contain;
+  object-position: center;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
 }
 
 .wrapped-avatar-row {
@@ -296,6 +285,12 @@ html[dir='rtl'] .wrapped-slide.is-exit-back {
 
   .wrapped-chip-value {
     font-size: 1.5rem;
+  }
+
+  .wrapped-photo {
+    max-width: none;
+    /* Leave room for the caption above the mobile tab bar. */
+    max-height: min(36svh, 18.5rem);
   }
 }
 

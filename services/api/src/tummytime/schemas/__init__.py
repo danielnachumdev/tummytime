@@ -80,6 +80,7 @@ from .care import (
     TummytimeTimerStatusOut,
     WrappedGrowthOut,
     WrappedMilestoneOut,
+    WrappedPhotoOut,
     WrappedReporterOut,
     WrappedReportOut,
 )
@@ -239,6 +240,7 @@ __all__ = [
     "VersionStatusOut",
     "WrappedGrowthOut",
     "WrappedMilestoneOut",
+    "WrappedPhotoOut",
     "WrappedReportOut",
     "WrappedReporterOut",
 ]

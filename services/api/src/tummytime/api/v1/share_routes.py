@@ -127,6 +127,18 @@ def public_celebration_share_avatar(token: str, db: Session = Depends(get_db)):
 
 
 @router.get(
+    "/public/celebration-shares/{token}/milestones/{milestone_id}/media/{media_id}/content"
+)
+def public_celebration_share_content(
+    token: str,
+    milestone_id: int,
+    media_id: int,
+    db: Session = Depends(get_db),
+):
+    return CelebrationShareService(db).content_response(token, milestone_id, media_id)
+
+
+@router.get(
     "/public/celebration-shares/{token}/milestones/{milestone_id}/media/{media_id}/thumb"
 )
 def public_celebration_share_thumb(

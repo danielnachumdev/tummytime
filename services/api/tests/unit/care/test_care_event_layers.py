@@ -511,7 +511,10 @@ class TestWrappedApi(CareTestCase):
                 id=1,
                 title="First smile",
                 achieved_at=date(2026, 5, 15),
-                media_urls=("/api/v1/babies/1/milestones/1/media/1/thumb",),
+                media_urls=(
+                    "/api/v1/babies/1/milestones/1/media/1/content",
+                    "/api/v1/babies/1/milestones/1/media/2/content",
+                ),
             ),
             MilestoneRow(id=2, title="Rolled over", achieved_at=date(2026, 8, 1), media_urls=()),
         ]
@@ -527,6 +530,10 @@ class TestWrappedApi(CareTestCase):
         assert report.milestone_count == 2
         assert report.milestones[0].title == "First smile"
         assert report.milestones[0].image_url is not None
+        assert [photo.image_url for photo in report.photos] == [
+            "/api/v1/babies/1/milestones/1/media/1/content",
+            "/api/v1/babies/1/milestones/1/media/2/content",
+        ]
         assert report.growth is not None
         assert report.growth.start_weight_kg == 4.0
         assert report.growth.end_weight_kg == 6.5

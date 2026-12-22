@@ -9,7 +9,7 @@ import { PageHeader } from '../components/PageHeader'
 import { StoryReel } from '../components/StoryReel'
 import { albumDir, normalizeAlbumLang, type AlbumLang } from '../lib/albumLocale'
 import { celebrationPeriod } from '../lib/celebrations'
-import { buildWrappedSlides } from '../lib/wrappedSlides'
+import { buildWrappedSlides, wrappedSlideKey } from '../lib/wrappedSlides'
 import { WrappedSlideBody } from './wrapped/WrappedSlideBody'
 import './wrapped/BabyWrappedPage.css'
 import './PublicCelebrationSharePage.css'
@@ -102,7 +102,7 @@ export function PublicCelebrationSharePage() {
             <div className="wrapped-slides">
               {slides.map((s, i) => (
                 <div
-                  key={s.kind}
+                  key={wrappedSlideKey(s, i)}
                   className={[
                     'wrapped-slide',
                     i === current && 'is-active',

@@ -173,26 +173,33 @@ export function WrappedSlideBody({
             </p>
           )}
           {report.milestones.length > 0 && (
-            <div className="wrapped-milestones">
+            <ul className="wrapped-milestone-list">
               {report.milestones.map((m) => (
-                <figure key={m.id} className="wrapped-milestone">
-                  {m.image_url ? (
-                    <img
-                      className="wrapped-milestone-photo"
-                      src={m.image_url}
-                      alt=""
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="wrapped-milestone-photo is-empty">{t('albumNoPhoto')}</div>
-                  )}
-                  <figcaption className="wrapped-milestone-title">{m.title}</figcaption>
-                </figure>
+                <li key={m.id} className="wrapped-milestone-title">
+                  {m.title}
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </>
       )
+    case 'photo': {
+      const photos = report.photos ?? []
+      const photo = photos[slide.photoIndex ?? -1]
+      if (!photo) return null
+      const total = photos.length
+      const index = (slide.photoIndex ?? 0) + 1
+      return (
+        <>
+          <p className="wrapped-kicker">{t('wrappedPhotoKicker')}</p>
+          <img className="wrapped-photo" src={photo.image_url} alt="" />
+          <h2 className="wrapped-title">{photo.title}</h2>
+          <p className="wrapped-body">
+            {t('wrappedPhotoBody', { index, total })}
+          </p>
+        </>
+      )
+    }
     case 'growth': {
       const g = report.growth
       if (!g) return null

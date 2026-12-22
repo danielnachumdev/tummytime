@@ -31,6 +31,7 @@ function baseReport(overrides: Partial<WrappedReport> = {}): WrappedReport {
       { user_id: 2, display_name: 'Parent Two', event_count: 8, share: 0.4 },
     ],
     milestones: [{ id: 1, title: 'First smile', achieved_at: '2026-04-01', image_url: null }],
+    photos: [],
     milestone_count: 1,
     media_count: 0,
     growth: {
@@ -57,7 +58,31 @@ describe('buildWrappedSlides', () => {
     expect(full.some((slide) => slide.kind === 'nightShift')).toBe(true)
     expect(full.some((slide) => slide.kind === 'reporters')).toBe(true)
     expect(full.some((slide) => slide.kind === 'milestones')).toBe(true)
+    expect(full.some((slide) => slide.kind === 'photo')).toBe(false)
     expect(full.some((slide) => slide.kind === 'growth')).toBe(true)
+  })
+
+  it('adds one large photo slide per recap photo', () => {
+    const slides = buildWrappedSlides(
+      baseReport({
+        photos: [
+          {
+            milestone_id: 1,
+            title: 'First smile',
+            achieved_at: '2026-04-01',
+            image_url: '/media/demo-smile.jpg',
+          },
+          {
+            milestone_id: 1,
+            title: 'First smile',
+            achieved_at: '2026-04-01',
+            image_url: '/media/demo-smile-2.jpg',
+          },
+        ],
+      }),
+    )
+    expect(slides.filter((slide) => slide.kind === 'photo')).toHaveLength(2)
+    expect(slides.find((slide) => slide.kind === 'photo')?.photoIndex).toBe(0)
   })
 
   it('keeps sparse reports to intro and closing', () => {
