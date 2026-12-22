@@ -31,8 +31,11 @@ describe('SettingsPage', () => {
     expect(await screen.findByRole('button', { name: /Care nudges/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Family data/ })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Danger zone' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Admin console' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'API tokens' })).toBeTruthy()
+    const you = screen.getByRole('heading', { name: 'Me' }).closest('section')
+    expect(you).toBeTruthy()
+    expect(within(you as HTMLElement).getByRole('link', { name: 'Admin console' })).toBeTruthy()
+    expect(within(you as HTMLElement).getByRole('link', { name: 'API tokens' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'App' })).toBeNull()
     await waitFor(() =>
       expect(
         fetchMock.mock.calls.some(
@@ -43,6 +46,18 @@ describe('SettingsPage', () => {
         ),
       ).toBe(true),
     )
+  })
+
+  it('puts API tokens under Me in Advanced for a parent', async () => {
+    stubFamilyApi({ user: demoUser })
+    renderPage('/settings', '/settings', <SettingsPage />)
+    await screen.findByRole('heading', { name: 'Settings' })
+    expect(screen.queryByRole('link', { name: 'API tokens' })).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'Advanced' }))
+    const you = screen.getByRole('heading', { name: 'Me' }).closest('section') as HTMLElement
+    expect(within(you).getByRole('link', { name: 'API tokens' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Admin console' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'App' })).toBeNull()
   })
 
   it('changes theme and language, then logs out', async () => {

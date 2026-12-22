@@ -184,6 +184,10 @@ shots:
       - click_any_optional: ["Quick actions", "פעולות מהירות"]
   settings-hub:
     path: /settings
+  settings-advanced:
+    path: /settings
+    steps:
+      - click_any: ["Advanced", "מתקדם"]
   onboarding:
     path: /onboarding
     alone: true

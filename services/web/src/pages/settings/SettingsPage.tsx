@@ -306,6 +306,20 @@ export function SettingsPage() {
             </>
           )}
         </div>
+        {showAdvanced && (canAdmin || canTokens) && (
+          <nav className="settings-destinations" aria-label={t('settingsDestinationsLabel')}>
+            {canAdmin && (
+              <ButtonLink to="/admin" variant="secondary" size="sm" icon="user">
+                {t('destAdmin')}
+              </ButtonLink>
+            )}
+            {canTokens && (
+              <ButtonLink to="/tokens" variant="secondary" size="sm" icon="key">
+                {t('destTokens')}
+              </ButtonLink>
+            )}
+          </nav>
+        )}
       </section>
 
       <section className="settings-scope" aria-labelledby="settings-family">
@@ -353,25 +367,6 @@ export function SettingsPage() {
         </div>
         {showAdvanced && <SettingsDangerZone familyName={user?.family_name} />}
       </section>
-
-      {showAdvanced && (canAdmin || canTokens) && (
-        <section className="settings-scope" aria-labelledby="settings-app">
-          <h2 id="settings-app">{t('settingsApp')}</h2>
-          <p>{t('settingsAppHint')}</p>
-          <nav className="settings-destinations" aria-label={t('settingsDestinationsLabel')}>
-            {canAdmin && (
-              <ButtonLink to="/admin" variant="secondary" size="sm" icon="user">
-                {t('destAdmin')}
-              </ButtonLink>
-            )}
-            {canTokens && (
-              <ButtonLink to="/tokens" variant="secondary" size="sm" icon="key">
-                {t('destTokens')}
-              </ButtonLink>
-            )}
-          </nav>
-        </section>
-      )}
     </div>
   )
 }
