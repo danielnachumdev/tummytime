@@ -1,5 +1,6 @@
 import type { WrappedReport } from '../../api'
 import { BabyAvatar } from '../../components/BabyAvatar'
+import { DirectionalRange } from '../../components/DirectionalRange'
 import { useAlbumLocale } from '../../components/AlbumLocaleContext'
 import { formatDate } from '../../lib/format'
 import {
@@ -211,7 +212,7 @@ export function WrappedSlideBody({
             {g.start_weight_kg != null && g.end_weight_kg != null && (
               <div className="wrapped-chip" data-tone="brand">
                 <span className="wrapped-chip-value">
-                  {g.start_weight_kg}→{g.end_weight_kg}
+                  <DirectionalRange start={g.start_weight_kg} end={g.end_weight_kg} />
                 </span>
                 <span className="wrapped-chip-label">{t('wrappedGrowthWeight')}</span>
               </div>
@@ -219,7 +220,7 @@ export function WrappedSlideBody({
             {g.start_height_cm != null && g.end_height_cm != null && (
               <div className="wrapped-chip" data-tone="brand">
                 <span className="wrapped-chip-value">
-                  {g.start_height_cm}→{g.end_height_cm}
+                  <DirectionalRange start={g.start_height_cm} end={g.end_height_cm} />
                 </span>
                 <span className="wrapped-chip-label">{t('wrappedGrowthHeight')}</span>
               </div>

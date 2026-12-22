@@ -149,6 +149,12 @@ DEMO_MEASUREMENTS: list[dict[str, Any]] = [
         "weight_kg": 5.4,
         "height_cm": 58.5,
     },
+    {
+        "notes": "demo:seed:measurement-celebration",
+        "days_ago": 12,
+        "weight_kg": 5.8,
+        "height_cm": 60.0,
+    },
 ]
 
 DEMO_MILESTONE = {
