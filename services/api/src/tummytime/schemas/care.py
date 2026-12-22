@@ -161,6 +161,7 @@ class CareStatsOut(BaseModel):
     hours_since: dict[str, float | None]
     sleep_duration_seconds: int = 0
     awake_seconds: int = 0
+    diaper_changes: int = 0
 
 
 class BabyBriefReminderOut(BaseModel):

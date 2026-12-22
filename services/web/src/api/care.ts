@@ -42,6 +42,7 @@ export type CareStats = {
   hours_since: Record<string, number | null>
   sleep_duration_seconds?: number
   awake_seconds?: number
+  diaper_changes?: number
 }
 
 export type TummytimeTimer = {

@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 from ...db.models import CareEvent
 from .presenter import CarePresenter
+from .sleep_wake import implies_wake
 
 
 def sleep_and_awake_seconds(
@@ -41,27 +42,40 @@ def _sleep_seconds(
     for event in ordered:
         recorded = CarePresenter.aware(event.recorded_at)
         if event.kind == "sleep":
-            if event.duration_seconds:
-                total += _clip_seconds(
-                    recorded,
-                    recorded + timedelta(seconds=max(0, event.duration_seconds)),
-                    window_start,
-                    now,
-                )
+            if event.duration_seconds is not None:
+                end = recorded + timedelta(seconds=max(0, event.duration_seconds))
+                end = _first_wake_before(ordered, recorded, end)
+                total += _clip_seconds(recorded, end, window_start, now)
                 open_start = None
             elif timer_start is not None and abs((recorded - timer_start).total_seconds()) < 2:
                 open_start = None
             else:
                 open_start = recorded
-        elif event.kind == "wakeup" and open_start is not None:
+        elif (
+            open_start is not None
+            and recorded >= open_start
+            and (event.kind == "wakeup" or implies_wake(event.kind))
+        ):
             total += _clip_seconds(open_start, recorded, window_start, now)
             open_start = None
 
     if timer_start is not None:
-        total += _clip_seconds(timer_start, now, window_start, now)
+        end = _first_wake_before(ordered, timer_start, now)
+        total += _clip_seconds(timer_start, end, window_start, now)
     elif open_start is not None:
         total += _clip_seconds(open_start, now, window_start, now)
     return total
+
+
+def _first_wake_before(events: list[CareEvent], start: datetime, end: datetime) -> datetime:
+    earliest = end
+    for event in events:
+        if not implies_wake(event.kind):
+            continue
+        recorded = CarePresenter.aware(event.recorded_at)
+        if start <= recorded < earliest:
+            earliest = recorded
+    return earliest
 
 
 def _clip_seconds(

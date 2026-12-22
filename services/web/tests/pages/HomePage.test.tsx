@@ -164,6 +164,51 @@ describe('HomePage', () => {
     expect(await screen.findByText('Logged feed (2:00)')).toBeTruthy()
   })
 
+  it('hides the sleep banner after a feed while sleep is running', async () => {
+    let sleeping = true
+    stubFamilyApi({
+      override: (url, init) => {
+        if (
+          url.includes('/sleep-timer') &&
+          !url.endsWith('/start') &&
+          !url.endsWith('/stop') &&
+          !url.endsWith('/cancel')
+        ) {
+          return jsonResponse({
+            timer: sleeping
+              ? {
+                  baby_id: 7,
+                  started_at: '2026-03-15T08:00:00Z',
+                  started_by_user_id: 1,
+                  started_by_display_name: 'Parent One',
+                  sleep_event_id: 21,
+                }
+              : null,
+          })
+        }
+        if (url.endsWith('/events') && (init?.method ?? 'GET') === 'POST') {
+          sleeping = false
+          return jsonResponse({
+            id: 44,
+            baby_id: 7,
+            kind: 'feed_left',
+            recorded_at: new Date().toISOString(),
+            duration_seconds: null,
+            notes: null,
+            reporter_user_id: 1,
+            reporter_display_name: 'Parent One',
+          })
+        }
+        return undefined
+      },
+    })
+    renderPage('/', '/', <HomePage />)
+    expect(await screen.findByText('Sleeping')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Left breast/ }))
+    expect(await screen.findByText('Logged: Left breast')).toBeTruthy()
+    expect(screen.queryByText('Sleeping')).toBeNull()
+  })
+
   it('shows today sleep totals and backfill chips', async () => {
     stubFamilyApi({
       override: (url) => {

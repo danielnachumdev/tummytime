@@ -12,6 +12,7 @@ from ...schemas import CareEventImportResult
 from .details import CareEventDetails
 from .kinds import CareEventKinds
 from .presenter import CarePresenter
+from .sleep_wake import end_sleep_after_import
 
 
 class CareCsvService:
@@ -57,6 +58,8 @@ class CareCsvService:
                 skipped += 1
             elif outcome:
                 errors.append(outcome)
+        self._gateway.flush()
+        end_sleep_after_import(self._gateway, baby_id)
         self._gateway.commit()
         return CareEventImportResult(created=created, skipped=skipped, errors=errors)
 

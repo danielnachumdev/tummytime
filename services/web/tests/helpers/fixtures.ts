@@ -72,6 +72,7 @@ export const emptyStats: CareStats = {
   hours_since: {},
   sleep_duration_seconds: 0,
   awake_seconds: 0,
+  diaper_changes: 0,
 }
 
 export const demoEvent: CareEvent = {
