@@ -15,6 +15,8 @@ type ListRowProps = {
   title: ReactNode
   meta?: ReactNode
   icon?: IconName
+  /** Accessible name for the row icon when it conveys source or status. */
+  iconLabel?: string
   leading?: ReactNode
   tone?: string
   trailing?: ReactNode
@@ -28,6 +30,7 @@ export function ListRow({
   title,
   meta,
   icon,
+  iconLabel,
   leading,
   tone,
   trailing,
@@ -39,7 +42,13 @@ export function ListRow({
     <>
       {leading ??
         (icon && (
-          <span className="list-icon" data-tone={tone}>
+          <span
+            className="list-icon"
+            data-tone={tone}
+            title={iconLabel}
+            aria-label={iconLabel}
+            role={iconLabel ? 'img' : undefined}
+          >
             <Icon name={icon} size={18} />
           </span>
         ))}

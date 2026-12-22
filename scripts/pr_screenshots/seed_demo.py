@@ -225,6 +225,18 @@ DEMO_TRACK = {
     "title": "Demo lullaby playlist",
     "external_url": "https://example.com/demo-lullaby-playlist",
 }
+DEMO_YOUTUBE_TRACK = {
+    "title": "Demo YouTube lullaby",
+    "external_url": "https://www.youtube.com/watch?v=demoVideo01",
+}
+DEMO_SPOTIFY_TRACK = {
+    "title": "Demo Spotify mix",
+    "external_url": "https://open.spotify.com/track/demoTrack01",
+}
+DEMO_UPLOAD_TRACK = {
+    "title": "Demo local lullaby",
+    "filename": "demo-local-lullaby.mp3",
+}
 
 
 class ApiClient:
@@ -259,14 +271,30 @@ class ApiClient:
         filename: str,
         content: bytes,
         content_type: str,
+        fields: dict[str, str] | None = None,
         ok: tuple[int, ...] = (200, 201, 204),
     ) -> Any:
         boundary = f"----ttseed{uuid.uuid4().hex}"
-        body = (
-            f"--{boundary}\r\n"
-            f'Content-Disposition: form-data; name="{field}"; filename="{filename}"\r\n'
-            f"Content-Type: {content_type}\r\n\r\n"
-        ).encode("utf-8") + content + f"\r\n--{boundary}--\r\n".encode("utf-8")
+        parts: list[bytes] = []
+        for name, value in (fields or {}).items():
+            parts.append(
+                (
+                    f"--{boundary}\r\n"
+                    f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
+                    f"{value}\r\n"
+                ).encode("utf-8")
+            )
+        parts.append(
+            (
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="{field}"; filename="{filename}"\r\n'
+                f"Content-Type: {content_type}\r\n\r\n"
+            ).encode("utf-8")
+            + content
+            + b"\r\n"
+        )
+        parts.append(f"--{boundary}--\r\n".encode("utf-8"))
+        body = b"".join(parts)
         headers = {
             "Accept": "application/json",
             "Content-Type": f"multipart/form-data; boundary={boundary}",
@@ -560,22 +588,57 @@ def ensure_album_milestones(client: ApiClient, baby_id: int) -> list[int]:
     return ids
 
 
-def ensure_track(client: ApiClient) -> int | None:
+def _track_by_title(tracks: list[dict[str, Any]], title: str) -> dict[str, Any] | None:
+    for track in tracks:
+        if track.get("title") == title:
+            return track
+    return None
+
+
+def ensure_external_track(client: ApiClient, spec: dict[str, str]) -> int:
     tracks = client.request("GET", "/api/v1/tracks")
-    for t in tracks:
-        if t.get("title") == DEMO_TRACK["title"]:
-            print(f"track exists → {t['id']}")
-            return int(t["id"])
-    t = client.request(
+    existing = _track_by_title(tracks, spec["title"])
+    if existing is not None:
+        print(f"track exists → {existing['id']}")
+        return int(existing["id"])
+    created = client.request(
         "POST",
         "/api/v1/tracks/external",
         {
-            "title": DEMO_TRACK["title"],
-            "external_url": DEMO_TRACK["external_url"],
+            "title": spec["title"],
+            "external_url": spec["external_url"],
         },
     )
-    print(f"created external track → {t['id']}")
-    return int(t["id"])
+    print(f"created external track → {created['id']}")
+    return int(created["id"])
+
+
+def ensure_upload_track(client: ApiClient) -> int:
+    tracks = client.request("GET", "/api/v1/tracks")
+    existing = _track_by_title(tracks, DEMO_UPLOAD_TRACK["title"])
+    if existing is not None:
+        print(f"track exists → {existing['id']}")
+        return int(existing["id"])
+    created = client.upload(
+        "POST",
+        "/api/v1/tracks/upload",
+        field="file",
+        filename=DEMO_UPLOAD_TRACK["filename"],
+        content=b"ID3demo-local-lullaby",
+        content_type="audio/mpeg",
+        fields={"title": DEMO_UPLOAD_TRACK["title"]},
+    )
+    print(f"created upload track → {created['id']}")
+    return int(created["id"])
+
+
+def ensure_track(client: ApiClient) -> int | None:
+    """Seed dummy YouTube, Spotify, upload, and fallback-link tracks for Music shots."""
+    youtube_id = ensure_external_track(client, DEMO_YOUTUBE_TRACK)
+    ensure_external_track(client, DEMO_SPOTIFY_TRACK)
+    ensure_upload_track(client)
+    ensure_external_track(client, DEMO_TRACK)
+    return youtube_id
 
 
 def ensure_admin_extras(client: ApiClient) -> None:
