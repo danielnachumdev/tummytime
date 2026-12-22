@@ -422,6 +422,14 @@ ROUTE_MATRIX: tuple[RouteSpec, ...] = (
     RouteSpec("GET", "/api/v1/public/celebration-shares/{token}", "public", "-", False, False),
     RouteSpec(
         "GET",
+        "/api/v1/public/celebration-shares/{token}/milestones/{milestone_id}/media/{media_id}/content",
+        "public",
+        "-",
+        False,
+        False,
+    ),
+    RouteSpec(
+        "GET",
         "/api/v1/public/celebration-shares/{token}/milestones/{milestone_id}/media/{media_id}/thumb",
         "public",
         "-",

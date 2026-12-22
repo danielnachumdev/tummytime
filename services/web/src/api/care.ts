@@ -138,6 +138,13 @@ export type WrappedMilestoneHighlight = {
   image_url: string | null
 }
 
+export type WrappedPhoto = {
+  milestone_id: number
+  title: string
+  achieved_at: string | null
+  image_url: string
+}
+
 export type WrappedGrowth = {
   start_weight_kg: number | null
   end_weight_kg: number | null
@@ -203,6 +210,7 @@ export type WrappedReport = {
   feed_streak_days: number
   reporters: WrappedReporter[]
   milestones: WrappedMilestoneHighlight[]
+  photos: WrappedPhoto[]
   milestone_count: number
   media_count: number
   growth: WrappedGrowth | null

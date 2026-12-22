@@ -9,6 +9,7 @@ from ..diaper_counts import diaper_change_count
 from .report import (
     WrappedGrowth,
     WrappedMilestone,
+    WrappedPhoto,
     WrappedReport,
     WrappedReporterRow,
 )
@@ -31,6 +32,7 @@ NIGHT_HOURS = frozenset(range(6))
 MIN_EVENTS_FOR_WRAPPED = 5
 YEAR_FALLBACK_THRESHOLD = 10
 MAX_MILESTONE_HIGHLIGHTS = 3
+MAX_WRAPPED_PHOTOS = 24
 
 
 class WrappedReporter:
@@ -129,6 +131,7 @@ class WrappedReporter:
         highlights, milestone_count, media_count = self._milestones(
             milestones, range_start, range_end
         )
+        photos = self._photos(milestones, range_start, range_end)
         return WrappedReport(
             period_kind=period_kind,
             year=resolved_year,
@@ -151,6 +154,7 @@ class WrappedReporter:
             feed_streak_days=self._longest_feed_streak(extras["feed_dates"]),
             reporters=tuple(self._reporters(extras, total)),
             milestones=tuple(highlights),
+            photos=tuple(photos),
             milestone_count=milestone_count,
             media_count=media_count,
             growth=self._growth(measurements, start, end),
@@ -259,6 +263,31 @@ class WrappedReporter:
                 )
             )
         return highlights, len(in_range), media_count
+
+    @staticmethod
+    def _photos(
+        milestones: list[MilestoneRow], range_start: date, range_end: date
+    ) -> list[WrappedPhoto]:
+        in_range = [
+            row
+            for row in milestones
+            if row.achieved_at is not None and range_start <= row.achieved_at <= range_end
+        ]
+        in_range.sort(key=lambda row: (row.achieved_at or date.min, row.id))
+        photos: list[WrappedPhoto] = []
+        for row in in_range:
+            for url in row.media_urls:
+                if len(photos) >= MAX_WRAPPED_PHOTOS:
+                    return photos
+                photos.append(
+                    WrappedPhoto(
+                        milestone_id=row.id,
+                        title=row.title,
+                        achieved_at=row.achieved_at,
+                        image_url=url,
+                    )
+                )
+        return photos
 
     def _growth(
         self, measurements: list[MeasurementRow], start: datetime, end: datetime

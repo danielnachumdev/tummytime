@@ -1,6 +1,7 @@
 from .report import (
     WrappedGrowth,
     WrappedMilestone,
+    WrappedPhoto,
     WrappedReport,
     WrappedReporterRow,
 )
@@ -19,6 +20,7 @@ __all__ = [
     "MilestoneRow",
     "WrappedGrowth",
     "WrappedMilestone",
+    "WrappedPhoto",
     "WrappedReport",
     "WrappedReporter",
     "WrappedReporterRow",

@@ -68,6 +68,7 @@ export type {
   TummytimeTimerStatus,
   WrappedGrowth,
   WrappedMilestoneHighlight,
+  WrappedPhoto,
   WrappedReport,
   WrappedReporter,
 } from './care'

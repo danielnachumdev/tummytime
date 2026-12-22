@@ -136,11 +136,18 @@ class TestCelebrationShareApi(CareTestCase):
             highlight = next(row for row in public.report.milestones if row.id == milestone_id)
             assert highlight.image_url == (
                 f"/api/v1/public/celebration-shares/{raw}"
-                f"/milestones/{milestone_id}/media/{media_id}/thumb"
+                f"/milestones/{milestone_id}/media/{media_id}/content"
             )
+            assert public.report.photos
+            assert public.report.photos[0].image_url == highlight.image_url
             avatar = bare.get(public.report.avatar_url)
             assert avatar.raw.content == PNG_1X1
-            thumb = bare.get(highlight.image_url)
+            photo = bare.get(highlight.image_url)
+            assert photo.headers.get("content-type", "").startswith("image/")
+            thumb = bare.get(
+                f"/api/v1/public/celebration-shares/{raw}"
+                f"/milestones/{milestone_id}/media/{media_id}/thumb"
+            )
             assert thumb.headers.get("content-type", "").startswith("image/")
             bare.get(f"/api/v1/public/album-shares/{raw}", expect_status=404)
             bare.get(
@@ -200,5 +207,10 @@ class TestCelebrationShareApi(CareTestCase):
             self.http_for(self.fresh_client()).get(
                 f"/api/v1/public/celebration-shares/{live.token}"
                 f"/milestones/{other_ms}/media/{other_media}/thumb",
+                expect_status=404,
+            )
+            self.http_for(self.fresh_client()).get(
+                f"/api/v1/public/celebration-shares/{live.token}"
+                f"/milestones/{other_ms}/media/{other_media}/content",
                 expect_status=404,
             )

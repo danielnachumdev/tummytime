@@ -842,6 +842,8 @@
   "wrappedMilestonesKicker": "Firsts",
   "wrappedMilestonesTitle": "{{count}} milestones marked",
   "wrappedMilestonesMedia": "{{count}} photos and clips saved along the way.",
+  "wrappedPhotoKicker": "From the album",
+  "wrappedPhotoBody": "Photo {{index}} of {{total}}",
   "wrappedGrowthKicker": "Growing",
   "wrappedGrowthTitle": "From here to there",
   "wrappedGrowthWeight": "Weight (kg)",

@@ -20,6 +20,14 @@ class WrappedMilestone:
 
 
 @dataclass(frozen=True)
+class WrappedPhoto:
+    milestone_id: int
+    title: str
+    achieved_at: date | None
+    image_url: str
+
+
+@dataclass(frozen=True)
 class WrappedGrowth:
     start_weight_kg: float | None
     end_weight_kg: float | None
@@ -52,6 +60,7 @@ class WrappedReport:
     feed_streak_days: int
     reporters: tuple[WrappedReporterRow, ...]
     milestones: tuple[WrappedMilestone, ...]
+    photos: tuple[WrappedPhoto, ...]
     milestone_count: int
     media_count: int
     growth: WrappedGrowth | None

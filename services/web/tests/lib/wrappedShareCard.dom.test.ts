@@ -31,6 +31,7 @@ const report: WrappedReport = {
   feed_streak_days: 2,
   reporters: [],
   milestones: [],
+  photos: [],
   milestone_count: 0,
   media_count: 0,
   growth: null,

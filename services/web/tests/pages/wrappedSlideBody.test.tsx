@@ -4,13 +4,26 @@ import { WrappedSlideBody } from '../../src/pages/wrapped/WrappedSlideBody'
 import { wrappedReport } from '../helpers/fixtures'
 import type { WrappedSlideKind } from '../../src/lib/wrappedSlides'
 
-const report = wrappedReport({ media_count: 2, milestones: [
-  { id: 1, title: 'First smile', achieved_at: '2026-04-01', image_url: '/media/demo-smile.jpg' },
-  { id: 2, title: 'First wave', achieved_at: '2026-05-01', image_url: null },
-] })
+const report = wrappedReport({
+  media_count: 2,
+  milestones: [
+    { id: 1, title: 'First smile', achieved_at: '2026-04-01', image_url: '/media/demo-smile.jpg' },
+    { id: 2, title: 'First wave', achieved_at: '2026-05-01', image_url: null },
+  ],
+  photos: [
+    {
+      milestone_id: 1,
+      title: 'First smile',
+      achieved_at: '2026-04-01',
+      image_url: '/media/demo-smile.jpg',
+    },
+  ],
+})
 
-function show(kind: WrappedSlideKind, data = report) {
-  return render(<WrappedSlideBody slide={{ kind }} report={data} lang="en" />)
+function show(kind: WrappedSlideKind, data = report, photoIndex?: number) {
+  return render(
+    <WrappedSlideBody slide={{ kind, photoIndex }} report={data} lang="en" />,
+  )
 }
 
 describe('WrappedSlideBody', () => {
@@ -41,8 +54,15 @@ describe('WrappedSlideBody', () => {
     reporters.unmount()
     const milestones = show('milestones')
     expect(screen.getByText('First smile')).toBeTruthy()
-    expect(screen.getByText('No photo yet')).toBeTruthy()
+    expect(screen.getByText('First wave')).toBeTruthy()
     milestones.unmount()
+    const photo = show('photo', report, 0)
+    expect(screen.getByText('From the album')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'First smile' })).toBeTruthy()
+    expect(document.querySelector('.wrapped-photo')?.getAttribute('src')).toBe(
+      '/media/demo-smile.jpg',
+    )
+    photo.unmount()
     const growth = show('growth')
     expect(screen.getByRole('heading', { name: 'From here to there' })).toBeTruthy()
     growth.unmount()

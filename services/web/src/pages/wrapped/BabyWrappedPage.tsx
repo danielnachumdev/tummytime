@@ -15,7 +15,7 @@ import {
   downloadBlob,
   drawWrappedShareCard,
 } from '../../lib/wrappedShareCard'
-import { buildWrappedSlides } from '../../lib/wrappedSlides'
+import { buildWrappedSlides, wrappedSlideKey } from '../../lib/wrappedSlides'
 import { WrappedSlideBody } from './WrappedSlideBody'
 import './BabyWrappedPage.css'
 
@@ -189,7 +189,7 @@ export function BabyWrappedPage() {
           <div className="wrapped-slides">
             {slides.map((s, i) => (
               <div
-                key={s.kind}
+                key={wrappedSlideKey(s, i)}
                 className={[
                   'wrapped-slide',
                   i === current && 'is-active',
