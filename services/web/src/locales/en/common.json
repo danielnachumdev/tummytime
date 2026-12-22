@@ -426,8 +426,6 @@
   "settingsMode": "How much to show",
   "settingsSimple": "Simple",
   "settingsAdvanced": "Advanced",
-  "settingsApp": "App",
-  "settingsAppHint": "Admin tools and API tokens for this account.",
   "settingsFamily": "Family",
   "settingsFamilyHint": "Everyone in the family shares these settings.",
   "quickActions": "Quick actions",
