@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from ...db.models import CareEvent
 from ...gateways.care import CareGateway
 from ...schemas import CareStatsOut
+from ...utils.diaper_counts import diaper_change_count
 from .kinds import CareEventKinds
 from .presenter import CarePresenter
 from .sleep_totals import sleep_and_awake_seconds, window_start_at
@@ -33,6 +34,7 @@ class CareStatsService:
             hours_since=self._hours_since(last_by_kind, now),
             sleep_duration_seconds=sleep_seconds,
             awake_seconds=awake_seconds,
+            diaper_changes=diaper_change_count(events, since=window_start),
         )
 
     @staticmethod

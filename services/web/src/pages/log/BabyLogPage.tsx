@@ -95,8 +95,12 @@ export function BabyLogPage() {
 
   const tummyTimer = useTummytimeTimer(id, load)
   const sleepTimer = useSleepTimer(id, load)
-  const feedTimer = useFeedTimer(id, load)
-  const { busyKind, log } = useQuickLog(id, load, {
+  const reloadCare = useCallback(async () => {
+    await load()
+    await sleepTimer.refresh()
+  }, [load, sleepTimer.refresh])
+  const feedTimer = useFeedTimer(id, reloadCare)
+  const { busyKind, log } = useQuickLog(id, reloadCare, {
     onStartTummytimeTimer: tummyTimer.start,
     onStartSleepTimer: sleepTimer.start,
     onStopSleepTimer: sleepTimer.stop,
@@ -153,7 +157,7 @@ export function BabyLogPage() {
   ) {
     try {
       await api.updateEvent(id, event.id, patch)
-      await load()
+      await reloadCare()
       toast({ message: t('eventUpdated') })
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
@@ -189,7 +193,7 @@ export function BabyLogPage() {
     try {
       const result = await api.importEventsCsv(id, file, { onProgress: transfer.onProgress })
       setImportResult(result)
-      await load()
+      await reloadCare()
       toast({
         message: t('csvImportSummary', {
           created: result.created,
@@ -353,7 +357,7 @@ export function BabyLogPage() {
             babyId={id}
             recordedAt={recordedAtIso}
             initialKind={detailKind}
-            onSaved={load}
+            onSaved={reloadCare}
           />
         </Disclosure>
       </Section>

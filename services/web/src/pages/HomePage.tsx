@@ -132,9 +132,13 @@ export function HomePage() {
   const { quickKinds, feedLogging } = useFamilyCarePrefs()
   const tummyTimer = useTummytimeTimer(babyId, loadStats)
   const sleepTimer = useSleepTimer(babyId, loadStats)
-  const feedTimer = useFeedTimer(babyId, loadStats)
+  const reloadCare = useCallback(async () => {
+    await loadStats()
+    await sleepTimer.refresh()
+  }, [loadStats, sleepTimer.refresh])
+  const feedTimer = useFeedTimer(babyId, reloadCare)
   const [logWhen, setLogWhen] = useState<LogWhen>(LOG_WHEN_NOW)
-  const { busyKind, log } = useQuickLog(babyId, loadStats, {
+  const { busyKind, log } = useQuickLog(babyId, reloadCare, {
     onStartTummytimeTimer: tummyTimer.start,
     onStartSleepTimer: sleepTimer.start,
     onStopSleepTimer: sleepTimer.stop,

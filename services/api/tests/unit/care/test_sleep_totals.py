@@ -51,6 +51,59 @@ def test_open_sleep_without_timer_counts_until_now() -> None:
     assert awake == 3600
 
 
+def test_bath_and_feed_end_sleep_without_wakeup() -> None:
+    now = datetime(2026, 3, 15, 10, 0, tzinfo=UTC)
+    start = datetime(2026, 3, 15, 8, 0, tzinfo=UTC)
+    events = [
+        _event("sleep", datetime(2026, 3, 15, 8, 0, tzinfo=UTC), ident=1),
+        _event("feed_left", datetime(2026, 3, 15, 9, 0, tzinfo=UTC), ident=2),
+        _event("sleep", datetime(2026, 3, 15, 9, 20, tzinfo=UTC), ident=3),
+        _event("bath", datetime(2026, 3, 15, 9, 40, tzinfo=UTC), ident=4),
+    ]
+    sleep, awake = sleep_and_awake_seconds(events, window_start=start, now=now)
+    assert sleep == 80 * 60
+    assert awake == 40 * 60
+
+
+def test_feed_clips_recorded_sleep_duration() -> None:
+    now = datetime(2026, 3, 15, 10, 0, tzinfo=UTC)
+    start = datetime(2026, 3, 15, 8, 0, tzinfo=UTC)
+    events = [
+        _event("sleep", datetime(2026, 3, 15, 8, 0, tzinfo=UTC), duration=2 * 3600, ident=1),
+        _event("solids", datetime(2026, 3, 15, 9, 0, tzinfo=UTC), ident=2),
+    ]
+    sleep, awake = sleep_and_awake_seconds(events, window_start=start, now=now)
+    assert sleep == 3600
+    assert awake == 3600
+
+
+def test_active_timer_stops_at_later_feed() -> None:
+    now = datetime(2026, 3, 15, 10, 0, tzinfo=UTC)
+    start = datetime(2026, 3, 15, 8, 0, tzinfo=UTC)
+    started = datetime(2026, 3, 15, 8, 30, tzinfo=UTC)
+    events = [
+        _event("sleep", started, ident=1),
+        _event("feed_bottle", datetime(2026, 3, 15, 9, 0, tzinfo=UTC), ident=2),
+    ]
+    sleep, awake = sleep_and_awake_seconds(
+        events, window_start=start, now=now, active_started_at=started
+    )
+    assert sleep == 30 * 60
+    assert awake == 90 * 60
+
+
+def test_bath_before_sleep_does_not_end_it() -> None:
+    now = datetime(2026, 3, 15, 10, 0, tzinfo=UTC)
+    start = datetime(2026, 3, 15, 8, 0, tzinfo=UTC)
+    events = [
+        _event("bath", datetime(2026, 3, 15, 8, 30, tzinfo=UTC), ident=1),
+        _event("sleep", datetime(2026, 3, 15, 9, 0, tzinfo=UTC), ident=2),
+    ]
+    sleep, awake = sleep_and_awake_seconds(events, window_start=start, now=now)
+    assert sleep == 3600
+    assert awake == 3600
+
+
 def test_window_start_today_and_ranges() -> None:
     now = datetime(2026, 3, 15, 10, 30, tzinfo=UTC)
     name, start = window_start_at("today", now)

@@ -21,7 +21,8 @@ export function CareStatsSection({ stats, events, statsWindow, onWindow }: Props
     (stats?.counts.feed_left ?? 0) +
     (stats?.counts.feed_right ?? 0) +
     (stats?.counts.feed_bottle ?? 0)
-  const diapers = (stats?.counts.pee ?? 0) + (stats?.counts.poop ?? 0)
+  const diapers =
+    stats?.diaper_changes ?? (stats?.counts.pee ?? 0) + (stats?.counts.poop ?? 0)
   const sleeps = stats?.counts.sleep ?? 0
 
   return (

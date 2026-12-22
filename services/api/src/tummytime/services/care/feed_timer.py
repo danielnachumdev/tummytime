@@ -9,6 +9,7 @@ from ...schemas import CareEventOut, FeedTimerOut, FeedTimerStart, FeedTimerStat
 from ..family_preferences import read_feed_logging
 from ..push import PushNotifier
 from .presenter import CarePresenter
+from .sleep_wake import end_sleep_for_wake, restore_sleep_after_wake_removed
 
 _MAX_BACKDATE = timedelta(hours=48)
 _FUTURE_SKEW = timedelta(seconds=60)
@@ -43,6 +44,7 @@ class CareFeedTimerService:
         )
         self._gateway.add(event)
         self._gateway.flush()
+        end_sleep_for_wake(self._gateway, baby.id, event.recorded_at)
         timer = FeedTimer(
             baby_id=baby.id,
             kind=body.kind,
@@ -84,8 +86,20 @@ class CareFeedTimerService:
             event = self._gateway.get(timer.feed_event_id)
         self._gateway.delete(timer)
         self._gateway.flush()
+        deleted_kind = None
+        deleted_at = None
         if event is not None and event.baby_id == baby_id:
+            deleted_kind = event.kind
+            deleted_at = event.recorded_at
             self._gateway.delete(event)
+            self._gateway.flush()
+        if deleted_kind is not None and deleted_at is not None:
+            restore_sleep_after_wake_removed(
+                self._gateway,
+                baby_id,
+                removed_kind=deleted_kind,
+                removed_at=deleted_at,
+            )
         self._gateway.commit()
 
     def _finish_timer(

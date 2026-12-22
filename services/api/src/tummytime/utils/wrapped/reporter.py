@@ -5,6 +5,7 @@ from collections import Counter
 from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
+from ..diaper_counts import diaper_change_count
 from .report import (
     WrappedGrowth,
     WrappedMilestone,
@@ -14,7 +15,6 @@ from .report import (
 from .rows import CareEventRow, MeasurementRow, MilestoneRow
 
 FEED_KINDS = frozenset({"feed_left", "feed_right", "feed_bottle"})
-DIAPER_KINDS = frozenset({"pee", "poop"})
 CARE_KINDS = frozenset(
     {
         "poop",
@@ -137,7 +137,7 @@ class WrappedReporter:
             total_events=total,
             counts_by_kind=counts,
             feeds_total=sum(counts[kind] for kind in FEED_KINDS),
-            diapers_total=sum(counts[kind] for kind in DIAPER_KINDS),
+            diapers_total=diaper_change_count(scoped),
             sleep_total=counts["sleep"],
             sleep_duration_seconds=extras["sleep_seconds"],
             feed_left=counts["feed_left"],

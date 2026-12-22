@@ -9,6 +9,12 @@ from ...schemas import CareEventCreate, CareEventOut, CareEventUpdate
 from ..push import PushNotifier
 from .details import CareEventDetails
 from .presenter import CarePresenter
+from .sleep_wake import (
+    end_sleep_for_wake,
+    implies_wake,
+    restore_sleep_after_wake_removed,
+    sync_sleep_after_wake_edit,
+)
 
 
 class CareEventService:
@@ -38,6 +44,9 @@ class CareEventService:
             **details,
         )
         self._gateway.add(event)
+        self._gateway.flush()
+        if implies_wake(event.kind):
+            end_sleep_for_wake(self._gateway, baby.id, event.recorded_at)
         self._push.notify_care_event_activity(
             baby=baby, event=event, reporter=reporter, action="logged"
         )
@@ -49,7 +58,18 @@ class CareEventService:
         self, *, baby: Baby, event_id: int, body: CareEventUpdate, reporter: User
     ) -> CareEventOut:
         event = self._require_event(baby.id, event_id)
+        old_kind = event.kind
+        old_at = event.recorded_at
         self._apply_update(event, body, reporter)
+        self._gateway.flush()
+        sync_sleep_after_wake_edit(
+            self._gateway,
+            baby.id,
+            old_kind=old_kind,
+            old_at=old_at,
+            new_kind=event.kind,
+            new_at=event.recorded_at,
+        )
         self._push.notify_care_event_activity(
             baby=baby, event=event, reporter=reporter, action="updated"
         )
@@ -66,6 +86,8 @@ class CareEventService:
 
     def delete_event(self, *, baby_id: int, event_id: int) -> None:
         event = self._require_event(baby_id, event_id)
+        deleted_kind = event.kind
+        deleted_at = event.recorded_at
         timer = self._gateway.active_sleep_timer(baby_id)
         if timer is not None and timer.sleep_event_id == event.id:
             self._gateway.delete(timer)
@@ -75,6 +97,13 @@ class CareEventService:
             self._gateway.delete(feed_timer)
             self._gateway.flush()
         self._gateway.delete(event)
+        self._gateway.flush()
+        restore_sleep_after_wake_removed(
+            self._gateway,
+            baby_id,
+            removed_kind=deleted_kind,
+            removed_at=deleted_at,
+        )
         self._gateway.commit()
 
     def _require_event(self, baby_id: int, event_id: int) -> CareEvent:
