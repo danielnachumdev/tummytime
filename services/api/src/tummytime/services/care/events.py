@@ -70,6 +70,10 @@ class CareEventService:
         if timer is not None and timer.sleep_event_id == event.id:
             self._gateway.delete(timer)
             self._gateway.flush()
+        feed_timer = self._gateway.active_feed_timer(baby_id)
+        if feed_timer is not None and feed_timer.feed_event_id == event.id:
+            self._gateway.delete(feed_timer)
+            self._gateway.flush()
         self._gateway.delete(event)
         self._gateway.commit()
 

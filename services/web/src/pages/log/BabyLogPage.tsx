@@ -14,6 +14,7 @@ import { LogWhenChips } from '../../components/LogWhenChips'
 import { QuickLogButtons } from '../../components/QuickLogButtons'
 import { Section } from '../../components/Section'
 import { SleepDayTotals } from '../../components/SleepDayTotals'
+import { FeedTimerBanner } from '../../components/FeedTimerBanner'
 import { SleepTimerBanner } from '../../components/SleepTimerBanner'
 import { useToast } from '../../components/Toast'
 import { TummytimeTimerBanner } from '../../components/TummytimeTimerBanner'
@@ -31,7 +32,8 @@ import {
 import { Icon } from '../../components/Icon'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 import { useTransferProgress } from '../../hooks/useTransferProgress'
-import { useFamilyQuickActions } from '../../hooks/useFamilyQuickActions'
+import { useFamilyCarePrefs } from '../../hooks/useFamilyQuickActions'
+import { useFeedTimer } from '../../hooks/useFeedTimer'
 import { useQuickLog } from '../../hooks/useQuickLog'
 import { useSleepTimer } from '../../hooks/useSleepTimer'
 import { useTummytimeTimer } from '../../hooks/useTummytimeTimer'
@@ -66,7 +68,7 @@ export function BabyLogPage() {
   const requestedDetail = searchParams.get('detail')
   const detailKind = requestedDetail && isCareKind(requestedDetail) ? requestedDetail : undefined
   const [detailsOpen, setDetailsOpen] = useState(Boolean(detailKind))
-  const quickKinds = useFamilyQuickActions()
+  const { quickKinds, feedLogging } = useFamilyCarePrefs()
 
   const load = useCallback(async () => {
     try {
@@ -93,11 +95,16 @@ export function BabyLogPage() {
 
   const tummyTimer = useTummytimeTimer(id, load)
   const sleepTimer = useSleepTimer(id, load)
+  const feedTimer = useFeedTimer(id, load)
   const { busyKind, log } = useQuickLog(id, load, {
     onStartTummytimeTimer: tummyTimer.start,
     onStartSleepTimer: sleepTimer.start,
     onStopSleepTimer: sleepTimer.stop,
     sleepRunning: sleepTimer.timer != null,
+    feedLogging,
+    feedRunningKind: feedTimer.timer?.kind ?? null,
+    onStartFeedTimer: feedTimer.start,
+    onStopFeedTimer: (endedAtIso) => feedTimer.stop({ endedAtIso }),
   })
 
   useEffect(() => {
@@ -123,6 +130,7 @@ export function BabyLogPage() {
       await api.deleteEvent(id, event.id)
       await load()
       await sleepTimer.refresh()
+      await feedTimer.refresh()
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     }
@@ -253,6 +261,19 @@ export function BabyLogPage() {
             onCancel={() => void sleepTimer.cancel()}
           />
         )}
+        {feedTimer.timer && (
+          <FeedTimerBanner
+            timer={feedTimer.timer}
+            elapsedSeconds={feedTimer.elapsedSeconds}
+            busy={feedTimer.busy}
+            onStop={(amount) =>
+              void feedTimer.stop({ endedAtIso: recordedAtIso, amount }).then((ok) => {
+                if (ok) resetCustomTime()
+              })
+            }
+            onCancel={() => void feedTimer.cancel()}
+          />
+        )}
         {tummyTimer.timer && (
           <TummytimeTimerBanner
             timer={tummyTimer.timer}
@@ -287,6 +308,9 @@ export function BabyLogPage() {
             showCounts={statsWindow === 'today'}
             tummytimeElapsedSeconds={tummyTimer.timer ? tummyTimer.elapsedSeconds : null}
             sleepElapsedSeconds={sleepTimer.timer ? sleepTimer.elapsedSeconds : null}
+            feedTimerMode={feedLogging === 'timer'}
+            feedRunningKind={feedTimer.timer?.kind ?? null}
+            feedElapsedSeconds={feedTimer.timer ? feedTimer.elapsedSeconds : null}
             onLog={(kind) => {
               if (careKindNeedsDetails(kind)) {
                 openDetail(kind)

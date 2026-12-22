@@ -1,0 +1,95 @@
+.feed-timer-banner {
+  border-color: color-mix(in srgb, var(--tone-feed-bottle) 45%, var(--line));
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in srgb, var(--tone-feed-bottle) 18%, transparent),
+      transparent 55%
+    ),
+    var(--surface-solid);
+}
+
+.feed-timer-banner[data-tone='feed-left'] {
+  border-color: color-mix(in srgb, var(--tone-feed-left) 45%, var(--line));
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in srgb, var(--tone-feed-left) 18%, transparent),
+      transparent 55%
+    ),
+    var(--surface-solid);
+}
+
+.feed-timer-banner[data-tone='feed-right'] {
+  border-color: color-mix(in srgb, var(--tone-feed-right) 45%, var(--line));
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in srgb, var(--tone-feed-right) 18%, transparent),
+      transparent 55%
+    ),
+    var(--surface-solid);
+}
+
+.feed-timer-banner .tummytime-timer-banner-icon {
+  background: color-mix(in srgb, var(--tone-feed-bottle) 16%, transparent);
+  color: var(--tone-feed-bottle);
+}
+
+.feed-timer-banner[data-tone='feed-left'] .tummytime-timer-banner-icon {
+  background: color-mix(in srgb, var(--tone-feed-left) 16%, transparent);
+  color: var(--tone-feed-left);
+}
+
+.feed-timer-banner[data-tone='feed-right'] .tummytime-timer-banner-icon {
+  background: color-mix(in srgb, var(--tone-feed-right) 16%, transparent);
+  color: var(--tone-feed-right);
+}
+
+.feed-timer-banner .tummytime-timer-banner-elapsed {
+  color: var(--tone-feed-bottle);
+}
+
+.feed-timer-banner[data-tone='feed-left'] .tummytime-timer-banner-elapsed {
+  color: var(--tone-feed-left);
+}
+
+.feed-timer-banner[data-tone='feed-right'] .tummytime-timer-banner-elapsed {
+  color: var(--tone-feed-right);
+}
+
+.feed-timer-amount {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.feed-timer-amount input {
+  width: 5.5rem;
+  min-height: 2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  background: var(--surface-solid);
+  color: var(--ink);
+  padding: 0.2rem 0.45rem;
+}
+
+.feed-timer-banner-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+@media (max-width: 420px) {
+  .feed-timer-banner-actions {
+    width: 100%;
+  }
+
+  .feed-timer-banner-actions .btn {
+    flex: 1;
+  }
+}

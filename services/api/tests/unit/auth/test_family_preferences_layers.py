@@ -16,6 +16,7 @@ class TestFamilyPreferencesDb(ApiTestCase):
             body = self.http.get("/api/v1/family/preferences").parse(FamilyPreferencesOut)
             assert body.quick_actions == _DEFAULT
             assert body.onboarding_complete is False
+            assert body.feed_logging == "timestamp"
             row = self.assert_row_exists(Family, id=fam.user.family_id)
             stored = json.loads(row.preferences_json)
             assert stored["quick_actions"] == _DEFAULT
@@ -113,6 +114,22 @@ class TestFamilyPreferencesDb(ApiTestCase):
             again = self.http.get("/api/v1/family/preferences").parse(FamilyPreferencesOut)
             assert again.quick_actions == ["pee", "solids", "bath"]
 
+    def test_feed_logging_defaults_to_timestamp_and_can_switch(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch) as fam:
+            saved = self.http.patch(
+                "/api/v1/family/preferences",
+                json={"feed_logging": "timer"},
+            ).parse(FamilyPreferencesOut)
+            assert saved.feed_logging == "timer"
+            assert saved.quick_actions == _DEFAULT
+            row = self.assert_row_exists(Family, id=fam.user.family_id)
+            assert json.loads(row.preferences_json)["feed_logging"] == "timer"
+            back = self.http.patch(
+                "/api/v1/family/preferences",
+                json={"feed_logging": "timestamp"},
+            ).parse(FamilyPreferencesOut)
+            assert back.feed_logging == "timestamp"
+
     def test_empty_quick_actions_are_allowed(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch):
             saved = self.http.patch(
@@ -173,7 +190,9 @@ class TestFamilyPreferencesApi(ApiTestCase):
             "/api/v1/family/preferences",
             json={"quick_actions": ["wakeup", "bath"]},
         ).parse(FamilyPreferencesOut)
-        body = self.http_for(partner_client).get("/api/v1/family/preferences").parse(
-            FamilyPreferencesOut
+        body = (
+            self.http_for(partner_client)
+            .get("/api/v1/family/preferences")
+            .parse(FamilyPreferencesOut)
         )
         assert body.quick_actions == ["wakeup", "bath"]

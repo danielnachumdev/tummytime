@@ -6,6 +6,7 @@ from ..db.models import (
     CareEvent,
     Family,
     FamilyMembership,
+    FeedTimer,
     Measurement,
     Milestone,
     MilestoneMedia,
@@ -56,6 +57,9 @@ class FamilyArchiveGateway(BaseGateway[Family]):
 
     def sleep_timers(self, baby_ids: list[int]) -> list[SleepTimer]:
         return self._by_baby(SleepTimer, baby_ids)
+
+    def feed_timers(self, baby_ids: list[int]) -> list[FeedTimer]:
+        return self._by_baby(FeedTimer, baby_ids)
 
     def milestones(self, baby_ids: list[int]) -> list[Milestone]:
         return self._by_baby(Milestone, baby_ids)

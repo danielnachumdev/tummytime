@@ -99,6 +99,33 @@ class SleepTimerStatusOut(BaseModel):
     timer: SleepTimerOut | None
 
 
+FeedTimerKind = Literal["feed_left", "feed_right", "feed_bottle"]
+
+
+class FeedTimerOut(BaseModel):
+    baby_id: int
+    kind: FeedTimerKind
+    started_at: datetime
+    started_by_user_id: int
+    started_by_display_name: str
+    feed_event_id: int | None = None
+
+
+class FeedTimerStart(BaseModel):
+    kind: FeedTimerKind
+    started_at: datetime | None = None
+
+
+class FeedTimerStop(BaseModel):
+    ended_at: datetime | None = None
+    amount: float | None = None
+    amount_unit: str | None = None
+
+
+class FeedTimerStatusOut(BaseModel):
+    timer: FeedTimerOut | None
+
+
 class CareEventOut(BaseModel):
     id: int
     baby_id: int

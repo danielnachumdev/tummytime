@@ -35,6 +35,41 @@ describe('BabyLogPage', () => {
     expect((await screen.findByLabelText('Kind')).textContent).toContain('Solids')
   })
 
+  it('starts a feed timer from the log in timer mode', async () => {
+    let running = false
+    const timer = {
+      baby_id: 7,
+      kind: 'feed_bottle',
+      started_at: '2026-03-15T10:00:00Z',
+      started_by_user_id: 1,
+      started_by_display_name: 'Parent One',
+      feed_event_id: 41,
+    }
+    stubFamilyApi({
+      override: (url, init) => {
+        if (url === '/api/v1/family/preferences') {
+          return jsonResponse({
+            quick_actions: ['feed_bottle', 'pee'],
+            onboarding_complete: true,
+            feed_logging: 'timer',
+          })
+        }
+        if (url.endsWith('/feed-timer') && (init?.method ?? 'GET') !== 'POST') {
+          return jsonResponse({ timer: running ? timer : null })
+        }
+        if (url.endsWith('/feed-timer/start')) {
+          running = true
+          return jsonResponse(timer)
+        }
+        return undefined
+      },
+    })
+    renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+    fireEvent.click(await screen.findByRole('button', { name: /Bottle/ }))
+    expect(await screen.findByText('Bottle in progress')).toBeTruthy()
+    expect(screen.getByPlaceholderText('Optional')).toBeTruthy()
+  })
+
   it('loads the log, quick-logs, and shows the diary', async () => {
     stubFamilyApi()
     renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)

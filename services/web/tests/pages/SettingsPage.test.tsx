@@ -76,6 +76,22 @@ describe('SettingsPage', () => {
     )
   })
 
+  it('switches family feed logging to a timer', async () => {
+    const fetchMock = stubFamilyApi()
+    renderPage('/settings#feed-logging', '/settings', <SettingsPage />)
+    expect(await screen.findByRole('radio', { name: 'Timer' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: 'Timer' }))
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([url, init]) => {
+          if (!String(url).includes('/family/preferences') || init?.method !== 'PATCH') return false
+          const body = JSON.parse(String(init.body)) as { feed_logging?: string }
+          return body.feed_logging === 'timer'
+        }),
+      ).toBe(true),
+    )
+  })
+
   it('toggles a family quick action', async () => {
     const fetchMock = stubFamilyApi()
     renderPage('/settings#quick-actions', '/settings', <SettingsPage />)

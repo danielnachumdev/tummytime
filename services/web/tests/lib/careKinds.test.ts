@@ -5,6 +5,7 @@ import {
   careKindNeedsDetails,
   enabledQuickKinds,
   isCareKind,
+  isFeedKind,
 } from '../../src/lib/careKinds'
 
 describe('care kinds', () => {
@@ -41,5 +42,7 @@ describe('care kinds', () => {
     expect(careKindNeedsDetails('solids')).toBe(true)
     expect(careKindNeedsDetails('bath')).toBe(false)
     expect(enabledQuickKinds(['bath', 'pee']).map((row) => row.kind)).toEqual(['pee', 'bath'])
+    expect(isFeedKind('feed_bottle')).toBe(true)
+    expect(isFeedKind('pee')).toBe(false)
   })
 })

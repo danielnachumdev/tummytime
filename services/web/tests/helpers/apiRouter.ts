@@ -75,6 +75,7 @@ export function stubFamilyApi(
           'tummytime',
         ],
         onboarding_complete: true,
+        feed_logging: 'timestamp',
       })
     }
     if (url === '/api/v1/family/preferences' && method === 'PATCH') {
@@ -82,11 +83,22 @@ export function stubFamilyApi(
         ? (JSON.parse(String(init.body)) as {
             quick_actions?: string[]
             onboarding_complete?: boolean
+            feed_logging?: 'timestamp' | 'timer'
           })
         : {}
       return jsonResponse({
-        quick_actions: body.quick_actions ?? [],
+        quick_actions: body.quick_actions ?? [
+          'feed_left',
+          'feed_right',
+          'feed_bottle',
+          'pee',
+          'poop',
+          'sleep',
+          'wakeup',
+          'tummytime',
+        ],
         onboarding_complete: body.onboarding_complete ?? true,
+        feed_logging: body.feed_logging ?? 'timestamp',
       })
     }
     if (url === '/api/v1/family/archive' && method === 'GET') {
@@ -191,6 +203,14 @@ export function stubFamilyApi(
     }
     if (
       url.includes('/sleep-timer') &&
+      !url.endsWith('/start') &&
+      !url.endsWith('/stop') &&
+      !url.endsWith('/cancel')
+    ) {
+      return jsonResponse({ timer: null })
+    }
+    if (
+      url.includes('/feed-timer') &&
       !url.endsWith('/start') &&
       !url.endsWith('/stop') &&
       !url.endsWith('/cancel')

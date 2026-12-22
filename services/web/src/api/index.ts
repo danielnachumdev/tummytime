@@ -42,6 +42,7 @@ export type {
   FamilyMigrationImportResult,
   FamilyPreferences,
   FamilyPreferencesPatch,
+  FeedLoggingMode,
 } from './family'
 export type { ApiToken, ApiTokenCreated, TokenRole } from './tokens'
 export type { Baby } from './babies'
@@ -57,6 +58,9 @@ export type {
   CelebrationShare,
   CelebrationShareCreated,
   PublicCelebrationShare,
+  FeedTimer,
+  FeedTimerKind,
+  FeedTimerStatus,
   SleepTimer,
   SleepTimerStatus,
   SleepTimerStopResult,

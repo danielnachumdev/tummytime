@@ -73,6 +73,21 @@ export type SleepTimerStopResult = {
   wakeup: CareEvent
 }
 
+export type FeedTimerKind = 'feed_left' | 'feed_right' | 'feed_bottle'
+
+export type FeedTimer = {
+  baby_id: number
+  kind: FeedTimerKind
+  started_at: string
+  started_by_user_id: number
+  started_by_display_name: string
+  feed_event_id: number | null
+}
+
+export type FeedTimerStatus = {
+  timer: FeedTimer | null
+}
+
 export type BabyBriefReminder = {
   id: number
   kind: string
@@ -230,6 +245,18 @@ export const careApi = {
     ),
   cancelSleepTimer: (babyId: number) =>
     api.post<{ status: string }>(`/babies/${babyId}/sleep-timer/cancel`),
+  getFeedTimer: (babyId: number) => api.get<FeedTimerStatus>(`/babies/${babyId}/feed-timer`),
+  startFeedTimer: (babyId: number, kind: FeedTimerKind, startedAt?: string) =>
+    api.post<FeedTimer>(`/babies/${babyId}/feed-timer/start`, {
+      kind,
+      ...(startedAt ? { started_at: startedAt } : {}),
+    }),
+  stopFeedTimer: (
+    babyId: number,
+    body?: { ended_at?: string; amount?: number; amount_unit?: string },
+  ) => api.post<CareEvent>(`/babies/${babyId}/feed-timer/stop`, body ?? {}),
+  cancelFeedTimer: (babyId: number) =>
+    api.post<{ status: string }>(`/babies/${babyId}/feed-timer/cancel`),
   stats: (babyId: number, window = 'today') =>
     api.get<CareStats>(`/babies/${babyId}/stats?window=${window}`),
   brief: (babyId: number, recentLimit = 10) =>
