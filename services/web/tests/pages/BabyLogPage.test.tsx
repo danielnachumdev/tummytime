@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BabyLogPage } from '../../src/pages/log/BabyLogPage'
 import { renderPage } from '../helpers/render'
@@ -65,7 +65,9 @@ describe('BabyLogPage', () => {
       },
     })
     renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
-    fireEvent.click(await screen.findByRole('button', { name: /Bottle/ }))
+    const bottle = await screen.findByRole('button', { name: /Bottle/ })
+    await waitFor(() => expect(within(bottle).getByText('Tap to start')).toBeTruthy())
+    fireEvent.click(bottle)
     expect(await screen.findByText('Bottle in progress')).toBeTruthy()
     expect(screen.getByPlaceholderText('Optional')).toBeTruthy()
   })

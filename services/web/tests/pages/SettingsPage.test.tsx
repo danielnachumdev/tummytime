@@ -55,7 +55,8 @@ describe('SettingsPage', () => {
     expect(screen.queryByRole('link', { name: 'API tokens' })).toBeNull()
     fireEvent.click(screen.getByRole('radio', { name: 'Advanced' }))
     const you = screen.getByRole('heading', { name: 'Me' }).closest('section') as HTMLElement
-    expect(within(you).getByRole('link', { name: 'API tokens' })).toBeTruthy()
+    // The mode click can commit after fireEvent returns.
+    expect(await within(you).findByRole('link', { name: 'API tokens' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Admin console' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'App' })).toBeNull()
   })

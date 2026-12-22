@@ -1,0 +1,18 @@
+.directional-range {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.35rem;
+}
+
+.directional-range-arrow {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.directional-range-arrow .icon {
+  width: 0.72em;
+  height: 0.72em;
+}

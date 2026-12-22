@@ -135,6 +135,10 @@ html[dir='rtl'] .wrapped-slide.is-exit-back {
   line-height: 1.1;
 }
 
+.wrapped-chip-value .directional-range {
+  font: inherit;
+}
+
 .wrapped-chip-label {
   display: block;
   margin-top: 0.2rem;

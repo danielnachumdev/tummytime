@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { WrappedSlideBody } from '../../src/pages/wrapped/WrappedSlideBody'
 import { wrappedReport } from '../helpers/fixtures'
 import type { WrappedSlideKind } from '../../src/lib/wrappedSlides'
@@ -25,6 +25,10 @@ function show(kind: WrappedSlideKind, data = report, photoIndex?: number) {
     <WrappedSlideBody slide={{ kind, photoIndex }} report={data} lang="en" />,
   )
 }
+
+afterEach(() => {
+  document.documentElement.dir = 'ltr'
+})
 
 describe('WrappedSlideBody', () => {
   it('renders intro, totals, care, and busiest-day slides', () => {
@@ -65,9 +69,22 @@ describe('WrappedSlideBody', () => {
     photo.unmount()
     const growth = show('growth')
     expect(screen.getByRole('heading', { name: 'From here to there' })).toBeTruthy()
+    expect(screen.getByText('4')).toBeTruthy()
+    expect(screen.getByText('7')).toBeTruthy()
+    expect(document.querySelectorAll('.directional-range-arrow .icon.flip-rtl').length).toBe(2)
     growth.unmount()
     show('closing')
     expect(screen.getByRole('heading', { name: 'Here’s to Demo Baby' })).toBeTruthy()
+  })
+
+  it('keeps Hebrew recap growth arrows aligned with the numbers', () => {
+    document.documentElement.dir = 'rtl'
+    const growth = show('growth', wrappedReport({ period_kind: 'range', year: null }))
+    const range = document.querySelector('.wrapped-chip-value .directional-range')
+    expect(range?.textContent).toContain('4')
+    expect(range?.textContent).toContain('7')
+    expect(range?.querySelector('.directional-range-arrow .icon.flip-rtl')).toBeTruthy()
+    growth.unmount()
   })
 
   it('shows the not-enough hint and skips empty growth', () => {
