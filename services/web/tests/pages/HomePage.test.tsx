@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HomePage } from '../../src/pages/HomePage'
 import { renderPage } from '../helpers/render'
@@ -157,8 +157,10 @@ describe('HomePage', () => {
     })
     renderPage('/', '/', <HomePage />)
     await screen.findByRole('heading', { name: 'Demo Baby' })
-    expect((await screen.findAllByText('Tap to start')).length).toBeGreaterThan(1)
-    fireEvent.click(screen.getByRole('button', { name: /Left breast/ }))
+    const left = await screen.findByRole('button', { name: /Left breast/ })
+    // Sleep and tummy time already say “Tap to start”; wait until feed tiles do too.
+    await waitFor(() => expect(within(left).getByText('Tap to start')).toBeTruthy())
+    fireEvent.click(left)
     expect(await screen.findByText('Left breast in progress')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
     expect(await screen.findByText('Logged feed (2:00)')).toBeTruthy()
