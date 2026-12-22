@@ -21,6 +21,7 @@ import { SettingsAppearanceSection } from './SettingsAppearanceSection'
 import { SettingsLupaPanel } from './SettingsLupaPanel'
 import { SettingsNudgesPanel, type NudgePrefKey } from './SettingsNudgesPanel'
 import { SettingsPushPanel } from './SettingsPushPanel'
+import { SettingsFeedLoggingPanel } from './SettingsFeedLoggingPanel'
 import { SettingsQuickActionsPanel } from './SettingsQuickActionsPanel'
 import { SettingsRemindersPanel } from './SettingsRemindersPanel'
 import { isAdvancedPanel, panelFromHash, type PanelId } from './settingsPanels'
@@ -329,6 +330,10 @@ export function SettingsPage() {
           <SettingsQuickActionsPanel
             open={openPanel === 'quick-actions'}
             onOpenChange={(open) => togglePanel('quick-actions', open)}
+          />
+          <SettingsFeedLoggingPanel
+            open={openPanel === 'feed-logging'}
+            onOpenChange={(open) => togglePanel('feed-logging', open)}
           />
           <SettingsRemindersPanel
             open={openPanel === 'reminders'}

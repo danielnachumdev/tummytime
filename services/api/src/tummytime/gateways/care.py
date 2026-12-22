@@ -5,6 +5,7 @@ from sqlalchemy.orm import joinedload
 
 from ..db.models import (
     CareEvent,
+    FeedTimer,
     Measurement,
     Milestone,
     ReminderRule,
@@ -48,6 +49,9 @@ class CareGateway(BaseGateway[CareEvent]):
 
     def active_sleep_timer(self, baby_id: int) -> SleepTimer | None:
         return self._db.scalar(select(SleepTimer).where(SleepTimer.baby_id == baby_id))
+
+    def active_feed_timer(self, baby_id: int) -> FeedTimer | None:
+        return self._db.scalar(select(FeedTimer).where(FeedTimer.baby_id == baby_id))
 
     def list_reminder_rules(self, family_id: int, baby_id: int) -> list[ReminderRule]:
         return list(

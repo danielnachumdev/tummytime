@@ -96,6 +96,74 @@ describe('HomePage', () => {
     expect(await screen.findByText('Logged: Pee')).toBeTruthy()
   })
 
+  it('keeps timestamp feeds as one-tap logs', async () => {
+    stubFamilyApi()
+    renderPage('/', '/', <HomePage />)
+    await screen.findByRole('heading', { name: 'Demo Baby' })
+    fireEvent.click(screen.getByRole('button', { name: /Left breast/ }))
+    expect(await screen.findByText('Logged: Left breast')).toBeTruthy()
+  })
+
+  it('starts and stops a shared feed timer', async () => {
+    let running = false
+    const timer = {
+      baby_id: 7,
+      kind: 'feed_left',
+      started_at: '2026-03-15T10:00:00Z',
+      started_by_user_id: 1,
+      started_by_display_name: 'Parent One',
+      feed_event_id: 41,
+    }
+    stubFamilyApi({
+      override: (url, init) => {
+        if (url === '/api/v1/family/preferences') {
+          return jsonResponse({
+            quick_actions: [
+              'feed_left',
+              'feed_right',
+              'feed_bottle',
+              'pee',
+              'poop',
+              'sleep',
+              'wakeup',
+              'tummytime',
+            ],
+            onboarding_complete: true,
+            feed_logging: 'timer',
+          })
+        }
+        if (url.endsWith('/feed-timer') && (init?.method ?? 'GET') !== 'POST') {
+          return jsonResponse({ timer: running ? timer : null })
+        }
+        if (url.endsWith('/feed-timer/start')) {
+          running = true
+          return jsonResponse(timer)
+        }
+        if (url.endsWith('/feed-timer/stop')) {
+          running = false
+          return jsonResponse({
+            id: 41,
+            baby_id: 7,
+            kind: 'feed_left',
+            recorded_at: timer.started_at,
+            duration_seconds: 120,
+            notes: null,
+            reporter_user_id: 1,
+            reporter_display_name: 'Parent One',
+          })
+        }
+        return undefined
+      },
+    })
+    renderPage('/', '/', <HomePage />)
+    await screen.findByRole('heading', { name: 'Demo Baby' })
+    expect((await screen.findAllByText('Tap to start')).length).toBeGreaterThan(1)
+    fireEvent.click(screen.getByRole('button', { name: /Left breast/ }))
+    expect(await screen.findByText('Left breast in progress')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+    expect(await screen.findByText('Logged feed (2:00)')).toBeTruthy()
+  })
+
   it('shows today sleep totals and backfill chips', async () => {
     stubFamilyApi({
       override: (url) => {

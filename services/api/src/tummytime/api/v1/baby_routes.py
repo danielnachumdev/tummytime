@@ -19,6 +19,10 @@ from ...schemas import (
     CareEventUpdate,
     CareStatsOut,
     CelebrationOut,
+    FeedTimerOut,
+    FeedTimerStart,
+    FeedTimerStatusOut,
+    FeedTimerStop,
     SleepTimerOut,
     SleepTimerStart,
     SleepTimerStatusOut,
@@ -34,6 +38,7 @@ from ...services.care import (
     CareBriefService,
     CareCsvService,
     CareEventService,
+    CareFeedTimerService,
     CareSleepTimerService,
     CareStatsService,
     CareTimerService,
@@ -258,6 +263,49 @@ def cancel_sleep_timer(
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     CareSleepTimerService(db).cancel_timer(baby_id=baby_id)
+    return {"status": "ok"}
+
+
+@router.get("/babies/{baby_id}/feed-timer", response_model=FeedTimerStatusOut)
+def get_feed_timer(
+    baby_id: int,
+    _baby: Baby = Depends(AuthDeps.family_baby),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.CARE_READ)),
+    db: Session = Depends(get_db),
+) -> FeedTimerStatusOut:
+    return CareFeedTimerService(db).timer_status(baby_id)
+
+
+@router.post("/babies/{baby_id}/feed-timer/start", response_model=FeedTimerOut)
+def start_feed_timer(
+    baby_id: int,
+    body: FeedTimerStart,
+    baby: Baby = Depends(AuthDeps.family_baby),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.CARE_WRITE)),
+    db: Session = Depends(get_db),
+) -> FeedTimerOut:
+    return CareFeedTimerService(db).start_timer(baby=baby, user=ctx.user, body=body)
+
+
+@router.post("/babies/{baby_id}/feed-timer/stop", response_model=CareEventOut)
+def stop_feed_timer(
+    baby_id: int,
+    baby: Baby = Depends(AuthDeps.family_baby),
+    body: FeedTimerStop = Body(default_factory=FeedTimerStop),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.CARE_WRITE)),
+    db: Session = Depends(get_db),
+) -> CareEventOut:
+    return CareFeedTimerService(db).stop_timer(baby=baby, reporter=ctx.user, body=body)
+
+
+@router.post("/babies/{baby_id}/feed-timer/cancel")
+def cancel_feed_timer(
+    baby_id: int,
+    _baby: Baby = Depends(AuthDeps.family_baby),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.CARE_WRITE)),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    CareFeedTimerService(db).cancel_timer(baby_id=baby_id)
     return {"status": "ok"}
 
 

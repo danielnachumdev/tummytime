@@ -78,4 +78,35 @@ describe('useQuickLog', () => {
     })
     expect(stopSleep).toHaveBeenCalled()
   })
+
+  it('starts, switches, and stops a feed timer', async () => {
+    const startFeed = vi.fn(async () => {})
+    const stopFeed = vi.fn(async () => {})
+    const { result, rerender } = renderHook(
+      ({ running }) =>
+        useQuickLog(7, vi.fn(), {
+          feedLogging: 'timer',
+          feedRunningKind: running,
+          onStartFeedTimer: startFeed,
+          onStopFeedTimer: stopFeed,
+        }),
+      {
+        wrapper: AppProviders,
+        initialProps: { running: null as 'feed_left' | null },
+      },
+    )
+    await act(async () => {
+      await result.current.log('feed_left', '2026-03-15T10:00:00.000Z')
+    })
+    expect(startFeed).toHaveBeenCalledWith('feed_left', '2026-03-15T10:00:00.000Z')
+    rerender({ running: 'feed_left' })
+    await act(async () => {
+      await result.current.log('feed_right')
+    })
+    expect(startFeed).toHaveBeenCalledWith('feed_right', undefined)
+    await act(async () => {
+      await result.current.log('feed_left', '2026-03-15T10:20:00.000Z')
+    })
+    expect(stopFeed).toHaveBeenCalledWith('2026-03-15T10:20:00.000Z')
+  })
 })

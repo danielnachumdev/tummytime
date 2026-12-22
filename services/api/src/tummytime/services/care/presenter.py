@@ -1,8 +1,8 @@
 from datetime import UTC, datetime
 
-from ...db.models import CareEvent, SleepTimer, TummytimeTimer
+from ...db.models import CareEvent, FeedTimer, SleepTimer, TummytimeTimer
 from ...gateways.care import CareGateway
-from ...schemas import CareEventOut, SleepTimerOut, TummytimeTimerOut
+from ...schemas import CareEventOut, FeedTimerOut, SleepTimerOut, TummytimeTimerOut
 
 
 class CarePresenter:
@@ -38,6 +38,16 @@ class CarePresenter:
             notes=timer.notes,
         )
 
+    def feed_timer_out(self, timer: FeedTimer) -> FeedTimerOut:
+        return FeedTimerOut(
+            baby_id=timer.baby_id,
+            kind=_feed_kind(timer.kind),
+            started_at=timer.started_at,
+            started_by_user_id=timer.started_by_user_id,
+            started_by_display_name=self.reporter_display_name(timer.started_by_user_id),
+            feed_event_id=timer.feed_event_id,
+        )
+
     def sleep_timer_out(self, timer: SleepTimer) -> SleepTimerOut:
         return SleepTimerOut(
             baby_id=timer.baby_id,
@@ -56,3 +66,9 @@ class CarePresenter:
         if value.tzinfo is None:
             return value.replace(tzinfo=UTC)
         return value.astimezone(UTC)
+
+
+def _feed_kind(kind: str):
+    if kind in {"feed_left", "feed_right", "feed_bottle"}:
+        return kind
+    return "feed_bottle"

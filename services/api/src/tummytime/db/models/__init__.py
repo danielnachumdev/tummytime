@@ -4,7 +4,7 @@ from .album import AlbumShareLink
 from .baby import Baby
 from .base import Base
 from .beta import BetaAccessRequest
-from .care import CareEvent, Measurement, SleepTimer, TummytimeTimer
+from .care import CareEvent, FeedTimer, Measurement, SleepTimer, TummytimeTimer
 from .catalog import RoutineDayCheck, RoutineItem, Tip
 from .celebration import BabyCelebration
 from .family import Family, FamilyInvite, FamilyMembership, User
@@ -30,6 +30,7 @@ __all__ = [
     "Family",
     "FamilyInvite",
     "FamilyMembership",
+    "FeedTimer",
     "LupaOAuthConnection",
     "LupaOAuthPending",
     "Measurement",

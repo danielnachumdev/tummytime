@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from ...db.models import (
     BabyCelebration,
     CareEvent,
+    FeedTimer,
     Measurement,
     RoutineDayCheck,
     SleepTimer,
@@ -31,6 +32,8 @@ class FamilyArchiveCareRestore:
             self._db.add(self._timer(row, ids, users))
         for row in payload.optional_rows("sleep_timers"):
             self._db.add(self._sleep_timer(row, ids, users))
+        for row in payload.optional_rows("feed_timers"):
+            self._db.add(self._feed_timer(row, ids, users))
         for row in payload.rows("routine_day_checks"):
             self._db.add(self._routine_check(row, ids))
         for row in payload.rows("baby_celebrations"):
@@ -95,6 +98,23 @@ class FamilyArchiveCareRestore:
             started_by_user_id=users.resolve(starter),
             sleep_event_id=(
                 ids.lookup("care_events", sleep_event_id) if sleep_event_id is not None else None
+            ),
+        )
+
+    def _feed_timer(self, row: dict, ids: ArchiveIdMap, users: ArchiveUserRemap) -> FeedTimer:
+        archive_id = ArchiveCodec.load_int(row.get("id"), field="feed_timers.id")
+        starter = ArchiveCodec.load_int(row.get("started_by_user_id"), field="started_by_user_id")
+        feed_event_id = ArchiveCodec.load_optional_int(
+            row.get("feed_event_id"), field="feed_timers.feed_event_id"
+        )
+        return FeedTimer(
+            id=ids.assign("feed_timers", FeedTimer, archive_id),
+            baby_id=self._baby_id(row, ids),
+            kind=ArchiveCodec.load_str(row.get("kind"), field="feed_timers.kind"),
+            started_at=ArchiveCodec.load_dt(row.get("started_at"), field="started_at"),
+            started_by_user_id=users.resolve(starter),
+            feed_event_id=(
+                ids.lookup("care_events", feed_event_id) if feed_event_id is not None else None
             ),
         )
 

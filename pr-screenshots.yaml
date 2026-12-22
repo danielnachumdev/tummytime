@@ -182,6 +182,8 @@ shots:
     path: /settings
     steps:
       - click_any_optional: ["Quick actions", "פעולות מהירות"]
+  settings-feed-logging:
+    path: /settings#feed-logging
   settings-hub:
     path: /settings
   settings-advanced:

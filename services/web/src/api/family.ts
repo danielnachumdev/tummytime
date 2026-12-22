@@ -19,14 +19,18 @@ export type FamilyInviteCreated = FamilyInvite & {
   accept_path: string
 }
 
+export type FeedLoggingMode = 'timestamp' | 'timer'
+
 export type FamilyPreferences = {
   quick_actions: string[]
   onboarding_complete: boolean
+  feed_logging: FeedLoggingMode
 }
 
 export type FamilyPreferencesPatch = {
   quick_actions?: string[]
   onboarding_complete?: boolean
+  feed_logging?: FeedLoggingMode
 }
 
 export type FamilyArchiveStatus = {

@@ -55,6 +55,15 @@ describe('careApi', () => {
     })
     await api.stopSleepTimer(7)
     await api.cancelSleepTimer(7)
+    await api.getFeedTimer(7)
+    expect(lastCall(fetchMock).url).toBe('/api/v1/babies/7/feed-timer')
+    await api.startFeedTimer(7, 'feed_left', '2026-03-15T10:00:00Z')
+    expect(JSON.parse(String(lastCall(fetchMock).init?.body))).toEqual({
+      kind: 'feed_left',
+      started_at: '2026-03-15T10:00:00Z',
+    })
+    await api.stopFeedTimer(7, { amount: 90, amount_unit: 'ml' })
+    await api.cancelFeedTimer(7)
     await api.startTummytimeTimer(7)
     expect(JSON.parse(String(lastCall(fetchMock).init?.body))).toEqual({})
     await api.startTummytimeTimer(7, 'demo')

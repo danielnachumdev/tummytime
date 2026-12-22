@@ -62,6 +62,21 @@ class SleepTimer(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class FeedTimer(Base):
+    """One active shared feed timer per baby (family-visible)."""
+
+    __tablename__ = "feed_timers"
+    __table_args__ = (UniqueConstraint("baby_id", name="uq_feed_timers_baby_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    baby_id: Mapped[int] = mapped_column(ForeignKey("babies.id"), nullable=False)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    started_by_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    feed_event_id: Mapped[int | None] = mapped_column(ForeignKey("care_events.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class Measurement(Base):
     __tablename__ = "measurements"
 

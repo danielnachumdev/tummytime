@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from ..db.models import Family
 from ..db.models.family import DEFAULT_FAMILY_PREFERENCES_JSON
 from ..schemas import CareEventKind, FamilyPreferencesOut, FamilyPreferencesPatch
+from ..schemas.family import FeedLoggingMode
 
 # Same order as the SPA care-kind catalog.
 CARE_KIND_ORDER: tuple[CareEventKind, ...] = (
@@ -66,6 +67,12 @@ def read_onboarding_complete(family: Family) -> bool:
     return _preferences(family).get("onboarding_complete") is not False
 
 
+def read_feed_logging(family: Family) -> FeedLoggingMode:
+    """Missing or unknown values keep one-tap timestamp feeds."""
+    value = _preferences(family).get("feed_logging")
+    return "timer" if value == "timer" else "timestamp"
+
+
 class FamilyPreferencesService:
     def __init__(self, db: Session) -> None:
         self._db = db
@@ -80,6 +87,8 @@ class FamilyPreferencesService:
         # Setup can be finished, but a later settings save must not reopen it.
         if body.onboarding_complete is True:
             self.write_onboarding_complete(family, True)
+        if body.feed_logging is not None:
+            self.write_feed_logging(family, body.feed_logging)
         self._db.commit()
         self._db.refresh(family)
         return self._out(family)
@@ -87,6 +96,11 @@ class FamilyPreferencesService:
     def apply(self, family: Family, kinds: list[str]) -> None:
         data = self._load(family)
         data["quick_actions"] = normalize_quick_actions(kinds)
+        family.preferences_json = json.dumps(data, separators=(",", ":"))
+
+    def write_feed_logging(self, family: Family, mode: FeedLoggingMode) -> None:
+        data = self._load(family)
+        data["feed_logging"] = mode
         family.preferences_json = json.dumps(data, separators=(",", ":"))
 
     def write_onboarding_complete(self, family: Family, complete: bool) -> None:
@@ -103,6 +117,7 @@ class FamilyPreferencesService:
         return FamilyPreferencesOut(
             quick_actions=self.quick_actions(family),
             onboarding_complete=read_onboarding_complete(family),
+            feed_logging=read_feed_logging(family),
         )
 
     def _family(self, family_id: int) -> Family:

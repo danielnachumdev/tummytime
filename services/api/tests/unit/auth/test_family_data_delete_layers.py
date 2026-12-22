@@ -16,6 +16,7 @@ from tummytime.db.models import (
     Family,
     FamilyInvite,
     FamilyMembership,
+    FeedTimer,
     LupaOAuthConnection,
     Measurement,
     Milestone,
@@ -231,6 +232,7 @@ class TestFamilyDataDeleteApi(FamilyDeleteCase):
                 Milestone,
                 TummytimeTimer,
                 SleepTimer,
+                FeedTimer,
                 RoutineDayCheck,
             ):
                 assert (

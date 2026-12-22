@@ -72,6 +72,10 @@ export function careKindNeedsDetails(kind: CareKind): boolean {
   return DETAIL_FIRST_KINDS.has(kind)
 }
 
+export function isFeedKind(kind: CareKind): kind is 'feed_left' | 'feed_right' | 'feed_bottle' {
+  return kind === 'feed_left' || kind === 'feed_right' || kind === 'feed_bottle'
+}
+
 export function enabledQuickKinds(enabled: readonly string[]): CareKindMeta[] {
   const wanted = new Set(enabled)
   return CARE_KINDS.filter((row) => wanted.has(row.kind))
