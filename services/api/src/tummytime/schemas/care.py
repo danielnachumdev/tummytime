@@ -79,6 +79,26 @@ class TummytimeTimerStatusOut(BaseModel):
     timer: TummytimeTimerOut | None
 
 
+class SleepTimerOut(BaseModel):
+    baby_id: int
+    started_at: datetime
+    started_by_user_id: int
+    started_by_display_name: str
+    sleep_event_id: int | None = None
+
+
+class SleepTimerStart(BaseModel):
+    started_at: datetime | None = None
+
+
+class SleepTimerStop(BaseModel):
+    ended_at: datetime | None = None
+
+
+class SleepTimerStatusOut(BaseModel):
+    timer: SleepTimerOut | None
+
+
 class CareEventOut(BaseModel):
     id: int
     baby_id: int
@@ -96,6 +116,11 @@ class CareEventOut(BaseModel):
     reporter_display_name: str
 
 
+class SleepTimerStopOut(BaseModel):
+    sleep: CareEventOut
+    wakeup: CareEventOut
+
+
 class CareEventImportResult(BaseModel):
     created: int
     skipped: int
@@ -107,6 +132,8 @@ class CareStatsOut(BaseModel):
     counts: dict[str, int]
     last_by_kind: dict[str, datetime | None]
     hours_since: dict[str, float | None]
+    sleep_duration_seconds: int = 0
+    awake_seconds: int = 0
 
 
 class BabyBriefReminderOut(BaseModel):

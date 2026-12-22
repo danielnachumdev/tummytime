@@ -107,7 +107,9 @@ ROUTE_MATRIX: tuple[RouteSpec, ...] = (
     RouteSpec("GET", "/api/v1/family/archive/export", "required", "authenticated", False, False),
     RouteSpec("POST", "/api/v1/family/archive/import", "required", "authenticated", True, False),
     RouteSpec("POST", "/api/v1/family/delete-code", "required", "authenticated", True, False),
-    RouteSpec("GET", "/api/v1/family/migration/template", "required", "authenticated", False, False),
+    RouteSpec(
+        "GET", "/api/v1/family/migration/template", "required", "authenticated", False, False
+    ),
     RouteSpec("POST", "/api/v1/family/migration/import", "required", "authenticated", True, False),
     RouteSpec("GET", "/api/v1/family/invites", "required", "family:invite", False, False),
     RouteSpec("POST", "/api/v1/family/invites", "required", "family:invite", True, False),
@@ -294,6 +296,31 @@ ROUTE_MATRIX: tuple[RouteSpec, ...] = (
         True,
         True,
     ),
+    RouteSpec("GET", "/api/v1/babies/{baby_id}/sleep-timer", "required", "care:read", False, True),
+    RouteSpec(
+        "POST",
+        "/api/v1/babies/{baby_id}/sleep-timer/start",
+        "required",
+        "care:write",
+        True,
+        True,
+    ),
+    RouteSpec(
+        "POST",
+        "/api/v1/babies/{baby_id}/sleep-timer/stop",
+        "required",
+        "care:write",
+        True,
+        True,
+    ),
+    RouteSpec(
+        "POST",
+        "/api/v1/babies/{baby_id}/sleep-timer/cancel",
+        "required",
+        "care:write",
+        True,
+        True,
+    ),
     RouteSpec("GET", "/api/v1/babies/{baby_id}/celebrations", "required", "care:read", True, True),
     RouteSpec(
         "GET",
@@ -403,9 +430,7 @@ ROUTE_MATRIX: tuple[RouteSpec, ...] = (
     ),
     RouteSpec("GET", "/api/v1/pump-sessions", "required", "care:read", False, False),
     RouteSpec("POST", "/api/v1/pump-sessions", "required", "care:write", True, False),
-    RouteSpec(
-        "PATCH", "/api/v1/pump-sessions/{session_id}", "required", "care:write", True, False
-    ),
+    RouteSpec("PATCH", "/api/v1/pump-sessions/{session_id}", "required", "care:write", True, False),
     RouteSpec(
         "DELETE", "/api/v1/pump-sessions/{session_id}", "required", "care:write", True, False
     ),

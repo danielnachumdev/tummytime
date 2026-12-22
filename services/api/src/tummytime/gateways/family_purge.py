@@ -16,6 +16,7 @@ from ..db.models import (
     ReminderRule,
     RoutineDayCheck,
     ShareLink,
+    SleepTimer,
     Track,
     TummytimeTimer,
     User,
@@ -115,6 +116,7 @@ class FamilyPurgeGateway(BaseGateway[Family]):
     def _delete_rows_for_babies(self, baby_ids: list[int]) -> None:
         self._db.execute(delete(Milestone).where(Milestone.baby_id.in_(baby_ids)))
         self._db.execute(delete(Measurement).where(Measurement.baby_id.in_(baby_ids)))
+        self._db.execute(delete(SleepTimer).where(SleepTimer.baby_id.in_(baby_ids)))
         self._db.execute(delete(CareEvent).where(CareEvent.baby_id.in_(baby_ids)))
         self._db.execute(delete(TummytimeTimer).where(TummytimeTimer.baby_id.in_(baby_ids)))
         self._db.execute(delete(RoutineDayCheck).where(RoutineDayCheck.baby_id.in_(baby_ids)))

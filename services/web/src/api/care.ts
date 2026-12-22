@@ -40,6 +40,8 @@ export type CareStats = {
   counts: Record<string, number>
   last_by_kind: Record<string, string | null>
   hours_since: Record<string, number | null>
+  sleep_duration_seconds?: number
+  awake_seconds?: number
 }
 
 export type TummytimeTimer = {
@@ -52,6 +54,23 @@ export type TummytimeTimer = {
 
 export type TummytimeTimerStatus = {
   timer: TummytimeTimer | null
+}
+
+export type SleepTimer = {
+  baby_id: number
+  started_at: string
+  started_by_user_id: number
+  started_by_display_name: string
+  sleep_event_id: number | null
+}
+
+export type SleepTimerStatus = {
+  timer: SleepTimer | null
+}
+
+export type SleepTimerStopResult = {
+  sleep: CareEvent
+  wakeup: CareEvent
 }
 
 export type BabyBriefReminder = {
@@ -198,6 +217,19 @@ export const careApi = {
     ),
   stopTummytimeTimer: (babyId: number) =>
     api.post<CareEvent>(`/babies/${babyId}/tummytime-timer/stop`),
+  getSleepTimer: (babyId: number) => api.get<SleepTimerStatus>(`/babies/${babyId}/sleep-timer`),
+  startSleepTimer: (babyId: number, startedAt?: string) =>
+    api.post<SleepTimer>(
+      `/babies/${babyId}/sleep-timer/start`,
+      startedAt ? { started_at: startedAt } : {},
+    ),
+  stopSleepTimer: (babyId: number, endedAt?: string) =>
+    api.post<SleepTimerStopResult>(
+      `/babies/${babyId}/sleep-timer/stop`,
+      endedAt ? { ended_at: endedAt } : {},
+    ),
+  cancelSleepTimer: (babyId: number) =>
+    api.post<{ status: string }>(`/babies/${babyId}/sleep-timer/cancel`),
   stats: (babyId: number, window = 'today') =>
     api.get<CareStats>(`/babies/${babyId}/stats?window=${window}`),
   brief: (babyId: number, recentLimit = 10) =>

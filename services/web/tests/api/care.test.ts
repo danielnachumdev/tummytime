@@ -47,6 +47,14 @@ describe('careApi', () => {
     expect(lastCall(fetchMock).url).toContain('tz_offset_minutes=-120')
     await api.getTummytimeTimer(7)
     expect(lastCall(fetchMock).url).toBe('/api/v1/babies/7/tummytime-timer')
+    await api.getSleepTimer(7)
+    expect(lastCall(fetchMock).url).toBe('/api/v1/babies/7/sleep-timer')
+    await api.startSleepTimer(7, '2026-03-15T10:00:00Z')
+    expect(JSON.parse(String(lastCall(fetchMock).init?.body))).toEqual({
+      started_at: '2026-03-15T10:00:00Z',
+    })
+    await api.stopSleepTimer(7)
+    await api.cancelSleepTimer(7)
     await api.startTummytimeTimer(7)
     expect(JSON.parse(String(lastCall(fetchMock).init?.body))).toEqual({})
     await api.startTummytimeTimer(7, 'demo')

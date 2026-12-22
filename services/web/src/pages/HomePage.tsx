@@ -12,8 +12,11 @@ import { Disclosure } from '../components/Disclosure'
 import { EmptyState, LoadingState, Notice } from '../components/Feedback'
 import { List, ListRow } from '../components/List'
 import { PageHeader } from '../components/PageHeader'
+import { LogWhenChips } from '../components/LogWhenChips'
 import { QuickLogButtons } from '../components/QuickLogButtons'
 import { Section } from '../components/Section'
+import { SleepDayTotals } from '../components/SleepDayTotals'
+import { SleepTimerBanner } from '../components/SleepTimerBanner'
 import { TipCard } from '../components/TipCard'
 import { TummytimeTimerBanner } from '../components/TummytimeTimerBanner'
 import { BabyNameLabel } from '../components/BabyNameLabel'
@@ -24,7 +27,9 @@ import { formatAge } from '../lib/format'
 import { useFamilyQuickActions } from '../hooks/useFamilyQuickActions'
 import { useQuickLog } from '../hooks/useQuickLog'
 import { useQuickLogShortcut } from '../hooks/useQuickLogShortcut'
+import { useSleepTimer } from '../hooks/useSleepTimer'
 import { useTummytimeTimer } from '../hooks/useTummytimeTimer'
+import { LOG_WHEN_NOW, logWhenToIso, type LogWhen } from '../lib/logWhen'
 import './HomePage.css'
 
 const NUDGE_DISMISS_KEY = 'tummytime.nudgeDismiss'
@@ -43,6 +48,7 @@ export function HomePage() {
   const { user } = useAuth()
   const { babies, loading, selected, select, refresh } = useBabies()
   const [stats, setStats] = useState<CareStats | null>(null)
+  const [statsLoadedAt, setStatsLoadedAt] = useState(0)
   const [tip, setTip] = useState<Tip | null>(null)
   const [nudges, setNudges] = useState<CareNudge[]>([])
   const [celebrations, setCelebrations] = useState<Celebration[]>([])
@@ -55,6 +61,7 @@ export function HomePage() {
   const loadStats = useCallback(async () => {
     if (!babyId) return
     setStats(await api.stats(babyId, 'today'))
+    setStatsLoadedAt(Date.now())
   }, [babyId])
 
   useEffect(() => {
@@ -122,8 +129,17 @@ export function HomePage() {
   const navigate = useNavigate()
   const quickKinds = useFamilyQuickActions()
   const tummyTimer = useTummytimeTimer(babyId, loadStats)
-  const { busyKind, log } = useQuickLog(babyId, loadStats, tummyTimer.start)
-  useQuickLogShortcut(babyId, !loading, log)
+  const sleepTimer = useSleepTimer(babyId, loadStats)
+  const [logWhen, setLogWhen] = useState<LogWhen>(LOG_WHEN_NOW)
+  const { busyKind, log } = useQuickLog(babyId, loadStats, {
+    onStartTummytimeTimer: tummyTimer.start,
+    onStartSleepTimer: sleepTimer.start,
+    onStopSleepTimer: sleepTimer.stop,
+    sleepRunning: sleepTimer.timer != null,
+  })
+  useQuickLogShortcut(babyId, !loading, (kind) => {
+    void log(kind)
+  })
 
   const greeting = t(greetingKey(), { name: user?.display_name ?? '' })
 
@@ -169,6 +185,24 @@ export function HomePage() {
       />
 
       <Section title={t('quickLog')} description={t('quickLogHint')}>
+        <SleepDayTotals
+          stats={stats}
+          sleeping={sleepTimer.timer != null}
+          statsLoadedAt={statsLoadedAt}
+        />
+        {sleepTimer.timer && (
+          <SleepTimerBanner
+            timer={sleepTimer.timer}
+            elapsedSeconds={sleepTimer.elapsedSeconds}
+            busy={sleepTimer.busy}
+            onWake={() =>
+              void sleepTimer.stop(logWhenToIso(logWhen)).then((ok) => {
+                if (ok) setLogWhen(LOG_WHEN_NOW)
+              })
+            }
+            onCancel={() => void sleepTimer.cancel()}
+          />
+        )}
         {tummyTimer.timer && (
           <TummytimeTimerBanner
             timer={tummyTimer.timer}
@@ -188,15 +222,19 @@ export function HomePage() {
             busyKind={busyKind}
             kinds={quickKinds}
             tummytimeElapsedSeconds={tummyTimer.timer ? tummyTimer.elapsedSeconds : null}
+            sleepElapsedSeconds={sleepTimer.timer ? sleepTimer.elapsedSeconds : null}
             onLog={(kind) => {
               if (careKindNeedsDetails(kind) && babyId) {
                 navigate(`/babies/${babyId}/log?detail=${kind}`)
                 return
               }
-              void log(kind)
+              void log(kind, logWhenToIso(logWhen)).then((ok) => {
+                if (ok) setLogWhen(LOG_WHEN_NOW)
+              })
             }}
           />
         )}
+        <LogWhenChips value={logWhen} onChange={setLogWhen} />
         <div className="home-pump">
           <List>
             <ListRow title={t('pumpTitle')} meta={t('pumpHint')} icon="drop" to="/pump" />

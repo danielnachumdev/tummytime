@@ -3,6 +3,10 @@
   color: var(--muted);
 }
 
+.sleep-day-totals {
+  margin-block-end: 0.85rem;
+}
+
 /* ---------- Custom quick-log time ---------- */
 
 .custom-time-banner {

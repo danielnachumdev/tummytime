@@ -1,8 +1,8 @@
 from datetime import UTC, datetime
 
-from ...db.models import CareEvent, TummytimeTimer
+from ...db.models import CareEvent, SleepTimer, TummytimeTimer
 from ...gateways.care import CareGateway
-from ...schemas import CareEventOut, TummytimeTimerOut
+from ...schemas import CareEventOut, SleepTimerOut, TummytimeTimerOut
 
 
 class CarePresenter:
@@ -36,6 +36,15 @@ class CarePresenter:
             started_by_user_id=timer.started_by_user_id,
             started_by_display_name=self.reporter_display_name(timer.started_by_user_id),
             notes=timer.notes,
+        )
+
+    def sleep_timer_out(self, timer: SleepTimer) -> SleepTimerOut:
+        return SleepTimerOut(
+            baby_id=timer.baby_id,
+            started_at=timer.started_at,
+            started_by_user_id=timer.started_by_user_id,
+            started_by_display_name=self.reporter_display_name(timer.started_by_user_id),
+            sleep_event_id=timer.sleep_event_id,
         )
 
     def reporter_display_name(self, user_id: int) -> str:

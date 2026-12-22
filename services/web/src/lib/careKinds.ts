@@ -39,7 +39,7 @@ export const CARE_KINDS: CareKindMeta[] = [
   { kind: 'poop', labelKey: 'poop', icon: 'poop', tone: 'poop', quick: true },
   { kind: 'diaper_dry', labelKey: 'diaperDry', icon: 'diaper', tone: 'diaper-dry' },
   { kind: 'solids', labelKey: 'solids', icon: 'sprout', tone: 'solids' },
-  { kind: 'sleep', labelKey: 'sleep', icon: 'moon', tone: 'sleep', quick: true },
+  { kind: 'sleep', labelKey: 'sleep', icon: 'moon', tone: 'sleep', startsTimer: true, quick: true },
   { kind: 'wakeup', labelKey: 'wakeup', icon: 'sun', tone: 'wakeup', quick: true },
   { kind: 'tummytime', labelKey: 'tummytime', icon: 'baby', tone: 'tummytime', startsTimer: true, quick: true },
   { kind: 'bath', labelKey: 'bath', icon: 'drop', tone: 'bath' },

@@ -26,6 +26,7 @@ describe('care kinds', () => {
       'vaccine',
     ])
     expect(careKindMeta('tummytime')?.startsTimer).toBe(true)
+    expect(careKindMeta('sleep')?.startsTimer).toBe(true)
     expect(careKindMeta('feed_left')?.side).toBe('left')
     expect(careKindMeta('unknown')).toBeUndefined()
   })

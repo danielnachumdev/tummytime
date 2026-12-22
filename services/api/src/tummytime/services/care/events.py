@@ -66,6 +66,10 @@ class CareEventService:
 
     def delete_event(self, *, baby_id: int, event_id: int) -> None:
         event = self._require_event(baby_id, event_id)
+        timer = self._gateway.active_sleep_timer(baby_id)
+        if timer is not None and timer.sleep_event_id == event.id:
+            self._gateway.delete(timer)
+            self._gateway.flush()
         self._gateway.delete(event)
         self._gateway.commit()
 

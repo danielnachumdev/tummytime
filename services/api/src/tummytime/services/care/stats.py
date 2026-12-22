@@ -7,6 +7,7 @@ from ...gateways.care import CareGateway
 from ...schemas import CareStatsOut
 from .kinds import CareEventKinds
 from .presenter import CarePresenter
+from .sleep_totals import sleep_and_awake_seconds, window_start_at
 
 
 class CareStatsService:
@@ -15,14 +16,23 @@ class CareStatsService:
 
     def stats(self, baby_id: int, window: str) -> CareStatsOut:
         now = datetime.now(UTC)
-        window, since = self._window_start(window, now)
+        window, window_start = window_start_at(window, now)
         events = self._gateway.list_events(baby_id)
-        counts, last_by_kind = self._count(events, since)
+        counts, last_by_kind = self._count(events, window_start.timestamp())
+        timer = self._gateway.active_sleep_timer(baby_id)
+        sleep_seconds, awake_seconds = sleep_and_awake_seconds(
+            events,
+            window_start=window_start,
+            now=now,
+            active_started_at=timer.started_at if timer else None,
+        )
         return CareStatsOut(
             window=window,
             counts=counts,
             last_by_kind=last_by_kind,
             hours_since=self._hours_since(last_by_kind, now),
+            sleep_duration_seconds=sleep_seconds,
+            awake_seconds=awake_seconds,
         )
 
     @staticmethod
@@ -42,12 +52,8 @@ class CareStatsService:
 
     @staticmethod
     def _window_start(window: str, now: datetime) -> tuple[str, float]:
-        if window == "7d":
-            return window, now.timestamp() - 7 * 86400
-        if window == "30d":
-            return window, now.timestamp() - 30 * 86400
-        start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-        return "today", start.timestamp()
+        name, start = window_start_at(window, now)
+        return name, start.timestamp()
 
     @staticmethod
     def _count(
