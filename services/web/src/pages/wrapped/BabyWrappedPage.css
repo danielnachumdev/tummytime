@@ -289,7 +289,8 @@ html[dir='rtl'] .wrapped-slide.is-exit-back {
 
   .wrapped-photo {
     max-width: none;
-    max-height: min(52svh, 26rem);
+    /* Leave room for the caption above the mobile tab bar. */
+    max-height: min(36svh, 18.5rem);
   }
 }
 
