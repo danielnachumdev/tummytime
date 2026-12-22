@@ -15,7 +15,14 @@ import {
   roleDescription,
   roleLabel,
 } from '../../src/pages/admin/adminLabels'
-import { openExternal, sourceLabel, trackEmbed } from '../../src/pages/music/musicTrack'
+import {
+  openExternal,
+  sourceIcon,
+  sourceIconLabel,
+  sourceLabel,
+  trackEmbed,
+  trackSourceKind,
+} from '../../src/pages/music/musicTrack'
 import { tStub } from '../helpers/tFunction'
 import type { i18n as I18n } from 'i18next'
 
@@ -132,6 +139,27 @@ describe('music track helpers', () => {
       sourceLabel({ ...youtube, external_url: 'https://open.spotify.com/track/abc' }, tStub),
     ).toBe('Spotify')
     expect(sourceLabel({ ...youtube, external_url: 'https://example.com/x' }, tStub)).toBe(
+      'sourceLink',
+    )
+    expect(trackSourceKind(uploaded)).toBe('upload')
+    expect(trackSourceKind(youtube)).toBe('youtube')
+    expect(trackSourceKind({ ...youtube, external_url: 'https://open.spotify.com/track/abc' })).toBe(
+      'spotify',
+    )
+    expect(trackSourceKind({ ...youtube, external_url: 'spotify:track:abc' })).toBe('spotify')
+    expect(trackSourceKind({ ...youtube, external_url: 'https://example.com/x' })).toBe('link')
+    expect(sourceIcon(uploaded)).toBe('mp3')
+    expect(sourceIcon(youtube)).toBe('youtube')
+    expect(sourceIcon({ ...youtube, external_url: 'https://open.spotify.com/track/abc' })).toBe(
+      'spotify',
+    )
+    expect(sourceIcon({ ...youtube, external_url: 'https://example.com/x' })).toBe('link')
+    expect(sourceIconLabel(uploaded, tStub)).toBe('sourceLocalFile')
+    expect(sourceIconLabel(youtube, tStub)).toBe('sourceYouTube')
+    expect(
+      sourceIconLabel({ ...youtube, external_url: 'https://open.spotify.com/track/abc' }, tStub),
+    ).toBe('sourceSpotify')
+    expect(sourceIconLabel({ ...youtube, external_url: 'https://example.com/x' }, tStub)).toBe(
       'sourceLink',
     )
     expect(trackEmbed(uploaded)).toBeNull()

@@ -18,7 +18,7 @@ import {
 } from '../../lib/musicEmbed'
 import { AddTrackForms, type AddMode } from './AddTrackForms'
 import { NowPlaying } from './NowPlaying'
-import { openExternal, sourceLabel, trackEmbed } from './musicTrack'
+import { openExternal, sourceIcon, sourceIconLabel, sourceLabel, trackEmbed } from './musicTrack'
 import './MusicPage.css'
 
 type PlayMode = 'upload' | 'embed' | null
@@ -220,7 +220,8 @@ export function MusicPage() {
               return (
                 <ListRow
                   key={track.id}
-                  icon={external ? 'link' : 'music'}
+                  icon={sourceIcon(track)}
+                  iconLabel={sourceIconLabel(track, t)}
                   tone={isCurrent ? 'brand' : undefined}
                   title={track.title}
                   meta={sourceLabel(track, t)}

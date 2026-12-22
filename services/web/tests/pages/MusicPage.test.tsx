@@ -38,6 +38,52 @@ describe('MusicPage', () => {
     await waitFor(() => expect(screen.queryByText('Demo lullaby')).toBeTruthy())
   })
 
+  it('shows YouTube, Spotify, and local-file icons for track sources', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/tracks') {
+          return jsonResponse([
+            demoTrack,
+            {
+              ...demoTrack,
+              id: 6,
+              title: 'Demo Spotify mix',
+              external_url: 'https://open.spotify.com/track/demo',
+            },
+            {
+              ...demoTrack,
+              id: 7,
+              title: 'Demo local file',
+              source: 'upload',
+              external_url: null,
+              play_url: '/tracks/7.mp3',
+            },
+            {
+              ...demoTrack,
+              id: 8,
+              title: 'Demo other link',
+              external_url: 'https://example.com/demo-track',
+            },
+          ])
+        }
+        return undefined
+      },
+    })
+    renderPage('/music', '/music', <MusicPage />)
+    const youtubeRow = (await screen.findByText('Demo lullaby')).closest('li') as HTMLElement
+    const spotifyRow = screen.getByText('Demo Spotify mix').closest('li') as HTMLElement
+    const uploadRow = screen.getByText('Demo local file').closest('li') as HTMLElement
+    const linkRow = screen.getByText('Demo other link').closest('li') as HTMLElement
+    expect(within(youtubeRow).getByRole('img', { name: 'YouTube' })).toBeTruthy()
+    expect(within(spotifyRow).getByRole('img', { name: 'Spotify' })).toBeTruthy()
+    expect(within(uploadRow).getByRole('img', { name: 'Local file' })).toBeTruthy()
+    expect(within(linkRow).getByRole('img', { name: 'Link' })).toBeTruthy()
+    expect(youtubeRow.querySelector('.list-icon svg path')?.getAttribute('d')).toContain('23.498')
+    expect(spotifyRow.querySelector('.list-icon svg path')?.getAttribute('d')).toContain('12 0C5.4')
+    expect(uploadRow.querySelector('.list-icon svg path')?.getAttribute('d')).toContain('M14 3H7')
+    expect(linkRow.querySelector('.list-icon svg path')?.getAttribute('d')).toContain('M10 14a4')
+  })
+
   it('shows empty and error library states', async () => {
     stubFamilyApi({
       override: (url) => {
