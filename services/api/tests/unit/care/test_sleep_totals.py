@@ -1,0 +1,61 @@
+from datetime import UTC, datetime
+
+from tummytime.db.models import CareEvent
+from tummytime.services.care.sleep_totals import sleep_and_awake_seconds, window_start_at
+
+
+def _event(
+    kind: str, recorded_at: datetime, duration: int | None = None, ident: int = 1
+) -> CareEvent:
+    return CareEvent(
+        id=ident,
+        baby_id=1,
+        kind=kind,
+        recorded_at=recorded_at,
+        duration_seconds=duration,
+        reporter_user_id=1,
+    )
+
+
+def test_pairs_sleep_and_wakeup_and_clips_to_window() -> None:
+    now = datetime(2026, 3, 15, 10, 0, tzinfo=UTC)
+    start = datetime(2026, 3, 15, 0, 0, tzinfo=UTC)
+    events = [
+        _event("sleep", datetime(2026, 3, 14, 22, 0, tzinfo=UTC), ident=1),
+        _event("wakeup", datetime(2026, 3, 15, 6, 0, tzinfo=UTC), ident=2),
+        _event("sleep", datetime(2026, 3, 15, 8, 0, tzinfo=UTC), duration=3600, ident=3),
+    ]
+    sleep, awake = sleep_and_awake_seconds(events, window_start=start, now=now)
+    assert sleep == 7 * 3600
+    assert awake == 3 * 3600
+
+
+def test_active_timer_counts_without_double_counting_open_sleep() -> None:
+    now = datetime(2026, 3, 15, 10, 0, tzinfo=UTC)
+    start = datetime(2026, 3, 15, 8, 0, tzinfo=UTC)
+    started = datetime(2026, 3, 15, 9, 0, tzinfo=UTC)
+    events = [_event("sleep", started, ident=1)]
+    sleep, awake = sleep_and_awake_seconds(
+        events, window_start=start, now=now, active_started_at=started
+    )
+    assert sleep == 3600
+    assert awake == 3600
+
+
+def test_open_sleep_without_timer_counts_until_now() -> None:
+    now = datetime(2026, 3, 15, 10, 0, tzinfo=UTC)
+    start = datetime(2026, 3, 15, 8, 0, tzinfo=UTC)
+    events = [_event("sleep", datetime(2026, 3, 15, 9, 0, tzinfo=UTC), ident=1)]
+    sleep, awake = sleep_and_awake_seconds(events, window_start=start, now=now)
+    assert sleep == 3600
+    assert awake == 3600
+
+
+def test_window_start_today_and_ranges() -> None:
+    now = datetime(2026, 3, 15, 10, 30, tzinfo=UTC)
+    name, start = window_start_at("today", now)
+    assert name == "today"
+    assert start.hour == 0
+    assert window_start_at("7d", now)[0] == "7d"
+    assert window_start_at("30d", now)[0] == "30d"
+    assert window_start_at("nope", now)[0] == "today"

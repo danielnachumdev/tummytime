@@ -19,6 +19,11 @@ from ...schemas import (
     CareEventUpdate,
     CareStatsOut,
     CelebrationOut,
+    SleepTimerOut,
+    SleepTimerStart,
+    SleepTimerStatusOut,
+    SleepTimerStop,
+    SleepTimerStopOut,
     TummytimeTimerOut,
     TummytimeTimerStart,
     TummytimeTimerStatusOut,
@@ -29,6 +34,7 @@ from ...services.care import (
     CareBriefService,
     CareCsvService,
     CareEventService,
+    CareSleepTimerService,
     CareStatsService,
     CareTimerService,
     CareWrappedService,
@@ -210,6 +216,49 @@ def stop_tummytime_timer(
     db: Session = Depends(get_db),
 ) -> CareEventOut:
     return CareTimerService(db).stop_timer(baby=baby, reporter=ctx.user)
+
+
+@router.get("/babies/{baby_id}/sleep-timer", response_model=SleepTimerStatusOut)
+def get_sleep_timer(
+    baby_id: int,
+    _baby: Baby = Depends(AuthDeps.family_baby),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.CARE_READ)),
+    db: Session = Depends(get_db),
+) -> SleepTimerStatusOut:
+    return CareSleepTimerService(db).timer_status(baby_id)
+
+
+@router.post("/babies/{baby_id}/sleep-timer/start", response_model=SleepTimerOut)
+def start_sleep_timer(
+    baby_id: int,
+    baby: Baby = Depends(AuthDeps.family_baby),
+    body: SleepTimerStart = Body(default_factory=SleepTimerStart),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.CARE_WRITE)),
+    db: Session = Depends(get_db),
+) -> SleepTimerOut:
+    return CareSleepTimerService(db).start_timer(baby=baby, user=ctx.user, body=body)
+
+
+@router.post("/babies/{baby_id}/sleep-timer/stop", response_model=SleepTimerStopOut)
+def stop_sleep_timer(
+    baby_id: int,
+    baby: Baby = Depends(AuthDeps.family_baby),
+    body: SleepTimerStop = Body(default_factory=SleepTimerStop),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.CARE_WRITE)),
+    db: Session = Depends(get_db),
+) -> SleepTimerStopOut:
+    return CareSleepTimerService(db).stop_timer(baby=baby, reporter=ctx.user, body=body)
+
+
+@router.post("/babies/{baby_id}/sleep-timer/cancel")
+def cancel_sleep_timer(
+    baby_id: int,
+    _baby: Baby = Depends(AuthDeps.family_baby),
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.CARE_WRITE)),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    CareSleepTimerService(db).cancel_timer(baby_id=baby_id)
+    return {"status": "ok"}
 
 
 @router.get("/babies/{baby_id}/stats", response_model=CareStatsOut)

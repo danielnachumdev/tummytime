@@ -70,6 +70,8 @@ export const emptyStats: CareStats = {
   counts: {},
   last_by_kind: {},
   hours_since: {},
+  sleep_duration_seconds: 0,
+  awake_seconds: 0,
 }
 
 export const demoEvent: CareEvent = {

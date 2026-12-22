@@ -189,6 +189,14 @@ export function stubFamilyApi(
     if (url.includes('/tummytime-timer') && !url.endsWith('/start') && !url.endsWith('/stop')) {
       return jsonResponse({ timer: null })
     }
+    if (
+      url.includes('/sleep-timer') &&
+      !url.endsWith('/start') &&
+      !url.endsWith('/stop') &&
+      !url.endsWith('/cancel')
+    ) {
+      return jsonResponse({ timer: null })
+    }
     if (url.includes('/events/export.csv')) {
       return new Response('id,kind\n11,pee\n', {
         status: 200,

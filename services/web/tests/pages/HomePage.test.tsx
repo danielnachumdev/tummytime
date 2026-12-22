@@ -4,6 +4,7 @@ import { HomePage } from '../../src/pages/HomePage'
 import { renderPage } from '../helpers/render'
 import { jsonResponse } from '../helpers/fetchMock'
 import { stubFamilyApi } from '../helpers/apiRouter'
+import { emptyStats } from '../helpers/fixtures'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -93,6 +94,27 @@ describe('HomePage', () => {
     await screen.findByRole('heading', { name: 'Demo Baby' })
     fireEvent.click(screen.getByRole('button', { name: /Pee/ }))
     expect(await screen.findByText('Logged: Pee')).toBeTruthy()
+  })
+
+  it('shows today sleep totals and backfill chips', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url.includes('/stats')) {
+          return jsonResponse({
+            ...emptyStats,
+            sleep_duration_seconds: 5400,
+            awake_seconds: 1800,
+          })
+        }
+        return undefined
+      },
+    })
+    renderPage('/', '/', <HomePage />)
+    expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
+    expect(await screen.findByText('1h 30m')).toBeTruthy()
+    expect(screen.getByText('30m')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '10 min ago' }))
+    expect(screen.getByText('Next taps will log at 10 min ago.')).toBeTruthy()
   })
 
   it('adds another baby from the dashboard form', async () => {

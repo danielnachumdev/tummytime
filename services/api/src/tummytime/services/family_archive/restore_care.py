@@ -5,6 +5,7 @@ from ...db.models import (
     CareEvent,
     Measurement,
     RoutineDayCheck,
+    SleepTimer,
     TummytimeTimer,
 )
 from .archive_codec import ArchiveCodec
@@ -28,6 +29,8 @@ class FamilyArchiveCareRestore:
             self._db.add(self._measurement(row, ids, users))
         for row in payload.rows("tummytime_timers"):
             self._db.add(self._timer(row, ids, users))
+        for row in payload.optional_rows("sleep_timers"):
+            self._db.add(self._sleep_timer(row, ids, users))
         for row in payload.rows("routine_day_checks"):
             self._db.add(self._routine_check(row, ids))
         for row in payload.rows("baby_celebrations"):
@@ -77,6 +80,22 @@ class FamilyArchiveCareRestore:
             started_at=ArchiveCodec.load_dt(row.get("started_at"), field="started_at"),
             started_by_user_id=users.resolve(starter),
             notes=ArchiveCodec.load_optional_str(row.get("notes"), field="tummytime_timers.notes"),
+        )
+
+    def _sleep_timer(self, row: dict, ids: ArchiveIdMap, users: ArchiveUserRemap) -> SleepTimer:
+        archive_id = ArchiveCodec.load_int(row.get("id"), field="sleep_timers.id")
+        starter = ArchiveCodec.load_int(row.get("started_by_user_id"), field="started_by_user_id")
+        sleep_event_id = ArchiveCodec.load_optional_int(
+            row.get("sleep_event_id"), field="sleep_timers.sleep_event_id"
+        )
+        return SleepTimer(
+            id=ids.assign("sleep_timers", SleepTimer, archive_id),
+            baby_id=self._baby_id(row, ids),
+            started_at=ArchiveCodec.load_dt(row.get("started_at"), field="started_at"),
+            started_by_user_id=users.resolve(starter),
+            sleep_event_id=(
+                ids.lookup("care_events", sleep_event_id) if sleep_event_id is not None else None
+            ),
         )
 
     def _routine_check(self, row: dict, ids: ArchiveIdMap) -> RoutineDayCheck:

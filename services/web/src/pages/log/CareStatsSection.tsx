@@ -6,6 +6,7 @@ import { SegmentedControl } from '../../components/SegmentedControl'
 import { StatGrid, StatTile } from '../../components/StatTile'
 import type { StatsWindow } from '../../lib/careActivitySeries'
 import { CARE_KINDS } from '../../lib/careKinds'
+import { formatDuration } from '../../lib/weekSheet'
 
 type Props = {
   stats: CareStats | null
@@ -38,7 +39,21 @@ export function CareStatsSection({ stats, events, statsWindow, onWindow }: Props
       <StatGrid>
         <StatTile label={t('feeds')} value={feeds} icon="breastLeft" tone="feed-left" emphasis />
         <StatTile label={t('diapers')} value={diapers} icon="poop" tone="poop" emphasis />
-        <StatTile label={t('sleeps')} value={sleeps} icon="moon" tone="sleep" emphasis />
+        <StatTile
+          label={t('sleeps')}
+          value={formatDuration(stats?.sleep_duration_seconds ?? 0) ?? sleeps}
+          meta={t('sleepCountMeta', { count: sleeps })}
+          icon="moon"
+          tone="sleep"
+          emphasis
+        />
+        <StatTile
+          label={t('awake')}
+          value={formatDuration(stats?.awake_seconds ?? 0) ?? t('durationZero')}
+          icon="sun"
+          tone="wakeup"
+          emphasis
+        />
       </StatGrid>
       <StatGrid compact>
         {CARE_KINDS.map((k) => (

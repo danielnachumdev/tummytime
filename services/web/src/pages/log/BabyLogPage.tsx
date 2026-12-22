@@ -10,8 +10,11 @@ import { List, ListRow } from '../../components/List'
 import { TextField } from '../../components/Field'
 import { errorMessage, LoadingState, Notice } from '../../components/Feedback'
 import { PageHeader } from '../../components/PageHeader'
+import { LogWhenChips } from '../../components/LogWhenChips'
 import { QuickLogButtons } from '../../components/QuickLogButtons'
 import { Section } from '../../components/Section'
+import { SleepDayTotals } from '../../components/SleepDayTotals'
+import { SleepTimerBanner } from '../../components/SleepTimerBanner'
 import { useToast } from '../../components/Toast'
 import { TummytimeTimerBanner } from '../../components/TummytimeTimerBanner'
 import type { StatsWindow } from '../../lib/careActivitySeries'
@@ -30,7 +33,9 @@ import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 import { useTransferProgress } from '../../hooks/useTransferProgress'
 import { useFamilyQuickActions } from '../../hooks/useFamilyQuickActions'
 import { useQuickLog } from '../../hooks/useQuickLog'
+import { useSleepTimer } from '../../hooks/useSleepTimer'
 import { useTummytimeTimer } from '../../hooks/useTummytimeTimer'
+import { LOG_WHEN_NOW, logWhenToIso, type LogWhen } from '../../lib/logWhen'
 import { CareCsvSection } from './CareCsvSection'
 import { CareDetailLog } from './CareDetailLog'
 import { CareStatsSection } from './CareStatsSection'
@@ -46,6 +51,8 @@ export function BabyLogPage() {
   const [baby, setBaby] = useState<Baby | null>(null)
   const [events, setEvents] = useState<CareEvent[]>([])
   const [stats, setStats] = useState<CareStats | null>(null)
+  const [todayStats, setTodayStats] = useState<CareStats | null>(null)
+  const [todayStatsAt, setTodayStatsAt] = useState(0)
   const [statsWindow, setStatsWindow] = useState<StatsWindow>('today')
   const [error, setError] = useState('')
   const [csvBusy, setCsvBusy] = useState<'export' | 'import' | null>(null)
@@ -53,6 +60,7 @@ export function BabyLogPage() {
   const [importResult, setImportResult] = useState<CareEventImportResult | null>(null)
   const [customTime, setCustomTime] = useState('')
   const [useCustomTime, setUseCustomTime] = useState(false)
+  const [logWhen, setLogWhen] = useState<LogWhen>(LOG_WHEN_NOW)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedDetail = searchParams.get('detail')
@@ -62,14 +70,17 @@ export function BabyLogPage() {
 
   const load = useCallback(async () => {
     try {
-      const [b, e, s] = await Promise.all([
+      const [b, e, s, today] = await Promise.all([
         api.getBaby(id),
         api.listEvents(id),
         api.stats(id, statsWindow),
+        statsWindow === 'today' ? Promise.resolve(null) : api.stats(id, 'today'),
       ])
       setBaby(b)
       setEvents(e)
       setStats(s)
+      setTodayStats(today ?? s)
+      setTodayStatsAt(Date.now())
       setError('')
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
@@ -81,7 +92,13 @@ export function BabyLogPage() {
   }, [load])
 
   const tummyTimer = useTummytimeTimer(id, load)
-  const { busyKind, log } = useQuickLog(id, load, tummyTimer.start)
+  const sleepTimer = useSleepTimer(id, load)
+  const { busyKind, log } = useQuickLog(id, load, {
+    onStartTummytimeTimer: tummyTimer.start,
+    onStartSleepTimer: sleepTimer.start,
+    onStopSleepTimer: sleepTimer.stop,
+    sleepRunning: sleepTimer.timer != null,
+  })
 
   useEffect(() => {
     if (detailKind) setDetailsOpen(true)
@@ -105,6 +122,7 @@ export function BabyLogPage() {
     try {
       await api.deleteEvent(id, event.id)
       await load()
+      await sleepTimer.refresh()
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     }
@@ -191,7 +209,20 @@ export function BabyLogPage() {
   function resetCustomTime() {
     setCustomTime('')
     setUseCustomTime(false)
+    setLogWhen(LOG_WHEN_NOW)
   }
+
+  function applyLogWhen(next: LogWhen) {
+    setLogWhen(next)
+    if (next.kind === 'custom') return
+    setCustomTime('')
+    setUseCustomTime(false)
+  }
+
+  const recordedAtIso =
+    logWhen.kind === 'custom' && customTime
+      ? datetimeLocalToIso(customTime)
+      : logWhenToIso(logWhen)
 
   return (
     <>
@@ -204,6 +235,24 @@ export function BabyLogPage() {
       {error && <Notice tone="error">{error}</Notice>}
 
       <Section title={t('quickLog')} description={t('quickLogHint')}>
+        <SleepDayTotals
+          stats={todayStats}
+          sleeping={sleepTimer.timer != null}
+          statsLoadedAt={todayStatsAt}
+        />
+        {sleepTimer.timer && (
+          <SleepTimerBanner
+            timer={sleepTimer.timer}
+            elapsedSeconds={sleepTimer.elapsedSeconds}
+            busy={sleepTimer.busy}
+            onWake={() =>
+              void sleepTimer.stop(recordedAtIso).then((ok) => {
+                if (ok) resetCustomTime()
+              })
+            }
+            onCancel={() => void sleepTimer.cancel()}
+          />
+        )}
         {tummyTimer.timer && (
           <TummytimeTimerBanner
             timer={tummyTimer.timer}
@@ -237,17 +286,19 @@ export function BabyLogPage() {
             kinds={quickKinds}
             showCounts={statsWindow === 'today'}
             tummytimeElapsedSeconds={tummyTimer.timer ? tummyTimer.elapsedSeconds : null}
+            sleepElapsedSeconds={sleepTimer.timer ? sleepTimer.elapsedSeconds : null}
             onLog={(kind) => {
               if (careKindNeedsDetails(kind)) {
                 openDetail(kind)
                 return
               }
-              const recordedAt =
-                useCustomTime && customTime ? datetimeLocalToIso(customTime) : undefined
-              void log(kind, recordedAt)
+              void log(kind, recordedAtIso).then((ok) => {
+                if (ok) resetCustomTime()
+              })
             }}
           />
         )}
+        <LogWhenChips value={logWhen} onChange={applyLogWhen} />
         <Disclosure label={t('customTime')} icon="clock">
           <TextField
             label={t('recordedAt')}
@@ -256,10 +307,14 @@ export function BabyLogPage() {
             onFocus={() => {
               if (!customTime) setCustomTime(toDatetimeLocalValue())
               setUseCustomTime(true)
+              setLogWhen({ kind: 'custom', value: customTime || toDatetimeLocalValue() })
             }}
             onChange={(e) => {
               setCustomTime(e.target.value)
               setUseCustomTime(Boolean(e.target.value))
+              setLogWhen(
+                e.target.value ? { kind: 'custom', value: e.target.value } : LOG_WHEN_NOW,
+              )
             }}
             hint={t('customTimeHint')}
           />
@@ -272,7 +327,7 @@ export function BabyLogPage() {
         >
           <CareDetailLog
             babyId={id}
-            recordedAt={useCustomTime && customTime ? datetimeLocalToIso(customTime) : undefined}
+            recordedAt={recordedAtIso}
             initialKind={detailKind}
             onSaved={load}
           />

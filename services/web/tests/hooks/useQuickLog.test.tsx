@@ -56,4 +56,26 @@ describe('useQuickLog', () => {
     })
     expect(startTimer).toHaveBeenCalledTimes(1)
   })
+
+  it('starts and stops a sleep session from the sleep and wakeup tiles', async () => {
+    const startSleep = vi.fn(async () => {})
+    const stopSleep = vi.fn(async () => {})
+    const { result } = renderHook(
+      () =>
+        useQuickLog(7, vi.fn(), {
+          onStartSleepTimer: startSleep,
+          onStopSleepTimer: stopSleep,
+          sleepRunning: true,
+        }),
+      { wrapper: AppProviders },
+    )
+    await act(async () => {
+      await result.current.log('sleep', '2026-03-15T10:00:00.000Z')
+    })
+    expect(startSleep).toHaveBeenCalledWith('2026-03-15T10:00:00.000Z')
+    await act(async () => {
+      await result.current.log('wakeup')
+    })
+    expect(stopSleep).toHaveBeenCalled()
+  })
 })

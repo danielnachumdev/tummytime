@@ -1,0 +1,36 @@
+.sleep-timer-banner {
+  border-color: color-mix(in srgb, var(--tone-sleep) 45%, var(--line));
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in srgb, var(--tone-sleep) 18%, transparent),
+      transparent 55%
+    ),
+    var(--surface-solid);
+}
+
+.sleep-timer-banner .tummytime-timer-banner-icon {
+  background: color-mix(in srgb, var(--tone-sleep) 16%, transparent);
+  color: var(--tone-sleep);
+}
+
+.sleep-timer-banner .tummytime-timer-banner-elapsed {
+  color: var(--tone-sleep);
+}
+
+.sleep-timer-banner-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+@media (max-width: 420px) {
+  .sleep-timer-banner-actions {
+    width: 100%;
+  }
+
+  .sleep-timer-banner-actions .btn {
+    flex: 1;
+  }
+}

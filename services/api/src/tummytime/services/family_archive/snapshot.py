@@ -35,6 +35,7 @@ class FamilyArchiveSnapshot:
             "measurements": self._measurements(baby_ids),
             "pump_sessions": self._pump_sessions(family.id),
             "tummytime_timers": self._timers(baby_ids),
+            "sleep_timers": self._sleep_timers(baby_ids),
             "milestones": self._milestones(milestones),
             "milestone_media": self._milestone_media(media_rows, files),
             "routine_day_checks": self._routine_checks(baby_ids),
@@ -144,6 +145,19 @@ class FamilyArchiveSnapshot:
                 "created_at": ArchiveCodec.dump_dt(row.created_at),
             }
             for row in self._gateway.timers(baby_ids)
+        ]
+
+    def _sleep_timers(self, baby_ids: list[int]) -> list[dict]:
+        return [
+            {
+                "id": row.id,
+                "baby_id": row.baby_id,
+                "started_at": ArchiveCodec.dump_dt(row.started_at),
+                "started_by_user_id": row.started_by_user_id,
+                "sleep_event_id": row.sleep_event_id,
+                "created_at": ArchiveCodec.dump_dt(row.created_at),
+            }
+            for row in self._gateway.sleep_timers(baby_ids)
         ]
 
     def _milestones(self, milestones: list) -> list[dict]:

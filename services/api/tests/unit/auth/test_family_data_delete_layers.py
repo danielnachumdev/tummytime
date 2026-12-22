@@ -21,6 +21,7 @@ from tummytime.db.models import (
     Milestone,
     MilestoneMedia,
     RoutineDayCheck,
+    SleepTimer,
     Track,
     TummytimeTimer,
     User,
@@ -224,7 +225,14 @@ class TestFamilyDataDeleteApi(FamilyDeleteCase):
             assert db.get(User, user_id) is None
             assert db.scalar(select(User).where(User.email == "b@example.com")) is None
             assert db.scalar(select(User).where(User.email == "partner-b@example.com")) is None
-            for model in (CareEvent, Measurement, Milestone, TummytimeTimer, RoutineDayCheck):
+            for model in (
+                CareEvent,
+                Measurement,
+                Milestone,
+                TummytimeTimer,
+                SleepTimer,
+                RoutineDayCheck,
+            ):
                 assert (
                     db.scalar(
                         select(func.count()).select_from(model).where(model.baby_id == baby_id)

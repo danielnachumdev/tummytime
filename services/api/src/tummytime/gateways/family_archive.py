@@ -12,6 +12,7 @@ from ..db.models import (
     PumpSession,
     ReminderRule,
     RoutineDayCheck,
+    SleepTimer,
     Track,
     TummytimeTimer,
     User,
@@ -52,6 +53,9 @@ class FamilyArchiveGateway(BaseGateway[Family]):
 
     def timers(self, baby_ids: list[int]) -> list[TummytimeTimer]:
         return self._by_baby(TummytimeTimer, baby_ids)
+
+    def sleep_timers(self, baby_ids: list[int]) -> list[SleepTimer]:
+        return self._by_baby(SleepTimer, baby_ids)
 
     def milestones(self, baby_ids: list[int]) -> list[Milestone]:
         return self._by_baby(Milestone, baby_ids)

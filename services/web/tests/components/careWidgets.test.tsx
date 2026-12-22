@@ -5,6 +5,8 @@ import { CareActivityChart } from '../../src/components/CareActivityChart'
 import { CareDayTimeline } from '../../src/components/CareDayTimeline'
 import { DiaryTimeline } from '../../src/components/DiaryTimeline'
 import { QuickLogButtons } from '../../src/components/QuickLogButtons'
+import { SleepDayTotals } from '../../src/components/SleepDayTotals'
+import { SleepTimerBanner } from '../../src/components/SleepTimerBanner'
 import { AppProviders } from '../helpers/render'
 import { stubFamilyApi } from '../helpers/apiRouter'
 import { demoEvent, emptyStats } from '../helpers/fixtures'
@@ -44,6 +46,52 @@ describe('care widgets', () => {
       />,
     )
     expect(screen.getByRole('button', { name: /Tummy time/ })).toHaveProperty('disabled', true)
+  })
+
+  it('shows a running sleep session and lets wakeup stop it', () => {
+    const onLog = vi.fn()
+    render(
+      <QuickLogButtons
+        kinds={QUICK_LOG_KINDS}
+        sleepElapsedSeconds={75}
+        onLog={onLog}
+        showCounts={false}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /Sleep/ })).toHaveProperty('disabled', true)
+    fireEvent.click(screen.getByRole('button', { name: /Wakeup/ }))
+    expect(onLog).toHaveBeenCalledWith('wakeup')
+    expect(screen.getByText('Tap to wake')).toBeTruthy()
+  })
+
+  it('shows today sleep totals and a running sleep banner', () => {
+    const onWake = vi.fn()
+    const onCancel = vi.fn()
+    render(
+      <>
+        <SleepDayTotals
+          stats={{ ...emptyStats, sleep_duration_seconds: 5400, awake_seconds: 1800 }}
+        />
+        <SleepTimerBanner
+          timer={{
+            baby_id: 7,
+            started_at: '2026-03-15T10:00:00Z',
+            started_by_user_id: 1,
+            started_by_display_name: 'Parent One',
+            sleep_event_id: 31,
+          }}
+          elapsedSeconds={75}
+          onWake={onWake}
+          onCancel={onCancel}
+        />
+      </>,
+    )
+    expect(screen.getByText('1h 30m')).toBeTruthy()
+    expect(screen.getByText('Sleeping')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Wake' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onWake).toHaveBeenCalled()
+    expect(onCancel).toHaveBeenCalled()
   })
 
   it('shows empty chart and day timeline states', () => {
