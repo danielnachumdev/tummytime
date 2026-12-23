@@ -2,15 +2,19 @@ import { useCallback, useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
+import { useAuth } from '../auth'
+import { CoParentWelcomePage } from '../pages/CoParentWelcomePage'
 import { OnboardingPage } from '../pages/OnboardingPage'
 import '../pages/OnboardingPage.css'
 import { AppLayout } from './AppLayout'
 import { Button } from './Button'
 import { errorMessage, LoadingState, Notice } from './Feedback'
+import { ToastProvider } from './Toast'
 
-/** Holds a new family on first-run setup until quick actions are saved. */
+/** Holds a new family on first-run setup, then greets co-parents who join later once. */
 export function FamilyOnboardingGate() {
   const { t } = useTranslation()
+  const { user, setUser } = useAuth()
   const { pathname } = useLocation()
   const [status, setStatus] = useState<'loading' | 'needed' | 'complete' | 'error'>('loading')
   const [error, setError] = useState('')
@@ -46,8 +50,24 @@ export function FamilyOnboardingGate() {
   }
   if (status === 'needed') {
     if (pathname !== '/onboarding') return <Navigate to="/onboarding" replace />
-    return <OnboardingPage onComplete={() => setStatus('complete')} />
+    return (
+      <ToastProvider>
+        <OnboardingPage
+          onComplete={() => {
+            if (user) setUser({ ...user, preferences: { ...user.preferences, welcome_seen: true } })
+            setStatus('complete')
+          }}
+        />
+      </ToastProvider>
+    )
   }
   if (pathname === '/onboarding') return <Navigate to="/" replace />
+  if (user?.preferences?.welcome_seen === false) {
+    return (
+      <ToastProvider>
+        <CoParentWelcomePage />
+      </ToastProvider>
+    )
+  }
   return <AppLayout />
 }

@@ -1,24 +1,19 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type FamilyInvite, type FamilyInviteCreated } from '../../api'
+import { api, type FamilyInvite } from '../../api'
 import { Button } from '../../components/Button'
 import { Disclosure } from '../../components/Disclosure'
 import { TextField } from '../../components/Field'
 import { errorMessage, LoadingState, Notice } from '../../components/Feedback'
-import { InviteDelivery, type InviteDeliveryState } from '../../components/InviteDelivery'
+import {
+  InviteDelivery,
+  inviteDeliveryOf,
+  type InviteDeliveryState,
+} from '../../components/InviteDelivery'
 import { List, ListRow } from '../../components/List'
 import { formatDate, parseApiDate } from '../../lib/format'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 import { useToast } from '../../components/Toast'
-
-function deliveryOf(created: FamilyInviteCreated): InviteDeliveryState {
-  return {
-    inviteId: created.id,
-    email: created.email,
-    status: created.email_status,
-    link: `${window.location.origin}${created.accept_path}`,
-  }
-}
 
 type Props = {
   open: boolean
@@ -65,7 +60,7 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
       setBusy(true)
       try {
         const created = await api.createInvite(email.trim() || null)
-        setDelivery(deliveryOf(created))
+        setDelivery(inviteDeliveryOf(created))
         setEmail('')
         await load()
       } catch (err) {
@@ -82,7 +77,7 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
       setError('')
       setResending(true)
       try {
-        setDelivery(deliveryOf(await api.resendInvite(delivery.inviteId)))
+        setDelivery(inviteDeliveryOf(await api.resendInvite(delivery.inviteId)))
         toast({ message: t('inviteResent') })
         await load()
       } catch (err) {

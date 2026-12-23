@@ -52,6 +52,7 @@ class UserPreferences(BaseModel):
     nudge_diaper_gap: bool | None = None
     nudge_measurement_gap: bool | None = None
     settings_advanced: bool | None = None
+    welcome_seen: bool = True
 
 
 class UserOut(BaseModel):
@@ -78,6 +79,7 @@ class PreferencesPatch(BaseModel):
     nudge_diaper_gap: bool | None = None
     nudge_measurement_gap: bool | None = None
     settings_advanced: bool | None = None
+    welcome_seen: bool | None = None
 
 
 class EmailConfirmBody(BaseModel):

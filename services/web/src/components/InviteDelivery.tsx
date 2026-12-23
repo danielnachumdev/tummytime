@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { EmailStatus } from '../api'
+import type { EmailStatus, FamilyInviteCreated } from '../api'
 import { Button } from './Button'
 import { CopyField } from './CopyField'
 import { Notice } from './Feedback'
@@ -10,6 +10,15 @@ export type InviteDeliveryState = {
   email: string | null
   status: EmailStatus
   link: string
+}
+
+export function inviteDeliveryOf(created: FamilyInviteCreated): InviteDeliveryState {
+  return {
+    inviteId: created.id,
+    email: created.email,
+    status: created.email_status,
+    link: `${window.location.origin}${created.accept_path}`,
+  }
 }
 
 type Props = {

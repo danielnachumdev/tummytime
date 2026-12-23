@@ -41,7 +41,7 @@ def patch_family_preferences(
     ctx: AuthContext = Depends(AuthDeps.require_session_family),
     db: Session = Depends(get_db),
 ) -> FamilyPreferencesOut:
-    return FamilyPreferencesService(db).patch(ctx.family_id, body)
+    return FamilyPreferencesService(db).patch(ctx.family_id, body, user=ctx.user)
 
 
 @router.get("/family/archive", response_model=FamilyArchiveStatusOut)
