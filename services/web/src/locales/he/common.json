@@ -223,6 +223,7 @@
   "confirmEmailTitle": "אישור האימייל",
   "confirmEmailSubtitle": "שלחנו קוד אל {{email}}. הקלידו אותו למטה כדי להמשיך.",
   "confirmEmailCode": "קוד",
+  "confirmEmailAutoHint": "הקלידו את הקוד בן 6 הספרות. נבדוק אותו ברגע שכל הספרות יוזנו.",
   "confirmEmailSubmit": "אישור",
   "confirmEmailResend": "שליחת קוד חדש",
   "confirmEmailSent": "קוד חדש בדרך. בדקו את תיבת האימייל.",

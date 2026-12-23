@@ -223,6 +223,7 @@
   "confirmEmailTitle": "Confirm your email",
   "confirmEmailSubtitle": "We sent a code to {{email}}. Enter it below to continue.",
   "confirmEmailCode": "Code",
+  "confirmEmailAutoHint": "Enter the 6-digit code. We'll check it as soon as all digits are in.",
   "confirmEmailSubmit": "Confirm",
   "confirmEmailResend": "Send a new code",
   "confirmEmailSent": "A new code is on the way. Check your email.",

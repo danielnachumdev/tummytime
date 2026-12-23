@@ -7,6 +7,7 @@ import { useAuth } from '../../auth'
 import { Button } from '../../components/Button'
 import { TextField } from '../../components/Field'
 import { apiErrorMessage, Notice } from '../../components/Feedback'
+import { OtpInput } from '../../components/OtpInput'
 import { Section } from '../../components/Section'
 import '../../components/ConfirmDialog.css'
 
@@ -144,16 +145,17 @@ export function SettingsDangerZone({ familyName }: Props) {
                   readOnly={needsCode}
                 />
                 {needsCode && (
-                  <TextField
+                  <OtpInput
                     label={t('familyDeleteCode')}
                     value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
+                    onChange={(value) => {
+                      setCode(value)
+                      if (error) setError('')
+                    }}
+                    invalid={Boolean(error)}
+                    readOnly={busy}
                     autoFocus
                     required
-                    minLength={6}
-                    maxLength={6}
                   />
                 )}
                 <div className="confirm-dialog-actions">

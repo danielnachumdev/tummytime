@@ -26,14 +26,35 @@ describe('ConfirmEmailPage', () => {
     renderPage('/confirm-email', '/confirm-email', <ConfirmEmailPage />, { withBabies: false })
     expect(await screen.findByRole('heading', { name: 'Confirm your email' })).toBeTruthy()
     expect(screen.getByText(/parent@example.com/)).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '482913' } })
+    const code = screen.getByLabelText('Code')
+    expect(code.getAttribute('autocomplete')).toBe('one-time-code')
+    expect(screen.getByText(/check it as soon as all digits are in/i)).toBeTruthy()
+    fireEvent.change(code, { target: { value: '482913' } })
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
     expect(await screen.findByText('Home stub')).toBeTruthy()
+    const confirms = fetchMock.mock.calls.filter(
+      ([url, init]) => String(url).includes('/auth/email/confirm') && init?.method === 'POST',
+    )
+    expect(confirms).toHaveLength(1)
+    expect(JSON.parse(String(confirms[0]?.[1]?.body))).toEqual({ code: '482913' })
+  })
+
+  it('waits for the button until all six digits are in', async () => {
+    const fetchMock = stubFamilyApi({
+      user: pendingUser,
+      override: (url, init) => {
+        if (url === '/api/v1/auth/email/confirm' && init?.method === 'POST') {
+          return jsonResponse({ ...pendingUser, registration_status: 'completed' })
+        }
+        return undefined
+      },
+    })
+    renderPage('/confirm-email', '/confirm-email', <ConfirmEmailPage />, { withBabies: false })
+    await screen.findByRole('heading', { name: 'Confirm your email' })
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '4829' } })
     expect(
-      fetchMock.mock.calls.some(
-        ([url, init]) => String(url).includes('/auth/email/confirm') && init?.method === 'POST',
-      ),
-    ).toBe(true)
+      fetchMock.mock.calls.some(([url]) => String(url).includes('/auth/email/confirm')),
+    ).toBe(false)
   })
 
   it('resends a code and can sign out', async () => {
@@ -72,9 +93,13 @@ describe('ConfirmEmailPage', () => {
     })
     renderPage('/confirm-email', '/confirm-email', <ConfirmEmailPage />, { withBabies: false })
     await screen.findByRole('heading', { name: 'Confirm your email' })
-    fireEvent.change(screen.getByLabelText('Code'), { target: { value: '000000' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    const code = screen.getByLabelText('Code')
+    fireEvent.change(code, { target: { value: '000000' } })
     expect(await screen.findByText(/not valid or has expired/i)).toBeTruthy()
-    await waitFor(() => expect(screen.queryByText('Home stub')).toBeNull())
+    await waitFor(() => expect(code.getAttribute('aria-invalid')).toBe('true'))
+    expect(screen.queryByText('Home stub')).toBeNull()
+    fireEvent.change(code, { target: { value: '00000' } })
+    expect(code.getAttribute('aria-invalid')).toBeNull()
+    expect(screen.queryByText(/not valid or has expired/i)).toBeNull()
   })
 })
