@@ -228,8 +228,9 @@ describe('HomePage', () => {
     expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
     expect(await screen.findByText('1h 30m')).toBeTruthy()
     expect(screen.getByText('30m')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: '10 min ago' }))
-    expect(screen.getByText('Next taps will log at 10 min ago.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Subtract 5 minutes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Subtract 5 minutes' }))
+    expect(screen.getByText('10 min ago')).toBeTruthy()
   })
 
   it('steps the log time and never past now', async () => {
@@ -239,27 +240,45 @@ describe('HomePage', () => {
       const fetchMock = stubFamilyApi()
       renderPage('/', '/', <HomePage />)
       await screen.findByRole('heading', { name: 'Demo Baby' })
-      const add5 = screen.getByRole('button', { name: 'Add 5 minutes' }) as HTMLButtonElement
-      expect(add5.disabled).toBe(true)
-      expect((screen.getByRole('button', { name: 'Add 1 hour' }) as HTMLButtonElement).disabled).toBe(
-        true,
-      )
-      fireEvent.click(screen.getByRole('button', { name: 'Subtract 1 hour' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Subtract 5 minutes' }))
-      expect(screen.getByText('Next taps will log at 1h 5m ago.')).toBeTruthy()
-      fireEvent.click(screen.getByRole('button', { name: 'Add 5 minutes' }))
-      expect(screen.getByText('Next taps will log at 1h ago.')).toBeTruthy()
-      fireEvent.click(screen.getByRole('button', { name: 'Subtract 30 minutes' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Add 1 hour' }))
-      expect(screen.getByText('Next taps will log at 30 min ago.')).toBeTruthy()
-      fireEvent.click(screen.getByRole('button', { name: 'Add 1 hour' }))
-      expect(screen.queryByText(/Next taps will log/)).toBeNull()
-      expect(add5.disabled).toBe(true)
-      expect(screen.getByRole('button', { name: 'Now' }).getAttribute('aria-pressed')).toBe('true')
+      const shown = () => document.querySelector('.log-when-value strong')?.textContent
+      const pressed = (name: string) =>
+        screen.getByRole('button', { name }).getAttribute('aria-pressed')
+      expect(shown()).toBe('Now')
+      expect(pressed('5 minutes')).toBe('true')
+      expect(
+        (screen.getByRole('button', { name: 'Add 5 minutes' }) as HTMLButtonElement).disabled,
+      ).toBe(true)
 
-      fireEvent.click(screen.getByRole('button', { name: '20 min ago' }))
+      fireEvent.click(screen.getByRole('button', { name: '1 hour' }))
+      expect(pressed('1 hour')).toBe('true')
+      fireEvent.click(screen.getByRole('button', { name: 'Subtract 1 hour' }))
+      fireEvent.click(screen.getByRole('button', { name: '5 minutes' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Subtract 5 minutes' }))
+      expect(shown()).toBe('1h 5m ago')
+      fireEvent.click(screen.getByRole('button', { name: 'Add 5 minutes' }))
+      expect(shown()).toBe('1h ago')
+      fireEvent.click(screen.getByRole('button', { name: '30 minutes' }))
       fireEvent.click(screen.getByRole('button', { name: 'Subtract 30 minutes' }))
-      expect(screen.getByText('Next taps will log at 50 min ago.')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: '1 hour' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Add 1 hour' }))
+      expect(shown()).toBe('30 min ago')
+      fireEvent.click(screen.getByRole('button', { name: 'Add 1 hour' }))
+      expect(shown()).toBe('Now')
+      expect(pressed('Now')).toBe('true')
+      expect(
+        (screen.getByRole('button', { name: 'Add 1 hour' }) as HTMLButtonElement).disabled,
+      ).toBe(true)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Yesterday' }))
+      expect(shown()).toBe('Yesterday')
+      fireEvent.click(screen.getByRole('button', { name: 'Now' }))
+      fireEvent.click(screen.getByRole('button', { name: '30 minutes' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Subtract 30 minutes' }))
+      fireEvent.click(screen.getByRole('button', { name: '5 minutes' }))
+      for (let i = 0; i < 4; i += 1) {
+        fireEvent.click(screen.getByRole('button', { name: 'Subtract 5 minutes' }))
+      }
+      expect(shown()).toBe('50 min ago')
       fireEvent.click(screen.getByRole('button', { name: /Pee/ }))
       await waitFor(() =>
         expect(
@@ -271,6 +290,7 @@ describe('HomePage', () => {
           ),
         ).toBe(true),
       )
+      await waitFor(() => expect(shown()).toBe('Now'))
     } finally {
       vi.useRealTimers()
     }

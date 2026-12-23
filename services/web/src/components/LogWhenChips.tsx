@@ -1,11 +1,15 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
+import { Icon } from './Icon'
+import { formatDate, formatTime } from '../lib/format'
 import {
-  AGO_MINUTES,
-  STEP_MINUTES,
+  STEP_SIZES,
   canStepLater,
+  logWhenToIso,
   stepLogWhen,
   type LogWhen,
+  type StepSize,
 } from '../lib/logWhen'
 import './LogWhenChips.css'
 
@@ -28,77 +32,88 @@ function stepAriaLabel(delta: number, t: TFunction): string {
 }
 
 export function LogWhenChips({ value, onChange }: Props) {
-  const { t } = useTranslation()
-  const backfill = value.kind === 'ago' || value.kind === 'yesterday'
-  const whenLabel =
+  const { t, i18n } = useTranslation()
+  const [step, setStep] = useState<StepSize>(5)
+  const now = new Date()
+  const iso = logWhenToIso(value, now)
+  const at = iso ? new Date(iso) : null
+  const primary =
     value.kind === 'ago'
       ? agoLabel(value.minutes, t)
       : value.kind === 'yesterday'
         ? t('yesterday')
-        : t('logWhenNow')
-  const laterEnabled = canStepLater(value)
+        : value.kind === 'custom'
+          ? t('customTime')
+          : t('logWhenNow')
+  const clock =
+    at &&
+    (at.toDateString() === now.toDateString()
+      ? formatTime(at, i18n.language)
+      : `${formatDate(at, i18n.language)} · ${formatTime(at, i18n.language)}`)
+  const backfill = value.kind !== 'now'
   return (
     <div className="log-when" role="group" aria-label={t('logWhen')}>
       <span className="log-when-label">{t('logWhen')}</span>
-      <div className="log-when-chips">
+      <div className={backfill ? 'log-when-stepper is-active' : 'log-when-stepper'}>
         <button
           type="button"
-          className={value.kind === 'now' ? 'log-when-chip is-active' : 'log-when-chip'}
-          aria-pressed={value.kind === 'now'}
-          onClick={() => onChange({ kind: 'now' })}
+          className="log-when-step"
+          aria-label={stepAriaLabel(-step, t)}
+          onClick={() => onChange(stepLogWhen(value, -step, new Date()))}
         >
-          {t('logWhenNow')}
+          <Icon name="minus" size={18} />
         </button>
-        {AGO_MINUTES.map((minutes) => (
-          <button
-            key={minutes}
-            type="button"
-            className={
-              value.kind === 'ago' && value.minutes === minutes
-                ? 'log-when-chip is-active'
-                : 'log-when-chip'
-            }
-            aria-pressed={value.kind === 'ago' && value.minutes === minutes}
-            onClick={() => onChange({ kind: 'ago', minutes })}
-          >
-            {t('logWhenAgo', { n: minutes })}
-          </button>
-        ))}
-        <button
-          type="button"
-          className={value.kind === 'yesterday' ? 'log-when-chip is-active' : 'log-when-chip'}
-          aria-pressed={value.kind === 'yesterday'}
-          onClick={() => onChange({ kind: 'yesterday' })}
-        >
-          {t('yesterday')}
-        </button>
-      </div>
-      <div className="log-when-steps" role="group" aria-label={t('logWhenAdjust')}>
-        {STEP_MINUTES.map((delta) => {
-          const n = Math.abs(delta)
-          return (
-            <button
-              key={delta}
-              type="button"
-              className="log-when-chip log-when-step"
-              aria-label={stepAriaLabel(delta, t)}
-              disabled={delta > 0 && !laterEnabled}
-              onClick={() => onChange(stepLogWhen(value, delta))}
-            >
-              <bdi dir="ltr">
-                {delta < 0 ? '−' : '+'}
-                {n === 60 ? 1 : n}
-              </bdi>
-              {t(n === 60 ? 'logWhenUnitHour' : 'logWhenUnitMinutes')}
-            </button>
-          )
-        })}
-      </div>
-      {backfill && (
-        <p className="log-when-hint" role="status">
-          {t('logWhenActiveHint', { when: whenLabel })}
+        <p className="log-when-value" role="status">
+          <strong>{primary}</strong>
+          {clock && <span>{clock}</span>}
         </p>
-      )}
+        <button
+          type="button"
+          className="log-when-step"
+          aria-label={stepAriaLabel(step, t)}
+          disabled={!canStepLater(value, now)}
+          onClick={() => onChange(stepLogWhen(value, step, new Date()))}
+        >
+          <Icon name="plus" size={18} />
+        </button>
+      </div>
+      <div className="log-when-row">
+        <div className="log-when-sizes" role="group" aria-label={t('logWhenStepSize')}>
+          {STEP_SIZES.map((size) => (
+            <button
+              key={size}
+              type="button"
+              className={size === step ? 'log-when-size is-active' : 'log-when-size'}
+              aria-pressed={size === step}
+              aria-label={
+                size === 60 ? t('logWhenStepHour') : t('logWhenStepMinutes', { n: size })
+              }
+              onClick={() => setStep(size)}
+            >
+              <bdi dir="ltr">{size === 60 ? 1 : size}</bdi>
+              {t(size === 60 ? 'logWhenUnitHour' : 'logWhenUnitMinutes')}
+            </button>
+          ))}
+        </div>
+        <div className="log-when-chips">
+          <button
+            type="button"
+            className={value.kind === 'now' ? 'log-when-chip is-active' : 'log-when-chip'}
+            aria-pressed={value.kind === 'now'}
+            onClick={() => onChange({ kind: 'now' })}
+          >
+            {t('logWhenNow')}
+          </button>
+          <button
+            type="button"
+            className={value.kind === 'yesterday' ? 'log-when-chip is-active' : 'log-when-chip'}
+            aria-pressed={value.kind === 'yesterday'}
+            onClick={() => onChange({ kind: 'yesterday' })}
+          >
+            {t('yesterday')}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

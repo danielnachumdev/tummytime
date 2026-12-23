@@ -1,8 +1,8 @@
 import { toDatetimeLocalValue } from './format'
 
-export const AGO_MINUTES = [5, 10, 15, 20] as const
+export const STEP_SIZES = [5, 30, 60] as const
 
-export const STEP_MINUTES = [-60, -30, -5, 5, 30, 60] as const
+export type StepSize = (typeof STEP_SIZES)[number]
 
 export type LogWhen =
   | { kind: 'now' }

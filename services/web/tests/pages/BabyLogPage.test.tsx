@@ -94,13 +94,15 @@ describe('BabyLogPage', () => {
       fireEvent.click(screen.getByRole('button', { name: /Custom time/ }))
       const field = screen.getByLabelText('Date & time') as HTMLInputElement
       fireEvent.change(field, { target: { value: '2026-03-15T00:10' } })
+      fireEvent.click(screen.getByRole('button', { name: '30 minutes' }))
       fireEvent.click(screen.getByRole('button', { name: 'Subtract 30 minutes' }))
       expect(field.value).toBe('2026-03-14T23:40')
       expect(screen.getByText('Next quick-log taps will use this time.')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: '1 hour' }))
       fireEvent.click(screen.getByRole('button', { name: 'Add 1 hour' }))
       expect(field.value).toBe('2026-03-15T00:20')
       expect(
-        (screen.getByRole('button', { name: 'Add 5 minutes' }) as HTMLButtonElement).disabled,
+        (screen.getByRole('button', { name: 'Add 1 hour' }) as HTMLButtonElement).disabled,
       ).toBe(true)
     } finally {
       vi.useRealTimers()
