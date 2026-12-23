@@ -24,7 +24,7 @@ class OtpEmailRenderer:
         lang = UserLocale.normalize(locale)
         return EmailMessage(
             to_email=to_email.strip(),
-            subject=OtpEmailCopy.subject(lang),
+            subject=OtpEmailCopy.subject(lang, purpose),
             text=self._text(clean, lang, purpose),
             html=self._html(clean, lang, purpose),
         )
@@ -33,7 +33,8 @@ class OtpEmailRenderer:
         minutes = OtpCodes.TTL_MINUTES
         return "\n".join(
             [
-                "tummytime",
+                OtpEmailCopy.heading(locale, purpose),
+                OtpEmailCopy.code_sentence(locale, code),
                 "",
                 OtpEmailCopy.intro(locale, purpose),
                 "",
@@ -48,7 +49,8 @@ class OtpEmailRenderer:
         layout = BrandedEmailLayout(locale)
         lang = layout.lang
         body = (
-            layout.paragraph(OtpEmailCopy.intro(lang, purpose))
+            layout.heading(OtpEmailCopy.heading(lang, purpose))
+            + layout.paragraph(OtpEmailCopy.intro(lang, purpose))
             + f'<p dir="ltr" style="margin:0 0 18px;font-size:32px;font-weight:700;'
             f"letter-spacing:0.28em;font-variant-numeric:tabular-nums;"
             f'font-family:{layout.body_fonts};color:{BRAND};">'
@@ -56,7 +58,9 @@ class OtpEmailRenderer:
             + layout.muted(OtpEmailCopy.expiry(lang, OtpCodes.TTL_MINUTES))
             + layout.muted(OtpEmailCopy.ignore(lang), last=True)
         )
-        return layout.document(body)
+        return layout.document(
+            body, preheader=OtpEmailCopy.preheader(lang, code, OtpCodes.TTL_MINUTES)
+        )
 
     @staticmethod
     def _require_code(code: str) -> str:

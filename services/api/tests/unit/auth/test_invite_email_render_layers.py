@@ -31,7 +31,7 @@ class TestInviteEmailRenderer:
         assert message.to_email == "sam@example.com"
         assert message.subject == "You're invited to join a family on Tummytime"
         assert '<html lang="en" dir="ltr">' in message.html
-        assert "font-family:'Fraunces','Rubik',Georgia,serif" in message.html
+        assert "font-family:'Fraunces','Rubik',system-ui," in message.html
         assert f'<a href="{_URL}"' in message.html
         assert ">Accept invite</a>" in message.html
         assert "Admin One invited you to join" in message.html
