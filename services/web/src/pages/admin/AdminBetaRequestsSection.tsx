@@ -11,6 +11,7 @@ import { Section } from '../../components/Section'
 import { formatDate, parseApiDate } from '../../lib/format'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 import type { AdminSectionProps } from '../../hooks/useAdminConsole'
+import './AdminBetaRequestsSection.css'
 
 const STATUS_TONE: Record<BetaAccessRequest['status'], string | undefined> = {
   pending: 'brand',
@@ -20,6 +21,10 @@ const STATUS_TONE: Record<BetaAccessRequest['status'], string | undefined> = {
 }
 
 type Rejection = { name: string; email: string; result: BetaAccessRejected }
+
+function requestName(request: BetaAccessRequest): string {
+  return request.family_name ?? request.display_name ?? request.email
+}
 
 export function AdminBetaRequestsSection({ data, busy, run }: AdminSectionProps) {
   const { t, i18n } = useTranslation()
@@ -64,7 +69,7 @@ export function AdminBetaRequestsSection({ data, busy, run }: AdminSectionProps)
     void (async () => {
       const ok = await confirm({
         title: t('adminBetaReject'),
-        message: t('adminBetaRejectBody', { name: request.display_name }),
+        message: t('adminBetaRejectBody', { name: requestName(request) }),
         confirmLabel: t('adminBetaReject'),
         danger: true,
       })
@@ -74,7 +79,7 @@ export function AdminBetaRequestsSection({ data, busy, run }: AdminSectionProps)
         async () => {
           const result = await api.admin.rejectBetaRequest(request.id)
           setDelivery(null)
-          setRejection({ name: request.display_name, email: request.email, result })
+          setRejection({ name: requestName(request), email: request.email, result })
         },
         t('adminBetaRejected'),
       )
@@ -90,7 +95,7 @@ export function AdminBetaRequestsSection({ data, busy, run }: AdminSectionProps)
 
   function reviewButtons(request: BetaAccessRequest, canReject: boolean) {
     return (
-      <>
+      <div className="beta-request-actions">
         <Button
           variant="primary"
           size="sm"
@@ -109,7 +114,7 @@ export function AdminBetaRequestsSection({ data, busy, run }: AdminSectionProps)
             {t('adminBetaReject')}
           </Button>
         )}
-      </>
+      </div>
     )
   }
 
@@ -140,11 +145,11 @@ export function AdminBetaRequestsSection({ data, busy, run }: AdminSectionProps)
                 key={request.id}
                 icon="userPlus"
                 tone="brand"
-                title={request.display_name}
-                meta={[request.email, request.locale, when(request.created_at)].join(' · ')}
-                trailing={reviewButtons(request, true)}
+                title={<RequestTitle request={request} />}
+                meta={[request.locale, when(request.created_at)].join(' · ')}
+                below={reviewButtons(request, true)}
               >
-                {request.note && <span>{request.note}</span>}
+                <RequestDetails request={request} />
               </ListRow>
             ))}
           </List>
@@ -158,17 +163,16 @@ export function AdminBetaRequestsSection({ data, busy, run }: AdminSectionProps)
                   key={request.id}
                   icon="clock"
                   tone="milestone"
-                  title={request.display_name}
+                  title={<RequestTitle request={request} />}
                   meta={[
-                    request.email,
                     request.locale,
                     t('adminBetaWaitlistedOn', {
                       when: when(request.waitlisted_at ?? request.created_at),
                     }),
                   ].join(' · ')}
-                  trailing={reviewButtons(request, false)}
+                  below={reviewButtons(request, false)}
                 >
-                  {request.note && <span>{request.note}</span>}
+                  <RequestDetails request={request} />
                 </ListRow>
               ))}
             </List>
@@ -182,12 +186,15 @@ export function AdminBetaRequestsSection({ data, busy, run }: AdminSectionProps)
                 <ListRow
                   key={request.id}
                   icon="userPlus"
-                  title={request.display_name}
-                  meta={[request.email, t(`adminBetaStatus_${request.status}`)].join(' · ')}
+                  title={<RequestTitle request={request} />}
+                  meta={[request.locale, when(request.reviewed_at ?? request.created_at)].join(' · ')}
                 >
-                  <Badge variant="tag" tone={STATUS_TONE[request.status]}>
-                    {t(`adminBetaStatus_${request.status}`)}
-                  </Badge>
+                  <RequestDetails request={request} />
+                  <span className="beta-request-status">
+                    <Badge variant="tag" tone={STATUS_TONE[request.status]}>
+                      {t(`adminBetaStatus_${request.status}`)}
+                    </Badge>
+                  </span>
                 </ListRow>
               ))}
             </List>
@@ -195,6 +202,37 @@ export function AdminBetaRequestsSection({ data, busy, run }: AdminSectionProps)
         )}
       </Section>
     </>
+  )
+}
+
+function RequestTitle({ request }: { request: BetaAccessRequest }) {
+  const { t } = useTranslation()
+  if (request.family_name) return <>{request.family_name}</>
+  return (
+    <>
+      {requestName(request)}{' '}
+      <span className="beta-request-legacy">{t('adminBetaLegacyName')}</span>
+    </>
+  )
+}
+
+function RequestDetails({ request }: { request: BetaAccessRequest }) {
+  const { t } = useTranslation()
+  return (
+    <dl className="beta-request-details">
+      <div>
+        <dt>{t('email')}</dt>
+        <dd>
+          <bdi>{request.email}</bdi>
+        </dd>
+      </div>
+      <div>
+        <dt>{t('adminBetaNote')}</dt>
+        <dd className="beta-request-note" dir={request.note ? 'auto' : undefined}>
+          {request.note || '—'}
+        </dd>
+      </div>
+    </dl>
   )
 }
 

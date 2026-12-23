@@ -43,9 +43,13 @@ class InviteEmailRenderer:
             approved=content.approved,
         )
 
+    @staticmethod
+    def _greets(content: InviteEmailContent) -> bool:
+        return content.approved or bool(content.recipient_name)
+
     def _text(self, content: InviteEmailContent, lang: str) -> str:
         lines = ["Tummytime", ""]
-        if content.recipient_name:
+        if self._greets(content):
             lines += [InviteEmailCopy.greeting(lang, content.recipient_name), ""]
         lines += [
             self._intro(content, lang),
@@ -61,7 +65,7 @@ class InviteEmailRenderer:
         lang = layout.lang
         greeting = (
             layout.paragraph(InviteEmailCopy.greeting(lang, content.recipient_name))
-            if content.recipient_name
+            if self._greets(content)
             else ""
         )
         body = (

@@ -711,7 +711,7 @@ def ensure_waitlisted_request(client: ApiClient, previous: dict[str, Any]) -> st
     ApiClient(API).request(
         "POST",
         "/api/v1/auth/beta-requests",
-        {"display_name": "Avery Example", "email": WAITLIST_DEMO_EMAIL, "locale": "en"},
+        {"family_name": "The Avery family", "email": WAITLIST_DEMO_EMAIL, "locale": "en"},
     )
     requests = client.request("GET", "/api/v1/admin/beta-requests")
     row = next(r for r in requests if r["email"] == WAITLIST_DEMO_EMAIL)

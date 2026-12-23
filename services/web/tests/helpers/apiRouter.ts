@@ -500,7 +500,8 @@ export function stubFamilyApi(
       return jsonResponse({
         request: {
           id: 1,
-          display_name: 'Alex Parent',
+          family_name: 'The Demo family',
+          display_name: null,
           email: 'alex@example.com',
           locale: 'en',
           note: null,
@@ -514,7 +515,7 @@ export function stubFamilyApi(
           ...demoAdminInvite,
           id: 12,
           family_id: 3,
-          family_name: "Alex Parent's family",
+          family_name: 'The Demo family',
           email: 'alex@example.com',
           token: 'beta-invite-token',
           accept_path: '/invite/beta-invite-token',
@@ -527,7 +528,8 @@ export function stubFamilyApi(
       return jsonResponse({
         request: {
           id: 1,
-          display_name: 'Alex Parent',
+          family_name: 'The Demo family',
+          display_name: null,
           email: 'alex@example.com',
           locale: 'en',
           note: null,

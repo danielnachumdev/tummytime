@@ -70,7 +70,9 @@ export type Permission = {
 
 export type BetaAccessRequest = {
   id: number
-  display_name: string
+  family_name: string | null
+  /** Requester's own name on requests made before the form asked for a family name. */
+  display_name: string | null
   email: string
   locale: string
   note: string | null

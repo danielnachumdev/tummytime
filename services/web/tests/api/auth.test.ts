@@ -67,7 +67,7 @@ describe('authApi', () => {
     const fetchMock = stubFetch(() => jsonResponse({ status: 'received' }))
     await expect(
       api.requestBetaAccess({
-        display_name: 'Alex Parent',
+        family_name: 'The Demo family',
         email: 'alex@example.com',
         locale: 'en',
         note: null,

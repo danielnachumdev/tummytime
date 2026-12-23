@@ -8,10 +8,12 @@ from tummytime.schemas import BetaAccessApprovedOut, BetaAccessRequestOut, UserO
 
 
 class InviteEmailCase(AdminTestCase):
-    def request_access(self, name: str, email: str, locale: str = "en") -> int:
+    def request_access(
+        self, name: str, email: str, locale: str = "en", *, field: str = "family_name"
+    ) -> int:
         self.anon_http().post(
             "/api/v1/auth/beta-requests",
-            json={"display_name": name, "email": email, "locale": locale},
+            json={field: name, "email": email, "locale": locale},
         )
         rows = self.admin_http.get("/api/v1/admin/beta-requests").parse_list(BetaAccessRequestOut)
         return next(row.id for row in rows if row.email == email)

@@ -9,7 +9,7 @@ from .email_message import EmailMessage
 class RejectionEmailRenderer:
     """Thank the requester and offer a one-click waitlist link."""
 
-    def render(self, *, to_email: str, name: str, url: str, locale: str) -> EmailMessage:
+    def render(self, *, to_email: str, name: str | None, url: str, locale: str) -> EmailMessage:
         layout = BrandedEmailLayout(locale)
         lang = layout.lang
         return EmailMessage(
@@ -20,7 +20,7 @@ class RejectionEmailRenderer:
         )
 
     @staticmethod
-    def _text(name: str, url: str, lang: str) -> str:
+    def _text(name: str | None, url: str, lang: str) -> str:
         return "\n".join(
             [
                 "Tummytime",
@@ -37,7 +37,7 @@ class RejectionEmailRenderer:
         )
 
     @staticmethod
-    def _html(name: str, url: str, layout: BrandedEmailLayout) -> str:
+    def _html(name: str | None, url: str, layout: BrandedEmailLayout) -> str:
         lang = layout.lang
         body = (
             layout.paragraph(InviteEmailCopy.greeting(lang, name))

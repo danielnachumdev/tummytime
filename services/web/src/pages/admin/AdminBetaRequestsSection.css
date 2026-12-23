@@ -1,0 +1,46 @@
+/* ---------- Admin console: beta requests ---------- */
+
+.beta-request-legacy {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.beta-request-details {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+}
+
+.beta-request-details > div {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.beta-request-details dt {
+  color: var(--muted);
+}
+
+.beta-request-details dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.beta-request-note {
+  white-space: pre-wrap;
+}
+
+.beta-request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.beta-request-status {
+  justify-self: start;
+  margin-block-start: 0.25rem;
+}

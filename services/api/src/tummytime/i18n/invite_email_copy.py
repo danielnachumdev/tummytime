@@ -21,8 +21,11 @@ class InviteEmailCopy:
         )
 
     @staticmethod
-    def greeting(locale: str, name: str) -> str:
-        if UserLocale.for_catalog(locale) == "he":
+    def greeting(locale: str, name: str | None) -> str:
+        he = UserLocale.for_catalog(locale) == "he"
+        if not name:
+            return "שלום," if he else "Hi there,"
+        if he:
             return f"היי {name},"
         return f"Hi {name},"
 

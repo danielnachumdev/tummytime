@@ -100,6 +100,7 @@ export function InvitePage() {
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             autoComplete="name"
+            hint={t('inviteDisplayNameHint')}
             autoFocus={preview.email_bound}
             required
           />

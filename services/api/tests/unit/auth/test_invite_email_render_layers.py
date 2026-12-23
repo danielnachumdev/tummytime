@@ -77,12 +77,21 @@ class TestRejectionEmailRenderer:
         assert "כרגע איננו מקבלים בודקים נוספים." in message.text
         assert "היי נועה דוגמה," in message.text
 
+    def test_family_request_rejection_greets_neutrally(self) -> None:
+        message = RejectionEmailRenderer().render(
+            to_email="demo@example.com", name=None, url=_URL, locale="en"
+        )
+        assert "Hi there," in message.text
+        assert "Hi there," in message.html
+
 
 class TestBetaAccessCopy:
     def test_default_family_name_per_locale(self) -> None:
         assert BetaAccessCopy.default_family_name("en", "Alex") == "Alex's family"
         assert BetaAccessCopy.default_family_name("he", "נועה") == "המשפחה של נועה"
         assert InviteEmailCopy.greeting("he", "נועה") == "היי נועה,"
+        assert InviteEmailCopy.greeting("he", None) == "שלום,"
+        assert InviteEmailCopy.greeting("en", "") == "Hi there,"
 
 
 class TestTransactionalMailer:
