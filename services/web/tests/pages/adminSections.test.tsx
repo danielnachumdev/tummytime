@@ -109,7 +109,7 @@ function stubBetaRequests(
 describe('admin console sections', () => {
   it('edits a partner account, then enables a disabled user', async () => {
     const fetchMock = stubRichAdmin()
-    renderPage('/admin', '/admin', <AdminAccessPage />)
+    renderPage('/admin?tab=users', '/admin', <AdminAccessPage />)
     expect(await screen.findByText('Parent Two')).toBeTruthy()
     expect(screen.getByText('Sitter One')).toBeTruthy()
     fireEvent.click(within(userRow('Parent Two')).getByRole('button', { name: 'Manage' }))

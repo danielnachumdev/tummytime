@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { User } from '../api'
@@ -10,12 +10,13 @@ import { AdminBackupSection } from './admin/AdminBackupSection'
 import { AdminBetaRequestsSection } from './admin/AdminBetaRequestsSection'
 import { AdminFamiliesSection } from './admin/AdminFamiliesSection'
 import { AdminInvitesSection } from './admin/AdminInvitesSection'
+import { AdminOverviewSection } from './admin/AdminOverviewSection'
 import { AdminRolesSection } from './admin/AdminRolesSection'
 import { AdminUsersSection } from './admin/AdminUsersSection'
 import { useAdminConsole } from '../hooks/useAdminConsole'
 import './AdminAccessPage.css'
 
-const TABS = ['requests', 'invites', 'families', 'users', 'roles', 'backup'] as const
+const TABS = ['overview', 'requests', 'invites', 'families', 'users', 'roles', 'backup'] as const
 type Tab = (typeof TABS)[number]
 
 function asTab(value: string | null): Tab | null {
@@ -35,15 +36,17 @@ function AdminConsole({ user }: { user: User }) {
   const requested = asTab(params.get('tab'))
   const { data, error, setError, busy, setBusy, run } = useAdminConsole()
   const [backupError, setBackupError] = useState('')
+  const [overviewError, setOverviewError] = useState('')
   const pendingRequests = Boolean(data?.betaRequests.some((row) => row.status === 'pending'))
-  const tab = requested ?? (data ? (pendingRequests ? 'requests' : 'users') : null)
+  const tab = requested ?? (data ? (pendingRequests ? 'requests' : 'overview') : null)
+  const showOverviewError = useCallback((message: string) => setOverviewError(message), [])
 
   function selectTab(next: Tab) {
     setParams({ tab: next }, { replace: true })
   }
 
   const section = data && { data, busy, run }
-  const pageError = tab === 'backup' ? backupError : error
+  const pageError = tab === 'backup' ? backupError : tab === 'overview' ? overviewError || error : error
 
   return (
     <>
@@ -56,6 +59,7 @@ function AdminConsole({ user }: { user: User }) {
             onChange={selectTab}
             stretch
             options={[
+              { value: 'overview', label: t('adminTabOverview') },
               { value: 'requests', label: t('adminTabRequests') },
               { value: 'invites', label: t('adminTabInvites') },
               { value: 'families', label: t('adminTabFamilies') },
@@ -76,6 +80,8 @@ function AdminConsole({ user }: { user: User }) {
             setError('')
           }}
         />
+      ) : tab === 'overview' ? (
+        <AdminOverviewSection onError={showOverviewError} />
       ) : !section || !tab ? (
         <LoadingState />
       ) : tab === 'users' ? (

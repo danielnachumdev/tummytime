@@ -12,7 +12,7 @@ afterEach(() => {
 describe('admin console actions', () => {
   it('manages a user and creates a family', async () => {
     stubFamilyApi({ user: adminUser })
-    renderPage('/admin', '/admin', <AdminAccessPage />)
+    renderPage('/admin?tab=users', '/admin', <AdminAccessPage />)
     await screen.findByText('Parent One')
     fireEvent.click(screen.getByRole('button', { name: 'Manage' }))
     expect(screen.getByLabelText('Family')).toBeTruthy()

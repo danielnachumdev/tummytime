@@ -2,6 +2,7 @@ import { jsonResponse, stubFetch, type FetchMock } from './fetchMock'
 import {
   catalogRow,
   demoAdminFamily,
+  demoAdminUsage,
   demoAdminFamilyTwo,
   demoAdminInvite,
   demoAdminRole,
@@ -455,6 +456,10 @@ export function stubFamilyApi(
         },
         milestones: [demoMilestone],
       })
+    }
+    if (url.startsWith('/api/v1/admin/usage')) {
+      const days = Number(new URL(url, 'http://localhost').searchParams.get('days') ?? 30)
+      return jsonResponse(demoAdminUsage(days))
     }
     if (url === '/api/v1/admin/users') return jsonResponse([demoAdminUser])
     if (url === '/api/v1/admin/families' && method === 'GET') return jsonResponse([demoAdminFamily])

@@ -1,0 +1,117 @@
+.admin-usage-window {
+  margin-block: 1rem 0.25rem;
+}
+
+.admin-usage {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1rem;
+  min-width: 0;
+}
+
+.admin-usage-group {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.admin-usage-heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.admin-usage-subheading {
+  margin: 0 0 0.45rem;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.admin-usage-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.admin-usage-bars ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-usage-bar {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, 8rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+}
+
+.admin-usage-bar-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-usage-bar-track {
+  display: block;
+  block-size: 0.55rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.admin-usage-bar-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+}
+
+.admin-usage-bar-count {
+  min-inline-size: 2ch;
+  text-align: end;
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 600;
+}
+
+.admin-usage-daily {
+  margin: 0;
+  min-width: 0;
+}
+
+/* Time reads left to right in both locales, like the care activity chart. */
+.admin-usage-daily-plot,
+.admin-usage-daily-axis {
+  direction: ltr;
+}
+
+.admin-usage-daily-plot {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  block-size: 7rem;
+  padding: 0.35rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface-solid) 70%, transparent);
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-usage-daily-bar {
+  flex: 1 1 0;
+  min-inline-size: 1px;
+  border-radius: 2px 2px 0 0;
+  background: var(--brand);
+}
+
+.admin-usage-daily-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.3rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}

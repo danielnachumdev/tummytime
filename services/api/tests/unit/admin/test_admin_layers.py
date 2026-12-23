@@ -78,6 +78,7 @@ class TestAdminAuthz(AdminTestCase):
 
 
 ADMIN_ENDPOINTS = [
+    ("GET", "/api/v1/admin/usage", None),
     ("GET", "/api/v1/admin/users", None),
     ("PATCH", "/api/v1/admin/users/1/role", {"role": "parent"}),
     ("POST", "/api/v1/admin/users/1/move", {"family_id": 1}),

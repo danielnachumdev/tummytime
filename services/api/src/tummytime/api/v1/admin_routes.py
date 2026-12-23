@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, UploadFile, status
+from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from sqlalchemy.orm import Session
 
 from ...auth.deps import AuthDeps
@@ -19,6 +19,7 @@ from ...schemas import (
     AdminRoleCreate,
     AdminRoleOut,
     AdminRoleUpdate,
+    AdminUsageOut,
     AdminUserAppAdminPatch,
     AdminUserMoveBody,
     AdminUserOut,
@@ -33,12 +34,22 @@ from ...services.admin.backups import AdminBackupService
 from ...services.admin.families import AdminFamiliesService
 from ...services.admin.invites import AdminInvitesService
 from ...services.admin.roles import AdminRolesService
+from ...services.admin.usage import AdminUsageService
 from ...services.admin.users import AdminUsersService
 from ...services.beta_access import BetaAccessService
 
 AppAdmin = Annotated[User, Depends(AuthDeps.require_app_admin)]
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+@router.get("/usage", response_model=AdminUsageOut)
+def usage_overview(
+    _admin: AppAdmin,
+    db: Session = Depends(get_db),
+    days: int = Query(default=30, description="Window in days; clamped to 1..90"),
+) -> AdminUsageOut:
+    return AdminUsageService(db).overview(window_days=days)
 
 
 @router.get("/users", response_model=list[AdminUserOut])
