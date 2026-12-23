@@ -52,7 +52,18 @@
   letter-spacing: -0.01em;
 }
 
-.section-heading h2 .icon {
+.section-heading h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.section-heading :is(h2, h3) .icon {
   color: var(--brand);
 }
 

@@ -1316,7 +1316,6 @@
   "adminUsageDays30": "30 ימים",
   "adminUsageDays90": "90 ימים",
   "adminUsageShare": "{{percent}}% מהמשפחות",
-  "adminUsageScale": "היקף",
   "adminUsageFamilies": "משפחות",
   "adminUsageActiveFamilies": "משפחות פעילות",
   "adminUsageUsers": "משתמשים",
@@ -1346,5 +1345,9 @@
   "adminUsageTracks": "שירים",
   "adminUsageStorage": "אחסון",
   "adminUsageMediaFiles": "קובצי תמונות וסרטונים",
-  "adminUsageMediaSize": "מדיה בדיסק"
+  "adminUsageMediaSize": "מדיה בדיסק",
+  "adminUsageAccess": "הזמנות ובקשות",
+  "adminUsageUpdated": "עודכן {{when}}",
+  "adminUsageDailyAverage": "בערך {{value}} ביום",
+  "adminUsageOfFamilies": "אחוז מהמשפחות"
 }

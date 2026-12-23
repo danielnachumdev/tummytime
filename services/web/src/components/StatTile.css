@@ -46,6 +46,7 @@
 }
 
 .stat-label .icon {
+  flex: none;
   color: var(--tone);
 }
 

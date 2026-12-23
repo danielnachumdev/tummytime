@@ -1316,7 +1316,6 @@
   "adminUsageDays30": "30 days",
   "adminUsageDays90": "90 days",
   "adminUsageShare": "{{percent}}% of families",
-  "adminUsageScale": "Scale",
   "adminUsageFamilies": "Families",
   "adminUsageActiveFamilies": "Active families",
   "adminUsageUsers": "Users",
@@ -1346,5 +1345,9 @@
   "adminUsageTracks": "Music tracks",
   "adminUsageStorage": "Storage",
   "adminUsageMediaFiles": "Photo and video files",
-  "adminUsageMediaSize": "Media on disk"
+  "adminUsageMediaSize": "Media on disk",
+  "adminUsageAccess": "Invites and requests",
+  "adminUsageUpdated": "Updated {{when}}",
+  "adminUsageDailyAverage": "about {{value}} a day",
+  "adminUsageOfFamilies": "Share of families"
 }

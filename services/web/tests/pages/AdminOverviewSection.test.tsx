@@ -33,7 +33,47 @@ describe('admin Overview tab', () => {
     expect(within(section).getByText('Timer')).toBeTruthy()
     expect(within(section).getByText('5.2 MB')).toBeTruthy()
     const chart = within(section).getByRole('img', { name: 'Care events per day' })
-    expect(chart.querySelectorAll('.admin-usage-daily-bar')).toHaveLength(30)
+    expect(chart.querySelectorAll('.admin-usage-trend-point')).toHaveLength(30)
+    expect(within(section).getByText(/^Updated Mar 31, 2026/)).toBeTruthy()
+  })
+
+  it('groups the counts into cards with tone-colored bars and mixes', async () => {
+    stubFamilyApi({ user: adminUser })
+    renderPage('/admin?tab=overview', '/admin', <AdminAccessPage />)
+    const activity = (await screen.findByRole('heading', { name: 'Activity in this window' })).closest(
+      'section',
+    ) as HTMLElement
+    const pee = within(activity).getByText('Pee').closest('.admin-usage-bar') as HTMLElement
+    expect(pee.dataset.tone).toBe('pee')
+    expect(pee.textContent).toContain('30')
+    expect(within(activity).getByText('about 2 a day')).toBeTruthy()
+
+    const access = screen.getByRole('heading', { name: 'Invites and requests' }).closest(
+      'section',
+    ) as HTMLElement
+    expect(
+      within(access).getByRole('img', { name: 'Pending: 0, Approved: 3, Rejected: 1, Waitlisted: 2' })
+        .querySelectorAll('.admin-usage-mix-slice'),
+    ).toHaveLength(3)
+
+    const adoption = screen.getByRole('heading', { name: 'Feature adoption' }).closest(
+      'section',
+    ) as HTMLElement
+    const onboarded = within(adoption).getByText('Finished setup').closest('.admin-usage-bar')
+    expect(onboarded?.textContent).toContain('75%')
+  })
+
+  it('drops the per-day dots on the 90 day window', async () => {
+    stubFamilyApi({ user: adminUser })
+    renderPage('/admin?tab=overview', '/admin', <AdminAccessPage />)
+    await screen.findByText('Active families')
+    fireEvent.click(screen.getByRole('radio', { name: '90 days' }))
+    await waitFor(() =>
+      expect(screen.getByRole('img', { name: 'Care events per day' }).getAttribute('title')?.split('\n')).toHaveLength(90),
+    )
+    expect(
+      screen.getByRole('img', { name: 'Care events per day' }).querySelectorAll('.admin-usage-trend-point'),
+    ).toHaveLength(0)
   })
 
   it('reloads the counts when the window changes', async () => {
@@ -47,7 +87,7 @@ describe('admin Overview tab', () => {
     await waitFor(() =>
       expect(
         screen.getByRole('img', { name: 'Care events per day' }).querySelectorAll(
-          '.admin-usage-daily-bar',
+          '.admin-usage-trend-point',
         ),
       ).toHaveLength(7),
     )

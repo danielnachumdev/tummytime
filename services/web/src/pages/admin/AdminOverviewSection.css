@@ -1,65 +1,119 @@
-.admin-usage-window {
-  margin-block: 1rem 0.25rem;
-}
-
 .admin-usage {
   display: grid;
-  gap: 1.5rem;
-  margin-top: 1rem;
+  gap: 1rem;
   min-width: 0;
 }
 
-.admin-usage-group {
+.admin-usage-headline {
   display: grid;
-  gap: 0.85rem;
+  gap: 0.5rem;
   min-width: 0;
 }
 
-.admin-usage-heading {
+.admin-usage-updated {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
+  color: var(--muted);
+  font-size: 0.82rem;
 }
 
-.admin-usage-subheading {
-  margin: 0 0 0.45rem;
-  color: var(--ink-2);
-  font-size: 0.85rem;
-  font-weight: 600;
+.admin-usage-card {
+  gap: 1.1rem;
+}
+
+@media (max-width: 599px) {
+  .admin-usage-card {
+    padding: 1rem;
+  }
+}
+
+/* Long labels ("Photos and videos") need two columns on phones, not three. */
+.admin-usage-card .stat-grid-compact {
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+}
+
+.admin-usage-figure {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.admin-usage-figure-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.admin-usage-figure-stat {
+  display: grid;
+  justify-items: end;
+  line-height: 1.1;
+  text-align: end;
+}
+
+.admin-usage-figure-value {
+  font-family: var(--font-numeric);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.admin-usage-figure-how {
+  color: var(--muted);
+  font-size: 0.78rem;
 }
 
 .admin-usage-empty {
   margin: 0;
+  padding: 0.5rem 0;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.88rem;
 }
 
-.admin-usage-bars ul {
+/* ---------- Bars ---------- */
+
+.admin-usage-bars {
   display: grid;
-  gap: 0.4rem;
+  gap: 0.55rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .admin-usage-bar {
+  --tone: var(--brand);
   display: grid;
-  grid-template-columns: minmax(5.5rem, 8rem) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(6rem, 9.5rem) minmax(0, 1fr) minmax(2.5ch, auto);
   align-items: center;
-  gap: 0.6rem;
-  font-size: 0.85rem;
+  gap: 0.65rem;
+  font-size: 0.88rem;
 }
 
 .admin-usage-bar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  color: var(--ink-2);
+}
+
+.admin-usage-bar-label > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.admin-usage-bar-label .icon {
+  flex: none;
+  color: var(--tone);
+}
+
 .admin-usage-bar-track {
   display: block;
-  block-size: 0.55rem;
-  border-radius: 999px;
+  block-size: 0.6rem;
+  border-radius: var(--radius-pill);
   background: var(--surface-2);
   overflow: hidden;
 }
@@ -68,50 +122,151 @@
   display: block;
   block-size: 100%;
   border-radius: inherit;
-  background: var(--brand);
+  background: var(--tone);
+  transition: inline-size 220ms ease;
 }
 
 .admin-usage-bar-count {
-  min-inline-size: 2ch;
   text-align: end;
   font-family: var(--font-numeric);
   font-variant-numeric: tabular-nums lining-nums;
-  font-weight: 600;
+  font-weight: 700;
 }
 
-.admin-usage-daily {
+/* ---------- Mix ---------- */
+
+.admin-usage-mix {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.admin-usage-mix-track {
+  display: flex;
+  gap: 2px;
+  inline-size: 100%;
+  block-size: 0.85rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.admin-usage-mix-slice {
+  --tone: var(--brand);
+  block-size: 100%;
+  min-inline-size: 4px;
+  background: var(--tone);
+  transition: inline-size 220ms ease;
+}
+
+.admin-usage-mix-legend {
+  --tone: var(--brand);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.4rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-usage-mix-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+
+.admin-usage-mix-swatch {
+  flex: none;
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  border-radius: 999px;
+  background: var(--tone);
+}
+
+.admin-usage-mix-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-usage-mix-count {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 700;
+}
+
+/* ---------- Daily trend ---------- */
+
+.admin-usage-trend {
+  display: grid;
+  gap: 0.35rem;
   margin: 0;
   min-width: 0;
 }
 
 /* Time reads left to right in both locales, like the care activity chart. */
-.admin-usage-daily-plot,
-.admin-usage-daily-axis {
+.admin-usage-trend-plot,
+.admin-usage-trend-axis {
   direction: ltr;
 }
 
-.admin-usage-daily-plot {
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  block-size: 7rem;
-  padding: 0.35rem;
-  border-radius: var(--radius);
+.admin-usage-trend-plot {
+  position: relative;
+  block-size: 7.5rem;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--surface-solid) 70%, transparent);
-  border-bottom: 1px solid var(--line);
 }
 
-.admin-usage-daily-bar {
-  flex: 1 1 0;
-  min-inline-size: 1px;
-  border-radius: 2px 2px 0 0;
+.admin-usage-trend-plot svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.admin-usage-trend-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.admin-usage-trend-stop {
+  stop-color: var(--brand);
+}
+
+.admin-usage-trend-line {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.admin-usage-trend-point {
+  position: absolute;
+  inline-size: 0.35rem;
+  block-size: 0.35rem;
+  border: 2px solid var(--surface-solid);
+  border-radius: 999px;
   background: var(--brand);
+  transform: translate(-50%, -50%);
+  box-sizing: content-box;
 }
 
-.admin-usage-daily-axis {
+.admin-usage-trend-axis {
   display: flex;
   justify-content: space-between;
-  margin-top: 0.3rem;
   color: var(--muted);
   font-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-usage-bar-fill,
+  .admin-usage-mix-slice {
+    transition: none;
+  }
 }
