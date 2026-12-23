@@ -494,6 +494,7 @@ ROUTE_MATRIX: tuple[RouteSpec, ...] = (
     RouteSpec("POST", "/api/v1/tracks/upload", "required", "music:write", True, False),
     RouteSpec("DELETE", "/api/v1/tracks/{track_id}", "required", "music:write", True, False),
     RouteSpec("GET", "/api/v1/tracks/{track_id}/content", "required", "music:read", False, False),
+    RouteSpec("GET", "/api/v1/site-info", "public", "-", False, False),
     RouteSpec("GET", "/api/v1/version", "public", "-", False, False),
 )
 

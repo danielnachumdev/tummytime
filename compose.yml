@@ -16,6 +16,8 @@ services:
       TUMMYTIME_VERSION: ${TUMMYTIME_VERSION:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-noreply@tummytime.danielnachum.com}
+      PRIVACY_OPERATOR_NAME: ${PRIVACY_OPERATOR_NAME:-}
+      PRIVACY_CONTACT_EMAIL: ${PRIVACY_CONTACT_EMAIL:-}
     volumes:
       - tummytime-data:/data
     ports:

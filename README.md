@@ -72,6 +72,8 @@ Compose: `docker compose up --build` → UI `http://127.0.0.1:8088/`.
 
 Override `SESSION_SECRET` / `TOKEN_PEPPER` for non-dev use (see `services/api/.env.example`).
 
+Whoever runs a deployment is its operator. Set `PRIVACY_OPERATOR_NAME` and `PRIVACY_CONTACT_EMAIL` so the public `/privacy` page names you and shows how to reach you (served by `GET /api/v1/site-info`). Left empty, the page uses generic "whoever runs this site" wording.
+
 ### AI agent API tokens
 
 Parents can mint Bearer tokens under **Settings → API tokens**. The raw secret (`tt_…`) is shown once; only a peppered hash is stored:

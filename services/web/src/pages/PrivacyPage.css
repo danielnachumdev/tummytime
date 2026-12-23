@@ -37,6 +37,7 @@
 
 .privacy-lede,
 .privacy-section p,
+.privacy-section li,
 .privacy-back {
   margin: 0;
   color: var(--muted);
@@ -58,6 +59,19 @@
   font-size: 1.05rem;
 }
 
+.privacy-section ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding-inline-start: 1.2rem;
+}
+
+.privacy-section li strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.privacy-contact-email,
 .privacy-back a {
   color: var(--brand);
   font-weight: 700;

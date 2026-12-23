@@ -16,6 +16,7 @@ from .push_routes import router as push_router
 from .reminder_routes import router as reminder_router
 from .routine_routes import router as routine_router
 from .share_routes import router as share_router
+from .site_routes import router as site_router
 from .token_routes import router as token_router
 from .version_routes import router as version_router
 
@@ -35,6 +36,7 @@ legacy_router.include_router(music_router)
 legacy_router.include_router(token_router)
 legacy_router.include_router(album_share_router)
 legacy_router.include_router(share_router)
+legacy_router.include_router(site_router)
 legacy_router.include_router(version_router)
 
 router = APIRouter(prefix="/v1", tags=["v1"])
