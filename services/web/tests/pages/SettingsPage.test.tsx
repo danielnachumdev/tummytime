@@ -148,13 +148,25 @@ describe('SettingsPage', () => {
     expect(await screen.findByText('Invite co-parent')).toBeTruthy()
     expect(await screen.findByText('partner@example.com')).toBeTruthy()
     expect(screen.getByText(/· Emailed$/)).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Invitee email (optional)'), {
-      target: { value: 'partner@example.com' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Create invite link' }))
+    expect(
+      screen.getByText('Invite the other parent by email. They join this family and can log care with you.'),
+    ).toBeTruthy()
+    expect(
+      screen.getByText("We'll email them a sign-up link. Leave empty to get a link to share yourself."),
+    ).toBeTruthy()
+    const emailField = screen.getByLabelText("Co-parent's email")
+    expect(screen.getByRole('button', { name: 'Create invite link' })).toBeTruthy()
+    fireEvent.change(emailField, { target: { value: '   ' } })
+    expect(screen.getByRole('button', { name: 'Create invite link' })).toBeTruthy()
+    fireEvent.change(emailField, { target: { value: 'partner@example.com' } })
+    expect(screen.queryByRole('button', { name: 'Create invite link' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Send invite' }))
     expect(await screen.findByDisplayValue(/invite\/family-invite-token/)).toBeTruthy()
     expect(screen.getByText('Invite emailed to partner@example.com.')).toBeTruthy()
     expect(screen.getByText('Or copy the link:')).toBeTruthy()
+    expect(screen.getByText('Signing up from the email confirms their address.')).toBeTruthy()
+    expect(screen.queryByText("They'll confirm their email with a code when they sign up.")).toBeNull()
+    expect(screen.getByRole('button', { name: 'Create invite link' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Resend email' }))
     expect(await screen.findByDisplayValue(/invite\/family-resent-token/)).toBeTruthy()
     expect(
@@ -171,6 +183,56 @@ describe('SettingsPage', () => {
         ),
       ).toBe(true),
     )
+  })
+
+  it.each([
+    { email: '', status: 'no_email', message: null, button: 'Create invite link' },
+    {
+      email: 'partner@example.com',
+      status: 'failed',
+      message: "Couldn't email the invite to partner@example.com. Copy the link below and send it yourself, or try again.",
+      button: 'Send invite',
+    },
+    {
+      email: 'partner@example.com',
+      status: 'not_configured',
+      message: "Email isn't set up on this server. Copy the link below and send it yourself.",
+      button: 'Send invite',
+    },
+  ])('notes the sign-up code when a $status invite link must be shared', async ({ email, status, message, button }) => {
+    let posted: unknown = undefined
+    stubFamilyApi({
+      user: { ...demoUser, permissions: ['family:invite'] },
+      override: (url, init) => {
+        if (url !== '/api/v1/family/invites') return undefined
+        if ((init?.method ?? 'GET') === 'GET') return jsonResponse([])
+        posted = JSON.parse(String(init?.body))
+        return jsonResponse(
+          {
+            id: 12,
+            email: email || null,
+            status: 'pending',
+            expires_at: '2026-04-01T00:00:00Z',
+            accepted_at: null,
+            created_at: '2026-03-01T00:00:00Z',
+            token: 'link-only-token',
+            accept_path: '/invite/link-only-token',
+            email_status: status,
+            emailed_at: null,
+          },
+          { status: 201 },
+        )
+      },
+    })
+    renderPage('/settings#family-invites', '/settings', <SettingsPage />)
+    const emailField = await screen.findByLabelText("Co-parent's email")
+    if (email) fireEvent.change(emailField, { target: { value: email } })
+    fireEvent.click(screen.getByRole('button', { name: button }))
+    expect(await screen.findByDisplayValue(/invite\/link-only-token/)).toBeTruthy()
+    expect(posted).toEqual({ email: email || null })
+    expect(screen.getByText("They'll confirm their email with a code when they sign up.")).toBeTruthy()
+    expect(screen.queryByText('Signing up from the email confirms their address.')).toBeNull()
+    if (message) expect(screen.getByText(message)).toBeTruthy()
   })
 
   it('downloads and imports a family zip from Settings', async () => {

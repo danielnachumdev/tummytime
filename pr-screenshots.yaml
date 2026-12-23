@@ -259,14 +259,27 @@ shots:
   admin-requests-waitlist:
     path: /admin?tab=requests
     note: needs the waitlist status (seed rejects a request and joins its waitlist link)
-  family-invite-create:
+  family-invites:
     path: /settings#family-invites
+  family-invite-email:
+    path: /settings?shot=email#family-invites
+    steps:
+      - fill_any:
+          labels: ["Co-parent's email", "האימייל של ההורה השני", "Invitee email (optional)", "אימייל המוזמן (אופציונלי)"]
+          text: "coparent@example.com"
+  family-invite-link:
+    path: /settings?shot=link#family-invites
+    note: link-only invite (no email), then the share-link result
+    steps:
+      - click_any: ["Create invite link", "יצירת קישור הזמנה"]
+  family-invite-create:
+    path: /settings?shot=create#family-invites
     capture: full
     steps:
       - fill_any:
-          labels: ["Invitee email (optional)", "אימייל המוזמן (אופציונלי)"]
+          labels: ["Co-parent's email", "האימייל של ההורה השני", "Invitee email (optional)", "אימייל המוזמן (אופציונלי)"]
           text: "coparent@example.com"
-      - click_any: ["Create invite link", "יצירת קישור הזמנה"]
+      - click_any: ["Send invite", "שליחת הזמנה", "Create invite link", "יצירת קישור הזמנה"]
   waitlist:
     path: /waitlist/{waitlist_token}
     auth: logged_out

@@ -64,7 +64,7 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
       setError('')
       setBusy(true)
       try {
-        const created = await api.createInvite(email.trim() ? email.trim() : null)
+        const created = await api.createInvite(email.trim() || null)
         setDelivery(deliveryOf(created))
         setEmail('')
         await load()
@@ -112,6 +112,7 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
   }
 
   const pending = invites.filter((row) => row.status === 'pending')
+  const hasEmail = email.trim() !== ''
 
   return (
     <Disclosure
@@ -128,20 +129,27 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
       {loading && <LoadingState />}
       <form className="form" onSubmit={create}>
         <TextField
-          label={t('inviteEmailOptional')}
+          label={t('coparentInviteEmail')}
           type="email"
           inputMode="email"
           autoComplete="off"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          hint={t('inviteEmailOptionalHint')}
+          hint={t('coparentInviteEmailHint')}
           placeholder="partner@example.com"
         />
-        <Button variant="primary" type="submit" icon="link" busy={busy}>
-          {t('createInviteLink')}
+        <Button variant="primary" type="submit" icon={hasEmail ? 'mail' : 'link'} busy={busy}>
+          {hasEmail ? t('sendInvite') : t('createInviteLink')}
         </Button>
       </form>
-      {delivery && <InviteDelivery delivery={delivery} onResend={resend} resendBusy={resending} />}
+      {delivery && (
+        <>
+          <InviteDelivery delivery={delivery} onResend={resend} resendBusy={resending} />
+          <p className="settings-panel-hint">
+            {delivery.status === 'sent' ? t('coparentInviteEmailedNote') : t('coparentInviteCodeNote')}
+          </p>
+        </>
+      )}
       {pending.length > 0 && (
         <List label={t('invite')}>
           {pending.map((invite) => (
