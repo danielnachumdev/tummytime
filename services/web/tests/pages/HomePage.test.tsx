@@ -43,7 +43,6 @@ describe('HomePage', () => {
     renderPage('/', '/', <HomePage />)
     expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Full log' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Pumping/ })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Memories' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Activities' })).toBeTruthy()
     expect(await screen.findByText('Demo tummy tip')).toBeTruthy()
@@ -86,6 +85,42 @@ describe('HomePage', () => {
     renderPage('/', '/', <HomePage />)
     expect(await screen.findByRole('button', { name: /Bath/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Pee/ })).toBeNull()
+  })
+
+  it('hides the pumping log when pumping is off', async () => {
+    stubFamilyApi()
+    renderPage('/', '/', <HomePage />)
+    expect(await screen.findByRole('button', { name: /Pee/ })).toBeTruthy()
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Memories' })).toBeTruthy())
+    expect(screen.queryByRole('link', { name: /Pumping/ })).toBeNull()
+  })
+
+  it('shows the pumping log once preferences say pumping is on', async () => {
+    let release: () => void = () => {}
+    const loaded = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/family/preferences') {
+          return loaded.then(() =>
+            jsonResponse({
+              quick_actions: ['pee'],
+              onboarding_complete: true,
+              feed_logging: 'timestamp',
+              pumping_enabled: true,
+            }),
+          )
+        }
+        return undefined
+      },
+    })
+    renderPage('/', '/', <HomePage />)
+    await screen.findByRole('heading', { name: 'Demo Baby' })
+    expect(screen.queryByRole('link', { name: /Pumping/ })).toBeNull()
+    release()
+    const row = await screen.findByRole('link', { name: /Pumping/ })
+    expect(row.getAttribute('href')).toBe('/pump')
   })
 
   it('logs a quick care event from the dashboard', async () => {

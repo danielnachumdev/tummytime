@@ -18,3 +18,7 @@ class PumpGateway(BaseGateway[PumpSession]):
             .limit(limit)
         )
         return list(self._db.scalars(stmt))
+
+    def family_has_sessions(self, family_id: int) -> bool:
+        stmt = select(PumpSession.id).where(PumpSession.family_id == family_id).limit(1)
+        return self._db.scalar(stmt) is not None

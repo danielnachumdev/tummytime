@@ -15,6 +15,7 @@ type Props = {
 export function SettingsQuickActionsPanel({ open, onOpenChange }: Props) {
   const { t } = useTranslation()
   const [enabled, setEnabled] = useState<CareKind[]>(DEFAULT_QUICK_ACTIONS)
+  const [pumping, setPumping] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -25,6 +26,7 @@ export function SettingsQuickActionsPanel({ open, onOpenChange }: Props) {
       .then((prefs) => {
         if (!cancelled) {
           setEnabled(prefs.quick_actions.filter((kind): kind is CareKind => CARE_KINDS.some((row) => row.kind === kind)))
+          setPumping(prefs.pumping_enabled === true)
         }
       })
       .catch((err) => {
@@ -56,6 +58,21 @@ export function SettingsQuickActionsPanel({ open, onOpenChange }: Props) {
       .finally(() => setBusy(false))
   }
 
+  function togglePumping(next: boolean) {
+    const previous = pumping
+    setPumping(next)
+    setBusy(true)
+    setError('')
+    void api
+      .patchFamilyPreferences({ pumping_enabled: next })
+      .then((prefs) => setPumping(prefs.pumping_enabled === true))
+      .catch((err) => {
+        setPumping(previous)
+        setError(errorMessage(err, t('genericError')))
+      })
+      .finally(() => setBusy(false))
+  }
+
   return (
     <Disclosure
       id="quick-actions"
@@ -78,6 +95,9 @@ export function SettingsQuickActionsPanel({ open, onOpenChange }: Props) {
             />
           </SettingRow>
         ))}
+        <SettingRow title={t('pumpTitle')}>
+          <Switch label={t('pumpTitle')} checked={pumping} disabled={busy} onChange={togglePumping} />
+        </SettingRow>
       </SettingList>
     </Disclosure>
   )

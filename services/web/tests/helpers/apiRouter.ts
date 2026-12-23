@@ -76,6 +76,7 @@ export function stubFamilyApi(
         ],
         onboarding_complete: true,
         feed_logging: 'timestamp',
+        pumping_enabled: false,
       })
     }
     if (url === '/api/v1/family/preferences' && method === 'PATCH') {
@@ -84,6 +85,7 @@ export function stubFamilyApi(
             quick_actions?: string[]
             onboarding_complete?: boolean
             feed_logging?: 'timestamp' | 'timer'
+            pumping_enabled?: boolean
           })
         : {}
       return jsonResponse({
@@ -99,6 +101,7 @@ export function stubFamilyApi(
         ],
         onboarding_complete: body.onboarding_complete ?? true,
         feed_logging: body.feed_logging ?? 'timestamp',
+        pumping_enabled: body.pumping_enabled ?? false,
       })
     }
     if (url === '/api/v1/family/archive' && method === 'GET') {

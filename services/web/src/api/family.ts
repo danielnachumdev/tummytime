@@ -28,12 +28,14 @@ export type FamilyPreferences = {
   quick_actions: string[]
   onboarding_complete: boolean
   feed_logging: FeedLoggingMode
+  pumping_enabled: boolean
 }
 
 export type FamilyPreferencesPatch = {
   quick_actions?: string[]
   onboarding_complete?: boolean
   feed_logging?: FeedLoggingMode
+  pumping_enabled?: boolean
 }
 
 export type FamilyArchiveStatus = {

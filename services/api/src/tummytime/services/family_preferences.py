@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from ..db.models import Family
 from ..db.models.family import DEFAULT_FAMILY_PREFERENCES_JSON
+from ..gateways.pump import PumpGateway
 from ..schemas import CareEventKind, FamilyPreferencesOut, FamilyPreferencesPatch
 from ..schemas.family import FeedLoggingMode
 
@@ -73,6 +74,12 @@ def read_feed_logging(family: Family) -> FeedLoggingMode:
     return "timer" if value == "timer" else "timestamp"
 
 
+def read_pumping_enabled(family: Family, has_pump_sessions: bool) -> bool:
+    """Without a saved choice, pumping stays on only for families that already log it."""
+    value = _preferences(family).get("pumping_enabled")
+    return value if isinstance(value, bool) else has_pump_sessions
+
+
 class FamilyPreferencesService:
     def __init__(self, db: Session) -> None:
         self._db = db
@@ -89,6 +96,8 @@ class FamilyPreferencesService:
             self.write_onboarding_complete(family, True)
         if body.feed_logging is not None:
             self.write_feed_logging(family, body.feed_logging)
+        if body.pumping_enabled is not None:
+            self.write_pumping_enabled(family, body.pumping_enabled)
         self._db.commit()
         self._db.refresh(family)
         return self._out(family)
@@ -101,6 +110,11 @@ class FamilyPreferencesService:
     def write_feed_logging(self, family: Family, mode: FeedLoggingMode) -> None:
         data = self._load(family)
         data["feed_logging"] = mode
+        family.preferences_json = json.dumps(data, separators=(",", ":"))
+
+    def write_pumping_enabled(self, family: Family, enabled: bool) -> None:
+        data = self._load(family)
+        data["pumping_enabled"] = enabled
         family.preferences_json = json.dumps(data, separators=(",", ":"))
 
     def write_onboarding_complete(self, family: Family, complete: bool) -> None:
@@ -118,6 +132,9 @@ class FamilyPreferencesService:
             quick_actions=self.quick_actions(family),
             onboarding_complete=read_onboarding_complete(family),
             feed_logging=read_feed_logging(family),
+            pumping_enabled=read_pumping_enabled(
+                family, PumpGateway(self._db).family_has_sessions(family.id)
+            ),
         )
 
     def _family(self, family_id: int) -> Family:

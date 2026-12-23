@@ -108,6 +108,41 @@ describe('SettingsPage', () => {
     )
   })
 
+  it('turns family pumping on from quick actions', async () => {
+    const fetchMock = stubFamilyApi()
+    renderPage('/settings#quick-actions', '/settings', <SettingsPage />)
+    const toggle = await screen.findByRole('switch', { name: 'Pumping' })
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    expect(screen.queryByText('Show the family pumping log on Home.')).toBeNull()
+    fireEvent.click(toggle)
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([url, init]) => {
+          if (!String(url).includes('/family/preferences') || init?.method !== 'PATCH') return false
+          const body = JSON.parse(String(init.body)) as { pumping_enabled?: boolean }
+          return body.pumping_enabled === true
+        }),
+      ).toBe(true),
+    )
+    await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'))
+  })
+
+  it('keeps pumping off when saving the switch fails', async () => {
+    stubFamilyApi({
+      override: (url, init) => {
+        if (url === '/api/v1/family/preferences' && init?.method === 'PATCH') {
+          return jsonResponse({ detail: 'Demo failure' }, { status: 500 })
+        }
+        return undefined
+      },
+    })
+    renderPage('/settings#quick-actions', '/settings', <SettingsPage />)
+    const toggle = await screen.findByRole('switch', { name: 'Pumping' })
+    fireEvent.click(toggle)
+    expect(await screen.findByText('Demo failure')).toBeTruthy()
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+  })
+
   it('opens reminder and lupa panels and reports a connect error', async () => {
     stubFamilyApi()
     renderPage('/settings?lupa=error&detail=denied#lupa', '/settings', <SettingsPage />)
