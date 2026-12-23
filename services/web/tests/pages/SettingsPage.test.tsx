@@ -450,7 +450,13 @@ describe('SettingsPage', () => {
     expect(
       fetchMock.mock.calls.some(([url, init]) => String(url).includes('/api/v1/family') && init?.method === 'DELETE'),
     ).toBe(false)
-    fireEvent.change(within(dialog).getByLabelText('Code from email'), { target: { value: '482913' } })
+    const codeField = within(dialog).getByLabelText('Code from email')
+    expect(codeField.getAttribute('autocomplete')).toBe('one-time-code')
+    expect(codeField.getAttribute('inputmode')).toBe('numeric')
+    fireEvent.change(codeField, { target: { value: '482913' } })
+    expect(
+      fetchMock.mock.calls.some(([url, init]) => String(url).includes('/api/v1/family') && init?.method === 'DELETE'),
+    ).toBe(false)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete now' }))
     expect(await screen.findByText('Login stub')).toBeTruthy()
     const deleteCall = fetchMock.mock.calls.find(

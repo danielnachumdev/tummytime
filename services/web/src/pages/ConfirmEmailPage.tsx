@@ -5,8 +5,8 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { AuthShell } from '../components/AuthShell'
 import { Button } from '../components/Button'
-import { TextField } from '../components/Field'
 import { apiErrorMessage, LoadingState, Notice } from '../components/Feedback'
+import { OtpInput } from '../components/OtpInput'
 import { needsEmailConfirm } from '../lib/registration'
 
 export function ConfirmEmailPage() {
@@ -19,13 +19,13 @@ export function ConfirmEmailPage() {
   const [busy, setBusy] = useState(false)
   const [resending, setResending] = useState(false)
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault()
+  async function confirm(value: string) {
+    if (busy) return
     setError('')
     setNotice('')
     setBusy(true)
     try {
-      const next = await api.confirmEmail(code.trim())
+      const next = await api.confirmEmail(value.trim())
       setUser(next)
       navigate('/', { replace: true })
     } catch (err) {
@@ -33,6 +33,16 @@ export function ConfirmEmailPage() {
     } finally {
       setBusy(false)
     }
+  }
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    void confirm(code)
+  }
+
+  function onCodeChange(value: string) {
+    setCode(value)
+    if (error) setError('')
   }
 
   async function resend() {
@@ -76,17 +86,17 @@ export function ConfirmEmailPage() {
       title={t('confirmEmailTitle')}
       subtitle={t('confirmEmailSubtitle', { email: user.email })}
     >
-      <form className="form" onSubmit={(e) => void onSubmit(e)}>
-        <TextField
+      <form className="form" onSubmit={onSubmit}>
+        <OtpInput
           label={t('confirmEmailCode')}
+          hint={t('confirmEmailAutoHint')}
           value={code}
-          onChange={(e) => setCode(e.target.value)}
-          inputMode="numeric"
-          autoComplete="one-time-code"
+          onChange={onCodeChange}
+          onComplete={(value) => void confirm(value)}
+          invalid={Boolean(error)}
+          readOnly={busy}
           autoFocus
           required
-          minLength={6}
-          maxLength={6}
         />
         {error && <Notice tone="error">{error}</Notice>}
         {notice && <Notice tone="info">{notice}</Notice>}
