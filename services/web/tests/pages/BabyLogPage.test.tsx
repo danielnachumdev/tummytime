@@ -21,6 +21,14 @@ describe('BabyLogPage', () => {
     expect(screen.getByRole('option', { name: 'Vaccine' })).toBeTruthy()
   })
 
+  it('has no pumping entry on the log when pumping is off', async () => {
+    stubFamilyApi()
+    renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+    await screen.findByRole('heading', { name: 'Log' })
+    expect(await screen.findByRole('button', { name: /Pee/ })).toBeTruthy()
+    expect(screen.queryByText(/Pumping/)).toBeNull()
+  })
+
   it('opens the detail form for a quick action that needs details', async () => {
     stubFamilyApi({
       override: (url) => {

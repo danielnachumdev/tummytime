@@ -129,7 +129,7 @@ export function HomePage() {
   )
 
   const navigate = useNavigate()
-  const { quickKinds, feedLogging } = useFamilyCarePrefs()
+  const { quickKinds, feedLogging, pumpingEnabled } = useFamilyCarePrefs()
   const tummyTimer = useTummytimeTimer(babyId, loadStats)
   const sleepTimer = useSleepTimer(babyId, loadStats)
   const reloadCare = useCallback(async () => {
@@ -262,11 +262,13 @@ export function HomePage() {
           />
         )}
         <LogWhenChips value={logWhen} onChange={setLogWhen} />
-        <div className="home-pump">
-          <List>
-            <ListRow title={t('pumpTitle')} meta={t('pumpHint')} icon="drop" to="/pump" />
-          </List>
-        </div>
+        {pumpingEnabled && (
+          <div className="home-pump">
+            <List>
+              <ListRow title={t('pumpTitle')} meta={t('pumpHint')} icon="drop" to="/pump" />
+            </List>
+          </div>
+        )}
       </Section>
 
       <Section title={t('homePlaces')} description={t('homePlacesHint')}>

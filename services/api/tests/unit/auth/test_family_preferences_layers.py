@@ -130,6 +130,38 @@ class TestFamilyPreferencesDb(ApiTestCase):
             ).parse(FamilyPreferencesOut)
             assert back.feed_logging == "timestamp"
 
+    def test_pumping_is_off_by_default_and_can_switch(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch) as fam:
+            body = self.http.get("/api/v1/family/preferences").parse(FamilyPreferencesOut)
+            assert body.pumping_enabled is False
+            saved = self.http.patch(
+                "/api/v1/family/preferences",
+                json={"pumping_enabled": True},
+            ).parse(FamilyPreferencesOut)
+            assert saved.pumping_enabled is True
+            assert saved.quick_actions == _DEFAULT
+            row = self.assert_row_exists(Family, id=fam.user.family_id)
+            assert json.loads(row.preferences_json)["pumping_enabled"] is True
+            off = self.http.patch(
+                "/api/v1/family/preferences",
+                json={"pumping_enabled": False},
+            ).parse(FamilyPreferencesOut)
+            assert off.pumping_enabled is False
+
+    def test_families_that_already_pump_keep_pumping_on(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch):
+            self.http.post(
+                "/api/v1/pump-sessions",
+                json={"recorded_at": "2026-01-02T08:00:00Z", "left_amount_ml": 40},
+            )
+            body = self.http.get("/api/v1/family/preferences").parse(FamilyPreferencesOut)
+            assert body.pumping_enabled is True
+            saved = self.http.patch(
+                "/api/v1/family/preferences",
+                json={"pumping_enabled": False},
+            ).parse(FamilyPreferencesOut)
+            assert saved.pumping_enabled is False
+
     def test_empty_quick_actions_are_allowed(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch):
             saved = self.http.patch(
