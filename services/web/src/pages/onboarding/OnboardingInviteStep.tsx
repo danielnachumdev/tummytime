@@ -1,8 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../api'
-import { Button } from '../../components/Button'
-import { TextField } from '../../components/Field'
+import { CoparentInviteForm } from '../../components/CoparentInviteForm'
 import { errorMessage, Notice } from '../../components/Feedback'
 import {
   InviteDelivery,
@@ -17,25 +16,18 @@ type Props = {
 
 export function OnboardingInviteStep({ delivery, onDelivery }: Props) {
   const { t } = useTranslation()
-  const [email, setEmail] = useState('')
-  const [busy, setBusy] = useState(false)
   const [resending, setResending] = useState(false)
   const [error, setError] = useState('')
-  const hasEmail = email.trim() !== ''
 
-  function create(e: FormEvent) {
-    e.preventDefault()
-    void (async () => {
-      setError('')
-      setBusy(true)
-      try {
-        onDelivery(inviteDeliveryOf(await api.createInvite(email.trim() || null)))
-      } catch (err) {
-        setError(errorMessage(err, t('genericError')))
-      } finally {
-        setBusy(false)
-      }
-    })()
+  async function create(email: string | null): Promise<boolean> {
+    setError('')
+    try {
+      onDelivery(inviteDeliveryOf(await api.createInvite(email)))
+      return true
+    } catch (err) {
+      setError(errorMessage(err, t('genericError')))
+      return false
+    }
   }
 
   function resend() {
@@ -64,22 +56,7 @@ export function OnboardingInviteStep({ delivery, onDelivery }: Props) {
           </p>
         </>
       ) : (
-        <form className="form" onSubmit={create}>
-          <TextField
-            label={t('coparentInviteEmail')}
-            optional
-            type="email"
-            inputMode="email"
-            autoComplete="off"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            hint={t('coparentInviteEmailHint')}
-            placeholder="partner@example.com"
-          />
-          <Button variant="primary" type="submit" icon={hasEmail ? 'mail' : 'link'} busy={busy}>
-            {hasEmail ? t('sendInvite') : t('createInviteLink')}
-          </Button>
-        </form>
+        <CoparentInviteForm onCreate={create} />
       )}
     </section>
   )

@@ -268,9 +268,9 @@ shots:
     steps:
       - click_any: ["Next", "הבא"]
       - fill_any:
-          labels: ["Co-parent's email (optional)", "האימייל של ההורה השני (רשות)"]
+          labels: ["Co-parent's email", "האימייל של ההורה השני"]
           text: "coparent@example.com"
-      - click_any: ["Send invite", "שליחת הזמנה"]
+      - click_any: ["Send invite by email", "שליחת הזמנה במייל"]
   onboarding-reminders:
     path: /onboarding
     alone: true
@@ -341,7 +341,7 @@ shots:
     path: /settings?shot=link#family-invites
     note: link-only invite (no email), then the share-link result
     steps:
-      - click_any: ["Create invite link", "יצירת קישור הזמנה"]
+      - click_any: ["Create a link to share instead", "יצירת קישור לשיתוף במקום"]
   family-invite-create:
     path: /settings?shot=create#family-invites
     capture: full
@@ -349,7 +349,7 @@ shots:
       - fill_any:
           labels: ["Co-parent's email (optional)", "האימייל של ההורה השני (רשות)", "Co-parent's email", "האימייל של ההורה השני", "Invitee email (optional)", "אימייל המוזמן (רשות)"]
           text: "coparent@example.com"
-      - click_any: ["Send invite", "שליחת הזמנה", "Create invite link", "יצירת קישור הזמנה"]
+      - click_any: ["Send invite by email", "שליחת הזמנה במייל"]
   waitlist:
     path: /waitlist/{waitlist_token}
     auth: logged_out

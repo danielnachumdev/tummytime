@@ -271,13 +271,15 @@ describe('OnboardingPage optional steps', () => {
 
     expect(await screen.findByRole('heading', { name: 'Invite your co-parent' })).toBeTruthy()
     expect(screen.getByText('Step 3 of 5')).toBeTruthy()
-    expect(screen.getByLabelText("Co-parent's email (optional)")).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Create invite link' })).toBeTruthy()
+    expect(screen.getByText('Recommended')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Send invite by email' })).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: 'Create a link to share instead' })).toBeTruthy()
+    expect(screen.getByText("Anyone with the link can join. They'll confirm their email with a code.")).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Next' })).toBeNull()
-    fireEvent.change(screen.getByLabelText(/Co-parent's email/), {
+    fireEvent.change(screen.getByLabelText("Co-parent's email"), {
       target: { value: 'partner@example.com' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Send invite' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send invite by email' }))
     expect(await screen.findByText('Invite emailed to partner@example.com.')).toBeTruthy()
     expect(invitePosts(fetchMock)).toEqual([{ email: 'partner@example.com' }])
     expect(screen.queryByRole('button', { name: 'Skip for now' })).toBeNull()
@@ -314,14 +316,30 @@ describe('OnboardingPage optional steps', () => {
     })
     renderApp('/onboarding')
     await nextFromTrack('Step 2 of 4')
-    fireEvent.change(await screen.findByLabelText(/Co-parent's email/), { target: { value: email } })
-    fireEvent.click(screen.getByRole('button', { name: 'Send invite' }))
+    fireEvent.change(await screen.findByLabelText("Co-parent's email"), { target: { value: email } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send invite by email' }))
     expect(await screen.findByText(text, { exact: false })).toBeTruthy()
     expect(screen.getByDisplayValue(/\/invite\/family-invite-token$/)).toBeTruthy()
     expect(screen.getByText('They\'ll confirm their email with a code when they sign up.')).toBeTruthy()
   })
 
-  it('creates a link-only invite when the email is left empty', async () => {
+  it('blocks the email invite until the address is valid', async () => {
+    const fetchMock = stubOnboarding({}, { user: inviter })
+    renderApp('/onboarding')
+    await nextFromTrack('Step 2 of 4')
+    const field = await screen.findByLabelText("Co-parent's email")
+    const send = screen.getByRole('button', { name: 'Send invite by email' })
+    for (const value of ['', '   ', 'partner', 'partner@example']) {
+      fireEvent.change(field, { target: { value } })
+      expect(send).toHaveProperty('disabled', true)
+    }
+    fireEvent.submit(field.closest('form')!)
+    expect(invitePosts(fetchMock)).toEqual([])
+    fireEvent.change(field, { target: { value: ' partner@example.com ' } })
+    expect(send).toHaveProperty('disabled', false)
+  })
+
+  it('creates a link-only invite from the share-link option', async () => {
     const fetchMock = stubOnboarding({}, {
       user: inviter,
       override: (url, init) =>
@@ -331,7 +349,10 @@ describe('OnboardingPage optional steps', () => {
     })
     renderApp('/onboarding')
     await nextFromTrack('Step 2 of 4')
-    fireEvent.click(await screen.findByRole('button', { name: 'Create invite link' }))
+    fireEvent.change(await screen.findByLabelText("Co-parent's email"), {
+      target: { value: 'partner@example.com' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Create a link to share instead' }))
     expect(await screen.findByDisplayValue(/\/invite\/family-invite-token$/)).toBeTruthy()
     expect(invitePosts(fetchMock)).toEqual([{ email: null }])
     expect(screen.getByText('They\'ll confirm their email with a code when they sign up.')).toBeTruthy()
@@ -403,6 +424,9 @@ describe('OnboardingPage optional steps', () => {
     await screen.findByText('שלב 2 מתוך 5')
     fireEvent.click(screen.getByRole('button', { name: 'הבא' }))
     expect(await screen.findByRole('heading', { name: 'הזמינו את ההורה השני' })).toBeTruthy()
+    expect(screen.getByText('מומלץ')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'שליחת הזמנה במייל' })).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: 'יצירת קישור לשיתוף במקום' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'דלגו בינתיים' }))
     expect(await screen.findByRole('heading', { name: 'קבלו תזכורות להאכלות ועוד' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'הפעלת התראות' })).toBeTruthy()

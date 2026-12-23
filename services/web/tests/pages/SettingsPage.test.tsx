@@ -216,25 +216,29 @@ describe('SettingsPage', () => {
     expect(await screen.findByText('partner@example.com')).toBeTruthy()
     expect(screen.getByText(/· Emailed$/)).toBeTruthy()
     expect(
-      screen.getByText('Invite the other parent by email. They join this family and can log care with you.'),
+      screen.getByText('Invite the other parent to this family so you can log care together.'),
     ).toBeTruthy()
+    expect(screen.getByText('Recommended')).toBeTruthy()
     expect(
-      screen.getByText("We'll email them a sign-up link. Leave empty to get a link to share yourself."),
+      screen.getByText("They get a sign-up link by email and won't need a verification code."),
     ).toBeTruthy()
-    const emailField = screen.getByLabelText("Co-parent's email (optional)")
-    expect(emailField.getAttribute('aria-required')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Create invite link' })).toBeTruthy()
-    fireEvent.change(emailField, { target: { value: '   ' } })
-    expect(screen.getByRole('button', { name: 'Create invite link' })).toBeTruthy()
+    const emailField = screen.getByLabelText("Co-parent's email")
+    const sendButton = screen.getByRole('button', { name: 'Send invite by email' })
+    expect(sendButton).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: 'Create a link to share instead' })).toHaveProperty('disabled', false)
+    fireEvent.change(emailField, { target: { value: 'partner@example' } })
+    expect(sendButton).toHaveProperty('disabled', true)
     fireEvent.change(emailField, { target: { value: 'partner@example.com' } })
-    expect(screen.queryByRole('button', { name: 'Create invite link' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Send invite' }))
+    expect(sendButton).toHaveProperty('disabled', false)
+    expect(screen.getByRole('button', { name: 'Create a link to share instead' })).toBeTruthy()
+    fireEvent.click(sendButton)
     expect(await screen.findByDisplayValue(/invite\/family-invite-token/)).toBeTruthy()
     expect(screen.getByText('Invite emailed to partner@example.com.')).toBeTruthy()
     expect(screen.getByText('Or copy the link:')).toBeTruthy()
     expect(screen.getByText('Signing up from the email confirms their address.')).toBeTruthy()
     expect(screen.queryByText("They'll confirm their email with a code when they sign up.")).toBeNull()
-    expect(screen.getByRole('button', { name: 'Create invite link' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Create a link to share instead' })).toBeTruthy()
+    expect(screen.getByLabelText("Co-parent's email")).toHaveProperty('value', '')
     fireEvent.click(screen.getByRole('button', { name: 'Resend email' }))
     expect(await screen.findByDisplayValue(/invite\/family-resent-token/)).toBeTruthy()
     expect(
@@ -254,18 +258,18 @@ describe('SettingsPage', () => {
   })
 
   it.each([
-    { email: '', status: 'no_email', message: null, button: 'Create invite link' },
+    { email: '', status: 'no_email', message: null, button: 'Create a link to share instead' },
     {
       email: 'partner@example.com',
       status: 'failed',
       message: "Couldn't email the invite to partner@example.com. Copy the link below and send it yourself, or try again.",
-      button: 'Send invite',
+      button: 'Send invite by email',
     },
     {
       email: 'partner@example.com',
       status: 'not_configured',
       message: "Email isn't set up on this server. Copy the link below and send it yourself.",
-      button: 'Send invite',
+      button: 'Send invite by email',
     },
   ])('notes the sign-up code when a $status invite link must be shared', async ({ email, status, message, button }) => {
     let posted: unknown = undefined
@@ -293,12 +297,12 @@ describe('SettingsPage', () => {
       },
     })
     renderPage('/settings#family-invites', '/settings', <SettingsPage />)
-    const emailField = await screen.findByLabelText("Co-parent's email (optional)")
+    const emailField = await screen.findByLabelText("Co-parent's email")
     if (email) fireEvent.change(emailField, { target: { value: email } })
     fireEvent.click(screen.getByRole('button', { name: button }))
     expect(await screen.findByDisplayValue(/invite\/link-only-token/)).toBeTruthy()
     expect(posted).toEqual({ email: email || null })
-    expect(screen.getByText("They'll confirm their email with a code when they sign up.")).toBeTruthy()
+    expect(await screen.findByText("They'll confirm their email with a code when they sign up.")).toBeTruthy()
     expect(screen.queryByText('Signing up from the email confirms their address.')).toBeNull()
     if (message) expect(screen.getByText(message)).toBeTruthy()
   })
