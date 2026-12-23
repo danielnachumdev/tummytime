@@ -63,9 +63,10 @@ describe('WrappedSlideBody', () => {
     const photo = show('photo', report, 0)
     expect(screen.getByText('From the album')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'First smile' })).toBeTruthy()
-    expect(document.querySelector('.wrapped-photo')?.getAttribute('src')).toBe(
-      '/media/demo-smile.jpg',
-    )
+    const img = document.querySelector('.wrapped-photo')
+    expect(img?.getAttribute('src')).toBe('/media/demo-smile.jpg')
+    expect(img?.getAttribute('loading')).toBe('lazy')
+    expect(img?.getAttribute('decoding')).toBe('async')
     photo.unmount()
     const growth = show('growth')
     expect(screen.getByRole('heading', { name: 'From here to there' })).toBeTruthy()

@@ -193,7 +193,13 @@ export function WrappedSlideBody({
       return (
         <>
           <p className="wrapped-kicker">{t('wrappedPhotoKicker')}</p>
-          <img className="wrapped-photo" src={photo.image_url} alt="" />
+          <img
+            className="wrapped-photo"
+            src={photo.image_url}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
           <h2 className="wrapped-title">{photo.title}</h2>
           <p className="wrapped-body">
             {t('wrappedPhotoBody', { index, total })}

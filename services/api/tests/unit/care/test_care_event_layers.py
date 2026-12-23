@@ -21,6 +21,7 @@ from tummytime.schemas import (
     WrappedReportOut,
 )
 from tummytime.utils.wrapped import (
+    MAX_WRAPPED_PHOTOS,
     MIN_EVENTS_FOR_WRAPPED,
     YEAR_FALLBACK_THRESHOLD,
     CareEventRow,
@@ -512,8 +513,8 @@ class TestWrappedApi(CareTestCase):
                 title="First smile",
                 achieved_at=date(2026, 5, 15),
                 media_urls=(
-                    "/api/v1/babies/1/milestones/1/media/1/content",
-                    "/api/v1/babies/1/milestones/1/media/2/content",
+                    "/api/v1/babies/1/milestones/1/media/1/thumb",
+                    "/api/v1/babies/1/milestones/1/media/2/thumb",
                 ),
             ),
             MilestoneRow(id=2, title="Rolled over", achieved_at=date(2026, 8, 1), media_urls=()),
@@ -531,8 +532,8 @@ class TestWrappedApi(CareTestCase):
         assert report.milestones[0].title == "First smile"
         assert report.milestones[0].image_url is not None
         assert [photo.image_url for photo in report.photos] == [
-            "/api/v1/babies/1/milestones/1/media/1/content",
-            "/api/v1/babies/1/milestones/1/media/2/content",
+            "/api/v1/babies/1/milestones/1/media/1/thumb",
+            "/api/v1/babies/1/milestones/1/media/2/thumb",
         ]
         assert report.growth is not None
         assert report.growth.start_weight_kg == 4.0
@@ -546,6 +547,62 @@ class TestWrappedApi(CareTestCase):
         assert report.total_events == 1
         assert report.enough_data is False
         assert MIN_EVENTS_FOR_WRAPPED > 1
+
+    def test_wrapped_photos_are_a_curated_spread(self) -> None:
+        events = [
+            _wrapped_evt("pee", datetime(2026, 1, day, 12, 0, tzinfo=UTC)) for day in range(1, 7)
+        ]
+        milestones = [
+            MilestoneRow(
+                id=index + 1,
+                title=f"Demo first {index + 1}",
+                achieved_at=date(2026, 1, 1) + timedelta(days=index * 15),
+                media_urls=tuple(
+                    f"/api/v1/babies/1/milestones/{index + 1}/media/{index * 10 + n}/thumb"
+                    for n in range(3)
+                ),
+            )
+            for index in reversed(range(20))
+        ]
+        now = datetime(2026, 12, 31, tzinfo=UTC)
+        report = WrappedReporter().build(events, milestones, [], year=2026, now=now)
+        again = WrappedReporter().build(events, milestones, [], year=2026, now=now)
+        assert len(report.photos) == MAX_WRAPPED_PHOTOS
+        assert [photo.milestone_id for photo in report.photos] == [1, 3, 6, 9, 11, 14, 17, 20]
+        assert all(photo.image_url.endswith("0/thumb") for photo in report.photos)
+        assert report.photos == again.photos
+
+    def test_wrapped_photos_fill_with_extra_shots_when_few_milestones(self) -> None:
+        events = [
+            _wrapped_evt("pee", datetime(2026, 1, day, 12, 0, tzinfo=UTC)) for day in range(1, 7)
+        ]
+        milestones = [
+            MilestoneRow(
+                id=index + 1,
+                title=f"Demo first {index + 1}",
+                achieved_at=date(2026, 2, 1) + timedelta(days=index * 30),
+                media_urls=tuple(
+                    f"/api/v1/babies/1/milestones/{index + 1}/media/{index * 10 + n}/thumb"
+                    for n in range(5)
+                ),
+            )
+            for index in range(3)
+        ]
+        report = WrappedReporter().build(
+            events, milestones, [], year=2026, now=datetime(2026, 12, 31, tzinfo=UTC)
+        )
+        urls = [photo.image_url.rsplit("/media/", 1)[1] for photo in report.photos]
+        assert len(urls) == MAX_WRAPPED_PHOTOS
+        assert urls == [
+            "0/thumb",
+            "1/thumb",
+            "3/thumb",
+            "10/thumb",
+            "12/thumb",
+            "20/thumb",
+            "21/thumb",
+            "24/thumb",
+        ]
 
     def test_wrapped_api_endpoint(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch, birth_date=date(2025, 6, 1)) as fam:
