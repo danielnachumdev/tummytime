@@ -21,6 +21,7 @@ describe('AdminAccessPage', () => {
     stubFamilyApi({ user: adminUser })
     renderPage('/admin', '/admin', <AdminAccessPage />)
     expect(await screen.findByRole('heading', { name: 'Admin console' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Back' })).toBeNull()
     expect(await screen.findByRole('heading', { name: 'Usage overview' })).toBeTruthy()
     const tabs = screen.getByRole('radiogroup', { name: 'Admin console' })
     expect(within(tabs).getAllByRole('radio').map((radio) => radio.textContent)).toEqual([

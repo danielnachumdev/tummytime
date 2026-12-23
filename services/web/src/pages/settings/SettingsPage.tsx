@@ -307,10 +307,9 @@ export function SettingsPage() {
               />
             </>
           )}
-          {showAdvanced && (canAdmin || canTokens) && (
+          {showAdvanced && canTokens && (
             <nav className="settings-destinations" aria-label={t('settingsDestinationsLabel')}>
-              {canAdmin && <DisclosureLink to="/admin" icon="user" label={t('destAdmin')} />}
-              {canTokens && <DisclosureLink to="/tokens" icon="key" label={t('destTokens')} />}
+              <DisclosureLink to="/tokens" icon="key" label={t('destTokens')} />
             </nav>
           )}
         </div>

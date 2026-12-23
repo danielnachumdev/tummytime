@@ -10,7 +10,7 @@ import { AlbumMediaViewer } from '../../src/components/AlbumMediaViewer'
 import { AuthProvider } from '../../src/auth'
 import { BabiesProvider } from '../../src/babies'
 import { stubFamilyApi } from '../helpers/apiRouter'
-import { demoBaby, siblingBaby } from '../helpers/fixtures'
+import { adminUser, demoBaby, siblingBaby } from '../helpers/fixtures'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -92,6 +92,53 @@ describe('app layout and album chrome', () => {
         (link) => link.getAttribute('aria-current') === 'page',
       ),
     ).toBe(true)
+  })
+
+  it('shows the Admin tab only to app admins and routes it to the console', async () => {
+    stubFamilyApi({ user: adminUser, babies: [demoBaby] })
+    const admin = render(
+      <MemoryRouter initialEntries={['/']}>
+        <AuthProvider>
+          <BabiesProvider>
+            <Routes>
+              <Route element={<AppLayout />}>
+                <Route path="/" element={<p>Home body</p>} />
+                <Route path="/admin" element={<p>Admin body</p>} />
+              </Route>
+            </Routes>
+          </BabiesProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+    const adminLinks = await screen.findAllByRole('link', { name: 'Admin' })
+    expect(adminLinks.every((link) => link.getAttribute('href') === '/admin')).toBe(true)
+    fireEvent.click(adminLinks[0]!)
+    expect(await screen.findByText('Admin body')).toBeTruthy()
+    expect(
+      screen.getAllByRole('link', { name: 'Admin' }).every((link) => link.getAttribute('aria-current') === 'page'),
+    ).toBe(true)
+    expect(
+      screen.getAllByRole('link', { name: 'Settings' }).every((link) => !link.getAttribute('aria-current')),
+    ).toBe(true)
+    admin.unmount()
+
+    stubFamilyApi({ babies: [demoBaby] })
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <AuthProvider>
+          <BabiesProvider>
+            <Routes>
+              <Route element={<AppLayout />}>
+                <Route path="/" element={<p>Home body</p>} />
+              </Route>
+            </Routes>
+          </BabiesProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText('Parent One')).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: 'Settings' }).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull()
   })
 
   it('switches babies and retargets baby routes', async () => {

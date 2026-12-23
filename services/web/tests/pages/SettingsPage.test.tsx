@@ -33,7 +33,7 @@ describe('SettingsPage', () => {
     expect(screen.getByRole('heading', { name: 'Danger zone' })).toBeTruthy()
     const you = screen.getByRole('heading', { name: 'Me' }).closest('section')
     expect(you).toBeTruthy()
-    expect(within(you as HTMLElement).getByRole('link', { name: 'Admin console' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Admin console' })).toBeNull()
     expect(within(you as HTMLElement).getByRole('link', { name: 'API tokens' })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'App' })).toBeNull()
     await waitFor(() =>
