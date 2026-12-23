@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     lupa_oauth_client_id: str = ""
     # Empty/auto → enable only for loopback PUBLIC_BASE_URL. true/false force.
     lupa_oauth_enabled: str = ""
+    # Shown on the public privacy page. Empty → generic "whoever runs this site" wording.
+    privacy_operator_name: str = ""
+    privacy_contact_email: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:

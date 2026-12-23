@@ -324,6 +324,9 @@ export function stubFamilyApi(
       return jsonResponse({ authorize_url: 'https://example.com/lupa', redirect_uri: 'https://example.com/cb' })
     }
     if (url === '/api/v1/lupa/oauth/disconnect') return jsonResponse({ status: 'ok' })
+    if (url === '/api/v1/site-info') {
+      return jsonResponse({ operator_name: null, contact_email: null })
+    }
     if (url === '/api/v1/version') {
       return jsonResponse({
         version: '0.1.15',

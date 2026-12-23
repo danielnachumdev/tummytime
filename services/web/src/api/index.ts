@@ -16,6 +16,7 @@ import { pumpApi } from './pump'
 import { pushApi } from './push'
 import { remindersApi } from './reminders'
 import { routineApi } from './routine'
+import { siteApi } from './site'
 import { tokensApi } from './tokens'
 import { versionApi } from './version'
 
@@ -96,6 +97,7 @@ export type { LupaAlbumExport, LupaStatus } from './lupa'
 export type { RoutineItem, RoutineMedia, RoutineToday } from './routine'
 export type { ReminderRule } from './reminders'
 export type { Track } from './music'
+export type { SiteInfo } from './site'
 export type { VersionStatus } from './version'
 
 export const api = {
@@ -114,5 +116,6 @@ export const api = {
   ...musicApi,
   ...tokensApi,
   ...versionApi,
+  ...siteApi,
   admin: adminApi,
 }

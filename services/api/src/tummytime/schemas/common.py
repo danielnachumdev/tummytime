@@ -19,6 +19,11 @@ class HealthOut(BaseModel):
     build_id: str | None = None
 
 
+class SiteInfoOut(BaseModel):
+    operator_name: str | None = None
+    contact_email: str | None = None
+
+
 class VersionStatusOut(BaseModel):
     version: str
     latest_version: str | None = None

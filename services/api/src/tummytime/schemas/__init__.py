@@ -87,7 +87,7 @@ from .care import (
     WrappedReporterOut,
     WrappedReportOut,
 )
-from .common import ErrorBody, HealthOut, StatusOkOut, VersionStatusOut
+from .common import ErrorBody, HealthOut, SiteInfoOut, StatusOkOut, VersionStatusOut
 from .family import (
     FamilyArchiveImportOut,
     FamilyArchiveStatusOut,
@@ -228,6 +228,7 @@ __all__ = [
     "ShareCreate",
     "ShareCreatedOut",
     "ShareOut",
+    "SiteInfoOut",
     "SleepTimerOut",
     "SleepTimerStart",
     "SleepTimerStatusOut",

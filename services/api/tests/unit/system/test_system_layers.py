@@ -25,7 +25,7 @@ from tummytime.middleware.build_middleware import BuildIdMiddleware
 from tummytime.middleware.logging_config import TraceIdFilter
 from tummytime.middleware.trace import TraceContext
 from tummytime.middleware.trace_middleware import TraceContextMiddleware
-from tummytime.schemas import HealthOut
+from tummytime.schemas import HealthOut, SiteInfoOut
 from tummytime.services.version_check import service as version_check
 from tummytime.services.version_check.service import VersionCheckService, VersionStatus
 from tummytime.services.version_check.version_compare import is_newer, normalize_version
@@ -42,6 +42,7 @@ class TestSystemAuthn(ApiTestCase):
         self.boot_client(tmp_path, monkeypatch)
         self.assert_public("GET", "/api/v1/health")
         self.assert_public("GET", "/api/v1/version")
+        self.assert_public("GET", "/api/v1/site-info")
         self.assert_public("GET", "/api/v1/milestone-catalog")
         self.assert_public("GET", "/api/v1/memory-catalog")
         self.assert_public("GET", "/api/v1/push/vapid-public-key")
@@ -143,6 +144,31 @@ class TestSystemApi(ApiTestCase):
         alias_version = self.http.get("/api/version").json()
         current_version = self.http.get("/api/v1/version").json()
         assert alias_version == current_version
+
+
+class TestSiteInfoApi(ApiTestCase):
+    def test_site_info_shows_configured_operator(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(
+            tmp_path,
+            monkeypatch,
+            extra_env={
+                "PRIVACY_OPERATOR_NAME": "  Demo Family Hosting ",
+                "PRIVACY_CONTACT_EMAIL": "privacy@example.com",
+            },
+        )
+        body = self.http.get("/api/v1/site-info").parse(SiteInfoOut)
+        assert body == SiteInfoOut(
+            operator_name="Demo Family Hosting", contact_email="privacy@example.com"
+        )
+
+    def test_site_info_empty_when_unset(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(
+            tmp_path,
+            monkeypatch,
+            extra_env={"PRIVACY_OPERATOR_NAME": " ", "PRIVACY_CONTACT_EMAIL": ""},
+        )
+        body = self.http.get("/api/v1/site-info").json()
+        assert body == {"operator_name": None, "contact_email": None}
 
 
 class _StubVersionService:
