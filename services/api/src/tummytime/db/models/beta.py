@@ -21,5 +21,9 @@ class BetaAccessRequest(Base):
     invite_id: Mapped[int | None] = mapped_column(
         ForeignKey("family_invites.id", ondelete="SET NULL"), nullable=True
     )
+    waitlist_token_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, unique=True, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    waitlisted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

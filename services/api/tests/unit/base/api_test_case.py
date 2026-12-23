@@ -631,6 +631,8 @@ class ApiTestCase:
         monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'test.db'}")
         monkeypatch.setenv("MEDIA_LOCAL_ROOT", str(tmp_path / "media"))
         monkeypatch.setenv("TOKEN_PEPPER", token_pepper)
+        # A local services/api/.env may hold a live key; tests must never send real mail.
+        monkeypatch.setenv("RESEND_API_KEY", "")
         for key, value in (extra_env or {}).items():
             monkeypatch.setenv(key, value)
 

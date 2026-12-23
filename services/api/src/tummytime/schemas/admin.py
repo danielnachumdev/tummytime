@@ -73,11 +73,16 @@ class AdminInviteOut(BaseModel):
     expires_at: datetime
     accepted_at: datetime | None
     created_at: datetime
+    emailed_at: datetime | None = None
+
+
+EmailStatus = Literal["sent", "failed", "not_configured", "no_email"]
 
 
 class AdminInviteCreatedOut(AdminInviteOut):
     token: str
     accept_path: str
+    email_status: EmailStatus = "no_email"
 
 
 class PermissionOut(BaseModel):

@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field
 
-from .admin import AdminInviteCreatedOut
+from .admin import AdminInviteCreatedOut, EmailStatus
 
 
 class BetaAccessRequestCreate(BaseModel):
@@ -23,11 +23,12 @@ class BetaAccessRequestOut(BaseModel):
     email: str
     locale: str
     note: str | None
-    status: Literal["pending", "approved", "rejected"]
+    status: Literal["pending", "approved", "rejected", "waitlisted"]
     family_id: int | None
     invite_id: int | None
     created_at: datetime
     reviewed_at: datetime | None
+    waitlisted_at: datetime | None = None
 
 
 class BetaAccessApproveBody(BaseModel):
@@ -37,6 +38,16 @@ class BetaAccessApproveBody(BaseModel):
 class BetaAccessApprovedOut(BaseModel):
     request: BetaAccessRequestOut
     invite: AdminInviteCreatedOut
+
+
+class BetaAccessRejectedOut(BaseModel):
+    request: BetaAccessRequestOut
+    email_status: EmailStatus
+    waitlist_path: str
+
+
+class BetaWaitlistOut(BaseModel):
+    status: Literal["waitlisted"] = "waitlisted"
 
 
 class AdminNewFamilyInviteCreate(BaseModel):
@@ -55,8 +66,10 @@ class FamilyInviteOut(BaseModel):
     expires_at: datetime
     accepted_at: datetime | None
     created_at: datetime
+    emailed_at: datetime | None = None
 
 
 class FamilyInviteCreatedOut(FamilyInviteOut):
     token: str
     accept_path: str
+    email_status: EmailStatus = "no_email"
