@@ -7,8 +7,6 @@ import { LanguageToggle } from '../components/LanguageToggle'
 import { usePageTitle } from '../hooks/usePageTitle'
 import './PrivacyPage.css'
 
-const PRIVACY_UPDATED = new Date(2026, 11, 23)
-
 type Section = {
   id: string
   title: string
@@ -50,14 +48,11 @@ function useSiteInfo(): SiteInfo | null {
 }
 
 export function PrivacyPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   usePageTitle(t('privacyTitle'))
   const site = useSiteInfo()
   const operator = site?.operator_name ?? null
   const email = site?.contact_email ?? null
-  const updated = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'long' }).format(
-    PRIVACY_UPDATED,
-  )
 
   const contact = email
     ? t('privacyContactEmail')
@@ -127,7 +122,6 @@ export function PrivacyPage() {
     },
     { id: 'children', title: 'privacyChildrenTitle', body: [t('privacyChildrenBody')] },
     { id: 'links', title: 'privacyShareTitle', body: [t('privacyShareBody')] },
-    { id: 'changes', title: 'privacyChangesTitle', body: [t('privacyChangesBody')] },
     {
       id: 'contact',
       title: 'privacyContactTitle',
@@ -153,7 +147,6 @@ export function PrivacyPage() {
       <main className="privacy-main">
         <p className="privacy-kicker">{t('privacyKicker')}</p>
         <h1>{t('privacyTitle')}</h1>
-        <p className="privacy-updated">{t('privacyUpdated', { date: updated })}</p>
         <p className="privacy-lede">{t('privacySummary')}</p>
         {sections.map((section) => (
           <section

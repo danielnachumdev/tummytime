@@ -34,10 +34,8 @@ describe('PrivacyPage', () => {
       'Your choices',
       "Children's data",
       'Links you share',
-      'Changes to this policy',
       'Contact',
     ])
-    expect(screen.getByText('Last updated: December 23, 2026')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Back to Tummytime' }).getAttribute('href')).toBe('/')
   })
 

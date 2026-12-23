@@ -35,12 +35,6 @@
   font-size: clamp(1.8rem, 4vw, 2.4rem);
 }
 
-.privacy-updated {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
 .privacy-lede,
 .privacy-section p,
 .privacy-section li,
