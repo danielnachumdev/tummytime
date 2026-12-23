@@ -169,7 +169,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               required
               minLength={8}
             />
-            {!isLogin && <TermsConsent checked={acceptTerms} onChange={setAcceptTerms} forFamily />}
+            {!isLogin && <TermsConsent checked={acceptTerms} onChange={setAcceptTerms} />}
             {error && <Notice tone="error">{error}</Notice>}
             <Button variant="primary" size="lg" type="submit" block busy={busy}>
               {isLogin ? t('login') : t('register')}

@@ -203,16 +203,13 @@ describe('AuthPage terms consent', () => {
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'parent@example.com' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
     const consent = screen.getByRole('checkbox', {
-      name: /I agree to the Terms of use, also for the family space I manage and the people I invite/,
+      name: 'I agree to the Terms of use and have read the Privacy policy.',
     }) as HTMLInputElement
     expect(consent.checked).toBe(false)
     expect(consent.required).toBe(true)
     const termsLink = screen.getByRole('link', { name: 'Terms of use' })
     expect(termsLink.getAttribute('href')).toBe('/terms')
     expect(termsLink.getAttribute('target')).toBe('_blank')
-    expect(
-      screen.getByRole('link', { name: 'for the family space I manage and the people I invite' }).getAttribute('href'),
-    ).toBe('/terms#family')
     expect(screen.getByRole('link', { name: 'Privacy policy' }).getAttribute('href')).toBe('/privacy')
 
     fireEvent.submit(consent.form as HTMLFormElement)

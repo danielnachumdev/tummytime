@@ -95,8 +95,6 @@ class InvitePreviewOut(BaseModel):
     email_bound: bool
     expires_at: datetime
     family_name: str | None = None
-    # No one has joined yet: whoever accepts sets up and manages the family space.
-    new_family: bool = False
 
 
 class RoleOut(BaseModel):

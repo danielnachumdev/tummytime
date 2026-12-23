@@ -144,11 +144,7 @@ export function InvitePage() {
               required
               minLength={8}
             />
-            <TermsConsent
-              checked={acceptTerms}
-              onChange={setAcceptTerms}
-              forFamily={preview.new_family === true}
-            />
+            <TermsConsent checked={acceptTerms} onChange={setAcceptTerms} />
             {error && <Notice tone="error">{error}</Notice>}
             <Button variant="primary" size="lg" type="submit" block busy={busy}>
               {t('acceptInvite')}

@@ -150,7 +150,6 @@ class AuthService:
             email_bound=invite.email is not None,
             expires_at=invite.expires_at,
             family_name=family.name if family else None,
-            new_family=self._gateway.family_member_count(invite.family_id) == 0,
         )
 
     def accept_invite(self, body: AcceptInviteBody, response: Response) -> UserOut:

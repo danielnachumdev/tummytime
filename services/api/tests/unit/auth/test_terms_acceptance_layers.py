@@ -11,7 +11,7 @@ from alembic.config import Config
 from alembic import command
 from tests.unit.auth.base import AuthTestCase
 from tummytime.db.models import User
-from tummytime.schemas import AdminInviteCreatedOut, InvitePreviewOut, UserOut
+from tummytime.schemas import UserOut
 from tummytime.terms import TERMS_VERSION
 
 _REGISTER = {
@@ -78,22 +78,6 @@ class TestTermsAcceptanceApi(AuthTestCase):
         partner = self.assert_row_exists(User, email="partner@example.com")
         assert partner.terms_version == TERMS_VERSION
         assert partner.terms_accepted_at is not None
-
-    def test_invite_preview_flags_a_family_space_nobody_has_joined(
-        self, tmp_path, monkeypatch
-    ) -> None:
-        self.boot_registered(tmp_path, monkeypatch)
-        coparent = self.create_invite().token
-        new_family = self.http.post(
-            "/api/v1/admin/invites/new-family",
-            json={"family_name": "Rivera Household"},
-            expect_status=201,
-        ).parse(AdminInviteCreatedOut)
-        anon = self.anon_http()
-        existing = anon.get(f"/api/v1/auth/invites/{coparent}").parse(InvitePreviewOut)
-        fresh = anon.get(f"/api/v1/auth/invites/{new_family.token}").parse(InvitePreviewOut)
-        assert existing.new_family is False
-        assert fresh.new_family is True
 
     def test_version_exposes_the_terms_version(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)

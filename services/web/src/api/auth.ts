@@ -19,7 +19,6 @@ export type InvitePreview = {
   email_bound: boolean
   expires_at: string
   family_name: string | null
-  new_family?: boolean
 }
 
 export type LoginStrategy = {
