@@ -30,7 +30,7 @@
 }
 
 .onboarding-lead,
-.onboarding-section p {
+.onboarding-section > p {
   margin: 0.45rem 0 0;
   color: var(--muted);
   line-height: 1.45;

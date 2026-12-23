@@ -68,7 +68,7 @@ export function BabyNameFields({ nameEn, nameHe, onNameEn, onNameHe, required, e
       {inputs}
       {hasError && <FieldError id={errorId}>{error}</FieldError>}
       <HebrewNikudEditor value={nameHe} onChange={onNameHe} />
-      <p className="field-hint">{t('babyNameNikkudHint')}</p>
+      <p className="field-hint">{t('babyNameLanguageHint')}</p>
     </fieldset>
   )
 }
