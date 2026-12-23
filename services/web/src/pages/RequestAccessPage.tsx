@@ -75,6 +75,7 @@ export function RequestAccessPage() {
           />
           <TextAreaField
             label={t('betaRequestNote')}
+            optional
             value={note}
             onChange={(e) => setNote(e.target.value)}
             hint={t('betaRequestNoteHint')}

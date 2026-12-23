@@ -265,7 +265,7 @@ shots:
     path: /settings?shot=email#family-invites
     steps:
       - fill_any:
-          labels: ["Co-parent's email", "האימייל של ההורה השני", "Invitee email (optional)", "אימייל המוזמן (אופציונלי)"]
+          labels: ["Co-parent's email (optional)", "האימייל של ההורה השני (רשות)", "Co-parent's email", "האימייל של ההורה השני", "Invitee email (optional)", "אימייל המוזמן (רשות)"]
           text: "coparent@example.com"
   family-invite-link:
     path: /settings?shot=link#family-invites
@@ -277,7 +277,7 @@ shots:
     capture: full
     steps:
       - fill_any:
-          labels: ["Co-parent's email", "האימייל של ההורה השני", "Invitee email (optional)", "אימייל המוזמן (אופציונלי)"]
+          labels: ["Co-parent's email (optional)", "האימייל של ההורה השני (רשות)", "Co-parent's email", "האימייל של ההורה השני", "Invitee email (optional)", "אימייל המוזמן (רשות)"]
           text: "coparent@example.com"
       - click_any: ["Send invite", "שליחת הזמנה", "Create invite link", "יצירת קישור הזמנה"]
   waitlist:

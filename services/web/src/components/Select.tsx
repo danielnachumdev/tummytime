@@ -114,6 +114,7 @@ export function Select({
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
   'aria-describedby': ariaDescribedBy,
+  'aria-invalid': ariaInvalid,
 }: SelectProps) {
   const autoId = useId()
   const selectId = id ?? autoId
@@ -307,6 +308,7 @@ export function Select({
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
         aria-describedby={ariaDescribedBy}
+        aria-invalid={ariaInvalid}
         aria-required={required || undefined}
         aria-autocomplete={triggerRole === 'combobox' ? 'none' : undefined}
         disabled={disabled}

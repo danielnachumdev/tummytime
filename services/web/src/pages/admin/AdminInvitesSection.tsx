@@ -143,6 +143,7 @@ export function AdminInvitesSection({ data, busy, run, defaultFamilyId }: Props)
         </FieldRow>
         <TextField
           label={t('inviteEmailOptional')}
+          optional
           type="email"
           inputMode="email"
           autoComplete="off"
@@ -186,6 +187,7 @@ export function AdminInvitesSection({ data, busy, run, defaultFamilyId }: Props)
           />
           <TextField
             label={t('inviteEmailOptional')}
+            optional
             type="email"
             inputMode="email"
             autoComplete="off"

@@ -1,12 +1,15 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Baby } from '../api'
 import { BabyAvatarField } from './BabyAvatarField'
 import { BabyNameFields, canonicalBabyName } from './BabyNameFields'
 import { Button } from './Button'
+import { Disclosure } from './Disclosure'
 import { FieldRow, SelectField, TextField } from './Field'
 import { errorMessage, Notice } from './Feedback'
 import { useTransferProgress } from '../hooks/useTransferProgress'
+
+type FieldErrors = { name?: string; birthDate?: string }
 
 export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | Promise<void> }) {
   const { t } = useTranslation()
@@ -17,23 +20,39 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [birthWeight, setBirthWeight] = useState('')
   const [birthHeight, setBirthHeight] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const nameRef = useRef<HTMLInputElement>(null)
+  const birthDateRef = useRef<HTMLInputElement>(null)
   const transfer = useTransferProgress()
   const today = new Date().toISOString().slice(0, 10)
+
+  function validate(): FieldErrors {
+    const next: FieldErrors = {}
+    if (!canonicalBabyName(nameEn, nameHe)) next.name = t('babyNameRequired')
+    if (!birthDate) next.birthDate = t('birthDateRequired')
+    else if (birthDate > today) next.birthDate = t('birthDateFuture')
+    return next
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError('')
-    const name = canonicalBabyName(nameEn, nameHe)
-    if (!name) {
-      setError(t('babyNameRequired'))
+    const nextErrors = validate()
+    setFieldErrors(nextErrors)
+    if (nextErrors.name) {
+      nameRef.current?.focus()
+      return
+    }
+    if (nextErrors.birthDate) {
+      birthDateRef.current?.focus()
       return
     }
     setBusy(true)
     try {
       let baby = await api.createBaby({
-        name,
+        name: canonicalBabyName(nameEn, nameHe),
         name_en: nameEn.trim() || null,
         name_he: nameHe.trim() || null,
         birth_date: birthDate,
@@ -63,7 +82,7 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
   }
 
   return (
-    <form className="form" onSubmit={onSubmit}>
+    <form className="form" onSubmit={onSubmit} noValidate>
       <BabyAvatarField
         name={canonicalBabyName(nameEn, nameHe)}
         sex={sex || null}
@@ -71,44 +90,75 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
         onPendingFileChange={setAvatarFile}
         busy={busy}
         progress={transfer.progress}
+        optional
       />
-      <BabyNameFields nameEn={nameEn} nameHe={nameHe} onNameEn={setNameEn} onNameHe={setNameHe} />
+      <BabyNameFields
+        nameEn={nameEn}
+        nameHe={nameHe}
+        onNameEn={(value) => {
+          setNameEn(value)
+          if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: undefined }))
+        }}
+        onNameHe={(value) => {
+          setNameHe(value)
+          if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: undefined }))
+        }}
+        required
+        error={fieldErrors.name}
+        nameEnRef={nameRef}
+      />
       <FieldRow>
         <TextField
+          ref={birthDateRef}
           label={t('birthDate')}
           type="date"
           max={today}
           value={birthDate}
-          onChange={(e) => setBirthDate(e.target.value)}
+          onChange={(e) => {
+            setBirthDate(e.target.value)
+            if (fieldErrors.birthDate) setFieldErrors((prev) => ({ ...prev, birthDate: undefined }))
+          }}
           required
+          error={fieldErrors.birthDate}
         />
-        <SelectField label={t('sex')} value={sex} onChange={(e) => setSex(e.target.value)}>
-          <option value="">{t('other')}</option>
+        <SelectField label={t('sex')} value={sex} onChange={(e) => setSex(e.target.value)} optional>
+          <option value="">{t('sexNotSet')}</option>
           <option value="female">{t('female')}</option>
           <option value="male">{t('male')}</option>
         </SelectField>
       </FieldRow>
-      <FieldRow>
-        <TextField
-          label={t('birthWeightKg')}
-          type="number"
-          inputMode="decimal"
-          step="0.01"
-          min="0"
-          value={birthWeight}
-          onChange={(e) => setBirthWeight(e.target.value)}
-          hint={t('birthStatsOptional')}
-        />
-        <TextField
-          label={t('birthHeightCm')}
-          type="number"
-          inputMode="decimal"
-          step="0.1"
-          min="0"
-          value={birthHeight}
-          onChange={(e) => setBirthHeight(e.target.value)}
-        />
-      </FieldRow>
+      <Disclosure
+        label={
+          <>
+            {t('addBirthDetails')} <span className="field-optional">{t('fieldOptional')}</span>
+          </>
+        }
+        meta={t('addBirthDetailsHint')}
+        icon="scale"
+      >
+        <FieldRow>
+          <TextField
+            label={t('birthWeightKg')}
+            type="number"
+            inputMode="decimal"
+            step="0.01"
+            min="0"
+            value={birthWeight}
+            onChange={(e) => setBirthWeight(e.target.value)}
+            optional
+          />
+          <TextField
+            label={t('birthHeightCm')}
+            type="number"
+            inputMode="decimal"
+            step="0.1"
+            min="0"
+            value={birthHeight}
+            onChange={(e) => setBirthHeight(e.target.value)}
+            optional
+          />
+        </FieldRow>
+      </Disclosure>
       {error && <Notice tone="error">{error}</Notice>}
       <Button variant="primary" type="submit" icon="plus" busy={busy}>
         {t('addBaby')}

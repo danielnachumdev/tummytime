@@ -60,7 +60,7 @@
   transition: transform 0.2s;
 }
 
-.disclosure.open .disclosure-chevron {
+.disclosure.open > .disclosure-toggle > .disclosure-chevron {
   transform: rotate(180deg);
 }
 

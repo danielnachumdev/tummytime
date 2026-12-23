@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AvatarCropDialog } from './AvatarCropDialog'
 import { BabyAvatar } from './BabyAvatar'
 import { Button } from './Button'
+import { FieldLabel } from './Field'
 import { TransferProgressBar } from './TransferProgressBar'
 import type { TransferProgress } from '../lib/transferProgress'
 import './BabyAvatarField.css'
@@ -23,6 +24,8 @@ type Props = {
   progress?: TransferProgress | null
   /** When false, omit the visible label (e.g. Section already titles the block). */
   showLabel?: boolean
+  /** Mark the photo as optional next to the label (add form). */
+  optional?: boolean
 }
 
 export function BabyAvatarField({
@@ -36,6 +39,7 @@ export function BabyAvatarField({
   busy = false,
   progress = null,
   showLabel = true,
+  optional = false,
 }: Props) {
   const { t } = useTranslation()
   const inputId = useId()
@@ -88,9 +92,9 @@ export function BabyAvatarField({
       <BabyAvatar name={name || '·'} sex={sex} avatarUrl={displayUrl} size="lg" />
       <div className="baby-avatar-field-actions">
         {showLabel && (
-          <span className="field-label" id={`${inputId}-label`}>
+          <FieldLabel as="span" id={`${inputId}-label`} optional={optional}>
             {t('profilePhoto')}
-          </span>
+          </FieldLabel>
         )}
         <input
           ref={inputRef}

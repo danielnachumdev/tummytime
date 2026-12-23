@@ -26,6 +26,8 @@ describe('RequestAccessPage', () => {
     expect(await screen.findByRole('heading', { name: 'Request a family space' })).toBeTruthy()
     expect(screen.queryByLabelText('Your name')).toBeNull()
     const family = screen.getByLabelText('Last name') as HTMLInputElement
+    expect(family.getAttribute('aria-required')).toBe('true')
+    expect(screen.getByText('(optional)').closest('label')?.textContent).toBe('Note (optional)')
     expect(family.placeholder).toBe('Cohen')
     expect(
       screen.getByText("Your family's last name. We'll name your family space after it, and you'll add your first name when you join."),
