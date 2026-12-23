@@ -5,6 +5,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
+import { Icon } from './Icon'
 import { Select } from './Select'
 import './Field.css'
 
@@ -38,17 +39,29 @@ type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   fieldClassName?: string
 }
 
-export function TextField({ label, hint, fieldClassName, id, ...rest }: TextFieldProps) {
+export function TextField({ label, hint, fieldClassName, id, readOnly, ...rest }: TextFieldProps) {
   const autoId = useId()
   const fieldId = id ?? autoId
+  const input = (
+    <input
+      id={fieldId}
+      className={readOnly ? 'input input--readonly' : 'input'}
+      aria-describedby={hint != null ? `${fieldId}-hint` : undefined}
+      readOnly={readOnly}
+      aria-readonly={readOnly || undefined}
+      {...rest}
+    />
+  )
   return (
     <FieldShell id={fieldId} label={label} hint={hint} className={fieldClassName}>
-      <input
-        id={fieldId}
-        className="input"
-        aria-describedby={hint != null ? `${fieldId}-hint` : undefined}
-        {...rest}
-      />
+      {readOnly ? (
+        <div className="input-locked">
+          {input}
+          <Icon name="lock" size={18} className="input-locked-icon" />
+        </div>
+      ) : (
+        input
+      )}
     </FieldShell>
   )
 }
