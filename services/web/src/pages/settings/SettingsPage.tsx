@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { api, type ReminderRule } from '../../api'
 import { useAuth } from '../../auth'
 import { AppVersion, useAppVersion } from '../../components/AppVersion'
-import { Button, ButtonLink } from '../../components/Button'
+import { Button } from '../../components/Button'
+import { DisclosureLink } from '../../components/Disclosure'
 import { errorMessage, Notice } from '../../components/Feedback'
 import { PageHeader } from '../../components/PageHeader'
 import { SegmentedControl } from '../../components/SegmentedControl'
@@ -306,21 +307,13 @@ export function SettingsPage() {
               />
             </>
           )}
+          {showAdvanced && (canAdmin || canTokens) && (
+            <nav className="settings-destinations" aria-label={t('settingsDestinationsLabel')}>
+              {canAdmin && <DisclosureLink to="/admin" icon="user" label={t('destAdmin')} />}
+              {canTokens && <DisclosureLink to="/tokens" icon="key" label={t('destTokens')} />}
+            </nav>
+          )}
         </div>
-        {showAdvanced && (canAdmin || canTokens) && (
-          <nav className="settings-destinations" aria-label={t('settingsDestinationsLabel')}>
-            {canAdmin && (
-              <ButtonLink to="/admin" variant="secondary" size="sm" icon="user">
-                {t('destAdmin')}
-              </ButtonLink>
-            )}
-            {canTokens && (
-              <ButtonLink to="/tokens" variant="secondary" size="sm" icon="key">
-                {t('destTokens')}
-              </ButtonLink>
-            )}
-          </nav>
-        )}
       </section>
 
       <section className="settings-scope" aria-labelledby="settings-family">

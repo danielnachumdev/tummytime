@@ -5,10 +5,8 @@
 }
 
 .settings-destinations {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin: 0;
+  display: grid;
+  gap: 0.75rem;
 }
 
 .settings-scope {

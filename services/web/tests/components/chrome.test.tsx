@@ -8,7 +8,7 @@ import { BabyAvatar } from '../../src/components/BabyAvatar'
 import { Brand, Logo } from '../../src/components/Brand'
 import { ConfirmDialog } from '../../src/components/ConfirmDialog'
 import { CopyField } from '../../src/components/CopyField'
-import { Disclosure } from '../../src/components/Disclosure'
+import { Disclosure, DisclosureLink } from '../../src/components/Disclosure'
 import { LanguageToggle } from '../../src/components/LanguageToggle'
 import { PageHeader } from '../../src/components/PageHeader'
 import { ToastProvider, useToast } from '../../src/components/Toast'
@@ -100,6 +100,19 @@ describe('page chrome', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Controlled' }))
     expect(onOpen).toHaveBeenCalledWith(false)
+  })
+
+  it('renders a disclosure-styled navigation row', () => {
+    render(
+      <AppProviders>
+        <DisclosureLink to="/tokens" icon="key" label="API tokens" meta="Demo hint" />
+      </AppProviders>,
+    )
+    const link = screen.getByRole('link', { name: /API tokens/ })
+    expect(link.getAttribute('href')).toBe('/tokens')
+    expect(link.classList.contains('disclosure')).toBe(true)
+    expect(link.querySelector('.disclosure-chevron.flip-rtl')).toBeTruthy()
+    expect(screen.getByText('Demo hint')).toBeTruthy()
   })
 
   it('confirms or cancels a dialog and copies a secret', async () => {

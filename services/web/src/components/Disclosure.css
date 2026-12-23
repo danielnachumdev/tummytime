@@ -64,6 +64,11 @@
   transform: rotate(180deg);
 }
 
+.disclosure-link:hover {
+  border-color: var(--brand);
+  color: var(--ink);
+}
+
 .disclosure-body {
   padding: 0 1rem 1.1rem;
   animation: rise 0.2s ease-out;

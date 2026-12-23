@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { Icon, type IconName } from './Icon'
 import './Disclosure.css'
 
@@ -59,5 +60,27 @@ export function Disclosure({
         </div>
       )}
     </div>
+  )
+}
+
+type LinkProps = {
+  to: string
+  label: ReactNode
+  meta?: ReactNode
+  icon?: IconName
+}
+
+export function DisclosureLink({ to, label, meta, icon = 'plus' }: LinkProps) {
+  return (
+    <Link to={to} className="disclosure disclosure-toggle disclosure-link">
+      <span className="disclosure-icon">
+        <Icon name={icon} size={18} />
+      </span>
+      <span className="disclosure-text">
+        <span className="disclosure-label">{label}</span>
+        {meta != null && <span className="disclosure-meta">{meta}</span>}
+      </span>
+      <Icon name="chevronRight" size={18} className="disclosure-chevron" />
+    </Link>
   )
 }
