@@ -1,5 +1,20 @@
 /* ---------- Admin console shell ---------- */
 
 .admin-tabs {
+  min-width: 0;
   padding-block: 0.5rem;
+}
+
+/* Six tabs do not fit one phone-width row; wrap to 3×2 instead of widening the page. */
+@media (max-width: 599px) {
+  .admin-tabs .segmented {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+  }
+
+  .admin-tabs .segment {
+    min-width: 0;
+    padding-inline: 0.4rem;
+  }
 }
