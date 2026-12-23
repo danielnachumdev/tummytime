@@ -73,7 +73,7 @@ class CareWrappedService:
         rows: list[MilestoneRow] = []
         for milestone in self._gateway.list_milestones(baby_id):
             image_urls = [
-                f"/api/v1/babies/{baby_id}/milestones/{milestone.id}/media/{media.id}/content"
+                f"/api/v1/babies/{baby_id}/milestones/{milestone.id}/media/{media.id}/thumb"
                 for media in sorted(milestone.media, key=lambda row: (row.sort_index, row.id))
                 if media.content_type.startswith("image/")
             ]

@@ -32,7 +32,7 @@ NIGHT_HOURS = frozenset(range(6))
 MIN_EVENTS_FOR_WRAPPED = 5
 YEAR_FALLBACK_THRESHOLD = 10
 MAX_MILESTONE_HIGHLIGHTS = 3
-MAX_WRAPPED_PHOTOS = 24
+MAX_WRAPPED_PHOTOS = 8
 
 
 class WrappedReporter:
@@ -274,20 +274,35 @@ class WrappedReporter:
             if row.achieved_at is not None and range_start <= row.achieved_at <= range_end
         ]
         in_range.sort(key=lambda row: (row.achieved_at or date.min, row.id))
-        photos: list[WrappedPhoto] = []
-        for row in in_range:
-            for url in row.media_urls:
-                if len(photos) >= MAX_WRAPPED_PHOTOS:
-                    return photos
-                photos.append(
-                    WrappedPhoto(
-                        milestone_id=row.id,
-                        title=row.title,
-                        achieved_at=row.achieved_at,
-                        image_url=url,
-                    )
-                )
-        return photos
+        candidates = [
+            (position, index, row, url)
+            for position, row in enumerate(in_range)
+            for index, url in enumerate(row.media_urls)
+        ]
+        covers = [item for item in candidates if item[1] == 0]
+        picked = WrappedReporter._spread(covers, MAX_WRAPPED_PHOTOS)
+        extras = [item for item in candidates if item[1] > 0]
+        picked += WrappedReporter._spread(extras, MAX_WRAPPED_PHOTOS - len(picked))
+        picked.sort(key=lambda item: (item[0], item[1]))
+        return [
+            WrappedPhoto(
+                milestone_id=row.id,
+                title=row.title,
+                achieved_at=row.achieved_at,
+                image_url=url,
+            )
+            for _, _, row, url in picked
+        ]
+
+    @staticmethod
+    def _spread[T](items: list[T], limit: int) -> list[T]:
+        if limit <= 0:
+            return []
+        if len(items) <= limit:
+            return list(items)
+        if limit == 1:
+            return [items[(len(items) - 1) // 2]]
+        return [items[i * (len(items) - 1) // (limit - 1)] for i in range(limit)]
 
     def _growth(
         self, measurements: list[MeasurementRow], start: datetime, end: datetime

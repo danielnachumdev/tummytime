@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
+from io import BytesIO
+
+from PIL import Image
 
 from tests.unit.care.base import CareTestCase
 from tummytime.db.models import Baby, BabyCelebration, Notification, User
@@ -10,7 +13,8 @@ from tummytime.i18n.notification_copy import NotificationCopy
 from tummytime.schemas import CelebrationOut, WrappedReportOut
 from tummytime.services.celebrations import CelebrationService
 from tummytime.utils.celebrations import CelebrationCalendar
-from tummytime.utils.wrapped.reporter import WrappedReporter
+from tummytime.utils.media_thumbs import THUMB_LONG_EDGE
+from tummytime.utils.wrapped.reporter import MAX_WRAPPED_PHOTOS, WrappedReporter
 from tummytime.utils.wrapped.rows import CareEventRow
 
 
@@ -165,9 +169,14 @@ class TestCelebrationApi(CareTestCase):
                 expect_status=404,
             )
 
-    def test_celebration_wrapped_includes_full_size_photos(self, tmp_path, monkeypatch) -> None:
+    def test_celebration_wrapped_serves_a_curated_set_of_previews(
+        self, tmp_path, monkeypatch
+    ) -> None:
         today = datetime.now(UTC).date()
-        birth = today - timedelta(days=7)
+        birth = today - timedelta(days=31)
+        buffer = BytesIO()
+        Image.effect_noise((2400, 1800), 64).convert("RGB").save(buffer, format="PNG")
+        large = buffer.getvalue()
         with self.family_session(tmp_path, monkeypatch, birth_date=birth) as fam:
             baby_id = fam.baby_id
             assert baby_id is not None
@@ -180,28 +189,34 @@ class TestCelebrationApi(CareTestCase):
                     "feed_left",
                     recorded_at=stamp.isoformat().replace("+00:00", "Z"),
                 )
-            milestone_id, first_media = self.create_milestone_with_media(
-                baby_id, title="First smile", achieved_at=birth + timedelta(days=2)
+            first_id, first_media = self.create_milestone_with_media(
+                baby_id,
+                title="Demo first 0",
+                achieved_at=birth + timedelta(days=1),
+                content=large,
             )
-            second = self.upload_milestone_media(baby_id, milestone_id, filename="smile-2.png")
-            for index in range(3):
+            self.upload_milestone_media(baby_id, first_id, filename="first-0b.png")
+            for index in range(1, 12):
                 self.create_milestone_with_media(
                     baby_id,
                     title=f"Demo first {index}",
-                    achieved_at=birth + timedelta(days=3),
+                    achieved_at=birth + timedelta(days=index * 2),
                     filename=f"first-{index}.png",
                 )
             report = self.http.get(
-                f"/api/v1/babies/{baby_id}/celebrations/week1/wrapped?tz_offset_minutes=0"
+                f"/api/v1/babies/{baby_id}/celebrations/month1/wrapped?tz_offset_minutes=0"
             ).parse(WrappedReportOut)
-            assert len(report.milestones) == 3
-            assert len(report.photos) == 5
+            assert len(report.photos) == MAX_WRAPPED_PHOTOS
             assert report.photos[0].image_url == (
-                f"/api/v1/babies/{baby_id}/milestones/{milestone_id}/media/{first_media}/content"
+                f"/api/v1/babies/{baby_id}/milestones/{first_id}/media/{first_media}/thumb"
             )
-            assert report.photos[1].image_url.endswith(f"/media/{second.id}/content")
-            content = self.http.get(report.photos[0].image_url)
-            assert content.headers.get("content-type", "").startswith("image/")
+            assert report.photos[-1].title == "Demo first 11"
+            assert all(photo.image_url.endswith("/thumb") for photo in report.photos)
+            preview = self.http.get(report.photos[0].image_url)
+            assert preview.headers.get("content-type") == "image/jpeg"
+            with Image.open(BytesIO(preview.raw.content)) as opened:
+                assert max(opened.size) == THUMB_LONG_EDGE
+            assert len(preview.raw.content) * 10 < len(large)
 
     def test_other_family_cannot_read_celebrations(self, tmp_path, monkeypatch) -> None:
         birth = datetime.now(UTC).date() - timedelta(days=7)
