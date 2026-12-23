@@ -47,6 +47,7 @@ ADMIN_DEMO_FAMILY = "Sample Household"
 ADMIN_DEMO_ROLE = "sitter"
 ADMIN_DEMO_SITTER_EMAIL = "sitter@example.com"
 ADMIN_DEMO_PENDING_EMAIL = "grandparent@example.com"
+WAITLIST_DEMO_EMAIL = "avery@example.com"
 STATE_PATH = Path(
     os.environ.get("TUMMYTIME_DEMO_STATE", "/tmp/tummytime-pr-demo/state.json")
 )
@@ -699,6 +700,36 @@ def ensure_admin_extras(client: ApiClient) -> None:
         print(f"created pending invite for {ADMIN_DEMO_PENDING_EMAIL}")
 
 
+def ensure_waitlisted_request(client: ApiClient, previous: dict[str, Any]) -> str | None:
+    """Reject a fictional beta request and join its waitlist; return the raw link token.
+
+    The API stores only the token hash, so a re-run reuses the token from the last state.
+    """
+    requests = client.request("GET", "/api/v1/admin/beta-requests")
+    if any(r["email"] == WAITLIST_DEMO_EMAIL for r in requests):
+        return previous.get("waitlist_token")
+    ApiClient(API).request(
+        "POST",
+        "/api/v1/auth/beta-requests",
+        {"display_name": "Avery Example", "email": WAITLIST_DEMO_EMAIL, "locale": "en"},
+    )
+    requests = client.request("GET", "/api/v1/admin/beta-requests")
+    row = next(r for r in requests if r["email"] == WAITLIST_DEMO_EMAIL)
+    rejected = client.request("POST", f"/api/v1/admin/beta-requests/{row['id']}/reject")
+    token = str(rejected.get("waitlist_path", "")).removeprefix("/waitlist/") or None
+    if token:
+        ApiClient(API).request("POST", f"/api/v1/auth/waitlist/{token}")
+        print(f"waitlisted {WAITLIST_DEMO_EMAIL}")
+    return token
+
+
+def _previous_state() -> dict[str, Any]:
+    try:
+        return json.loads(STATE_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
 def ensure_prefs_en_light(client: ApiClient) -> None:
     """Prefer English + light for predictable PR Proof screenshots."""
     client.request(
@@ -759,8 +790,10 @@ def main() -> None:
     album_ids = ensure_album_milestones(client, primary_id)
     milestone_id = album_ids[0] if album_ids else ensure_milestone(client, primary_id)
     track_id = ensure_track(client)
+    waitlist_token = None
     if owner.get("is_app_admin") or "app:admin" in (owner.get("permissions") or []):
         ensure_admin_extras(client)
+        waitlist_token = ensure_waitlisted_request(client, _previous_state())
 
     state = {
         "api_url": API,
@@ -774,6 +807,7 @@ def main() -> None:
         "primary_baby_id": primary_id,
         "milestone_id": milestone_id,
         "track_id": track_id,
+        "waitlist_token": waitlist_token,
         "db_path": os.environ.get("TUMMYTIME_DEMO_DB", ""),
         "note": "Fabricated demo data only — not for production. No real PII.",
     }

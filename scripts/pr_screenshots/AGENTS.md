@@ -15,7 +15,7 @@ $SKILL proof /tmp/tummytime-pr-proof --shots settings
 $SKILL attach <PR_NUMBER> --manifest /tmp/tummytime-pr-proof/manifest.txt
 ```
 
-Capture `confirm-email` on its own. Baby-scoped shots need seed `primary_baby_id`. `--locale he` renders Hebrew. A route missing from the catalog uses `--extra name:/path` until it lands on `main`; then add it to `pr-screenshots.yaml`.
+Capture `confirm-email` on its own. Baby-scoped shots need seed `primary_baby_id`; `waitlist` needs seed `waitlist_token` (seeded only when the demo owner is app admin). The demo API runs with `RESEND_API_KEY=""`, so invite shots show the "email not configured" state. `--locale he` renders Hebrew. A route missing from the catalog uses `--extra name:/path` until it lands on `main`; then add it to `pr-screenshots.yaml`.
 
 The `invite` shot opens a signed-out `/invite/{invite_token}` minted by `seed_invite.py` (stack flag `invite`) for `newparent@example.com`.
 

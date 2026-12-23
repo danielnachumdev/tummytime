@@ -240,3 +240,37 @@ shots:
   admin:
     path: /admin
     note: seed owner is admin
+  admin-requests-approve:
+    path: /admin?tab=requests
+    note: approves a fictional pending beta request, then shows the invite delivery state
+    prepare:
+      - sqlite:
+          db: "{db}"
+          require_column: beta_access_requests.locale
+          sql: "INSERT INTO beta_access_requests (display_name, email, locale, note, status, created_at) SELECT ?, ?, 'en', ?, 'pending', CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM beta_access_requests WHERE email = ?)"
+          params: ["Jordan Example", "jordan@example.com", "Two parents, one newborn", "jordan@example.com"]
+      - sqlite:
+          db: "{db}"
+          require_column: beta_access_requests.locale
+          sql: "UPDATE beta_access_requests SET status = 'pending', reviewed_at = NULL WHERE email = ?"
+          params: ["jordan@example.com"]
+    steps:
+      - click_any: ["Approve", "אישור"]
+  admin-requests-waitlist:
+    path: /admin?tab=requests
+    note: needs the waitlist status (seed rejects a request and joins its waitlist link)
+  family-invite-create:
+    path: /settings#family-invites
+    capture: full
+    steps:
+      - fill_any:
+          labels: ["Invitee email (optional)", "אימייל המוזמן (אופציונלי)"]
+          text: "coparent@example.com"
+      - click_any: ["Create invite link", "יצירת קישור הזמנה"]
+  waitlist:
+    path: /waitlist/{waitlist_token}
+    auth: logged_out
+    note: needs seed waitlist_token from a rejected fictional beta request
+  waitlist-invalid:
+    path: /waitlist/not-a-real-link
+    auth: logged_out
