@@ -226,7 +226,11 @@ export function BabyLogPage() {
 
   function applyLogWhen(next: LogWhen) {
     setLogWhen(next)
-    if (next.kind === 'custom') return
+    if (next.kind === 'custom') {
+      setCustomTime(next.value)
+      setUseCustomTime(true)
+      return
+    }
     setCustomTime('')
     setUseCustomTime(false)
   }

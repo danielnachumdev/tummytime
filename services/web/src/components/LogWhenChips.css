@@ -10,15 +10,115 @@
   font-weight: 650;
 }
 
-.log-when-chips {
+.log-when-stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-solid);
+}
+
+.log-when-stepper.is-active {
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+  background: color-mix(in srgb, var(--brand) 8%, var(--surface-solid));
+}
+
+.log-when-step {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--brand) 10%, var(--surface-solid));
+  color: var(--brand);
+}
+
+.log-when-step:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brand) 18%, var(--surface-solid));
+}
+
+.log-when-step:disabled {
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.log-when-value {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  min-width: 0;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.log-when-value strong {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--ink);
+  font-size: 0.98rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-when-stepper.is-active .log-when-value strong {
+  color: var(--brand);
+}
+
+.log-when-value span {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-when-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.log-when-sizes {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-solid);
+}
+
+.log-when-size {
+  min-width: 48px;
+  min-height: 40px;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 0.85rem;
+  font-weight: 650;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-when-size.is-active {
+  background: color-mix(in srgb, var(--brand) 14%, var(--surface-solid));
+  color: var(--brand);
+}
+
+.log-when-chips {
+  display: flex;
   gap: 0.4rem;
 }
 
 .log-when-chip {
-  min-height: 36px;
-  padding: 0.3rem 0.75rem;
+  min-height: 40px;
+  padding: 0.3rem 0.85rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: var(--surface-solid);
@@ -36,10 +136,4 @@
   border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
   background: color-mix(in srgb, var(--brand) 12%, var(--surface-solid));
   color: var(--brand);
-}
-
-.log-when-hint {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.82rem;
 }
