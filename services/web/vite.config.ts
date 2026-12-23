@@ -116,7 +116,7 @@ export default defineConfig({
       },
       injectManifest: {
         // Do not precache build.json — clients must see the live deploy id.
-        globPatterns: ['**/*.{js,css,html,ico,svg,png,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,ico,svg,png,webp,webmanifest}'],
       },
     }),
   ],
