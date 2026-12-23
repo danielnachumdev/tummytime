@@ -3,7 +3,6 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api, type ReminderRule } from '../../api'
 import { useAuth } from '../../auth'
-import { AppVersion, useAppVersion } from '../../components/AppVersion'
 import { Button } from '../../components/Button'
 import { DisclosureLink } from '../../components/Disclosure'
 import { errorMessage, Notice } from '../../components/Feedback'
@@ -37,7 +36,6 @@ export function SettingsPage() {
   const { user, setUser, refresh } = useAuth()
   const toast = useToast()
   const { confirm, dialog: confirmDialog } = useConfirmDialog()
-  const appVersion = useAppVersion()
   const { hash } = useLocation()
   const navigate = useNavigate()
   const [rules, setRules] = useState<ReminderRule[]>([])
@@ -241,8 +239,6 @@ export function SettingsPage() {
         }
       />
       {error && <Notice tone="error">{error}</Notice>}
-      <AppVersion info={appVersion} />
-
       <div className="settings-mode">
         <SegmentedControl<'simple' | 'advanced'>
           label={t('settingsMode')}

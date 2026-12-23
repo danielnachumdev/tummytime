@@ -3,6 +3,7 @@ import { Navigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { User } from '../api'
 import { useAuth } from '../auth'
+import { AppUpdateNotice } from '../components/AppVersion'
 import { LoadingState, Notice } from '../components/Feedback'
 import { PageHeader } from '../components/PageHeader'
 import { SegmentedControl } from '../components/SegmentedControl'
@@ -51,6 +52,7 @@ function AdminConsole({ user }: { user: User }) {
   return (
     <>
       <PageHeader title={t('adminTitle')} subtitle={t('adminSubtitle')} />
+      <AppUpdateNotice />
       {tab && (
         <div className="admin-tabs">
           <SegmentedControl<Tab>

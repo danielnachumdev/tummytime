@@ -106,3 +106,8 @@ export function AppVersion({
     </div>
   )
 }
+
+/** Update-available banner; renders nothing unless a newer release exists. */
+export function AppUpdateNotice() {
+  return <AppVersion info={useAppVersion()} />
+}
