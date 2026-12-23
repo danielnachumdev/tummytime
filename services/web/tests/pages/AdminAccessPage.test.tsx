@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AdminAccessPage } from '../../src/pages/AdminAccessPage'
 import { renderPage } from '../helpers/render'
@@ -21,8 +21,10 @@ describe('AdminAccessPage', () => {
     stubFamilyApi({ user: adminUser })
     renderPage('/admin', '/admin', <AdminAccessPage />)
     expect(await screen.findByRole('heading', { name: 'Admin console' })).toBeTruthy()
-    expect(await screen.findByText('Parent One')).toBeTruthy()
-    expect(screen.getAllByRole('radio').map((radio) => radio.textContent)).toEqual([
+    expect(await screen.findByRole('heading', { name: 'Usage overview' })).toBeTruthy()
+    const tabs = screen.getByRole('radiogroup', { name: 'Admin console' })
+    expect(within(tabs).getAllByRole('radio').map((radio) => radio.textContent)).toEqual([
+      'Overview',
       'Requests',
       'Invites',
       'Families',
@@ -30,6 +32,8 @@ describe('AdminAccessPage', () => {
       'Roles',
       'Backup',
     ])
+    fireEvent.click(screen.getByRole('radio', { name: 'Users' }))
+    expect(await screen.findByText('Parent One')).toBeTruthy()
     fireEvent.click(screen.getByRole('radio', { name: 'Roles' }))
     expect(await screen.findByRole('heading', { name: 'Roles' })).toBeTruthy()
     fireEvent.click(screen.getByRole('radio', { name: 'Families' }))

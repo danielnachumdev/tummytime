@@ -29,12 +29,15 @@ export type {
   AdminInviteCreated,
   AdminRole,
   AdminRoleInput,
+  AdminUsage,
   AdminUser,
   BetaAccessApproved,
   BetaAccessRejected,
   BetaAccessRequest,
   EmailStatus,
   Permission,
+  UsageCount,
+  UsageDayCount,
 } from './admin'
 export type {
   FamilyArchiveImportResult,

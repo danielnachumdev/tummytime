@@ -79,6 +79,7 @@ ROUTE_MATRIX: tuple[RouteSpec, ...] = (
     RouteSpec("POST", "/api/v1/admin/roles", "required", "app:admin", True, False),
     RouteSpec("DELETE", "/api/v1/admin/roles/{role_id}", "required", "app:admin", True, False),
     RouteSpec("PATCH", "/api/v1/admin/roles/{role_id}", "required", "app:admin", True, False),
+    RouteSpec("GET", "/api/v1/admin/usage", "required", "app:admin", False, False),
     RouteSpec("GET", "/api/v1/admin/users", "required", "app:admin", False, False),
     RouteSpec(
         "PATCH", "/api/v1/admin/users/{user_id}/app-admin", "required", "app:admin", True, False

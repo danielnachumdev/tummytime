@@ -18,6 +18,7 @@ from .admin import (
     AdminUserRolePatch,
     PermissionOut,
 )
+from .admin_usage import AdminUsageOut, UsageCountOut, UsageDayCountOut
 from .album import (
     AlbumShareCreate,
     AlbumShareCreatedOut,
@@ -133,6 +134,7 @@ __all__ = [
     "AdminRoleCreate",
     "AdminRoleOut",
     "AdminRoleUpdate",
+    "AdminUsageOut",
     "AdminUserAppAdminPatch",
     "AdminUserMoveBody",
     "AdminUserOut",
@@ -238,6 +240,8 @@ __all__ = [
     "TummytimeTimerOut",
     "TummytimeTimerStart",
     "TummytimeTimerStatusOut",
+    "UsageCountOut",
+    "UsageDayCountOut",
     "UserOut",
     "UserPreferences",
     "VapidPublicOut",

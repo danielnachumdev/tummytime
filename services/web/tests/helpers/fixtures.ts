@@ -2,6 +2,7 @@ import type {
   AdminFamily,
   AdminInvite,
   AdminRole,
+  AdminUsage,
   AdminUser,
   ApiToken,
   Baby,
@@ -361,4 +362,55 @@ export const demoAdminInvite: AdminInvite = {
   expires_at: '2026-04-01T00:00:00Z',
   accepted_at: null,
   created_at: '2026-03-01T00:00:00Z',
+}
+
+/** Days run oldest to newest; the window length follows `days`. */
+export function demoAdminUsage(days = 30): AdminUsage {
+  const series = Array.from({ length: days }, (_, index) => {
+    const day = new Date(Date.UTC(2026, 2, 31 - (days - 1) + index))
+    return { day: day.toISOString().slice(0, 10), count: index % 3 === 0 ? 4 : 1 }
+  })
+  return {
+    privacy_note: 'Counts are instance-wide totals.',
+    window_days: days,
+    generated_at: '2026-03-31T12:00:00Z',
+    families_count: 4,
+    families_active_in_window: 3,
+    users_count: 7,
+    users_enabled: 6,
+    users_disabled: 1,
+    babies_count: 5,
+    beta_requests_by_status: [
+      { key: 'pending', count: 0 },
+      { key: 'approved', count: 3 },
+      { key: 'rejected', count: 1 },
+      { key: 'waitlisted', count: 2 },
+    ],
+    invites_open: 2,
+    invites_consumed: 5,
+    care_events_in_window: series.reduce((sum, row) => sum + row.count, 0),
+    care_events_by_kind: [
+      { key: 'pee', count: 30 },
+      { key: 'feed_left', count: 12 },
+    ],
+    care_events_by_day: series,
+    growth_entries_in_window: 6,
+    milestones_in_window: 2,
+    media_in_window: 9,
+    pump_sessions_in_window: 3,
+    onboarding_completed: 3,
+    pumping_enabled: 1,
+    feed_logging_mix: [
+      { key: 'timestamp', count: 3 },
+      { key: 'timer', count: 1 },
+    ],
+    push_subscriptions_count: 4,
+    reminders_enabled: 8,
+    tokens_active: 2,
+    tokens_revoked: 1,
+    share_links_active: 1,
+    tracks_count: 6,
+    media_count: 42,
+    media_bytes: 5_452_595,
+  }
 }

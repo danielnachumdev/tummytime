@@ -95,7 +95,53 @@ export type BetaAccessRejected = {
   waitlist_path: string
 }
 
+export type UsageCount = {
+  key: string
+  count: number
+}
+
+export type UsageDayCount = {
+  day: string
+  count: number
+}
+
+/** Instance-wide counts only; the API never returns names, emails, or per-family rows. */
+export type AdminUsage = {
+  privacy_note: string
+  window_days: number
+  generated_at: string
+  families_count: number
+  families_active_in_window: number
+  users_count: number
+  users_enabled: number
+  users_disabled: number
+  babies_count: number
+  beta_requests_by_status: UsageCount[]
+  invites_open: number
+  invites_consumed: number
+  care_events_in_window: number
+  care_events_by_kind: UsageCount[]
+  care_events_by_day: UsageDayCount[]
+  growth_entries_in_window: number
+  milestones_in_window: number
+  media_in_window: number
+  pump_sessions_in_window: number
+  onboarding_completed: number
+  pumping_enabled: number
+  feed_logging_mix: UsageCount[]
+  push_subscriptions_count: number
+  reminders_enabled: number
+  tokens_active: number
+  tokens_revoked: number
+  share_links_active: number
+  tracks_count: number
+  media_count: number
+  media_bytes: number
+}
+
 export const adminApi = {
+  usage: (days: number) => api.get<AdminUsage>(`/admin/usage?days=${days}`),
+
   listUsers: () => api.get<AdminUser[]>('/admin/users'),
   setUserRole: (userId: number, role: string) =>
     api.patch<AdminUser>(`/admin/users/${userId}/role`, { role }),
