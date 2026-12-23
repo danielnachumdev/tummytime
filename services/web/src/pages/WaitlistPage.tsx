@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api'
 import { AuthShell } from '../components/AuthShell'
 import { LoadingState, Notice } from '../components/Feedback'
+import { LegalLinks } from '../components/LegalLinks'
 
 type WaitlistState = 'loading' | 'joined' | 'invalid' | 'expired' | 'error'
 
@@ -41,9 +42,7 @@ export function WaitlistPage() {
       footer={
         <>
           <Link to="/">{t('waitlistHome')}</Link>
-          <span className="auth-privacy">
-            <Link to="/privacy">{t('privacyLink')}</Link>
-          </span>
+          <LegalLinks className="auth-privacy" />
         </>
       }
     >

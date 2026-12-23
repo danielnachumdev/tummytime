@@ -309,6 +309,7 @@ class ApiTestCase:
                     "password": password or self.default_password,
                     "display_name": display_name or self.default_display_name,
                     "family_name": family_name or self.default_family_name,
+                    "accept_terms": True,
                 },
                 expect_status=expect_status,
             )
@@ -530,6 +531,7 @@ class ApiTestCase:
                     "email": email or self.default_partner_email,
                     "password": password or self.default_password,
                     "display_name": display_name or self.default_partner_name,
+                    "accept_terms": True,
                 },
             )
             .parse(UserOut)

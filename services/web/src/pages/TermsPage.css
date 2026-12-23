@@ -1,0 +1,18 @@
+.terms-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.terms-main .privacy-section {
+  scroll-margin-top: 1rem;
+}
+
+.terms-main .privacy-section p {
+  white-space: pre-line;
+}
+
+.terms-main .privacy-section a {
+  color: var(--brand);
+  font-weight: 700;
+}

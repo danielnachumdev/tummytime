@@ -29,3 +29,4 @@ class VersionStatusOut(BaseModel):
     latest_version: str | None = None
     update_available: bool = False
     release_url: str | None = None
+    terms_version: str

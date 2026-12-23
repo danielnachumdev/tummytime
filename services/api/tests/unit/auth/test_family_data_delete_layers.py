@@ -182,6 +182,7 @@ class TestFamilyDataDeleteApi(FamilyDeleteCase):
                 "email": "partner-b@example.com",
                 "password": self.default_password,
                 "display_name": "Parent Two",
+                "accept_terms": True,
             },
         )
         self.logout()

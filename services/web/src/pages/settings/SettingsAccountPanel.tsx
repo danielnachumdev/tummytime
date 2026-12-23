@@ -1,7 +1,7 @@
-import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { User } from '../../api'
 import { Disclosure } from '../../components/Disclosure'
+import { LegalLinks } from '../../components/LegalLinks'
 
 type Props = {
   open: boolean
@@ -51,7 +51,7 @@ export function SettingsAccountPanel({ open, onOpenChange, user, canAdmin, canIn
             : t('familyAccessHint')}
       </p>
       <p className="settings-panel-hint">
-        <Link to="/privacy">{t('privacyLink')}</Link>
+        <LegalLinks />
       </p>
     </Disclosure>
   )

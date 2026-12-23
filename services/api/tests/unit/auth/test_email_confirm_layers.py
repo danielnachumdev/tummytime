@@ -52,12 +52,13 @@ class EmailConfirmCase(AuthTestCase):
             lambda *args, **kwargs: provider,
         )
 
-    def _register_body(self, email: str = "parent@example.com") -> dict[str, str]:
+    def _register_body(self, email: str = "parent@example.com") -> dict[str, str | bool]:
         return {
             "email": email,
             "password": self.default_password,
             "display_name": self.default_display_name,
             "family_name": self.default_family_name,
+            "accept_terms": True,
         }
 
 
@@ -96,6 +97,7 @@ class TestEmailConfirmApi(EmailConfirmCase):
                 "email": "partner@example.com",
                 "password": self.default_password,
                 "display_name": "Parent Two",
+                "accept_terms": True,
             },
         ).parse(UserOut)
         assert accepted.registration_status == "pending"
@@ -187,6 +189,7 @@ class TestEmailConfirmApi(EmailConfirmCase):
                 "email": "partner@example.com",
                 "password": self.default_password,
                 "display_name": "Parent Two",
+                "accept_terms": True,
             },
             expect_status=503,
         ).parse(ErrorBody)

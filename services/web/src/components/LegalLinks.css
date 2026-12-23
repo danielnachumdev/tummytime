@@ -1,0 +1,10 @@
+.legal-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.legal-links > span {
+  color: var(--muted);
+}

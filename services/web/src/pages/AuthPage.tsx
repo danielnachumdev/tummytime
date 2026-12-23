@@ -8,6 +8,8 @@ import { AuthShell } from '../components/AuthShell'
 import { Button } from '../components/Button'
 import { AllRequiredFields, TextField } from '../components/Field'
 import { apiErrorMessage, LoadingState, Notice } from '../components/Feedback'
+import { LegalLinks } from '../components/LegalLinks'
+import { TermsConsent } from '../components/TermsConsent'
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { t } = useTranslation()
@@ -19,6 +21,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [familyName, setFamilyName] = useState('')
+  const [acceptTerms, setAcceptTerms] = useState(false)
   const [registrationOpen, setRegistrationOpen] = useState<boolean | null>(null)
   const [passwordLogin, setPasswordLogin] = useState(true)
   const isLogin = mode === 'login'
@@ -52,7 +55,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     if (!passwordLogin) return
-    if (!isLogin && registrationOpen !== true) return
+    if (!isLogin && (registrationOpen !== true || !acceptTerms)) return
     setError('')
     setBusy(true)
     try {
@@ -63,6 +66,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             password,
             display_name: displayName,
             family_name: familyName,
+            accept_terms: true,
           })
       setUser(user)
       navigate(afterAuthPath(user))
@@ -76,11 +80,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const registerClosed = !isLogin && registrationOpen === false
   const registerLoading = !isLogin && registrationOpen === null
 
-  const privacyLink = (
-    <span className="auth-privacy">
-      <Link to="/privacy">{t('privacyLink')}</Link>
-    </span>
-  )
+  const privacyLink = <LegalLinks className="auth-privacy" />
   const footer = isLogin ? (
     registrationOpen === true ? (
       <>
@@ -169,6 +169,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               required
               minLength={8}
             />
+            {!isLogin && <TermsConsent checked={acceptTerms} onChange={setAcceptTerms} />}
             {error && <Notice tone="error">{error}</Notice>}
             <Button variant="primary" size="lg" type="submit" block busy={busy}>
               {isLogin ? t('login') : t('register')}

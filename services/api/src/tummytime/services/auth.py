@@ -29,6 +29,7 @@ from ..schemas import (
     UserPreferences,
 )
 from ..seed.rbac_seeder import rbac_seeder
+from ..terms import TERMS_VERSION
 from .admin.account_access import AccountAccess
 from .care_nudges.prefs import CareNudgePrefs
 from .care_nudges.service import CareNudgeService
@@ -231,6 +232,8 @@ class AuthService:
             display_name=display_name.strip(),
             preferences_json=json.dumps(prefs, separators=(",", ":")),
             registration_status="pending",
+            terms_accepted_at=datetime.now(UTC),
+            terms_version=TERMS_VERSION,
         )
         return self._gateway.add(user)
 

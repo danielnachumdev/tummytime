@@ -42,6 +42,7 @@ export const authApi = {
     password: string
     display_name: string
     family_name: string
+    accept_terms: true
   }) => api.post<User>('/auth/register', { strategy: PASSWORD_LOGIN_STRATEGY, ...body }),
   login: (body: { email: string; password: string }) =>
     api.post<User>('/auth/login', {
@@ -56,6 +57,7 @@ export const authApi = {
     email: string
     password: string
     display_name: string
+    accept_terms: true
   }) => api.post<User>('/auth/accept-invite', { strategy: PASSWORD_LOGIN_STRATEGY, ...body }),
   previewInvite: (token: string) =>
     api.get<InvitePreview>(`/auth/invites/${encodeURIComponent(token)}`),

@@ -377,6 +377,7 @@ def ensure_owner(client: ApiClient) -> dict[str, Any]:
                 "password": OWNER_PASSWORD,
                 "display_name": OWNER_NAME,
                 "family_name": FAMILY_NAME,
+                "accept_terms": True,
             },
             ok=(200,),
         )
@@ -422,6 +423,7 @@ def ensure_invitee(owner_client: ApiClient) -> dict[str, Any]:
             "token": token,
             "email": INVITEE_EMAIL,
             "display_name": INVITEE_NAME,
+            "accept_terms": True,
             "password": INVITEE_PASSWORD,
         },
     )
@@ -685,6 +687,7 @@ def ensure_admin_extras(client: ApiClient) -> None:
                 "token": invite["token"],
                 "email": ADMIN_DEMO_SITTER_EMAIL,
                 "display_name": "Demo Sitter",
+                "accept_terms": True,
                 "password": INVITEE_PASSWORD,
             },
         )

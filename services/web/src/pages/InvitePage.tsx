@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api, PASSWORD_LOGIN_STRATEGY, type InvitePreview } from '../api'
 import { useAuth } from '../auth'
@@ -9,6 +9,8 @@ import { Button } from '../components/Button'
 import { AllRequiredFields, TextField } from '../components/Field'
 import { apiErrorMessage, errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { Icon, type IconName } from '../components/Icon'
+import { LegalLinks } from '../components/LegalLinks'
+import { TermsConsent } from '../components/TermsConsent'
 import { formatDate } from '../lib/format'
 import './InvitePage.css'
 
@@ -31,6 +33,7 @@ export function InvitePage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
+  const [acceptTerms, setAcceptTerms] = useState(false)
   const [passwordLogin, setPasswordLogin] = useState(true)
 
   useEffect(() => {
@@ -67,7 +70,7 @@ export function InvitePage() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!token || !preview || !passwordLogin) return
+    if (!token || !preview || !passwordLogin || !acceptTerms) return
     setError('')
     setBusy(true)
     try {
@@ -76,6 +79,7 @@ export function InvitePage() {
         email,
         password,
         display_name: displayName,
+        accept_terms: true,
       })
       setUser(user)
       navigate(afterAuthPath(user))
@@ -101,11 +105,7 @@ export function InvitePage() {
       title={t('acceptInvite')}
       subtitle={subtitle}
       hero={hero}
-      footer={
-        <span className="auth-privacy">
-          <Link to="/privacy">{t('privacyLink')}</Link>
-        </span>
-      }
+      footer={<LegalLinks className="auth-privacy" />}
     >
       {loadError && <Notice tone="error">{loadError}</Notice>}
       {!loadError && !preview && <LoadingState />}
@@ -144,6 +144,7 @@ export function InvitePage() {
               required
               minLength={8}
             />
+            <TermsConsent checked={acceptTerms} onChange={setAcceptTerms} />
             {error && <Notice tone="error">{error}</Notice>}
             <Button variant="primary" size="lg" type="submit" block busy={busy}>
               {t('acceptInvite')}

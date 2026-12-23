@@ -7,6 +7,7 @@ import { Button } from '../components/Button'
 import { TextAreaField, TextField } from '../components/Field'
 import { errorMessage, Notice } from '../components/Feedback'
 import { Icon } from '../components/Icon'
+import { LegalLinks } from '../components/LegalLinks'
 import './RequestAccessPage.css'
 
 export function RequestAccessPage() {
@@ -45,9 +46,7 @@ export function RequestAccessPage() {
       footer={
         <>
           {t('haveAccount')} <Link to="/login">{t('login')}</Link>
-          <span className="auth-privacy">
-            <Link to="/privacy">{t('privacyLink')}</Link>
-          </span>
+          <LegalLinks className="auth-privacy" />
         </>
       }
     >
@@ -107,6 +106,12 @@ export function RequestAccessPage() {
           <Button variant="primary" size="lg" type="submit" block busy={busy}>
             {t('betaRequestSubmit')}
           </Button>
+          <p className="request-legal-note">
+            <Trans
+              i18nKey="betaRequestLegalNote"
+              components={{ privacy: <Link to="/privacy" />, terms: <Link to="/terms" /> }}
+            />
+          </p>
         </form>
       )}
     </AuthShell>

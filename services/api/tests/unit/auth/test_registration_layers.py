@@ -36,6 +36,7 @@ class TestRegistrationApi(AuthTestCase):
                 "password": "password1234",
                 "display_name": "Intruder",
                 "family_name": "Another Family",
+                "accept_terms": True,
             },
             expect_status=403,
         )
@@ -49,6 +50,7 @@ class TestRegistrationApi(AuthTestCase):
                 "token": token,
                 "email": "partner@example.com",
                 "display_name": "Partner",
+                "accept_terms": True,
                 "password": "password1234",
             },
         ).parse(UserOut)
@@ -64,6 +66,7 @@ class TestRegistrationApi(AuthTestCase):
                 "password": "password1234",
                 "display_name": "Third",
                 "family_name": "Nope",
+                "accept_terms": True,
             },
             expect_status=403,
         )

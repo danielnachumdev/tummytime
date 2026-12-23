@@ -29,6 +29,7 @@ from tummytime.schemas import HealthOut, SiteInfoOut
 from tummytime.services.version_check import service as version_check
 from tummytime.services.version_check.service import VersionCheckService, VersionStatus
 from tummytime.services.version_check.version_compare import is_newer, normalize_version
+from tummytime.terms import TERMS_VERSION
 from tummytime.utils.app_version import normalize_semver, read_version_file, resolve_app_version
 
 _UUID_RE = re.compile(
@@ -202,6 +203,7 @@ class TestVersionApi:
                 "latest_version": "0.2.0",
                 "update_available": True,
                 "release_url": "https://github.com/demo/tummytime/releases/tag/v0.2.0",
+                "terms_version": TERMS_VERSION,
             }
 
     def test_version_endpoint_fails_soft_when_latest_unknown(self) -> None:

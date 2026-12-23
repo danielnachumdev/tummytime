@@ -29,6 +29,7 @@ describe('InvitePage', () => {
     expect(screen.getByText('Shown to your family members.')).toBeTruthy()
     fireEvent.change(name, { target: { value: 'Parent Two' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to the Terms of use/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Join family' }))
     expect(await screen.findByText('Home stub')).toBeTruthy()
   })
@@ -54,6 +55,7 @@ describe('InvitePage', () => {
     expect(email.closest('.input-locked')?.querySelector('.input-locked-icon')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Parent Two' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to the Terms of use/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Join family' }))
     expect(await screen.findByText('Home stub')).toBeTruthy()
     expect(body).toMatchObject({ token: 'demo-token', email: 'invitee@example.com', display_name: 'Parent Two' })
@@ -88,6 +90,7 @@ describe('InvitePage', () => {
     fireEvent.change(email, { target: { value: 'coparent@example.com' } })
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Parent Two' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to the Terms of use/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Join family' }))
     expect(await screen.findByText('Home stub')).toBeTruthy()
     expect(body).toMatchObject({ email: 'coparent@example.com' })
@@ -105,6 +108,7 @@ describe('InvitePage', () => {
     renderPage('/invite/demo-token', '/invite/:token', <InvitePage />, { withBabies: false })
     fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Parent Two' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to the Terms of use/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Join family' }))
     expect(await screen.findByText('Confirm email stub')).toBeTruthy()
   })
@@ -216,7 +220,64 @@ describe('InvitePage', () => {
     await screen.findByLabelText('Your name')
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Parent Two' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to the Terms of use/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Join family' }))
     expect(await screen.findByText('Could not join')).toBeTruthy()
+  })
+})
+
+describe('InvitePage terms consent', () => {
+  function stubInvite(familyName: string, onAccept: (body: Record<string, unknown>) => void) {
+    stubFamilyApi({
+      user: null,
+      override: (url, init) => {
+        if (url.startsWith('/api/v1/auth/invites/')) {
+          return jsonResponse({
+            valid: true,
+            email: 'invitee@example.com',
+            email_bound: true,
+            expires_at: '2026-04-01T00:00:00Z',
+            family_name: familyName,
+          })
+        }
+        if (url === '/api/v1/auth/accept-invite' && init?.method === 'POST') {
+          onAccept(JSON.parse(String(init.body)) as Record<string, unknown>)
+          return jsonResponse(demoUser)
+        }
+        return undefined
+      },
+    })
+  }
+
+  it('asks a joining co-parent to accept the terms themselves before joining', async () => {
+    const bodies: Record<string, unknown>[] = []
+    stubInvite('Demo Family', (body) => bodies.push(body))
+    renderPage('/invite/demo-token', '/invite/:token', <InvitePage />, { withBabies: false })
+    fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Parent Two' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    const consent = screen.getByRole('checkbox', {
+      name: 'I agree to the Terms of use and have read the Privacy policy.',
+    }) as HTMLInputElement
+    expect(consent.checked).toBe(false)
+    expect(consent.required).toBe(true)
+    fireEvent.submit(consent.form as HTMLFormElement)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(bodies).toHaveLength(0)
+    fireEvent.click(consent)
+    fireEvent.click(screen.getByRole('button', { name: 'Join family' }))
+    expect(await screen.findByText('Home stub')).toBeTruthy()
+    expect(bodies[0]).toMatchObject({ accept_terms: true })
+  })
+
+  it('shows the same plain terms checkbox on a new family space invite', async () => {
+    stubInvite('Rivera Household', () => undefined)
+    renderPage('/invite/demo-token', '/invite/:token', <InvitePage />, { withBabies: false })
+    expect(
+      await screen.findByRole('checkbox', {
+        name: 'I agree to the Terms of use and have read the Privacy policy.',
+      }),
+    ).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /family space/ })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Terms' }).getAttribute('href')).toBe('/terms')
   })
 })

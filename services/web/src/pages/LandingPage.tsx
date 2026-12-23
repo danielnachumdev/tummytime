@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { Brand } from '../components/Brand'
 import { ButtonLink } from '../components/Button'
 import { Icon, type IconName } from '../components/Icon'
 import { LanguageToggle } from '../components/LanguageToggle'
+import { LegalLinks } from '../components/LegalLinks'
 import { usePageTitle } from '../hooks/usePageTitle'
 import './LandingPage.css'
 
@@ -140,7 +140,7 @@ export function LandingPage() {
         </section>
       </main>
       <footer className="landing-foot">
-        <Link to="/privacy">{t('privacyLink')}</Link>
+        <LegalLinks />
       </footer>
     </div>
   )

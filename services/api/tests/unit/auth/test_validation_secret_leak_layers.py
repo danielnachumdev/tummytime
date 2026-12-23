@@ -37,6 +37,7 @@ class TestValidationSecretLeakApi(AuthTestCase):
                 "password": _SHORT_PASSWORD,
                 "display_name": "Parent One",
                 "family_name": "Example Family",
+                "accept_terms": True,
             },
             expect_status=422,
         )
@@ -54,6 +55,7 @@ class TestValidationSecretLeakApi(AuthTestCase):
                 "email": "parent@example.com",
                 "password": _SHORT_PASSWORD,
                 "display_name": "Parent One",
+                "accept_terms": True,
             },
             expect_status=422,
         )
