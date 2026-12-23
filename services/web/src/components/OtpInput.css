@@ -24,6 +24,10 @@
   cursor: text;
 }
 
+.otp-input:focus-visible {
+  box-shadow: none;
+}
+
 .otp-input::selection {
   background: transparent;
   color: transparent;
