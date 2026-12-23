@@ -1,24 +1,19 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type FamilyInvite, type FamilyInviteCreated } from '../../api'
+import { api, type FamilyInvite } from '../../api'
 import { Button } from '../../components/Button'
+import { CoparentInviteForm } from '../../components/CoparentInviteForm'
 import { Disclosure } from '../../components/Disclosure'
-import { TextField } from '../../components/Field'
 import { errorMessage, LoadingState, Notice } from '../../components/Feedback'
-import { InviteDelivery, type InviteDeliveryState } from '../../components/InviteDelivery'
+import {
+  InviteDelivery,
+  inviteDeliveryOf,
+  type InviteDeliveryState,
+} from '../../components/InviteDelivery'
 import { List, ListRow } from '../../components/List'
 import { formatDate, parseApiDate } from '../../lib/format'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 import { useToast } from '../../components/Toast'
-
-function deliveryOf(created: FamilyInviteCreated): InviteDeliveryState {
-  return {
-    inviteId: created.id,
-    email: created.email,
-    status: created.email_status,
-    link: `${window.location.origin}${created.accept_path}`,
-  }
-}
 
 type Props = {
   open: boolean
@@ -30,11 +25,9 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
   const { confirm, dialog: confirmDialog } = useConfirmDialog()
   const toast = useToast()
   const [invites, setInvites] = useState<FamilyInvite[]>([])
-  const [email, setEmail] = useState('')
   const [delivery, setDelivery] = useState<InviteDeliveryState | null>(null)
   const [resending, setResending] = useState(false)
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(false)
 
   const load = useCallback(async () => {
@@ -58,22 +51,16 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
     }
   }, [load, open, t])
 
-  function create(e: FormEvent) {
-    e.preventDefault()
-    void (async () => {
-      setError('')
-      setBusy(true)
-      try {
-        const created = await api.createInvite(email.trim() || null)
-        setDelivery(deliveryOf(created))
-        setEmail('')
-        await load()
-      } catch (err) {
-        setError(errorMessage(err, t('genericError')))
-      } finally {
-        setBusy(false)
-      }
-    })()
+  async function create(email: string | null): Promise<boolean> {
+    setError('')
+    try {
+      setDelivery(inviteDeliveryOf(await api.createInvite(email)))
+      await load()
+      return true
+    } catch (err) {
+      setError(errorMessage(err, t('genericError')))
+      return false
+    }
   }
 
   function resend() {
@@ -82,7 +69,7 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
       setError('')
       setResending(true)
       try {
-        setDelivery(deliveryOf(await api.resendInvite(delivery.inviteId)))
+        setDelivery(inviteDeliveryOf(await api.resendInvite(delivery.inviteId)))
         toast({ message: t('inviteResent') })
         await load()
       } catch (err) {
@@ -112,7 +99,6 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
   }
 
   const pending = invites.filter((row) => row.status === 'pending')
-  const hasEmail = email.trim() !== ''
 
   return (
     <Disclosure
@@ -127,22 +113,7 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
       <p className="settings-panel-hint">{t('familyInviteHint')}</p>
       {error && <Notice tone="error">{error}</Notice>}
       {loading && <LoadingState />}
-      <form className="form" onSubmit={create}>
-        <TextField
-          label={t('coparentInviteEmail')}
-          optional
-          type="email"
-          inputMode="email"
-          autoComplete="off"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          hint={t('coparentInviteEmailHint')}
-          placeholder="partner@example.com"
-        />
-        <Button variant="primary" type="submit" icon={hasEmail ? 'mail' : 'link'} busy={busy}>
-          {hasEmail ? t('sendInvite') : t('createInviteLink')}
-        </Button>
-      </form>
+      <CoparentInviteForm onCreate={create} />
       {delivery && (
         <>
           <InviteDelivery delivery={delivery} onResend={resend} resendBusy={resending} />

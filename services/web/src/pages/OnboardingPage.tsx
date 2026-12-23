@@ -6,18 +6,22 @@ import { useBabies } from '../babies'
 import { Brand } from '../components/Brand'
 import { Button } from '../components/Button'
 import { errorMessage, LoadingState, Notice } from '../components/Feedback'
+import type { InviteDeliveryState } from '../components/InviteDelivery'
 import { LanguageToggle } from '../components/LanguageToggle'
+import { NotificationsPrompt } from '../components/NotificationsPrompt'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { displayBabyName } from '../lib/babyName'
 import { applyTheme, coerceThemePreference } from '../lib/theme'
 import { CARE_KINDS, DEFAULT_QUICK_ACTIONS, type CareKind } from '../lib/careKinds'
+import { notificationPermission, pushAvailability } from '../lib/webPush'
 import { OnboardingBabyStep } from './onboarding/OnboardingBabyStep'
 import { OnboardingDoneStep } from './onboarding/OnboardingDoneStep'
+import { OnboardingInviteStep } from './onboarding/OnboardingInviteStep'
 import { OnboardingProgress } from './onboarding/OnboardingProgress'
 import { OnboardingTrackStep } from './onboarding/OnboardingTrackStep'
 import './OnboardingPage.css'
 
-type StepId = 'baby' | 'track' | 'done'
+type StepId = 'baby' | 'track' | 'invite' | 'reminders' | 'done'
 
 type OnboardingStep = {
   id: StepId
@@ -26,6 +30,8 @@ type OnboardingStep = {
   body: ReactNode
   nextLabel: string
   nextIcon?: 'arrowRight'
+  skipLabel?: string
+  hidden?: boolean
   canNext: boolean
   onNext: () => void | Promise<void>
 }
@@ -45,6 +51,9 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
   const [stepIndex, setStepIndex] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [invite, setInvite] = useState<InviteDeliveryState | null>(null)
+  const [push] = useState(pushAvailability)
+  const [permission, setPermission] = useState(notificationPermission)
   const headingRef = useRef<HTMLHeadingElement>(null)
   usePageTitle(t('onboardingTitle'))
 
@@ -105,7 +114,9 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
     go((current ?? 0) + 1)
   }
 
-  const steps: OnboardingStep[] = [
+  const canInvite = Boolean(user?.permissions?.includes('family:invite'))
+
+  const allSteps: OnboardingStep[] = [
     {
       id: 'baby',
       title: user?.family_name
@@ -156,6 +167,34 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
         }),
     },
     {
+      id: 'invite',
+      hidden: !canInvite,
+      title: t('onboardingInviteTitle'),
+      lead: t('onboardingInviteLead'),
+      body: <OnboardingInviteStep delivery={invite} onDelivery={setInvite} />,
+      nextLabel: t('onboardingNext'),
+      nextIcon: 'arrowRight',
+      skipLabel: invite ? undefined : t('onboardingSkip'),
+      canNext: true,
+      onNext: advance,
+    },
+    {
+      id: 'reminders',
+      hidden: push === 'unsupported',
+      title: t('onboardingRemindersTitle'),
+      lead: t('onboardingRemindersLead'),
+      body: push !== 'unsupported' && (
+        <section className="onboarding-section">
+          <NotificationsPrompt availability={push} onPermissionChange={setPermission} />
+        </section>
+      ),
+      nextLabel: t('onboardingNext'),
+      nextIcon: 'arrowRight',
+      skipLabel: push === 'supported' && permission === 'granted' ? undefined : t('onboardingSkip'),
+      canNext: true,
+      onNext: advance,
+    },
+    {
       id: 'done',
       title: t('onboardingDoneTitle'),
       lead: t('onboardingDoneLead'),
@@ -169,6 +208,7 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
         }),
     },
   ]
+  const steps = allSteps.filter((row) => !row.hidden)
 
   const loading = !ready || babiesLoading
   const resumeId: StepId = babies.length > 0 ? 'track' : 'baby'
@@ -209,16 +249,27 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
                   {t('back')}
                 </Button>
               )}
-              <Button
-                variant="primary"
-                className="onboarding-next"
-                iconEnd={step.nextIcon}
-                busy={busy}
-                disabled={!step.canNext || busy}
-                onClick={() => void step.onNext()}
-              >
-                {step.nextLabel}
-              </Button>
+              {step.skipLabel ? (
+                <Button
+                  variant="secondary"
+                  className="onboarding-next"
+                  disabled={busy}
+                  onClick={advance}
+                >
+                  {step.skipLabel}
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  className="onboarding-next"
+                  iconEnd={step.nextIcon}
+                  busy={busy}
+                  disabled={!step.canNext || busy}
+                  onClick={() => void step.onNext()}
+                >
+                  {step.nextLabel}
+                </Button>
+              )}
             </div>
           </>
         )}

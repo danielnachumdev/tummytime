@@ -1,9 +1,41 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { enableWebPush, pushSupported } from '../../src/lib/webPush'
+import {
+  enableWebPush,
+  notificationPermission,
+  pushAvailability,
+  pushSupported,
+} from '../../src/lib/webPush'
+import { iphoneSafari, restorePush, stubPush } from '../helpers/push'
 
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  restorePush()
+  for (const key of ['PushManager', 'Notification']) Reflect.deleteProperty(window, key)
+  Reflect.deleteProperty(navigator, 'serviceWorker')
+})
+
+describe('pushAvailability', () => {
+  it('is unsupported without push APIs', () => {
+    expect(pushAvailability()).toBe('unsupported')
+    expect(notificationPermission()).toBe('default')
+  })
+
+  it('is supported with push APIs and reads the permission', () => {
+    stubPush({ permission: 'denied' })
+    expect(pushAvailability()).toBe('supported')
+    expect(notificationPermission()).toBe('denied')
+  })
+
+  it('asks iPhone Safari tabs to install first', () => {
+    stubPush({ supported: false, userAgent: iphoneSafari })
+    expect(pushAvailability()).toBe('install')
+  })
+
+  it('treats an installed iPhone app like any push browser', () => {
+    stubPush({ userAgent: iphoneSafari, standalone: true })
+    expect(pushAvailability()).toBe('supported')
+  })
 })
 
 describe('pushSupported', () => {

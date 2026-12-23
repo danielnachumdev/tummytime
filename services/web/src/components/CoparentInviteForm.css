@@ -1,0 +1,61 @@
+/* ---------- Co-parent invite form ---------- */
+
+.coparent-invite {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.coparent-invite-email {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border: 1.5px solid color-mix(in srgb, var(--brand) 35%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--brand) 5%, var(--surface-solid));
+}
+
+.coparent-invite-email > .btn {
+  justify-self: stretch;
+}
+
+.coparent-invite-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.coparent-invite-title {
+  font-weight: 700;
+}
+
+.coparent-invite-why,
+.coparent-invite-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.coparent-invite-or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.coparent-invite-or::before,
+.coparent-invite-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.coparent-invite-link {
+  display: grid;
+  gap: 0.45rem;
+  justify-items: start;
+}

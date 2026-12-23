@@ -5,7 +5,7 @@ import json
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from ..db.models import Family
+from ..db.models import Family, User
 from ..db.models.family import DEFAULT_FAMILY_PREFERENCES_JSON
 from ..gateways.pump import PumpGateway
 from ..schemas import CareEventKind, FamilyPreferencesOut, FamilyPreferencesPatch
@@ -87,13 +87,17 @@ class FamilyPreferencesService:
     def get(self, family_id: int) -> FamilyPreferencesOut:
         return self._out(self._family(family_id))
 
-    def patch(self, family_id: int, body: FamilyPreferencesPatch) -> FamilyPreferencesOut:
+    def patch(
+        self, family_id: int, body: FamilyPreferencesPatch, *, user: User | None = None
+    ) -> FamilyPreferencesOut:
         family = self._family(family_id)
         if body.quick_actions is not None:
             self.apply(family, list(body.quick_actions))
         # Setup can be finished, but a later settings save must not reopen it.
         if body.onboarding_complete is True:
             self.write_onboarding_complete(family, True)
+            if user is not None:
+                self.mark_welcome_seen(user)
         if body.feed_logging is not None:
             self.write_feed_logging(family, body.feed_logging)
         if body.pumping_enabled is not None:
@@ -123,6 +127,16 @@ class FamilyPreferencesService:
             data["quick_actions"] = read_quick_actions(family)
         data["onboarding_complete"] = complete
         family.preferences_json = json.dumps(data, separators=(",", ":"))
+
+    @staticmethod
+    def mark_welcome_seen(user: User) -> None:
+        try:
+            data = json.loads(user.preferences_json or "{}")
+        except json.JSONDecodeError:
+            data = {}
+        prefs = data if isinstance(data, dict) else {}
+        prefs["welcome_seen"] = True
+        user.preferences_json = json.dumps(prefs)
 
     def quick_actions(self, family: Family) -> list[CareEventKind]:
         return read_quick_actions(family)

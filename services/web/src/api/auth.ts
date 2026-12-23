@@ -72,5 +72,6 @@ export const authApi = {
     nudge_diaper_gap?: boolean
     nudge_measurement_gap?: boolean
     settings_advanced?: boolean
+    welcome_seen?: boolean
   }) => api.patch<User>('/me/preferences', body),
 }

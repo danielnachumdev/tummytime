@@ -103,6 +103,7 @@ class AuthService:
             "nudge_diaper_gap",
             "nudge_measurement_gap",
             "settings_advanced",
+            "welcome_seen",
         ):
             value = getattr(body, key)
             if value is not None:
@@ -156,7 +157,7 @@ class AuthService:
         email = body.email.lower().strip()
         if invite.email is not None and invite.email != email:
             raise HTTPException(status_code=400, detail="Email must match the invitation")
-        user = self._create_user(email, body.display_name)
+        user = self._create_user(email, body.display_name, welcome_seen=False)
         self._enroll(user, body.strategy, {"email": email, "password": body.password})
         role = RbacGateway(self._db).membership_role_by_name(invite.role)
         self._gateway.add(
@@ -217,13 +218,18 @@ class AuthService:
             secure=settings.session_cookie_secure,
         )
 
-    def _create_user(self, email: str, display_name: str) -> User:
+    def _create_user(
+        self, email: str, display_name: str, *, welcome_seen: bool | None = None
+    ) -> User:
         if self._gateway.get_user_by_email(email):
             raise HTTPException(status_code=409, detail="Email already registered")
+        prefs: dict[str, object] = {"locale": "he", "theme": "light"}
+        if welcome_seen is not None:
+            prefs["welcome_seen"] = welcome_seen
         user = User(
             email=email,
             display_name=display_name.strip(),
-            preferences_json='{"locale":"he","theme":"light"}',
+            preferences_json=json.dumps(prefs, separators=(",", ":")),
             registration_status="pending",
         )
         return self._gateway.add(user)

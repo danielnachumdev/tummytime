@@ -29,6 +29,31 @@ export function pushSupported(): boolean {
   )
 }
 
+export type PushAvailability = 'supported' | 'install' | 'unsupported'
+
+function isIos(): boolean {
+  const { userAgent, platform, maxTouchPoints } = navigator
+  return /iPad|iPhone|iPod/.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1)
+}
+
+function isStandalone(): boolean {
+  return (
+    window.matchMedia?.('(display-mode: standalone)').matches === true ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  )
+}
+
+/** iOS only offers Web Push to Home Screen apps, so a Safari tab needs install guidance. */
+export function pushAvailability(): PushAvailability {
+  if (typeof window === 'undefined') return 'unsupported'
+  if (isIos() && !isStandalone()) return 'install'
+  return pushSupported() ? 'supported' : 'unsupported'
+}
+
+export function notificationPermission(): NotificationPermission {
+  return pushSupported() ? Notification.permission : 'default'
+}
+
 export async function enableWebPush(): Promise<void> {
   if (!pushSupported()) throw new Error(uiString('pushUnsupported'))
   const permission = await Notification.requestPermission()

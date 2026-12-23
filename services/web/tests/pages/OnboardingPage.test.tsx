@@ -1,16 +1,19 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { EmailStatus } from '../../src/api'
 import App from '../../src/App'
 import { AuthProvider } from '../../src/auth'
 import i18n from '../../src/i18n'
-import { stubFamilyApi } from '../helpers/apiRouter'
+import { stubFamilyApi, type ApiOverride } from '../helpers/apiRouter'
 import { jsonResponse, type FetchMock } from '../helpers/fetchMock'
 import { demoBaby, demoUser } from '../helpers/fixtures'
+import { iphoneSafari, restorePush, stubPush } from '../helpers/push'
 
 afterEach(async () => {
   await i18n.changeLanguage('en')
   vi.unstubAllGlobals()
+  restorePush()
 })
 
 type PrefsPatch = {
@@ -38,13 +41,20 @@ function prefsPatches(fetchMock: FetchMock): PrefsPatch[] {
 
 function stubOnboarding(
   prefs: Record<string, unknown> = {},
-  options: { babies?: (typeof demoBaby)[]; failPatch?: boolean; user?: typeof demoUser } = {},
+  options: {
+    babies?: (typeof demoBaby)[]
+    failPatch?: boolean
+    user?: typeof demoUser
+    override?: ApiOverride
+  } = {},
 ) {
   let complete = false
   return stubFamilyApi({
     babies: options.babies,
     user: options.user,
     override: (url, init) => {
+      const custom = options.override?.(url, init)
+      if (custom) return custom
       if (url === '/api/v1/family/preferences' && (init?.method ?? 'GET') === 'GET') {
         return jsonResponse({
           quick_actions: ['pee', 'sleep'],
@@ -210,5 +220,215 @@ describe('OnboardingPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'חזרה' }))
     expect(await screen.findByRole('heading', { name: 'ברוכים הבאים, Demo Family' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'הבא' })).toBeTruthy()
+  })
+})
+
+const inviter = { ...demoUser, permissions: ['family:invite', 'tokens:manage'] }
+
+function inviteCreated(email: string | null, emailStatus: EmailStatus) {
+  return jsonResponse(
+    {
+      id: 11,
+      email,
+      status: 'pending',
+      expires_at: '2026-04-01T00:00:00Z',
+      accepted_at: null,
+      created_at: '2026-03-01T00:00:00Z',
+      token: 'family-invite-token',
+      accept_path: '/invite/family-invite-token',
+      email_status: emailStatus,
+      emailed_at: emailStatus === 'sent' ? '2026-03-01T00:00:00Z' : null,
+    },
+    { status: 201 },
+  )
+}
+
+const pushApi: ApiOverride = (url, init) => {
+  if (url === '/api/v1/push/vapid-public-key') return jsonResponse({ public_key: 'AQID' })
+  if (url === '/api/v1/me/push/subscriptions' && init?.method === 'POST') {
+    return jsonResponse({ id: 1, endpoint: 'https://push.example.com/demo' })
+  }
+  return undefined
+}
+
+function invitePosts(fetchMock: FetchMock): unknown[] {
+  return fetchMock.mock.calls
+    .filter(([url, init]) => String(url).includes('/family/invites') && init?.method === 'POST')
+    .map(([, init]) => JSON.parse(String(init?.body)))
+}
+
+async function nextFromTrack(step: string) {
+  await screen.findByText(step)
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+}
+
+describe('OnboardingPage optional steps', () => {
+  it('walks track, invite, reminders, and done for an inviting parent with push', async () => {
+    const { notification } = stubPush()
+    const fetchMock = stubOnboarding({}, { user: inviter, override: pushApi })
+    renderApp('/onboarding')
+    await nextFromTrack('Step 2 of 5')
+
+    expect(await screen.findByRole('heading', { name: 'Invite your co-parent' })).toBeTruthy()
+    expect(screen.getByText('Step 3 of 5')).toBeTruthy()
+    expect(screen.getByText('Recommended')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Send invite by email' })).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: 'Create a link to share instead' })).toBeTruthy()
+    expect(screen.getByText("Anyone with the link can join. They'll confirm their email with a code.")).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull()
+    fireEvent.change(screen.getByLabelText("Co-parent's email"), {
+      target: { value: 'partner@example.com' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send invite by email' }))
+    expect(await screen.findByText('Invite emailed to partner@example.com.')).toBeTruthy()
+    expect(invitePosts(fetchMock)).toEqual([{ email: 'partner@example.com' }])
+    expect(screen.queryByRole('button', { name: 'Skip for now' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    await nextFromTrack('Step 2 of 5')
+    expect(await screen.findByText('Invite emailed to partner@example.com.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Get reminders for feeds and more' }),
+    ).toBeTruthy()
+    expect(screen.getByText('Step 4 of 5')).toBeTruthy()
+    expect(notification.requestPermission).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Enable notifications' }))
+    expect(await screen.findByText('Push notifications are on for this device')).toBeTruthy()
+    expect(notification.requestPermission).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+
+    expect(await screen.findByRole('heading', { name: "You're all set" })).toBeTruthy()
+    expect(screen.getByText('Step 5 of 5')).toBeTruthy()
+  })
+
+  it.each([
+    ['failed', 'partner@example.com', "Couldn't email the invite to partner@example.com."],
+    ['not_configured', 'partner@example.com', "Email isn't set up on this server."],
+  ] as const)('shows the %s invite outcome with the copy link', async (status, email, text) => {
+    stubOnboarding({}, {
+      user: inviter,
+      override: (url, init) =>
+        url === '/api/v1/family/invites' && init?.method === 'POST'
+          ? inviteCreated(email, status)
+          : undefined,
+    })
+    renderApp('/onboarding')
+    await nextFromTrack('Step 2 of 4')
+    fireEvent.change(await screen.findByLabelText("Co-parent's email"), { target: { value: email } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send invite by email' }))
+    expect(await screen.findByText(text, { exact: false })).toBeTruthy()
+    expect(screen.getByDisplayValue(/\/invite\/family-invite-token$/)).toBeTruthy()
+    expect(screen.getByText('They\'ll confirm their email with a code when they sign up.')).toBeTruthy()
+  })
+
+  it('blocks the email invite until the address is valid', async () => {
+    const fetchMock = stubOnboarding({}, { user: inviter })
+    renderApp('/onboarding')
+    await nextFromTrack('Step 2 of 4')
+    const field = await screen.findByLabelText("Co-parent's email")
+    const send = screen.getByRole('button', { name: 'Send invite by email' })
+    for (const value of ['', '   ', 'partner', 'partner@example']) {
+      fireEvent.change(field, { target: { value } })
+      expect(send).toHaveProperty('disabled', true)
+    }
+    fireEvent.submit(field.closest('form')!)
+    expect(invitePosts(fetchMock)).toEqual([])
+    fireEvent.change(field, { target: { value: ' partner@example.com ' } })
+    expect(send).toHaveProperty('disabled', false)
+  })
+
+  it('creates a link-only invite from the share-link option', async () => {
+    const fetchMock = stubOnboarding({}, {
+      user: inviter,
+      override: (url, init) =>
+        url === '/api/v1/family/invites' && init?.method === 'POST'
+          ? inviteCreated(null, 'no_email')
+          : undefined,
+    })
+    renderApp('/onboarding')
+    await nextFromTrack('Step 2 of 4')
+    fireEvent.change(await screen.findByLabelText("Co-parent's email"), {
+      target: { value: 'partner@example.com' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Create a link to share instead' }))
+    expect(await screen.findByDisplayValue(/\/invite\/family-invite-token$/)).toBeTruthy()
+    expect(invitePosts(fetchMock)).toEqual([{ email: null }])
+    expect(screen.getByText('They\'ll confirm their email with a code when they sign up.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Next' })).toBeTruthy()
+  })
+
+  it('skips the invite without creating one', async () => {
+    const fetchMock = stubOnboarding({}, { user: inviter })
+    renderApp('/onboarding')
+    await nextFromTrack('Step 2 of 4')
+    await screen.findByRole('heading', { name: 'Invite your co-parent' })
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
+    expect(await screen.findByRole('heading', { name: "You're all set" })).toBeTruthy()
+    expect(screen.getByText('Step 4 of 4')).toBeTruthy()
+    expect(invitePosts(fetchMock)).toEqual([])
+  })
+
+  it('hides the invite step without family:invite and counts only visible steps', async () => {
+    stubPush()
+    stubOnboarding()
+    renderApp('/onboarding')
+    await nextFromTrack('Step 2 of 4')
+    expect(
+      await screen.findByRole('heading', { name: 'Get reminders for feeds and more' }),
+    ).toBeTruthy()
+    expect(screen.getByText('Step 3 of 4')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Invite your co-parent' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
+    expect(await screen.findByText('Step 4 of 4')).toBeTruthy()
+  })
+
+  it('explains blocked notifications after the browser denies them', async () => {
+    stubPush({ answer: 'denied' })
+    stubOnboarding({}, { override: pushApi })
+    renderApp('/onboarding')
+    await nextFromTrack('Step 2 of 4')
+    fireEvent.click(await screen.findByRole('button', { name: 'Enable notifications' }))
+    expect(await screen.findByText(/Notifications are blocked for Tummytime/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Enable notifications' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Skip for now' })).toBeTruthy()
+  })
+
+  it('hides the reminders step when the browser has no push', async () => {
+    stubOnboarding({}, { user: inviter })
+    renderApp('/onboarding')
+    await nextFromTrack('Step 2 of 4')
+    await screen.findByRole('heading', { name: 'Invite your co-parent' })
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
+    expect(await screen.findByRole('heading', { name: "You're all set" })).toBeTruthy()
+    expect(screen.queryByText('Get reminders for feeds and more')).toBeNull()
+  })
+
+  it('guides iPhone Safari to the Home Screen instead of asking for permission', async () => {
+    stubPush({ supported: false, userAgent: iphoneSafari })
+    stubOnboarding()
+    renderApp('/onboarding')
+    await nextFromTrack('Step 2 of 4')
+    expect(
+      await screen.findByText('Add Tummytime to your Home Screen to get notifications'),
+    ).toBeTruthy()
+    expect(screen.getByText(/tap Share, then Add to Home Screen/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Enable notifications' })).toBeNull()
+  })
+
+  it('renders the optional steps in Hebrew', async () => {
+    stubPush()
+    stubOnboarding({}, { user: { ...inviter, preferences: { locale: 'he' } } })
+    renderApp('/onboarding')
+    await screen.findByText('שלב 2 מתוך 5')
+    fireEvent.click(screen.getByRole('button', { name: 'הבא' }))
+    expect(await screen.findByRole('heading', { name: 'הזמינו את ההורה השני' })).toBeTruthy()
+    expect(screen.getByText('מומלץ')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'שליחת הזמנה במייל' })).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: 'יצירת קישור לשיתוף במקום' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'דלגו בינתיים' }))
+    expect(await screen.findByRole('heading', { name: 'קבלו תזכורות להאכלות ועוד' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'הפעלת התראות' })).toBeTruthy()
   })
 })

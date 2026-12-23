@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useBabies } from '../babies'
-import { applyTheme, coerceThemePreference } from '../lib/theme'
+import { useSyncedPreferences } from '../hooks/useSyncedPreferences'
 import { BabySwitcher } from './BabySwitcher'
 import { Brand } from './Brand'
 import { Icon, type IconName } from './Icon'
@@ -95,23 +95,6 @@ function NavLinks({ items }: { items: NavItem[] }) {
       ))}
     </>
   )
-}
-
-/** Applies server-side preferences once per signed-in user. */
-function useSyncedPreferences() {
-  const { user } = useAuth()
-  const { i18n } = useTranslation()
-  const userId = user?.id
-  useEffect(() => {
-    if (!user) return
-    const { theme, locale } = user.preferences ?? {}
-    const pref = coerceThemePreference(theme)
-    if (pref) applyTheme(pref)
-    if ((locale === 'en' || locale === 'he') && locale !== i18n.language) {
-      void i18n.changeLanguage(locale)
-    }
-    // Only on sign-in; later changes come from Settings, which updates both sides.
-  }, [userId])
 }
 
 function useDesktopLayout() {
