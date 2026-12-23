@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LandingPage } from '../../src/pages/LandingPage'
 import { renderPage } from '../helpers/render'
@@ -13,9 +13,10 @@ describe('LandingPage', () => {
   it('offers family signup when registration is open', async () => {
     stubFamilyApi({ user: null })
     renderPage('/', '/', <LandingPage />, { withBabies: false })
-    const startLinks = await screen.findAllByRole('link', { name: 'Start your family space' })
-    expect(startLinks.length).toBeGreaterThan(0)
-    expect(startLinks.every((link) => link.getAttribute('href') === '/register')).toBe(true)
+    await waitFor(() => {
+      const startLinks = screen.getAllByRole('link', { name: 'I want to join' })
+      expect(startLinks.every((link) => link.getAttribute('href') === '/register')).toBe(true)
+    })
     expect(screen.getByRole('link', { name: 'I already have an account' }).getAttribute('href')).toBe(
       '/login',
     )
@@ -33,10 +34,9 @@ describe('LandingPage', () => {
     })
     renderPage('/', '/', <LandingPage />, { withBabies: false })
     expect(await screen.findByText('Request a family space, or log in if you already have an account.')).toBeTruthy()
-    const requestLinks = screen.getAllByRole('link', { name: 'Request a family space' })
+    const requestLinks = screen.getAllByRole('link', { name: 'I want to join' })
     expect(requestLinks.length).toBeGreaterThan(0)
     expect(requestLinks.every((link) => link.getAttribute('href') === '/request')).toBe(true)
-    expect(screen.queryByRole('link', { name: 'Start your family space' })).toBeNull()
   })
 
   it('fails closed to a beta request when registration status cannot load', async () => {
@@ -51,6 +51,7 @@ describe('LandingPage', () => {
     })
     renderPage('/', '/', <LandingPage />, { withBabies: false })
     expect(await screen.findByText('Request a family space, or log in if you already have an account.')).toBeTruthy()
-    expect(screen.queryByRole('link', { name: 'Start your family space' })).toBeNull()
+    const requestLinks = screen.getAllByRole('link', { name: 'I want to join' })
+    expect(requestLinks.every((link) => link.getAttribute('href') === '/request')).toBe(true)
   })
 })
