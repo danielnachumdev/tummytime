@@ -473,8 +473,9 @@ describe('SettingsPage', () => {
     })
   })
 
-  it('shows an update banner at the top of Settings when a newer release exists', async () => {
-    stubFamilyApi({
+  it('does not show the update notice in Settings even when a newer release exists', async () => {
+    const fetchMock = stubFamilyApi({
+      user: demoUser,
       override: (url) => {
         if (url === '/api/v1/version') {
           return jsonResponse({
@@ -488,11 +489,13 @@ describe('SettingsPage', () => {
       },
     })
     renderPage('/settings', '/settings', <SettingsPage />)
-    const banner = await screen.findByText('Update available')
-    const heading = screen.getByRole('heading', { name: 'Settings' })
-    expect(heading.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByText('v0.1.15 → v0.2.0')).toBeTruthy()
-    expect(screen.queryByText('v0.1.15')).toBeNull()
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy()
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/api/v1/reminders'))).toBe(true),
+    )
+    expect(screen.queryByText('Update available')).toBeNull()
+    expect(screen.queryByText('v0.1.15 → v0.2.0')).toBeNull()
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/api/v1/version'))).toBe(false)
   })
 
   it('shows a load error', async () => {
