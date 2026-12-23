@@ -1,21 +1,27 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type AdminUsage, type UsageCount, type UsageDayCount } from '../../api'
+import { api, type AdminUsage, type UsageCount } from '../../api'
 import { EmptyState, LoadingState, Notice, errorMessage } from '../../components/Feedback'
 import { Section } from '../../components/Section'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { StatGrid, StatTile } from '../../components/StatTile'
 import { careKindMeta } from '../../lib/careKinds'
+import { UsageBars, UsageMix, UsageTrend, type UsageSegment } from './AdminUsageCharts'
 import './AdminOverviewSection.css'
 
 const WINDOWS = ['7', '30', '90'] as const
 type WindowDays = (typeof WINDOWS)[number]
 
+const BETA_STATUS_TONES: Record<string, string> = {
+  pending: 'milestone',
+  approved: 'success',
+  rejected: 'danger',
+  waitlisted: 'sleep',
+}
+
 type Props = {
   onError: (message: string) => void
 }
-
-type BarRow = { key: string; label: string; count: number }
 
 export function AdminOverviewSection({ onError }: Props) {
   const { t, i18n } = useTranslation()
@@ -41,12 +47,19 @@ export function AdminOverviewSection({ onError }: Props) {
 
   const number = new Intl.NumberFormat(i18n.language)
   const n = (value: number) => number.format(value)
-  const kindLabel = (row: UsageCount) => {
-    const meta = careKindMeta(row.key)
-    return meta ? t(meta.labelKey) : row.key
-  }
+  const percent = new Intl.NumberFormat(i18n.language, { style: 'percent' })
   const share = (part: number, whole: number) =>
     whole > 0 ? t('adminUsageShare', { percent: Math.round((part / whole) * 100) }) : undefined
+  const kindSegment = (row: UsageCount): UsageSegment => {
+    const meta = careKindMeta(row.key)
+    return {
+      key: row.key,
+      label: meta ? t(meta.labelKey) : row.key,
+      value: row.count,
+      tone: meta?.tone ?? 'brand',
+      icon: meta?.icon,
+    }
+  }
 
   return (
     <Section
@@ -54,9 +67,7 @@ export function AdminOverviewSection({ onError }: Props) {
       icon="sliders"
       id="admin-overview"
       description={t('adminUsageHint')}
-    >
-      <Notice tone="info">{t('adminUsagePrivacy')}</Notice>
-      <div className="admin-usage-window">
+      action={
         <SegmentedControl<WindowDays>
           label={t('adminUsageWindow')}
           value={windowDays}
@@ -66,16 +77,25 @@ export function AdminOverviewSection({ onError }: Props) {
             label: t(`adminUsageDays${days}`),
           }))}
         />
-      </div>
+      }
+    >
+      <Notice tone="info">{t('adminUsagePrivacy')}</Notice>
       {!usage ? (
         <LoadingState />
       ) : (
         <div className="admin-usage">
-          <UsageGroup title={t('adminUsageScale')}>
+          <div className="admin-usage-headline">
             <StatGrid>
-              <StatTile icon="home" label={t('adminUsageFamilies')} value={n(usage.families_count)} emphasis />
+              <StatTile
+                icon="home"
+                tone="brand"
+                label={t('adminUsageFamilies')}
+                value={n(usage.families_count)}
+                emphasis
+              />
               <StatTile
                 icon="heart"
+                tone="success"
                 label={t('adminUsageActiveFamilies')}
                 value={n(usage.families_active_in_window)}
                 meta={share(usage.families_active_in_window, usage.families_count)}
@@ -83,66 +103,146 @@ export function AdminOverviewSection({ onError }: Props) {
               />
               <StatTile
                 icon="user"
+                tone="feed-bottle"
                 label={t('adminUsageUsers')}
                 value={n(usage.users_count)}
                 meta={t('adminUsageUsersMeta', {
                   enabled: n(usage.users_enabled),
                   disabled: n(usage.users_disabled),
                 })}
-              />
-              <StatTile icon="baby" label={t('adminUsageBabies')} value={n(usage.babies_count)} />
-              <StatTile icon="mail" label={t('adminUsageInvitesOpen')} value={n(usage.invites_open)} />
-              <StatTile
-                icon="userPlus"
-                label={t('adminUsageInvitesConsumed')}
-                value={n(usage.invites_consumed)}
-              />
-            </StatGrid>
-            <UsageBars
-              title={t('adminUsageBetaRequests')}
-              rows={usage.beta_requests_by_status.map((row) => ({
-                ...row,
-                label: t(`adminBetaStatus_${row.key}`),
-              }))}
-              format={n}
-            />
-          </UsageGroup>
-
-          <UsageGroup title={t('adminUsageActivity')}>
-            <StatGrid>
-              <StatTile
-                icon="clock"
-                label={t('adminUsageCareEvents')}
-                value={n(usage.care_events_in_window)}
                 emphasis
               />
-              <StatTile icon="scale" label={t('adminUsageGrowth')} value={n(usage.growth_entries_in_window)} />
-              <StatTile icon="star" label={t('adminUsageMilestones')} value={n(usage.milestones_in_window)} />
-              <StatTile icon="image" label={t('adminUsagePhotos')} value={n(usage.media_in_window)} />
-              <StatTile icon="drop" label={t('adminUsagePumping')} value={n(usage.pump_sessions_in_window)} />
+              <StatTile
+                icon="baby"
+                tone="feed-left"
+                label={t('adminUsageBabies')}
+                value={n(usage.babies_count)}
+                emphasis
+              />
             </StatGrid>
-            <DailyBars days={usage.care_events_by_day} locale={i18n.language} format={n} />
-            <UsageBars
-              title={t('adminUsageByKind')}
-              rows={usage.care_events_by_kind.map((row) => ({ ...row, label: kindLabel(row) }))}
-              format={n}
-            />
-          </UsageGroup>
+            <p className="admin-usage-updated">
+              {t('adminUsageUpdated', {
+                when: new Date(usage.generated_at).toLocaleString(i18n.language, {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                }),
+              })}
+            </p>
+          </div>
 
-          <UsageGroup title={t('adminUsageAdoption')}>
-            <StatGrid>
-              <StatTile
-                icon="check"
-                label={t('adminUsageOnboarded')}
-                value={n(usage.onboarding_completed)}
-                meta={share(usage.onboarding_completed, usage.families_count)}
+          <Section
+            title={t('adminUsageActivity')}
+            icon="clock"
+            id="admin-usage-activity"
+            variant="raised"
+            headingLevel={3}
+            className="admin-usage-card"
+          >
+            <div className="admin-usage-figure">
+              <div className="admin-usage-figure-head">
+                <p className="subheading">{t('adminUsagePerDay')}</p>
+                <div className="admin-usage-figure-stat">
+                  <span className="admin-usage-figure-value">{n(usage.care_events_in_window)}</span>
+                  <span className="admin-usage-figure-how">
+                    {t('adminUsageDailyAverage', {
+                      value: n(Math.round(usage.care_events_in_window / Math.max(1, usage.window_days))),
+                    })}
+                  </span>
+                </div>
+              </div>
+              {usage.care_events_by_day.some((day) => day.count > 0) ? (
+                <UsageTrend
+                  days={usage.care_events_by_day}
+                  label={t('adminUsagePerDay')}
+                  locale={i18n.language}
+                  format={n}
+                />
+              ) : (
+                <EmptyState icon="clock" title={t('activityChartEmpty')} body={t('adminUsageNoEvents')} />
+              )}
+            </div>
+            <div className="admin-usage-figure">
+              <p className="subheading">{t('adminUsageByKind')}</p>
+              <UsageBars segments={usage.care_events_by_kind.map(kindSegment)} format={n} />
+            </div>
+            <StatGrid compact>
+              <StatTile icon="scale" tone="tummytime" label={t('adminUsageGrowth')} value={n(usage.growth_entries_in_window)} />
+              <StatTile icon="star" tone="milestone" label={t('adminUsageMilestones')} value={n(usage.milestones_in_window)} />
+              <StatTile icon="image" tone="bath" label={t('adminUsagePhotos')} value={n(usage.media_in_window)} />
+              <StatTile icon="drop" tone="feed-bottle" label={t('adminUsagePumping')} value={n(usage.pump_sessions_in_window)} />
+            </StatGrid>
+          </Section>
+
+          <Section
+            title={t('adminUsageAccess')}
+            icon="home"
+            id="admin-usage-scale"
+            variant="raised"
+            headingLevel={3}
+            className="admin-usage-card"
+          >
+            <StatGrid compact>
+              <StatTile icon="mail" label={t('adminUsageInvitesOpen')} value={n(usage.invites_open)} />
+              <StatTile icon="userPlus" label={t('adminUsageInvitesConsumed')} value={n(usage.invites_consumed)} />
+            </StatGrid>
+            <div className="admin-usage-figure">
+              <p className="subheading">{t('adminUsageBetaRequests')}</p>
+              <UsageMix
+                segments={usage.beta_requests_by_status.map((row) => ({
+                  key: row.key,
+                  label: t(`adminBetaStatus_${row.key}`),
+                  value: row.count,
+                  tone: BETA_STATUS_TONES[row.key] ?? 'brand',
+                }))}
+                format={n}
               />
-              <StatTile
-                icon="drop"
-                label={t('adminUsagePumpingOn')}
-                value={n(usage.pumping_enabled)}
-                meta={share(usage.pumping_enabled, usage.families_count)}
+            </div>
+          </Section>
+
+          <Section
+            title={t('adminUsageAdoption')}
+            icon="star"
+            id="admin-usage-adoption"
+            variant="raised"
+            headingLevel={3}
+            className="admin-usage-card"
+          >
+            <div className="admin-usage-figure">
+              <p className="subheading">{t('adminUsageOfFamilies')}</p>
+              <UsageBars
+                max={usage.families_count}
+                format={(value) => percent.format(usage.families_count > 0 ? value / usage.families_count : 0)}
+                segments={[
+                  {
+                    key: 'onboarded',
+                    label: t('adminUsageOnboarded'),
+                    value: usage.onboarding_completed,
+                    tone: 'success',
+                    icon: 'check',
+                  },
+                  {
+                    key: 'pumping',
+                    label: t('adminUsagePumpingOn'),
+                    value: usage.pumping_enabled,
+                    tone: 'feed-bottle',
+                    icon: 'drop',
+                  },
+                ]}
               />
+            </div>
+            <div className="admin-usage-figure">
+              <p className="subheading">{t('feedLogging')}</p>
+              <UsageMix
+                segments={usage.feed_logging_mix.map((row) => ({
+                  key: row.key,
+                  label: t(row.key === 'timer' ? 'feedLoggingTimer' : 'feedLoggingTimestamp'),
+                  value: row.count,
+                  tone: row.key === 'timer' ? 'brand' : 'feed-right',
+                }))}
+                format={n}
+              />
+            </div>
+            <StatGrid compact>
               <StatTile icon="bell" label={t('adminUsagePush')} value={n(usage.push_subscriptions_count)} />
               <StatTile icon="clock" label={t('adminUsageReminders')} value={n(usage.reminders_enabled)} />
               <StatTile
@@ -154,115 +254,29 @@ export function AdminOverviewSection({ onError }: Props) {
               <StatTile icon="link" label={t('adminUsageShares')} value={n(usage.share_links_active)} />
               <StatTile icon="music" label={t('adminUsageTracks')} value={n(usage.tracks_count)} />
             </StatGrid>
-            <UsageBars
-              title={t('feedLogging')}
-              rows={usage.feed_logging_mix.map((row) => ({
-                ...row,
-                label: t(row.key === 'timer' ? 'feedLoggingTimer' : 'feedLoggingTimestamp'),
-              }))}
-              format={n}
-            />
-          </UsageGroup>
+          </Section>
 
-          <UsageGroup title={t('adminUsageStorage')}>
-            <StatGrid>
-              <StatTile icon="image" label={t('adminUsageMediaFiles')} value={n(usage.media_count)} />
+          <Section
+            title={t('adminUsageStorage')}
+            icon="image"
+            id="admin-usage-storage"
+            variant="raised"
+            headingLevel={3}
+            className="admin-usage-card"
+          >
+            <StatGrid compact>
+              <StatTile icon="image" tone="bath" label={t('adminUsageMediaFiles')} value={n(usage.media_count)} />
               <StatTile
                 icon="download"
+                tone="bath"
                 label={t('adminUsageMediaSize')}
                 value={formatBytes(usage.media_bytes, i18n.language)}
               />
             </StatGrid>
-          </UsageGroup>
+          </Section>
         </div>
       )}
     </Section>
-  )
-}
-
-function UsageGroup({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="admin-usage-group">
-      <h3 className="admin-usage-heading">{title}</h3>
-      {children}
-    </div>
-  )
-}
-
-function UsageBars({
-  title,
-  rows,
-  format,
-}: {
-  title: string
-  rows: BarRow[]
-  format: (value: number) => string
-}) {
-  const { t } = useTranslation()
-  const max = Math.max(0, ...rows.map((row) => row.count))
-  return (
-    <div className="admin-usage-bars">
-      <p className="admin-usage-subheading">{title}</p>
-      {max === 0 ? (
-        <p className="admin-usage-empty">{t('adminUsageNone')}</p>
-      ) : (
-        <ul>
-          {rows.map((row) => (
-            <li key={row.key} className="admin-usage-bar">
-              <span className="admin-usage-bar-label">{row.label}</span>
-              <span className="admin-usage-bar-track" aria-hidden="true">
-                <span
-                  className="admin-usage-bar-fill"
-                  style={{ inlineSize: `${(row.count / max) * 100}%` }}
-                />
-              </span>
-              <span className="admin-usage-bar-count">{format(row.count)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
-function DailyBars({
-  days,
-  locale,
-  format,
-}: {
-  days: UsageDayCount[]
-  locale: string
-  format: (value: number) => string
-}) {
-  const { t } = useTranslation()
-  const max = Math.max(0, ...days.map((day) => day.count))
-  if (max === 0) {
-    return <EmptyState icon="clock" title={t('activityChartEmpty')} body={t('adminUsageNoEvents')} />
-  }
-  const dayLabel = (day: string) =>
-    new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, {
-      month: 'short',
-      day: 'numeric',
-      timeZone: 'UTC',
-    })
-  return (
-    <figure className="admin-usage-daily">
-      <figcaption className="admin-usage-subheading">{t('adminUsagePerDay')}</figcaption>
-      <div className="admin-usage-daily-plot" role="img" aria-label={t('adminUsagePerDay')}>
-        {days.map((day) => (
-          <span
-            key={day.day}
-            className="admin-usage-daily-bar"
-            title={`${dayLabel(day.day)}: ${format(day.count)}`}
-            style={{ blockSize: `${Math.max((day.count / max) * 100, day.count ? 4 : 0)}%` }}
-          />
-        ))}
-      </div>
-      <div className="admin-usage-daily-axis">
-        <span>{dayLabel(days[0].day)}</span>
-        <span>{dayLabel(days[days.length - 1].day)}</span>
-      </div>
-    </figure>
   )
 }
 
