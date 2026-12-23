@@ -1,19 +1,34 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api } from '../api'
+import { api, type FeedLoggingMode } from '../api'
 import { useAuth } from '../auth'
 import { useBabies } from '../babies'
-import { AddBabyForm } from '../components/AddBabyForm'
 import { Brand } from '../components/Brand'
 import { Button } from '../components/Button'
 import { errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { LanguageToggle } from '../components/LanguageToggle'
-import { SettingList, SettingRow } from '../components/SettingRow'
-import { Switch } from '../components/Switch'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { displayBabyName } from '../lib/babyName'
 import { applyTheme, coerceThemePreference } from '../lib/theme'
 import { CARE_KINDS, DEFAULT_QUICK_ACTIONS, type CareKind } from '../lib/careKinds'
+import { OnboardingBabyStep } from './onboarding/OnboardingBabyStep'
+import { OnboardingDoneStep } from './onboarding/OnboardingDoneStep'
+import { OnboardingProgress } from './onboarding/OnboardingProgress'
+import { OnboardingTrackStep } from './onboarding/OnboardingTrackStep'
 import './OnboardingPage.css'
+
+type StepId = 'baby' | 'track' | 'done'
+
+type OnboardingStep = {
+  id: StepId
+  title: ReactNode
+  lead?: ReactNode
+  body: ReactNode
+  nextLabel: string
+  nextIcon?: 'arrowRight'
+  canNext: boolean
+  onNext: () => void | Promise<void>
+}
 
 function knownKinds(kinds: string[]): CareKind[] {
   return CARE_KINDS.map((row) => row.kind).filter((kind) => kinds.includes(kind))
@@ -22,12 +37,15 @@ function knownKinds(kinds: string[]): CareKind[] {
 export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
   const { t, i18n } = useTranslation()
   const { user } = useAuth()
-  const { babies, loading: babiesLoading, refresh } = useBabies()
+  const { babies, selected, loading: babiesLoading, refresh } = useBabies()
   const [enabled, setEnabled] = useState<CareKind[]>(DEFAULT_QUICK_ACTIONS)
   const [pumping, setPumping] = useState(false)
+  const [feedLogging, setFeedLogging] = useState<FeedLoggingMode>('timestamp')
   const [ready, setReady] = useState(false)
+  const [stepIndex, setStepIndex] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const headingRef = useRef<HTMLHeadingElement>(null)
   usePageTitle(t('onboardingTitle'))
 
   useEffect(() => {
@@ -48,6 +66,7 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
         if (!cancelled) {
           setEnabled(knownKinds(prefs.quick_actions))
           setPumping(prefs.pumping_enabled === true)
+          setFeedLogging(prefs.feed_logging === 'timer' ? 'timer' : 'timestamp')
           setReady(true)
         }
       })
@@ -62,23 +81,14 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
     }
   }, [t])
 
-  function toggle(kind: CareKind, next: boolean) {
-    const wanted = new Set(enabled)
-    if (next) wanted.add(kind)
-    else wanted.delete(kind)
-    setEnabled(CARE_KINDS.map((row) => row.kind).filter((item) => wanted.has(item)))
-  }
+  const baby = selected ?? babies[0] ?? null
+  const babyName = baby ? displayBabyName(baby, i18n.language) : ''
 
-  async function finish() {
+  async function run(action: () => Promise<void>) {
     setBusy(true)
     setError('')
     try {
-      await api.patchFamilyPreferences({
-        quick_actions: enabled,
-        pumping_enabled: pumping,
-        onboarding_complete: true,
-      })
-      onComplete()
+      await action()
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     } finally {
@@ -86,7 +96,89 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
     }
   }
 
-  const needsBaby = !babiesLoading && babies.length === 0
+  function go(index: number) {
+    setError('')
+    setStepIndex(index)
+  }
+
+  function advance() {
+    go((current ?? 0) + 1)
+  }
+
+  const steps: OnboardingStep[] = [
+    {
+      id: 'baby',
+      title: user?.family_name
+        ? t('onboardingWelcomeFamily', { family: user.family_name })
+        : t('onboardingWelcome'),
+      lead: t('onboardingWelcomeLead'),
+      body: (
+        <OnboardingBabyStep
+          babies={babies}
+          disabled={busy}
+          onCreated={async () => {
+            await refresh()
+            advance()
+          }}
+        />
+      ),
+      nextLabel: t('onboardingNext'),
+      nextIcon: 'arrowRight',
+      canNext: babies.length > 0,
+      onNext: advance,
+    },
+    {
+      id: 'track',
+      title: babyName ? t('onboardingTrackTitleBaby', { name: babyName }) : t('onboardingTrackTitle'),
+      lead: t('onboardingLater'),
+      body: (
+        <OnboardingTrackStep
+          enabled={enabled}
+          pumping={pumping}
+          feedLogging={feedLogging}
+          disabled={busy}
+          onEnabledChange={setEnabled}
+          onPumpingChange={setPumping}
+          onFeedLoggingChange={setFeedLogging}
+        />
+      ),
+      nextLabel: t('onboardingNext'),
+      nextIcon: 'arrowRight',
+      canNext: true,
+      onNext: () =>
+        run(async () => {
+          await api.patchFamilyPreferences({
+            quick_actions: enabled,
+            pumping_enabled: pumping,
+            feed_logging: feedLogging,
+          })
+          advance()
+        }),
+    },
+    {
+      id: 'done',
+      title: t('onboardingDoneTitle'),
+      lead: t('onboardingDoneLead'),
+      body: <OnboardingDoneStep enabled={enabled} />,
+      nextLabel: t('onboardingDoneCta'),
+      canNext: true,
+      onNext: () =>
+        run(async () => {
+          await api.patchFamilyPreferences({ onboarding_complete: true })
+          onComplete()
+        }),
+    },
+  ]
+
+  const loading = !ready || babiesLoading
+  const resumeId: StepId = babies.length > 0 ? 'track' : 'baby'
+  const current = stepIndex ?? (loading ? null : steps.findIndex((row) => row.id === resumeId))
+
+  useEffect(() => {
+    if (stepIndex != null) headingRef.current?.focus()
+  }, [stepIndex])
+
+  const step = current == null ? null : steps[current]
 
   return (
     <div className="onboarding-page">
@@ -95,53 +187,39 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
         <LanguageToggle />
       </div>
       <main className="onboarding-card">
-        <p className="onboarding-kicker">{user?.family_name}</p>
-        <h1>{t('onboardingTitle')}</h1>
-        <p className="onboarding-lead">{t('onboardingLead')}</p>
-        {error && <Notice tone="error">{error}</Notice>}
-        {!ready || babiesLoading ? (
-          <LoadingState />
+        {!step || current == null ? (
+          <>
+            {error && <Notice tone="error">{error}</Notice>}
+            <LoadingState />
+          </>
         ) : (
           <>
-            <section className="onboarding-section">
-              <h2>{t('quickActions')}</h2>
-              <p>{t('onboardingLater')}</p>
-              <SettingList>
-                {CARE_KINDS.map((row) => (
-                  <SettingRow key={row.kind} title={t(row.labelKey)}>
-                    <Switch
-                      label={t(row.labelKey)}
-                      checked={enabled.includes(row.kind)}
-                      disabled={busy}
-                      onChange={(next) => toggle(row.kind, next)}
-                    />
-                  </SettingRow>
-                ))}
-                <SettingRow title={t('pumpTitle')}>
-                  <Switch label={t('pumpTitle')} checked={pumping} disabled={busy} onChange={setPumping} />
-                </SettingRow>
-              </SettingList>
-            </section>
-            {needsBaby && (
-              <section className="onboarding-section">
-                <h2>{t('onboardingBabyTitle')}</h2>
-                <p>{t('onboardingBabyHint')}</p>
-                <AddBabyForm
-                  onCreated={async () => {
-                    await refresh()
-                  }}
-                />
-              </section>
-            )}
-            <Button
-              variant="primary"
-              block
-              busy={busy}
-              disabled={needsBaby || busy}
-              onClick={() => void finish()}
-            >
-              {t('onboardingContinue')}
-            </Button>
+            <OnboardingProgress current={current + 1} total={steps.length} />
+            <h1 ref={headingRef} tabIndex={-1} className="onboarding-title">
+              {step.title}
+            </h1>
+            {step.lead && <p className="onboarding-lead">{step.lead}</p>}
+            <div className="onboarding-step" data-step={step.id}>
+              {step.body}
+            </div>
+            {error && <Notice tone="error">{error}</Notice>}
+            <div className="onboarding-footer">
+              {current > 0 && (
+                <Button icon="arrowLeft" disabled={busy} onClick={() => go(current - 1)}>
+                  {t('back')}
+                </Button>
+              )}
+              <Button
+                variant="primary"
+                className="onboarding-next"
+                iconEnd={step.nextIcon}
+                busy={busy}
+                disabled={!step.canNext || busy}
+                onClick={() => void step.onNext()}
+              >
+                {step.nextLabel}
+              </Button>
+            </div>
           </>
         )}
       </main>
