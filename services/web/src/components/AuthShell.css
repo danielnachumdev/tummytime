@@ -111,7 +111,7 @@
   text-align: center;
 }
 
-.auth-privacy {
+.auth-footer .auth-privacy {
   display: flex;
   justify-content: center;
   margin-top: 0.45rem;
