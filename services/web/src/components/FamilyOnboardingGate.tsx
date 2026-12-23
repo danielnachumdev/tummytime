@@ -17,21 +17,21 @@ export function FamilyOnboardingGate() {
   const { user, setUser } = useAuth()
   const { pathname } = useLocation()
   const [status, setStatus] = useState<'loading' | 'needed' | 'complete' | 'error'>('loading')
-  const [error, setError] = useState('')
+  const [error, setError] = useState<unknown>(null)
 
   const load = useCallback(() => {
     setStatus('loading')
-    setError('')
+    setError(null)
     void api
       .familyPreferences()
       .then((prefs) => {
         setStatus(prefs.onboarding_complete === false ? 'needed' : 'complete')
       })
-      .catch((err) => {
-        setError(errorMessage(err, t('genericError')))
+      .catch((err: unknown) => {
+        setError(err)
         setStatus('error')
       })
-  }, [t])
+  }, [])
 
   useEffect(() => {
     load()
@@ -41,7 +41,7 @@ export function FamilyOnboardingGate() {
   if (status === 'error') {
     return (
       <div className="onboarding-page">
-        <Notice tone="error">{error}</Notice>
+        <Notice tone="error">{errorMessage(error, t('genericError'))}</Notice>
         <Button variant="primary" onClick={load}>
           {t('onboardingRetry')}
         </Button>

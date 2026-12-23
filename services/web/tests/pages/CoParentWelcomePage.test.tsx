@@ -95,6 +95,20 @@ describe('CoParentWelcomePage', () => {
     expect(screen.getByRole('button', { name: 'בואו נתחיל' })).toBeTruthy()
   })
 
+  it('switches language in place without reloading the gate', async () => {
+    const fetchMock = stubFamilyApi({ user: { ...joiner, preferences: { welcome_seen: false, locale: 'en' } } })
+    renderApp('/')
+    await screen.findByRole('heading', { name: 'Welcome to Demo Family' })
+    fireEvent.click(screen.getByRole('button', { name: 'עברית' }))
+    expect(await screen.findByRole('heading', { name: 'ברוכים הבאים אל Demo Family' })).toBeTruthy()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.getByRole('heading', { name: 'ברוכים הבאים אל Demo Family' })).toBeTruthy()
+    const prefLoads = fetchMock.mock.calls.filter(
+      ([url, init]) => String(url).endsWith('/family/preferences') && (init?.method ?? 'GET') === 'GET',
+    )
+    expect(prefLoads).toHaveLength(1)
+  })
+
   it('keeps the welcome open when saving fails', async () => {
     stubFamilyApi({
       user: joiner,

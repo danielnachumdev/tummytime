@@ -116,6 +116,15 @@ stack:
             require_column: babies.family_id
             sql: "DELETE FROM babies WHERE family_id = (SELECT family_id FROM family_memberships JOIN users ON users.id = family_memberships.user_id WHERE users.email = ?)"
             params: ["{email}"]
+    welcome:
+      after_seed:
+        - sqlite:
+            db: "{db}"
+            require_column: users.preferences_json
+            sql: "UPDATE users SET preferences_json = ? WHERE email = ?"
+            params:
+              - '{"locale":"en","theme":"light","welcome_seen":false}'
+              - "{email}"
     pending:
       after_seed:
         - sqlite:
@@ -245,12 +254,43 @@ shots:
     stack_flag: onboarding
     steps:
       - click_any: ["Back", "חזרה"]
+  onboarding-invite:
+    path: /onboarding
+    alone: true
+    stack_flag: onboarding
+    steps:
+      - click_any: ["Next", "הבא"]
+  onboarding-invite-sent:
+    path: /onboarding
+    alone: true
+    stack_flag: onboarding
+    note: demo API has no email provider, so the result is the not-configured copy-link state
+    steps:
+      - click_any: ["Next", "הבא"]
+      - fill_any:
+          labels: ["Co-parent's email (optional)", "האימייל של ההורה השני (רשות)"]
+          text: "coparent@example.com"
+      - click_any: ["Send invite", "שליחת הזמנה"]
+  onboarding-reminders:
+    path: /onboarding
+    alone: true
+    stack_flag: onboarding
+    steps:
+      - click_any: ["Next", "הבא"]
+      - click_any: ["Skip for now", "דלגו בינתיים"]
   onboarding-done:
     path: /onboarding
     alone: true
     stack_flag: onboarding
     steps:
       - click_any: ["Next", "הבא"]
+      - click_any: ["Skip for now", "דלגו בינתיים"]
+      - click_any: ["Skip for now", "דלגו בינתיים"]
+  welcome:
+    path: /
+    alone: true
+    stack_flag: welcome
+    note: co-parent welcome for a member whose welcome_seen is false
   onboarding-new-baby:
     path: /onboarding
     alone: true
