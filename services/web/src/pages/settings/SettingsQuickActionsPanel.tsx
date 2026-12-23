@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../api'
 import { Disclosure } from '../../components/Disclosure'
@@ -18,13 +18,14 @@ export function SettingsQuickActionsPanel({ open, onOpenChange }: Props) {
   const [pumping, setPumping] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const edited = useRef(false)
 
   useEffect(() => {
     let cancelled = false
     void api
       .familyPreferences()
       .then((prefs) => {
-        if (!cancelled) {
+        if (!cancelled && !edited.current) {
           setEnabled(prefs.quick_actions.filter((kind): kind is CareKind => CARE_KINDS.some((row) => row.kind === kind)))
           setPumping(prefs.pumping_enabled === true)
         }
@@ -43,6 +44,7 @@ export function SettingsQuickActionsPanel({ open, onOpenChange }: Props) {
     else wanted.delete(kind)
     const quickActions = CARE_KINDS.map((row) => row.kind).filter((item) => wanted.has(item))
     const previous = enabled
+    edited.current = true
     setEnabled(quickActions)
     setBusy(true)
     setError('')
@@ -60,6 +62,7 @@ export function SettingsQuickActionsPanel({ open, onOpenChange }: Props) {
 
   function togglePumping(next: boolean) {
     const previous = pumping
+    edited.current = true
     setPumping(next)
     setBusy(true)
     setError('')

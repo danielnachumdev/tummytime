@@ -1,12 +1,14 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import i18n from '../../src/i18n'
 import { InvitePage } from '../../src/pages/InvitePage'
 import { renderPage } from '../helpers/render'
 import { jsonResponse } from '../helpers/fetchMock'
 import { stubFamilyApi } from '../helpers/apiRouter'
 import { demoUser } from '../helpers/fixtures'
 
-afterEach(() => {
+afterEach(async () => {
+  await i18n.changeLanguage('en')
   vi.unstubAllGlobals()
 })
 
@@ -131,6 +133,30 @@ describe('InvitePage', () => {
     expect(screen.getByLabelText('Email')).toBeTruthy()
     expect(screen.getByLabelText('Password')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Join family' })).toBeTruthy()
+  })
+
+  it('keeps the Hebrew family name apart from the preposition', async () => {
+    await i18n.changeLanguage('he')
+    stubFamilyApi({
+      override: (url) => {
+        if (url.startsWith('/api/v1/auth/invites/')) {
+          return jsonResponse({
+            valid: true,
+            email: 'invitee@example.com',
+            email_bound: true,
+            expires_at: '2026-04-01T00:00:00Z',
+            family_name: 'המשפחה של נועה',
+          })
+        }
+        return undefined
+      },
+    })
+    renderPage('/invite/demo-token', '/invite/:token', <InvitePage />, { withBabies: false })
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'הוזמנתם להצטרף אל המשפחה של נועה' }),
+    ).toBeTruthy()
+    expect(screen.getByText(/^הצטרפות אל המשפחה של נועה\./)).toBeTruthy()
+    expect(document.body.textContent).not.toContain('להמשפחה')
   })
 
   it('welcomes an invitee without a family name', async () => {
