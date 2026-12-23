@@ -376,6 +376,8 @@
   "milestoneTitle": "כותרת",
   "milestoneDate": "תאריך השגה",
   "bornOn": "נולד/ה ב-{{date}}",
+  "bornOn_male": "נולד ב-{{date}}",
+  "bornOn_female": "נולדה ב-{{date}}",
   "weight": "משקל",
   "height": "גובה",
   "unitKg": "ק״ג",

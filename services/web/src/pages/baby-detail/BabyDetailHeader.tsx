@@ -7,6 +7,7 @@ import { EditBabyNamesForm } from '../../components/EditBabyNamesForm'
 import { PageHeader } from '../../components/PageHeader'
 import { displayBabyName, hebrewBabyNameClass } from '../../lib/babyName'
 import { formatAge, formatDate } from '../../lib/format'
+import { genderContext } from '../../lib/genderContext'
 
 type Props = {
   id: number
@@ -47,7 +48,10 @@ export function BabyDetailHeader({
   return (
     <>
       <PageHeader
-        eyebrow={t('bornOn', { date: formatDate(baby.birth_date, lang) })}
+        eyebrow={t('bornOn', {
+          date: formatDate(baby.birth_date, lang),
+          context: genderContext(baby.sex),
+        })}
         title={shownName}
         titleClassName={hebrewBabyNameClass(shownName)}
         subtitle={formatAge(baby.age_days, t)}

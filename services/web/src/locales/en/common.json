@@ -376,6 +376,8 @@
   "milestoneTitle": "Title",
   "milestoneDate": "Date achieved",
   "bornOn": "Born {{date}}",
+  "bornOn_male": "Born {{date}}",
+  "bornOn_female": "Born {{date}}",
   "weight": "Weight",
   "height": "Height",
   "unitKg": "kg",
