@@ -8,6 +8,16 @@ import { AuthShell } from '../components/AuthShell'
 import { Button } from '../components/Button'
 import { TextField } from '../components/Field'
 import { apiErrorMessage, errorMessage, LoadingState, Notice } from '../components/Feedback'
+import { Icon, type IconName } from '../components/Icon'
+import { formatDate } from '../lib/format'
+import './InvitePage.css'
+
+const INVITE_POINTS = [
+  { label: 'landingFeatureLogTitle', icon: 'baby' },
+  { label: 'landingFeatureNudgeTitle', icon: 'bell' },
+  { label: 'landingFeatureGrowthTitle', icon: 'sprout' },
+  { label: 'landingFeatureAlbumTitle', icon: 'image' },
+] as const satisfies ReadonlyArray<{ label: string; icon: IconName }>
 
 export function InvitePage() {
   const { token = '' } = useParams()
@@ -80,10 +90,17 @@ export function InvitePage() {
     ? t('inviteSubtitleFamily', { family: preview.family_name })
     : t('inviteSubtitle')
 
+  const hero = loadError ? undefined : preview ? (
+    <InviteWelcome preview={preview} />
+  ) : (
+    <section className="auth-hero" aria-hidden="true" />
+  )
+
   return (
     <AuthShell
       title={t('acceptInvite')}
       subtitle={subtitle}
+      hero={hero}
       footer={
         <span className="auth-privacy">
           <Link to="/privacy">{t('privacyLink')}</Link>
@@ -133,5 +150,34 @@ export function InvitePage() {
         </form>
       )}
     </AuthShell>
+  )
+}
+
+function InviteWelcome({ preview }: { preview: InvitePreview }) {
+  const { t, i18n } = useTranslation()
+  return (
+    <section className="auth-hero invite-welcome">
+      <p className="auth-kicker">{t('inviteWelcomeKicker')}</p>
+      <h1 className="auth-headline invite-welcome-headline">
+        {preview.family_name
+          ? t('inviteWelcomeTitleFamily', { family: preview.family_name })
+          : t('inviteWelcomeTitle')}
+      </h1>
+      <p className="auth-lede invite-welcome-lede">{t('inviteWelcomeLede')}</p>
+      <ul className="invite-welcome-points">
+        {INVITE_POINTS.map((item) => (
+          <li key={item.label}>
+            <span className="invite-welcome-icon">
+              <Icon name={item.icon} />
+            </span>
+            {t(item.label)}
+          </li>
+        ))}
+      </ul>
+      <p className="invite-welcome-note">
+        {t('inviteWelcomeQuick')}{' '}
+        {t('inviteWelcomeExpires', { date: formatDate(preview.expires_at, i18n.language) })}
+      </p>
+    </section>
   )
 }

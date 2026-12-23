@@ -105,6 +105,59 @@ describe('InvitePage', () => {
     expect(await screen.findByText('Confirm email stub')).toBeTruthy()
   })
 
+  it('welcomes a valid invitee to the family above the form', async () => {
+    stubFamilyApi()
+    renderPage('/invite/demo-token', '/invite/:token', <InvitePage />, { withBabies: false })
+    expect(
+      await screen.findByRole('heading', { level: 1, name: "You're invited to join Demo Family" }),
+    ).toBeTruthy()
+    expect(screen.queryByText('Every feed, nap and first — in one shared place.')).toBeNull()
+    expect(
+      screen.getByText(
+        'Track feeds, sleep and diapers together, so everyone caring for your baby stays in sync.',
+      ),
+    ).toBeTruthy()
+    const points = document.querySelectorAll('.invite-welcome-points li')
+    expect([...points].map((li) => li.textContent)).toEqual([
+      'One-tap care log',
+      'Gentle reminders',
+      'Growth, routine, firsts, and Wrapped',
+      'Private milestone album',
+    ])
+    expect(document.querySelectorAll('.invite-welcome-points svg')).toHaveLength(4)
+    expect(screen.getByText(/Joining takes under a minute\. Your invite is valid until/)).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Join family' })).toBeTruthy()
+    expect(screen.getByLabelText('Your name')).toBeTruthy()
+    expect(screen.getByLabelText('Email')).toBeTruthy()
+    expect(screen.getByLabelText('Password')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Join family' })).toBeTruthy()
+  })
+
+  it('welcomes an invitee without a family name', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url.startsWith('/api/v1/auth/invites/')) {
+          return jsonResponse({
+            valid: true,
+            email: 'invitee@example.com',
+            email_bound: true,
+            expires_at: '2026-04-01T00:00:00Z',
+            family_name: null,
+          })
+        }
+        return undefined
+      },
+    })
+    renderPage('/invite/demo-token', '/invite/:token', <InvitePage />, { withBabies: false })
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: "You're invited to join your family on Tummytime",
+      }),
+    ).toBeTruthy()
+    expect(screen.getByLabelText('Your name')).toBeTruthy()
+  })
+
   it('shows an invalid invite error', async () => {
     stubFamilyApi({
       override: (url) => {
@@ -116,6 +169,10 @@ describe('InvitePage', () => {
     })
     renderPage('/invite/bad', '/invite/:token', <InvitePage />, { withBabies: false })
     expect(await screen.findByText('Expired')).toBeTruthy()
+    expect(screen.queryByText(/You're invited to join/)).toBeNull()
+    expect(document.querySelector('.invite-welcome')).toBeNull()
+    expect(screen.queryByLabelText('Your name')).toBeNull()
+    expect(screen.getByText('Every feed, nap and first — in one shared place.')).toBeTruthy()
   })
 
   it('shows a submit error after a valid preview', async () => {
