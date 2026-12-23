@@ -84,7 +84,10 @@ describe('App routing', () => {
       },
     })
     renderApp('/')
-    expect(await screen.findByRole('heading', { name: 'Set up your family' })).toBeTruthy()
+    expect(
+      await screen.findByRole('heading', { name: 'What do you want to track for Demo Baby?' }),
+    ).toBeTruthy()
+    expect(screen.getByText('Step 2 of 3')).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Demo Baby' })).toBeNull()
   })
 

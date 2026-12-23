@@ -102,6 +102,20 @@ stack:
             params:
               - '{"quick_actions":["feed_left","feed_right","feed_bottle","pee","poop","sleep","wakeup","tummytime"],"onboarding_complete":false}'
               - "{email}"
+    onboarding-no-baby:
+      after_seed:
+        - sqlite:
+            db: "{db}"
+            require_column: families.preferences_json
+            sql: "UPDATE families SET preferences_json = ? WHERE id = (SELECT family_id FROM family_memberships JOIN users ON users.id = family_memberships.user_id WHERE users.email = ?)"
+            params:
+              - '{"quick_actions":["feed_left","feed_right","feed_bottle","pee","poop","sleep","wakeup","tummytime"],"onboarding_complete":false}'
+              - "{email}"
+        - sqlite:
+            db: "{db}"
+            require_column: babies.family_id
+            sql: "DELETE FROM babies WHERE family_id = (SELECT family_id FROM family_memberships JOIN users ON users.id = family_memberships.user_id WHERE users.email = ?)"
+            params: ["{email}"]
     pending:
       after_seed:
         - sqlite:
@@ -225,6 +239,22 @@ shots:
     path: /onboarding
     alone: true
     stack_flag: onboarding
+  onboarding-baby:
+    path: /onboarding
+    alone: true
+    stack_flag: onboarding
+    steps:
+      - click_any: ["Back", "חזרה"]
+  onboarding-done:
+    path: /onboarding
+    alone: true
+    stack_flag: onboarding
+    steps:
+      - click_any: ["Next", "הבא"]
+  onboarding-new-baby:
+    path: /onboarding
+    alone: true
+    stack_flag: onboarding-no-baby
   confirm-email:
     path: /confirm-email
     alone: true

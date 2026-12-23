@@ -18,15 +18,15 @@
   margin: 0 auto;
 }
 
-.onboarding-kicker {
-  margin: 0 0 0.35rem;
-  color: var(--muted);
-  font-size: 0.92rem;
-}
-
 .onboarding-card h1 {
   margin: 0;
   font-size: 1.7rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.onboarding-title:focus {
+  outline: none;
 }
 
 .onboarding-lead,
@@ -47,4 +47,208 @@
 
 .onboarding-section .setting-list {
   margin-top: 0.75rem;
+}
+
+.onboarding-progress {
+  display: grid;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+}
+
+.onboarding-progress-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.onboarding-progress-bar {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onboarding-progress-bar li {
+  flex: 1;
+  height: 0.3rem;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+
+.onboarding-progress-bar li.is-reached {
+  background: var(--brand);
+}
+
+.onboarding-babies {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onboarding-baby {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-sm);
+}
+
+.onboarding-baby-text {
+  display: grid;
+  min-width: 0;
+}
+
+.onboarding-baby-name {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.onboarding-baby-age {
+  color: var(--muted);
+  font-family: var(--font-numeric);
+  font-size: 0.9rem;
+}
+
+.onboarding-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-top: 1.1rem;
+}
+
+.onboarding-tile {
+  --tone: var(--brand);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.4rem;
+  min-height: 5.75rem;
+  padding: 0.75rem 0.4rem;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-solid);
+  color: var(--muted);
+  text-align: center;
+  touch-action: manipulation;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s,
+    transform 0.12s;
+}
+
+.onboarding-tile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.onboarding-tile[aria-pressed='true'] {
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface-solid));
+  color: var(--ink);
+}
+
+.onboarding-tile-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 18%, var(--surface-solid));
+  color: var(--tone);
+}
+
+.onboarding-tile[aria-pressed='true'] .onboarding-tile-icon {
+  background: var(--tone);
+  color: #fff;
+}
+
+html[data-theme='dark'] .onboarding-tile[aria-pressed='true'] .onboarding-tile-icon {
+  color: var(--brand-ink);
+}
+
+.onboarding-tile-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.onboarding-tile-check {
+  position: absolute;
+  top: 0.4rem;
+  inset-inline-end: 0.4rem;
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  color: transparent;
+}
+
+.onboarding-tile[aria-pressed='true'] .onboarding-tile-check {
+  border-color: var(--tone);
+  background: var(--tone);
+  color: #fff;
+}
+
+.onboarding-feed {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--tone-feed-bottle) 35%, var(--line));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--tone-feed-bottle) 7%, var(--surface-solid));
+}
+
+.onboarding-feed-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.onboarding-feed .segment {
+  min-height: var(--tap);
+}
+
+.onboarding-feed-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.onboarding-preview .quick-log {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onboarding-preview .quick-tile {
+  min-height: 0;
+  padding: 0.85rem;
+}
+
+.onboarding-preview .quick-tile:hover {
+  border-color: color-mix(in srgb, var(--tone) 24%, transparent);
+  box-shadow: var(--shadow-sm);
+}
+
+.onboarding-footer {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.onboarding-next {
+  flex: 1;
 }
