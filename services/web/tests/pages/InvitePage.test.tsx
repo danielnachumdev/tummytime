@@ -24,6 +24,8 @@ describe('InvitePage', () => {
     expect(await screen.findByRole('heading', { name: 'Join family' })).toBeTruthy()
     const name = await screen.findByLabelText('Your name')
     expect(name.getAttribute('autocomplete')).toBe('name')
+    expect(name.getAttribute('aria-required')).toBe('true')
+    expect(document.querySelector('.field-label--required')).toBeNull()
     expect(screen.getByText('Shown to your family members.')).toBeTruthy()
     fireEvent.change(name, { target: { value: 'Parent Two' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })

@@ -29,6 +29,7 @@ describe('RequestAccessPage', () => {
     expect(screen.queryByLabelText('Your name')).toBeNull()
     const family = screen.getByLabelText('Last name') as HTMLInputElement
     expect(family.getAttribute('aria-required')).toBe('true')
+    expect(document.querySelector(`label[for="${family.id}"]`)?.className).toContain('field-label--required')
     expect(screen.getByText('(optional)').closest('label')?.textContent).toBe('Note (optional)')
     expect(family.placeholder).toBe('Cohen')
     expect(

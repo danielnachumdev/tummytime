@@ -6,7 +6,7 @@ import { Button } from '../components/Button'
 import { CopyField } from '../components/CopyField'
 import { Disclosure } from '../components/Disclosure'
 import { EmptyState, errorMessage, LoadingState, Notice } from '../components/Feedback'
-import { SelectField, TextField } from '../components/Field'
+import { AllRequiredFields, SelectField, TextField } from '../components/Field'
 import { List, ListRow } from '../components/List'
 import { PageHeader } from '../components/PageHeader'
 import { Section } from '../components/Section'
@@ -192,32 +192,34 @@ export function TokensPage() {
       </Section>
 
       <Disclosure id="create-token" label={t('tokensCreate')} icon="plus" meta={t('tokensSettingsHint')}>
-        <form className="form" onSubmit={onCreate}>
-          <TextField
-            label={t('tokensName')}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={t('tokensNamePlaceholder')}
-            required
-            maxLength={120}
-          />
-          <SelectField
-            label={t('tokensPermissions')}
-            value={roleId}
-            onChange={(e) => setRoleId(e.target.value)}
-            hint={selectedRoleHint}
-          >
-            <option value="">{t('tokensFullOption')}</option>
-            {roles.map((role) => (
-              <option key={role.id} value={role.id}>
-                {role.name}
-              </option>
-            ))}
-          </SelectField>
-          <Button variant="primary" type="submit" icon="plus" busy={busy} disabled={!name.trim()}>
-            {t('tokensCreate')}
-          </Button>
-        </form>
+        <AllRequiredFields>
+          <form className="form" onSubmit={onCreate}>
+            <TextField
+              label={t('tokensName')}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t('tokensNamePlaceholder')}
+              required
+              maxLength={120}
+            />
+            <SelectField
+              label={t('tokensPermissions')}
+              value={roleId}
+              onChange={(e) => setRoleId(e.target.value)}
+              hint={selectedRoleHint}
+            >
+              <option value="">{t('tokensFullOption')}</option>
+              {roles.map((role) => (
+                <option key={role.id} value={role.id}>
+                  {role.name}
+                </option>
+              ))}
+            </SelectField>
+            <Button variant="primary" type="submit" icon="plus" busy={busy} disabled={!name.trim()}>
+              {t('tokensCreate')}
+            </Button>
+          </form>
+        </AllRequiredFields>
       </Disclosure>
     </>
   )

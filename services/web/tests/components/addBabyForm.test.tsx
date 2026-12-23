@@ -104,6 +104,32 @@ describe('AddBabyForm', () => {
     ])
   })
 
+  it('keeps birth weight and length unsigned and never sends a negative', async () => {
+    const { posts, onCreated } = renderForm()
+    fireEvent.change(screen.getByLabelText('English name'), { target: { value: 'Demo Baby' } })
+    fireEvent.change(screen.getByLabelText('Birth date'), { target: { value: '2026-01-15' } })
+    fireEvent.click(screen.getByRole('button', { name: /Add birth details/ }))
+    const weight = screen.getByLabelText('Birth weight (kg) (optional)') as HTMLInputElement
+    const length = screen.getByLabelText('Birth length (cm) (optional)') as HTMLInputElement
+    expect(weight.min).toBe('0')
+    expect(weight.inputMode).toBe('decimal')
+
+    expect(fireEvent.keyDown(weight, { key: '-' })).toBe(false)
+    expect(fireEvent.keyDown(weight, { key: 'e' })).toBe(false)
+    expect(fireEvent.keyDown(weight, { key: '3' })).toBe(true)
+
+    fireEvent.change(weight, { target: { value: '-3' } })
+    expect(weight.value).toBe('3')
+    fireEvent.change(length, { target: { value: '0' } })
+    expect(length.value).toBe('0')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add baby' }))
+    await waitFor(() => expect(onCreated).toHaveBeenCalled())
+    expect(posts).toEqual([
+      expect.objectContaining({ birth_weight_kg: 3, birth_height_cm: null }),
+    ])
+  })
+
   it('renders Hebrew markers', async () => {
     await i18n.changeLanguage('he')
     try {

@@ -6,7 +6,7 @@ import { useAuth } from '../auth'
 import { afterAuthPath } from '../lib/registration'
 import { AuthShell } from '../components/AuthShell'
 import { Button } from '../components/Button'
-import { TextField } from '../components/Field'
+import { AllRequiredFields, TextField } from '../components/Field'
 import { apiErrorMessage, errorMessage, LoadingState, Notice } from '../components/Feedback'
 import { Icon, type IconName } from '../components/Icon'
 import { formatDate } from '../lib/format'
@@ -111,43 +111,45 @@ export function InvitePage() {
       {!loadError && !preview && <LoadingState />}
       {preview && !passwordLogin && <Notice tone="info">{t('passwordLoginUnavailable')}</Notice>}
       {preview && passwordLogin && (
-        <form className="form" onSubmit={onSubmit}>
-          <TextField
-            label={t('displayName')}
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            autoComplete="name"
-            hint={t('inviteDisplayNameHint')}
-            autoFocus={preview.email_bound}
-            required
-          />
-          <TextField
-            label={t('email')}
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoFocus={!preview.email_bound}
-            readOnly={preview.email_bound}
-            hint={preview.email_bound ? t('inviteEmailBoundHint') : undefined}
-            required
-          />
-          <TextField
-            label={t('password')}
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            hint={t('passwordHint')}
-            required
-            minLength={8}
-          />
-          {error && <Notice tone="error">{error}</Notice>}
-          <Button variant="primary" size="lg" type="submit" block busy={busy}>
-            {t('acceptInvite')}
-          </Button>
-        </form>
+        <AllRequiredFields>
+          <form className="form" onSubmit={onSubmit}>
+            <TextField
+              label={t('displayName')}
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              autoComplete="name"
+              hint={t('inviteDisplayNameHint')}
+              autoFocus={preview.email_bound}
+              required
+            />
+            <TextField
+              label={t('email')}
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoFocus={!preview.email_bound}
+              readOnly={preview.email_bound}
+              hint={preview.email_bound ? t('inviteEmailBoundHint') : undefined}
+              required
+            />
+            <TextField
+              label={t('password')}
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              hint={t('passwordHint')}
+              required
+              minLength={8}
+            />
+            {error && <Notice tone="error">{error}</Notice>}
+            <Button variant="primary" size="lg" type="submit" block busy={busy}>
+              {t('acceptInvite')}
+            </Button>
+          </form>
+        </AllRequiredFields>
       )}
     </AuthShell>
   )

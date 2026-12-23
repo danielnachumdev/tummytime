@@ -6,7 +6,7 @@ import { useAuth } from '../auth'
 import { afterAuthPath } from '../lib/registration'
 import { AuthShell } from '../components/AuthShell'
 import { Button } from '../components/Button'
-import { TextField } from '../components/Field'
+import { AllRequiredFields, TextField } from '../components/Field'
 import { apiErrorMessage, LoadingState, Notice } from '../components/Feedback'
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
@@ -131,48 +131,50 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       )}
       {!passwordLogin && <Notice tone="info">{t('passwordLoginUnavailable')}</Notice>}
       {!registerLoading && !registerClosed && passwordLogin && (
-        <form className="form" onSubmit={onSubmit}>
-          {!isLogin && (
-            <>
-              <TextField
-                label={t('displayName')}
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                autoComplete="name"
-                required
-              />
-              <TextField
-                label={t('familyName')}
-                value={familyName}
-                onChange={(e) => setFamilyName(e.target.value)}
-                required
-              />
-            </>
-          )}
-          <TextField
-            label={t('email')}
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <TextField
-            label={t('password')}
-            type="password"
-            autoComplete={isLogin ? 'current-password' : 'new-password'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            hint={isLogin ? undefined : t('passwordHint')}
-            required
-            minLength={8}
-          />
-          {error && <Notice tone="error">{error}</Notice>}
-          <Button variant="primary" size="lg" type="submit" block busy={busy}>
-            {isLogin ? t('login') : t('register')}
-          </Button>
-        </form>
+        <AllRequiredFields>
+          <form className="form" onSubmit={onSubmit}>
+            {!isLogin && (
+              <>
+                <TextField
+                  label={t('displayName')}
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  autoComplete="name"
+                  required
+                />
+                <TextField
+                  label={t('familyName')}
+                  value={familyName}
+                  onChange={(e) => setFamilyName(e.target.value)}
+                  required
+                />
+              </>
+            )}
+            <TextField
+              label={t('email')}
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            <TextField
+              label={t('password')}
+              type="password"
+              autoComplete={isLogin ? 'current-password' : 'new-password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              hint={isLogin ? undefined : t('passwordHint')}
+              required
+              minLength={8}
+            />
+            {error && <Notice tone="error">{error}</Notice>}
+            <Button variant="primary" size="lg" type="submit" block busy={busy}>
+              {isLogin ? t('login') : t('register')}
+            </Button>
+          </form>
+        </AllRequiredFields>
       )}
     </AuthShell>
   )

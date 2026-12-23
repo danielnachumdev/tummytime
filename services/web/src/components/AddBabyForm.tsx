@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Baby } from '../api'
 import { BabyAvatarField } from './BabyAvatarField'
@@ -10,6 +10,20 @@ import { errorMessage, Notice } from './Feedback'
 import { useTransferProgress } from '../hooks/useTransferProgress'
 
 type FieldErrors = { name?: string; birthDate?: string }
+
+/** Birth stats are positive decimals; drop sign and exponent characters from typing or paste. */
+function unsignedDecimal(value: string): string {
+  return value.replace(/[^\d.]/g, '')
+}
+
+function blockSignKeys(e: KeyboardEvent<HTMLInputElement>) {
+  if (['-', '+', 'e', 'E'].includes(e.key)) e.preventDefault()
+}
+
+function positiveOrNull(value: string): number | null {
+  const n = Number(value)
+  return value && Number.isFinite(n) && n > 0 ? n : null
+}
 
 export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | Promise<void> }) {
   const { t } = useTranslation()
@@ -57,8 +71,8 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
         name_he: nameHe.trim() || null,
         birth_date: birthDate,
         sex: sex || null,
-        birth_weight_kg: birthWeight ? Number(birthWeight) : null,
-        birth_height_cm: birthHeight ? Number(birthHeight) : null,
+        birth_weight_kg: positiveOrNull(birthWeight),
+        birth_height_cm: positiveOrNull(birthHeight),
       })
       if (avatarFile) {
         baby = await api.uploadBabyAvatar(baby.id, avatarFile, {
@@ -144,7 +158,8 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
             step="0.01"
             min="0"
             value={birthWeight}
-            onChange={(e) => setBirthWeight(e.target.value)}
+            onChange={(e) => setBirthWeight(unsignedDecimal(e.target.value))}
+            onKeyDown={blockSignKeys}
             optional
           />
           <TextField
@@ -154,7 +169,8 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
             step="0.1"
             min="0"
             value={birthHeight}
-            onChange={(e) => setBirthHeight(e.target.value)}
+            onChange={(e) => setBirthHeight(unsignedDecimal(e.target.value))}
+            onKeyDown={blockSignKeys}
             optional
           />
         </FieldRow>

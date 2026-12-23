@@ -1,4 +1,6 @@
 import {
+  createContext,
+  useContext,
   useId,
   type InputHTMLAttributes,
   type ReactNode,
@@ -10,6 +12,14 @@ import { useTranslation } from 'react-i18next'
 import { Icon } from './Icon'
 import { Select } from './Select'
 import './Field.css'
+
+const RequiredMarkContext = createContext(true)
+
+/** Wrap a form whose fields are all required: the asterisk would be noise there.
+    Controls keep `required` / `aria-required`. */
+export function AllRequiredFields({ children }: { children: ReactNode }) {
+  return <RequiredMarkContext.Provider value={false}>{children}</RequiredMarkContext.Provider>
+}
 
 type FieldLabelProps = {
   as?: 'label' | 'span' | 'legend'
@@ -30,8 +40,9 @@ export function FieldLabel({
   ...rest
 }: FieldLabelProps) {
   const { t } = useTranslation()
+  const markRequired = useContext(RequiredMarkContext) && required
   return (
-    <Tag className={required ? 'field-label field-label--required' : 'field-label'} {...rest}>
+    <Tag className={markRequired ? 'field-label field-label--required' : 'field-label'} {...rest}>
       {children}
       {optional && (
         <>

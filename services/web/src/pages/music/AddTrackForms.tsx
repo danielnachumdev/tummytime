@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/Button'
-import { TextField } from '../../components/Field'
+import { AllRequiredFields, TextField } from '../../components/Field'
 import { SegmentedControl } from '../../components/SegmentedControl'
 
 export type AddMode = 'link' | 'upload'
@@ -47,22 +47,24 @@ export function AddTrackForms({
         ]}
       />
       {mode === 'link' ? (
-        <form className="form" onSubmit={onAddExternal}>
-          <TextField label={t('title')} value={title} onChange={(e) => onTitle(e.target.value)} required />
-          <TextField
-            label={t('url')}
-            type="url"
-            inputMode="url"
-            placeholder="https://open.spotify.com/… or https://youtu.be/…"
-            value={url}
-            onChange={(e) => onUrl(e.target.value)}
-            hint={t('externalTrackHint')}
-            required
-          />
-          <Button variant="primary" type="submit" icon="plus" busy={busy}>
-            {t('save')}
-          </Button>
-        </form>
+        <AllRequiredFields>
+          <form className="form" onSubmit={onAddExternal}>
+            <TextField label={t('title')} value={title} onChange={(e) => onTitle(e.target.value)} required />
+            <TextField
+              label={t('url')}
+              type="url"
+              inputMode="url"
+              placeholder="https://open.spotify.com/… or https://youtu.be/…"
+              value={url}
+              onChange={(e) => onUrl(e.target.value)}
+              hint={t('externalTrackHint')}
+              required
+            />
+            <Button variant="primary" type="submit" icon="plus" busy={busy}>
+              {t('save')}
+            </Button>
+          </form>
+        </AllRequiredFields>
       ) : (
         <form className="form" onSubmit={onUpload}>
           <TextField
