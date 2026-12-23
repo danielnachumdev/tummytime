@@ -29,9 +29,52 @@
   color: var(--ink-2);
 }
 
+/* The asterisk is decorative: alt text '' keeps it out of the accessible name;
+   controls carry required / aria-required instead. */
+.field-label--required::after {
+  content: '*';
+  content: '*' / '';
+  margin-inline-start: 0.2em;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.field-optional {
+  font-weight: 500;
+  color: var(--muted);
+}
+
 .field-hint {
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.field-error-icon {
+  flex: none;
+  margin-top: 0.1em;
+}
+
+.field-group {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field-group > legend {
+  padding: 0;
+  margin-bottom: 0.6rem;
 }
 
 .field-row {
@@ -69,6 +112,15 @@
   outline: none;
   border-color: var(--brand);
   box-shadow: var(--ring);
+}
+
+.input[aria-invalid='true'],
+.input[aria-invalid='true']:hover {
+  border-color: var(--danger);
+}
+
+.input[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 3px var(--danger-soft);
 }
 
 .input-locked {

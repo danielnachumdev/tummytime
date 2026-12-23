@@ -130,6 +130,7 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
       <form className="form" onSubmit={create}>
         <TextField
           label={t('coparentInviteEmail')}
+          optional
           type="email"
           inputMode="email"
           autoComplete="off"

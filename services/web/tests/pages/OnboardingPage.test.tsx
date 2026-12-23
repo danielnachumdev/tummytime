@@ -120,5 +120,8 @@ describe('OnboardingPage', () => {
     renderApp('/onboarding')
     expect(await screen.findByRole('heading', { name: 'Add your baby' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Continue' })).toHaveProperty('disabled', true)
+    expect(screen.getByText('Baby name').className).toContain('field-label--required')
+    expect(screen.getByLabelText('Birth date').getAttribute('aria-required')).toBe('true')
+    expect(screen.getByRole('button', { name: /Add birth details/ }).getAttribute('aria-expanded')).toBe('false')
   })
 })

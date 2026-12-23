@@ -17,6 +17,9 @@ describe('HomePage', () => {
     expect(await screen.findByText('No babies yet')).toBeTruthy()
     expect(screen.getByLabelText('English name')).toBeTruthy()
     expect(screen.getByLabelText('Hebrew name')).toBeTruthy()
+    expect(screen.getByText('Baby name').tagName).toBe('LEGEND')
+    expect(screen.getByRole('combobox', { name: 'Sex (optional)' })).toBeTruthy()
+    expect(screen.queryByLabelText('Birth weight (kg) (optional)')).toBeNull()
   })
 
   it('renders the selected baby dashboard, tip, and dismisses a nudge', async () => {

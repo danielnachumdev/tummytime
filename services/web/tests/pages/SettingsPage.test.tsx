@@ -189,7 +189,8 @@ describe('SettingsPage', () => {
     expect(
       screen.getByText("We'll email them a sign-up link. Leave empty to get a link to share yourself."),
     ).toBeTruthy()
-    const emailField = screen.getByLabelText("Co-parent's email")
+    const emailField = screen.getByLabelText("Co-parent's email (optional)")
+    expect(emailField.getAttribute('aria-required')).toBeNull()
     expect(screen.getByRole('button', { name: 'Create invite link' })).toBeTruthy()
     fireEvent.change(emailField, { target: { value: '   ' } })
     expect(screen.getByRole('button', { name: 'Create invite link' })).toBeTruthy()
@@ -260,7 +261,7 @@ describe('SettingsPage', () => {
       },
     })
     renderPage('/settings#family-invites', '/settings', <SettingsPage />)
-    const emailField = await screen.findByLabelText("Co-parent's email")
+    const emailField = await screen.findByLabelText("Co-parent's email (optional)")
     if (email) fireEvent.change(emailField, { target: { value: email } })
     fireEvent.click(screen.getByRole('button', { name: button }))
     expect(await screen.findByDisplayValue(/invite\/link-only-token/)).toBeTruthy()
