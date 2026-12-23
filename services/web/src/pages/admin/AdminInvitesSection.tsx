@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type AdminInvite } from '../../api'
+import { api, type AdminInvite, type AdminInviteCreated } from '../../api'
 import { Badge } from '../../components/Badge'
 import { Button } from '../../components/Button'
-import { CopyField } from '../../components/CopyField'
 import { FieldRow, SelectField, TextField } from '../../components/Field'
 import { EmptyState } from '../../components/Feedback'
+import { InviteDelivery, type InviteDeliveryState } from '../../components/InviteDelivery'
 import { List, ListRow } from '../../components/List'
 import { Section } from '../../components/Section'
 import { formatDate, parseApiDate } from '../../lib/format'
@@ -32,8 +32,26 @@ export function AdminInvitesSection({ data, busy, run, defaultFamilyId }: Props)
   const [email, setEmail] = useState('')
   const [familyName, setFamilyName] = useState('')
   const [familyEmail, setFamilyEmail] = useState('')
-  const [link, setLink] = useState('')
+  const [delivery, setDelivery] = useState<InviteDeliveryState | null>(null)
+  const [familyDelivery, setFamilyDelivery] = useState<InviteDeliveryState | null>(null)
   const roles = membershipRoles(data.roles)
+
+  const deliveryOf = (created: AdminInviteCreated): InviteDeliveryState => ({
+    inviteId: created.id,
+    email: created.email,
+    status: created.email_status,
+    link: `${window.location.origin}${created.accept_path}`,
+  })
+
+  function resend(current: InviteDeliveryState, update: (next: InviteDeliveryState) => void) {
+    void run(
+      `invite-resend-${current.inviteId}`,
+      async () => {
+        update(deliveryOf(await api.admin.resendInvite(current.inviteId)))
+      },
+      t('inviteResent'),
+    )
+  }
 
   function create(e: FormEvent) {
     e.preventDefault()
@@ -46,7 +64,7 @@ export function AdminInvitesSection({ data, busy, run, defaultFamilyId }: Props)
           role,
           email: email.trim() ? email.trim() : null,
         })
-        setLink(`${window.location.origin}${created.accept_path}`)
+        setDelivery(deliveryOf(created))
         setEmail('')
       },
       t('adminInviteCreated'),
@@ -63,7 +81,7 @@ export function AdminInvitesSection({ data, busy, run, defaultFamilyId }: Props)
           family_name: familyName.trim(),
           email: familyEmail.trim() ? familyEmail.trim() : null,
         })
-        setLink(`${window.location.origin}${created.accept_path}`)
+        setFamilyDelivery(deliveryOf(created))
         setFamilyName('')
         setFamilyEmail('')
       },
@@ -135,7 +153,7 @@ export function AdminInvitesSection({ data, busy, run, defaultFamilyId }: Props)
           maxLength={320}
         />
         <Button
-          variant={link ? 'secondary' : 'primary'}
+          variant={delivery ? 'secondary' : 'primary'}
           type="submit"
           icon="link"
           disabled={!familyId}
@@ -144,8 +162,12 @@ export function AdminInvitesSection({ data, busy, run, defaultFamilyId }: Props)
           {t('createInviteLink')}
         </Button>
       </form>
-      {link && (
-        <CopyField value={link} label={t('inviteLink')} copiedMessage={t('copyInvite')} />
+      {delivery && (
+        <InviteDelivery
+          delivery={delivery}
+          onResend={() => resend(delivery, setDelivery)}
+          resendBusy={busy === `invite-resend-${delivery.inviteId}`}
+        />
       )}
       </Section>
 
@@ -181,6 +203,13 @@ export function AdminInvitesSection({ data, busy, run, defaultFamilyId }: Props)
             {t('adminNewFamilyInviteSubmit')}
           </Button>
         </form>
+        {familyDelivery && (
+          <InviteDelivery
+            delivery={familyDelivery}
+            onResend={() => resend(familyDelivery, setFamilyDelivery)}
+            resendBusy={busy === `invite-resend-${familyDelivery.inviteId}`}
+          />
+        )}
       </Section>
 
       <Section title={t('adminInvitesListTitle')} icon="link" id="admin-invites-list">
@@ -200,7 +229,10 @@ export function AdminInvitesSection({ data, busy, run, defaultFamilyId }: Props)
                 invite.status === 'accepted' && invite.accepted_at
                   ? t('adminInviteAccepted', { when: when(invite.accepted_at) })
                   : t('adminInviteExpires', { when: when(invite.expires_at) }),
-              ].join(' · ')}
+                invite.status === 'pending' && invite.emailed_at ? t('inviteEmailedBadge') : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
               trailing={
                 invite.status === 'pending' ? (
                   <Button

@@ -27,6 +27,7 @@ import { MusicPage } from './pages/music'
 import { AdminAccessPage } from './pages/AdminAccessPage'
 import { PublicAlbumSharePage } from './pages/PublicAlbumSharePage'
 import { PublicCelebrationSharePage } from './pages/PublicCelebrationSharePage'
+import { WaitlistPage } from './pages/WaitlistPage'
 import { SettingsPage } from './pages/settings'
 import { TokensPage } from './pages/TokensPage'
 
@@ -61,6 +62,7 @@ export default function App() {
       <Route path="/request" element={<RequestAccessPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/invite/:token" element={<InvitePage />} />
+      <Route path="/waitlist/:token" element={<WaitlistPage />} />
       <Route path="/confirm-email" element={<ConfirmEmailPage />} />
       <Route path="/share/album/:token" element={<PublicAlbumSharePage />} />
       <Route path="/share/celebration/:token" element={<PublicCelebrationSharePage />} />

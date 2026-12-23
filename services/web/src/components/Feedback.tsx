@@ -3,10 +3,11 @@ import { useAlbumLocale } from './AlbumLocaleContext'
 import { Icon, type IconName } from './Icon'
 import './Feedback.css'
 
-type NoticeTone = 'error' | 'success' | 'info'
+type NoticeTone = 'error' | 'warning' | 'success' | 'info'
 
 const NOTICE_ICONS: Record<NoticeTone, IconName> = {
   error: 'alert',
+  warning: 'alert',
   success: 'check',
   info: 'info',
 }

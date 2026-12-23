@@ -104,6 +104,7 @@ class TestAccessLogPath:
         path = AccessLogPath()
         token = "invite-token-dummy-value"
         assert path.redact(f"/api/v1/auth/invites/{token}") == "/api/v1/auth/invites/[redacted]"
+        assert path.redact(f"/api/v1/auth/waitlist/{token}") == "/api/v1/auth/waitlist/[redacted]"
         assert (
             path.redact(f"/api/v1/public/album-shares/{token}/media/1/content")
             == "/api/v1/public/album-shares/[redacted]/media/1/content"

@@ -92,6 +92,8 @@ describe('authApi', () => {
     })
     await api.previewInvite('tok/en+1')
     expect(lastCall(fetchMock).url).toBe('/api/v1/auth/invites/tok%2Fen%2B1')
+    await api.joinWaitlist('wait/list')
+    expect(lastCall(fetchMock).url).toBe('/api/v1/auth/waitlist/wait%2Flist')
     await api.acceptInvite({
       token: 'tok/en+1',
       email: 'parent@example.com',

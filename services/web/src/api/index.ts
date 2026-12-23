@@ -31,7 +31,9 @@ export type {
   AdminRoleInput,
   AdminUser,
   BetaAccessApproved,
+  BetaAccessRejected,
   BetaAccessRequest,
+  EmailStatus,
   Permission,
 } from './admin'
 export type {

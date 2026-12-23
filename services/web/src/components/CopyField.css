@@ -23,3 +23,8 @@
 .copy-field-actions .btn {
   min-height: var(--control-h);
 }
+
+.copy-field-subtle .copy-field-input {
+  font-size: max(0.85rem, 16px);
+  color: var(--muted);
+}

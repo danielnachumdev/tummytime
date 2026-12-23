@@ -21,6 +21,8 @@
   --danger-soft: rgb(178 57 58 / 0.1);
   --success: #2b7a4b;
   --success-soft: rgb(43 122 75 / 0.12);
+  --warning: #8a5a00;
+  --warning-soft: rgb(201 149 18 / 0.16);
 
   --tone-feed-left: #c95571;
   --tone-feed-right: #d9774a;
@@ -104,6 +106,8 @@ html[data-theme='dark'] {
   --danger-soft: rgb(240 138 133 / 0.12);
   --success: #7fd59f;
   --success-soft: rgb(127 213 159 / 0.12);
+  --warning: #e8b54a;
+  --warning-soft: rgb(232 181 74 / 0.13);
 
   --tone-feed-left: #ec8aa1;
   --tone-feed-right: #f2a679;

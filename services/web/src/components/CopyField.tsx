@@ -13,10 +13,12 @@ type Props = {
   copiedMessage: string
   /** Extra actions after Copy (e.g. Dismiss). */
   children?: ReactNode
+  /** Secondary Copy button when the link is a fallback, not the main action. */
+  subtle?: boolean
 }
 
 /** Read-only LTR value with a one-tap Copy button (invite links, API secrets). */
-export function CopyField({ value, label, copiedMessage, children }: Props) {
+export function CopyField({ value, label, copiedMessage, children, subtle }: Props) {
   const { t } = useTranslation()
   const toast = useToast()
 
@@ -30,7 +32,7 @@ export function CopyField({ value, label, copiedMessage, children }: Props) {
   }
 
   return (
-    <div className="copy-field">
+    <div className={subtle ? 'copy-field copy-field-subtle' : 'copy-field'}>
       <input
         className="input copy-field-input"
         readOnly
@@ -40,7 +42,7 @@ export function CopyField({ value, label, copiedMessage, children }: Props) {
         onFocus={(e) => e.target.select()}
       />
       <div className="copy-field-actions">
-        <Button variant="primary" icon="copy" onClick={() => void copy()}>
+        <Button variant={subtle ? 'secondary' : 'primary'} icon="copy" onClick={() => void copy()}>
           {t('copy')}
         </Button>
         {children}
