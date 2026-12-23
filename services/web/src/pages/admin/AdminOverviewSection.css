@@ -26,6 +26,11 @@
   }
 }
 
+/* Long labels ("Photos and videos") need two columns on phones, not three. */
+.admin-usage-card .stat-grid-compact {
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+}
+
 .admin-usage-figure {
   display: grid;
   gap: 0.6rem;
@@ -154,6 +159,7 @@
 }
 
 .admin-usage-mix-legend {
+  --tone: var(--brand);
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
   gap: 0.4rem 1rem;
@@ -163,7 +169,6 @@
 }
 
 .admin-usage-mix-legend li {
-  --tone: var(--brand);
   display: flex;
   align-items: center;
   gap: 0.45rem;
@@ -243,8 +248,8 @@
 
 .admin-usage-trend-point {
   position: absolute;
-  inline-size: 0.45rem;
-  block-size: 0.45rem;
+  inline-size: 0.35rem;
+  block-size: 0.35rem;
   border: 2px solid var(--surface-solid);
   border-radius: 999px;
   background: var(--brand);
