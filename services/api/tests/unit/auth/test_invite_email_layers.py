@@ -142,7 +142,7 @@ class TestInviteEmailApi(InviteEmailCase):
             joined = self.accept(approved.invite.token, "alex@example.com")
             assert joined.registration_status == "pending"
             assert self.otp_count("alex@example.com") == 1
-            assert mailbox.last_to("alex@example.com").subject == "הקוד שלכם ל-tummytime"
+            assert mailbox.last_to("alex@example.com").subject == "אימות כתובת האימייל שלכם ב-Tummytime"
 
     def test_resend_rotates_the_link_and_emails_again(self, tmp_path, monkeypatch) -> None:
         with self.admin_session(tmp_path, monkeypatch):
