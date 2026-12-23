@@ -1,0 +1,43 @@
+/* ---------- Request access ---------- */
+
+.request-sent {
+  display: grid;
+  gap: 1rem;
+}
+
+.request-sent-email {
+  font-weight: 700;
+}
+
+.request-sent-next {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.request-sent-next-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.request-sent-next-title .icon {
+  flex: none;
+  color: var(--brand);
+}
+
+.request-sent-steps {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  display: grid;
+  gap: 0.35rem;
+  color: var(--ink-2);
+  font-size: 0.95rem;
+}

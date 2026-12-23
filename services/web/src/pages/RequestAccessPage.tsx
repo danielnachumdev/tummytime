@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { api } from '../api'
 import { AuthShell } from '../components/AuthShell'
 import { Button } from '../components/Button'
 import { TextAreaField, TextField } from '../components/Field'
 import { errorMessage, Notice } from '../components/Feedback'
+import { Icon } from '../components/Icon'
+import './RequestAccessPage.css'
 
 export function RequestAccessPage() {
   const { t, i18n } = useTranslation()
@@ -14,7 +16,8 @@ export function RequestAccessPage() {
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [sent, setSent] = useState(false)
+  const [sentTo, setSentTo] = useState<string | null>(null)
+  const sent = sentTo !== null
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -27,7 +30,7 @@ export function RequestAccessPage() {
         locale: i18n.language === 'he' ? 'he' : 'en',
         note: note.trim() ? note.trim() : null,
       })
-      setSent(true)
+      setSentTo(email.trim())
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     } finally {
@@ -49,9 +52,28 @@ export function RequestAccessPage() {
       }
     >
       {sent ? (
-        <Notice tone="success" title={t('betaRequestSentTitle')}>
-          {t('betaRequestSentBody')}
-        </Notice>
+        <div className="request-sent">
+          <Notice tone="success" title={t('betaRequestSentTitle')}>
+            <p>
+              <Trans
+                i18nKey="betaRequestSentEmail"
+                values={{ email: sentTo }}
+                components={{ email: <bdi className="request-sent-email" /> }}
+              />
+            </p>
+          </Notice>
+          <section className="request-sent-next" aria-labelledby="request-sent-next-title">
+            <h2 id="request-sent-next-title" className="request-sent-next-title">
+              <Icon name="mail" size={18} />
+              {t('betaRequestNextTitle')}
+            </h2>
+            <ol className="request-sent-steps">
+              <li>{t('betaRequestNextReview')}</li>
+              <li>{t('betaRequestNextApproved')}</li>
+              <li>{t('betaRequestNextSpam')}</li>
+            </ol>
+          </section>
+        </div>
       ) : (
         <form className="form" onSubmit={(e) => void onSubmit(e)}>
           <TextField

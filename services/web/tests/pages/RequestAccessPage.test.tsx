@@ -1,11 +1,13 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import i18n from '../../src/i18n'
 import { RequestAccessPage } from '../../src/pages/RequestAccessPage'
 import { renderPage } from '../helpers/render'
 import { jsonResponse } from '../helpers/fetchMock'
 import { stubFamilyApi } from '../helpers/apiRouter'
 
-afterEach(() => {
+afterEach(async () => {
+  await i18n.changeLanguage('en')
   vi.unstubAllGlobals()
 })
 
@@ -34,6 +36,7 @@ describe('RequestAccessPage', () => {
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'requester@example.com' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
     expect(await screen.findByText('Request received')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Send request' })).toBeNull()
     expect(body).toMatchObject({ family_name: 'Demo', email: 'requester@example.com' })
     expect(body).not.toHaveProperty('display_name')
   })
@@ -60,4 +63,47 @@ describe('RequestAccessPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
     expect(await screen.findByText('This email already has an account')).toBeTruthy()
   })
+
+  it('tells the requester to expect an email reply and what happens next', async () => {
+    stubAccepted()
+    renderPage('/request', '/request', <RequestAccessPage />, { withBabies: false })
+    fireEvent.change(await screen.findByLabelText('Last name'), { target: { value: 'Demo' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: ' requester@example.com ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
+    const address = await screen.findByText('requester@example.com')
+    expect(address.tagName).toBe('BDI')
+    expect(address.parentElement?.textContent).toBe("We'll reply by email to requester@example.com.")
+    const next = screen.getByRole('region', { name: 'What happens next' })
+    expect(within(next).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'We review your request.',
+      "If it's approved, you'll get an email from Tummytime with a link to set up your family space.",
+      "Don't see it? Check your spam or promotions folder.",
+    ])
+  })
+
+  it('shows the email reply and next steps in Hebrew', async () => {
+    await i18n.changeLanguage('he')
+    stubAccepted()
+    renderPage('/request', '/request', <RequestAccessPage />, { withBabies: false })
+    fireEvent.change(await screen.findByLabelText('שם המשפחה'), { target: { value: 'הדגמה' } })
+    fireEvent.change(screen.getByLabelText('אימייל'), { target: { value: 'requester@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'שליחת בקשה' }))
+    expect(await screen.findByText('הבקשה התקבלה')).toBeTruthy()
+    expect(screen.getByText('requester@example.com').parentElement?.textContent).toBe(
+      'נחזור אליכם במייל לכתובת requester@example.com.',
+    )
+    const next = screen.getByRole('region', { name: 'מה קורה עכשיו' })
+    expect(within(next).getAllByRole('listitem')).toHaveLength(3)
+    expect(within(next).getByText('נעבור על הבקשה שלכם.')).toBeTruthy()
+  })
 })
+
+function stubAccepted() {
+  stubFamilyApi({
+    user: null,
+    override: (url, init) =>
+      url === '/api/v1/auth/beta-requests' && init?.method === 'POST'
+        ? jsonResponse({ status: 'received' })
+        : undefined,
+  })
+}
