@@ -10,7 +10,8 @@ class BetaAccessRequest(Base):
     __tablename__ = "beta_access_requests"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    display_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    family_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    display_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     email: Mapped[str] = mapped_column(String(320), nullable=False, index=True)
     locale: Mapped[str] = mapped_column(String(8), nullable=False, default="en")
     note: Mapped[str | None] = mapped_column(Text, nullable=True)

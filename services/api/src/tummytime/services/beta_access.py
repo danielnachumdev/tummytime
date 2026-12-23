@@ -43,7 +43,8 @@ class BetaAccessService:
             return BetaAccessRequestReceivedOut()
         note = body.note.strip() if body.note else None
         row = BetaAccessRequest(
-            display_name=body.display_name.strip(),
+            family_name=body.family_name,
+            display_name=body.display_name,
             email=email,
             locale=body.locale,
             note=note or None,
@@ -60,8 +61,7 @@ class BetaAccessService:
         self, request_id: int, body: BetaAccessApproveBody, admin: User
     ) -> BetaAccessApprovedOut:
         row = self._require_status(request_id, _APPROVABLE)
-        default_name = BetaAccessCopy.default_family_name(row.locale, row.display_name)
-        family_name = (body.family_name or default_name).strip()
+        family_name = (body.family_name or self._requested_family_name(row)).strip()
         created = AdminInvitesService(self._db).create_family_invite(
             AdminNewFamilyInviteCreate(family_name=family_name, email=row.email),
             admin,
@@ -121,6 +121,12 @@ class BetaAccessService:
         return row
 
     @staticmethod
+    def _requested_family_name(row: BetaAccessRequest) -> str:
+        if row.family_name:
+            return row.family_name
+        return BetaAccessCopy.default_family_name(row.locale, row.display_name or row.email)
+
+    @staticmethod
     def _waitlist_expired(row: BetaAccessRequest) -> bool:
         reviewed = row.reviewed_at
         if reviewed is None:
@@ -133,6 +139,7 @@ class BetaAccessService:
     def _out(row: BetaAccessRequest) -> BetaAccessRequestOut:
         return BetaAccessRequestOut(
             id=row.id,
+            family_name=row.family_name,
             display_name=row.display_name,
             email=row.email,
             locale=row.locale,

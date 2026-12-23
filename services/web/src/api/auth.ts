@@ -31,7 +31,7 @@ export const authApi = {
   me: () => api.get<User | null>('/auth/me'),
   registrationOpen: () => api.get<{ open: boolean }>('/auth/registration-open'),
   requestBetaAccess: (body: {
-    display_name: string
+    family_name: string
     email: string
     locale: 'en' | 'he'
     note?: string | null

@@ -38,6 +38,7 @@ class TestBetaWaitlistDb(WaitlistCase):
             message = mailbox.last_to("noa@example.com")
             assert message.subject == "תודה על ההתעניינות ב-Tummytime"
             assert "עדכנו אותי כשיתפנו מקומות" in message.html
+            assert message.text.splitlines()[2] == "שלום,"
             assert f"{_ORIGIN}/waitlist/{token}" in message.html
             assert '<html lang="he" dir="rtl">' in message.html
             row = self.assert_row_exists(BetaAccessRequest, id=request_id)

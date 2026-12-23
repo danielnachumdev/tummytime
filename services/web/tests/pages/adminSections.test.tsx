@@ -69,7 +69,8 @@ type BetaRow = Record<string, unknown>
 function betaRequest(overrides: BetaRow = {}): BetaRow {
   return {
     id: 4,
-    display_name: 'Alex Parent',
+    family_name: 'The Demo family',
+    display_name: null,
     email: 'alex@example.com',
     locale: 'en',
     note: null,
@@ -235,7 +236,8 @@ describe('admin console sections', () => {
           return jsonResponse([
             {
               id: 4,
-              display_name: 'Alex Parent',
+              family_name: 'The Demo family',
+              display_name: null,
               email: 'alex@example.com',
               locale: 'en',
               note: 'Two parents, one baby',
@@ -247,6 +249,7 @@ describe('admin console sections', () => {
             },
             {
               id: 5,
+              family_name: null,
               display_name: 'Sam Parent',
               email: 'sam@example.com',
               locale: 'he',
@@ -263,11 +266,29 @@ describe('admin console sections', () => {
       },
     })
     renderPage('/admin?tab=requests', '/admin', <AdminAccessPage />)
-    expect(await screen.findByText('Alex Parent')).toBeTruthy()
+    expect(await screen.findByText('The Demo family')).toBeTruthy()
     expect(screen.getByText('Two parents, one baby')).toBeTruthy()
     expect(screen.getByText('Sam Parent')).toBeTruthy()
+    expect(screen.getByText("(requester's name, older request)")).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
     expect(await screen.findByDisplayValue(/invite\/beta-invite-token/)).toBeTruthy()
+  })
+
+  it('shows each request family name, email, and full note', async () => {
+    const note = 'Two parents and a toddler.\nPlease enable Hebrew reminders.'
+    stubBetaRequests([
+      betaRequest({ note }),
+      betaRequest({ id: 6, family_name: 'The Sample family', email: 'sample@example.com' }),
+    ])
+    renderPage('/admin?tab=requests', '/admin', <AdminAccessPage />)
+    const row = (await screen.findByText('The Demo family')).closest('li') as HTMLElement
+    expect(within(row).getByText('Email')).toBeTruthy()
+    expect(within(row).getByText('alex@example.com')).toBeTruthy()
+    expect(within(row).getByText('Note')).toBeTruthy()
+    expect(within(row).getByText((_, el) => el?.textContent === note && el.tagName === 'DD')).toBeTruthy()
+    const empty = screen.getByText('The Sample family').closest('li') as HTMLElement
+    expect(within(empty).getByText('sample@example.com')).toBeTruthy()
+    expect(within(empty).getByText('—')).toBeTruthy()
   })
 
   it('emails a beta approval, resends it, and keeps a fallback copy link', async () => {
@@ -338,7 +359,7 @@ describe('admin console sections', () => {
     const fetchMock = stubBetaRequests([
       betaRequest({
         id: 7,
-        display_name: 'Sam Parent',
+        family_name: 'Sam Parent',
         email: 'sam@example.com',
         status: 'waitlisted',
         waitlisted_at: '2026-03-03T00:00:00Z',
@@ -362,7 +383,7 @@ describe('admin console sections', () => {
     renderPage('/admin?tab=requests', '/admin', <AdminAccessPage />)
     fireEvent.click(await screen.findByRole('button', { name: 'Reject' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Reject' }))
-    expect(await screen.findByText(/Alex Parent wasn't notified/)).toBeTruthy()
+    expect(await screen.findByText(/The Demo family wasn't notified/)).toBeTruthy()
     expect(screen.getByDisplayValue(/waitlist\/demo-waitlist-token/)).toBeTruthy()
   })
 

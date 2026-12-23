@@ -9,7 +9,7 @@ import { errorMessage, Notice } from '../components/Feedback'
 
 export function RequestAccessPage() {
   const { t, i18n } = useTranslation()
-  const [displayName, setDisplayName] = useState('')
+  const [familyName, setFamilyName] = useState('')
   const [email, setEmail] = useState('')
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
@@ -22,7 +22,7 @@ export function RequestAccessPage() {
     setBusy(true)
     try {
       await api.requestBetaAccess({
-        display_name: displayName,
+        family_name: familyName.trim(),
         email,
         locale: i18n.language === 'he' ? 'he' : 'en',
         note: note.trim() ? note.trim() : null,
@@ -55,10 +55,13 @@ export function RequestAccessPage() {
       ) : (
         <form className="form" onSubmit={(e) => void onSubmit(e)}>
           <TextField
-            label={t('displayName')}
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            autoComplete="name"
+            label={t('betaRequestFamilyNameLabel')}
+            value={familyName}
+            onChange={(e) => setFamilyName(e.target.value)}
+            placeholder={t('betaRequestFamilyNamePlaceholder')}
+            hint={t('betaRequestFamilyNameHint')}
+            autoComplete="off"
+            maxLength={200}
             required
           />
           <TextField

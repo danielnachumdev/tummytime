@@ -6,19 +6,41 @@ from datetime import UTC, datetime, timedelta
 
 from tests.unit.auth.invite_email_base import InviteEmailCase
 from tests.unit.base.recording_mailbox import RecordingMailbox
-from tummytime.db.models import FamilyInvite
+from tummytime.db.models import Family, FamilyInvite
 from tummytime.schemas import AdminInviteCreatedOut, FamilyInviteCreatedOut
 
 _ORIGIN = "http://127.0.0.1:8088"
 
 
 class TestInviteEmailDb(InviteEmailCase):
+    def test_approve_names_the_family_from_the_request(self, tmp_path, monkeypatch) -> None:
+        with self.admin_session(tmp_path, monkeypatch):
+            mailbox = RecordingMailbox().install(monkeypatch)
+            approved = self.approve(self.request_access("  The Demo family ", "demo@example.com"))
+            assert approved.invite.family_name == "The Demo family"
+            family = self.assert_row_exists(Family, id=approved.invite.family_id)
+            self.assert_columns(family, name="The Demo family")
+            message = mailbox.last_to("demo@example.com")
+            assert message.text.splitlines()[2] == "Hi there,"
+            assert "The Demo family" in message.html
+
+    def test_approve_greets_a_hebrew_family_request_neutrally(self, tmp_path, monkeypatch) -> None:
+        with self.admin_session(tmp_path, monkeypatch):
+            mailbox = RecordingMailbox().install(monkeypatch)
+            approved = self.approve(self.request_access("משפחת דוגמה", "noa@example.com", "he"))
+            assert approved.invite.family_name == "משפחת דוגמה"
+            message = mailbox.last_to("noa@example.com")
+            assert "שלום," in message.text
+            assert "משפחת דוגמה" in message.html
+
     def test_approve_emails_a_hebrew_invite_with_a_localized_family_name(
         self, tmp_path, monkeypatch
     ) -> None:
         with self.admin_session(tmp_path, monkeypatch):
             mailbox = RecordingMailbox().install(monkeypatch)
-            request_id = self.request_access("נועה דוגמה", "noa@example.com", "he")
+            request_id = self.request_access(
+                "נועה דוגמה", "noa@example.com", "he", field="display_name"
+            )
             approved = self.approve(request_id)
             assert approved.invite.email_status == "sent"
             assert approved.invite.emailed_at is not None
@@ -37,7 +59,9 @@ class TestInviteEmailDb(InviteEmailCase):
     def test_approve_defaults_an_english_family_name(self, tmp_path, monkeypatch) -> None:
         with self.admin_session(tmp_path, monkeypatch):
             mailbox = RecordingMailbox().install(monkeypatch)
-            approved = self.approve(self.request_access("Alex Parent", "alex@example.com"))
+            approved = self.approve(
+                self.request_access("Alex Parent", "alex@example.com", field="display_name")
+            )
             assert approved.invite.family_name == "Alex Parent's family"
             message = mailbox.last_to("alex@example.com")
             assert message.subject == "Your Tummytime family space is ready"

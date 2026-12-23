@@ -48,7 +48,8 @@ describe('AdminAccessPage', () => {
           return jsonResponse([
             {
               id: 4,
-              display_name: 'Alex Parent',
+              family_name: 'The Demo family',
+              display_name: null,
               email: 'alex@example.com',
               locale: 'en',
               note: null,
