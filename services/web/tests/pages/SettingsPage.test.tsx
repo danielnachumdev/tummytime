@@ -127,6 +127,38 @@ describe('SettingsPage', () => {
     await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'))
   })
 
+  it('keeps a pumping toggle made before preferences finish loading', async () => {
+    let releaseLoad: () => void = () => {}
+    const loadGate = new Promise<void>((resolve) => {
+      releaseLoad = resolve
+    })
+    let firstLoad = true
+    stubFamilyApi({
+      override: (url, init) => {
+        if (url === '/api/v1/family/preferences' && (init?.method ?? 'GET') === 'GET' && firstLoad) {
+          firstLoad = false
+          return loadGate.then(() =>
+            jsonResponse({
+              quick_actions: ['pee', 'poop', 'sleep', 'wakeup', 'tummytime'],
+              onboarding_complete: true,
+              feed_logging: 'timestamp',
+              pumping_enabled: false,
+            }),
+          )
+        }
+        return undefined
+      },
+    })
+    renderPage('/settings#quick-actions', '/settings', <SettingsPage />)
+    const toggle = await screen.findByRole('switch', { name: 'Pumping' })
+    fireEvent.click(toggle)
+    await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'))
+    releaseLoad()
+    await loadGate
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(screen.getByRole('switch', { name: 'Pumping' }).getAttribute('aria-checked')).toBe('true')
+  })
+
   it('keeps pumping off when saving the switch fails', async () => {
     stubFamilyApi({
       override: (url, init) => {
