@@ -7,9 +7,9 @@ tummytime is a family baby-tracking PWA you run yourself. Co-parents share one c
 https://github.com/user-attachments/assets/b2ed1acb-a88c-4877-b7d4-ac888ef82852
 
 <p align="center">
-  <img src="assets/phone-log.png" alt="tummytime quick log on a phone" width="280" />
+  <img src="services/web/public/landing/phone-log.en.webp" alt="tummytime quick log on a phone" width="280" />
   &nbsp;&nbsp;
-  <img src="assets/desktop-album.png" alt="tummytime milestone album on desktop" width="560" />
+  <img src="services/web/public/landing/desktop-album.en.webp" alt="tummytime milestone album on desktop" width="560" />
 </p>
 
 <p align="center"><em>Phone quick-log · desktop album — fictional demo data only.</em></p>

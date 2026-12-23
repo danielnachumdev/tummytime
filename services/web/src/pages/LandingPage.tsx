@@ -23,7 +23,8 @@ const FEATURES = [
 ] as const satisfies ReadonlyArray<{ title: string; body: string; icon: IconName }>
 
 export function LandingPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const shotLang = i18n.language?.startsWith('he') ? 'he' : 'en'
   const [registrationOpen, setRegistrationOpen] = useState<boolean | null>(null)
   usePageTitle(t('landingTitle'))
 
@@ -83,14 +84,14 @@ export function LandingPage() {
           <figure className="landing-showcase">
             <img
               className="landing-phone"
-              src="/phone-log.png"
+              src={`/landing/phone-log.${shotLang}.webp`}
               alt={t('landingPhoneAlt')}
               width={390}
               height={844}
             />
             <img
               className="landing-desktop"
-              src="/desktop-album.png"
+              src={`/landing/desktop-album.${shotLang}.webp`}
               alt={t('landingAlbumAlt')}
               width={1440}
               height={900}
