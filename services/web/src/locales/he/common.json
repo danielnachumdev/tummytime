@@ -1252,6 +1252,5 @@
   "rightMl": "ימין (מ״ל)",
   "pumpAmountMl": "{{n}} מ״ל",
   "pumpNeedDetails": "הוסיפו משך, כמות או הערות.",
-  "pumpInvalidNumber": "הזינו משך או כמות של אפס ומעלה.",
-  "pumpingSettingHint": "הצגת יומן השאיבה המשפחתי בבית."
+  "pumpInvalidNumber": "הזינו משך או כמות של אפס ומעלה."
 }

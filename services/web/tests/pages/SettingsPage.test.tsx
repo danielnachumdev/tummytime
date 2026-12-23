@@ -113,6 +113,7 @@ describe('SettingsPage', () => {
     renderPage('/settings#quick-actions', '/settings', <SettingsPage />)
     const toggle = await screen.findByRole('switch', { name: 'Pumping' })
     expect(toggle.getAttribute('aria-checked')).toBe('false')
+    expect(screen.queryByText('Show the family pumping log on Home.')).toBeNull()
     fireEvent.click(toggle)
     await waitFor(() =>
       expect(

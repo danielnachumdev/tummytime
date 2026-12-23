@@ -1252,6 +1252,5 @@
   "rightMl": "Right (ml)",
   "pumpAmountMl": "{{n}} ml",
   "pumpNeedDetails": "Add a duration, amount, or notes.",
-  "pumpInvalidNumber": "Enter a duration or amount of zero or more.",
-  "pumpingSettingHint": "Show the family pumping log on Home."
+  "pumpInvalidNumber": "Enter a duration or amount of zero or more."
 }

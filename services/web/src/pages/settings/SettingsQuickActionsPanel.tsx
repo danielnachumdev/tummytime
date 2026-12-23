@@ -95,7 +95,7 @@ export function SettingsQuickActionsPanel({ open, onOpenChange }: Props) {
             />
           </SettingRow>
         ))}
-        <SettingRow title={t('pumpTitle')} hint={t('pumpingSettingHint')}>
+        <SettingRow title={t('pumpTitle')}>
           <Switch label={t('pumpTitle')} checked={pumping} disabled={busy} onChange={togglePumping} />
         </SettingRow>
       </SettingList>

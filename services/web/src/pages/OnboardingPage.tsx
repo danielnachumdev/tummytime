@@ -24,6 +24,7 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
   const { user } = useAuth()
   const { babies, loading: babiesLoading, refresh } = useBabies()
   const [enabled, setEnabled] = useState<CareKind[]>(DEFAULT_QUICK_ACTIONS)
+  const [pumping, setPumping] = useState(false)
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -46,6 +47,7 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
       .then((prefs) => {
         if (!cancelled) {
           setEnabled(knownKinds(prefs.quick_actions))
+          setPumping(prefs.pumping_enabled === true)
           setReady(true)
         }
       })
@@ -73,6 +75,7 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
     try {
       await api.patchFamilyPreferences({
         quick_actions: enabled,
+        pumping_enabled: pumping,
         onboarding_complete: true,
       })
       onComplete()
@@ -114,6 +117,9 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
                     />
                   </SettingRow>
                 ))}
+                <SettingRow title={t('pumpTitle')}>
+                  <Switch label={t('pumpTitle')} checked={pumping} disabled={busy} onChange={setPumping} />
+                </SettingRow>
               </SettingList>
             </section>
             {needsBaby && (
