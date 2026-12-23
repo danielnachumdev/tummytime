@@ -55,7 +55,7 @@ export function RequestAccessPage() {
       ) : (
         <form className="form" onSubmit={(e) => void onSubmit(e)}>
           <TextField
-            label={t('familyName')}
+            label={t('betaRequestFamilyNameLabel')}
             value={familyName}
             onChange={(e) => setFamilyName(e.target.value)}
             placeholder={t('betaRequestFamilyNamePlaceholder')}

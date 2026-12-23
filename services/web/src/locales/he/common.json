@@ -1137,6 +1137,7 @@
   "betaRequestSubtitle": "ספרו לנו על המשפחה שלכם.",
   "betaRequestNote": "הערה (אופציונלי)",
   "betaRequestNoteHint": "כל פרט שכדאי שנדע, למשל שם ההורה השני.",
+  "betaRequestFamilyNameLabel": "שם המשפחה",
   "betaRequestFamilyNameHint": "כך ייקרא המרחב המשפחתי שלכם. את השם הפרטי שלכם תוסיפו כשתצטרפו.",
   "betaRequestFamilyNamePlaceholder": "משפחת כהן",
   "betaRequestSubmit": "שליחת בקשה",

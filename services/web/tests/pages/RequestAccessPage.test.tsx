@@ -25,16 +25,16 @@ describe('RequestAccessPage', () => {
     renderPage('/request', '/request', <RequestAccessPage />, { withBabies: false })
     expect(await screen.findByRole('heading', { name: 'Request a family space' })).toBeTruthy()
     expect(screen.queryByLabelText('Your name')).toBeNull()
-    const family = screen.getByLabelText('Family name') as HTMLInputElement
-    expect(family.placeholder).toBe('The Cohen family')
+    const family = screen.getByLabelText('Last name') as HTMLInputElement
+    expect(family.placeholder).toBe('Cohen')
     expect(
-      screen.getByText("What your family space will be called. You'll add your own name when you join."),
+      screen.getByText("Your family's last name. We'll name your family space after it, and you'll add your first name when you join."),
     ).toBeTruthy()
-    fireEvent.change(family, { target: { value: '  The Demo family ' } })
+    fireEvent.change(family, { target: { value: '  Demo ' } })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'requester@example.com' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
     expect(await screen.findByText('Request received')).toBeTruthy()
-    expect(body).toMatchObject({ family_name: 'The Demo family', email: 'requester@example.com' })
+    expect(body).toMatchObject({ family_name: 'Demo', email: 'requester@example.com' })
     expect(body).not.toHaveProperty('display_name')
   })
 
@@ -52,7 +52,7 @@ describe('RequestAccessPage', () => {
       },
     })
     renderPage('/request', '/request', <RequestAccessPage />, { withBabies: false })
-    fireEvent.change(await screen.findByLabelText('Family name'), { target: { value: 'The Demo family' } })
+    fireEvent.change(await screen.findByLabelText('Last name'), { target: { value: 'The Demo family' } })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } })
     fireEvent.change(screen.getByLabelText('Note (optional)'), {
       target: { value: 'Two parents' },
