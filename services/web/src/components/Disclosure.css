@@ -64,6 +64,10 @@
   transform: rotate(180deg);
 }
 
+.disclosure-link {
+  border: 1px dashed var(--line-strong);
+}
+
 .disclosure-link:hover {
   border-color: var(--brand);
   color: var(--ink);
