@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { api, type AdminFamily } from '../../api'
 import { Badge } from '../../components/Badge'
 import { Button } from '../../components/Button'
-import { TextField } from '../../components/Field'
+import { AllRequiredFields, TextField } from '../../components/Field'
 import { Notice } from '../../components/Feedback'
 import { List, ListRow } from '../../components/List'
 import { Section } from '../../components/Section'
@@ -175,24 +175,26 @@ function FamilyNameForm({ initial, submitLabel, busy, onSubmit, onCancel }: Name
   }
 
   return (
-    <form className="form admin-family-panel" onSubmit={submit}>
-      <TextField
-        label={t('familyName')}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        required
-        maxLength={200}
-        autoFocus
-      />
-      <div className="form-actions">
-        <Button variant="primary" type="submit" icon="check" busy={busy} disabled={!name.trim()}>
-          {submitLabel}
-        </Button>
-        <Button variant="ghost" onClick={onCancel}>
-          {t('cancel')}
-        </Button>
-      </div>
-    </form>
+    <AllRequiredFields>
+      <form className="form admin-family-panel" onSubmit={submit}>
+        <TextField
+          label={t('familyName')}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+          maxLength={200}
+          autoFocus
+        />
+        <div className="form-actions">
+          <Button variant="primary" type="submit" icon="check" busy={busy} disabled={!name.trim()}>
+            {submitLabel}
+          </Button>
+          <Button variant="ghost" onClick={onCancel}>
+            {t('cancel')}
+          </Button>
+        </div>
+      </form>
+    </AllRequiredFields>
   )
 }
 

@@ -1,7 +1,13 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import i18n from '../../src/i18n'
-import { FieldLabel, SelectField, TextAreaField, TextField } from '../../src/components/Field'
+import {
+  AllRequiredFields,
+  FieldLabel,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from '../../src/components/Field'
 
 describe('field required / optional marking', () => {
   it('appends a muted (optional) after the label', () => {
@@ -41,6 +47,22 @@ describe('field required / optional marking', () => {
     )
     expect(screen.getByRole('combobox', { name: 'Role' }).getAttribute('aria-required')).toBe('true')
     expect(screen.getByLabelText('Story').getAttribute('aria-required')).toBe('true')
+  })
+
+  it('drops the asterisk but keeps aria-required inside an all-required form', () => {
+    render(
+      <AllRequiredFields>
+        <TextField label="Email" required />
+        <SelectField label="Role" required>
+          <option value="parent">Parent</option>
+        </SelectField>
+      </AllRequiredFields>,
+    )
+    const input = screen.getByLabelText('Email')
+    expect(input.getAttribute('aria-required')).toBe('true')
+    expect(document.querySelector(`label[for="${input.id}"]`)?.className).toBe('field-label')
+    expect(screen.getByRole('combobox', { name: 'Role' }).getAttribute('aria-required')).toBe('true')
+    expect(document.querySelector('.field-label--required')).toBeNull()
   })
 
   it('renders an inline error wired with aria-invalid and aria-describedby', () => {
