@@ -104,6 +104,28 @@ class TestOtpEmailRenderer:
         assert 'dir="rtl"' in message.html
         assert "482913" in message.html
 
+    def test_english_html_uses_the_app_latin_fonts(self) -> None:
+        html = OtpEmailRenderer().render(to_email="parent@example.com", code="123456").html
+        assert '<html lang="en" dir="ltr">' in html
+        assert "fonts.googleapis.com/css2?family=Assistant" in html
+        assert ">Tummytime</td>" in html
+        assert "font-family:'Fraunces','Rubik',Georgia,serif;font-size:22px;font-weight:700" in html
+        assert "font-family:'Source Sans 3','Assistant',system-ui," in html
+        assert "Georgia,serif;font-size:22px;text-align" not in html
+        assert "monospace" not in html
+        assert "123456</p>" in html
+
+    def test_hebrew_html_uses_the_app_hebrew_fonts(self) -> None:
+        renderer = OtpEmailRenderer()
+        html = renderer.render(to_email="parent@example.com", code="123456", locale="he").html
+        assert '<html lang="he" dir="rtl">' in html
+        assert "font-family:'Rubik','Fraunces',system-ui," in html
+        assert "font-family:'Assistant','Source Sans 3',system-ui," in html
+        assert "'Arial Hebrew',Arial,sans-serif" in html
+        assert "Fraunces','Rubik'" not in html
+        assert 'dir="ltr" style="margin:0 0 18px;font-size:32px' in html
+        assert "123456</p>" in html
+
     def test_rejects_a_short_code(self) -> None:
         with pytest.raises(ValueError, match="six digits"):
             OtpEmailRenderer().render(to_email="parent@example.com", code="12")
