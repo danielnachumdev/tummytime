@@ -118,6 +118,12 @@ stack:
             params:
               - '{"quick_actions":["feed_left","feed_right","feed_bottle","pee","poop","sleep","wakeup","tummytime"],"onboarding_complete":true,"feed_logging":"timer"}'
               - "{email}"
+    invite:
+      after_seed:
+        - command: [python3, scripts/pr_screenshots/seed_invite.py]
+          env:
+            TUMMYTIME_API_URL: "{api_url}"
+            TUMMYTIME_DEMO_STATE: "{state}"
   exports:
     TUMMYTIME_WEB_URL: "{web_url}"
     TUMMYTIME_API_URL: "{api_url}"
@@ -137,6 +143,10 @@ shots:
   privacy:
     path: /privacy
     auth: logged_out
+  invite:
+    path: /invite/{invite_token}
+    auth: logged_out
+    stack_flag: invite
   landing:
     path: /
     auth: logged_out

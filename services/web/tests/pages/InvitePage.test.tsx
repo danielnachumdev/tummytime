@@ -26,6 +26,66 @@ describe('InvitePage', () => {
     expect(await screen.findByText('Home stub')).toBeTruthy()
   })
 
+  it('locks a bound invite email and submits it', async () => {
+    let body: Record<string, unknown> | null = null
+    stubFamilyApi({
+      override: (url, init) => {
+        if (url === '/api/v1/auth/accept-invite' && init?.method === 'POST') {
+          body = JSON.parse(String(init.body)) as Record<string, unknown>
+          return jsonResponse(demoUser)
+        }
+        return undefined
+      },
+    })
+    renderPage('/invite/demo-token', '/invite/:token', <InvitePage />, { withBabies: false })
+    const email = (await screen.findByLabelText('Email')) as HTMLInputElement
+    expect(email.value).toBe('invitee@example.com')
+    expect(email.readOnly).toBe(true)
+    expect(email.disabled).toBe(false)
+    expect(email.getAttribute('aria-readonly')).toBe('true')
+    expect(email.classList.contains('input--readonly')).toBe(true)
+    expect(email.closest('.input-locked')?.querySelector('.input-locked-icon')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Parent Two' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Join family' }))
+    expect(await screen.findByText('Home stub')).toBeTruthy()
+    expect(body).toMatchObject({ token: 'demo-token', email: 'invitee@example.com', display_name: 'Parent Two' })
+  })
+
+  it('keeps the email editable for an unbound invite', async () => {
+    let body: Record<string, unknown> | null = null
+    stubFamilyApi({
+      override: (url, init) => {
+        if (url.startsWith('/api/v1/auth/invites/')) {
+          return jsonResponse({
+            valid: true,
+            email: null,
+            email_bound: false,
+            expires_at: '2026-04-01T00:00:00Z',
+            family_name: 'Demo Family',
+          })
+        }
+        if (url === '/api/v1/auth/accept-invite' && init?.method === 'POST') {
+          body = JSON.parse(String(init.body)) as Record<string, unknown>
+          return jsonResponse(demoUser)
+        }
+        return undefined
+      },
+    })
+    renderPage('/invite/demo-token', '/invite/:token', <InvitePage />, { withBabies: false })
+    const email = (await screen.findByLabelText('Email')) as HTMLInputElement
+    expect(email.readOnly).toBe(false)
+    expect(email.hasAttribute('aria-readonly')).toBe(false)
+    expect(email.classList.contains('input--readonly')).toBe(false)
+    expect(email.closest('.input-locked')).toBeNull()
+    fireEvent.change(email, { target: { value: 'coparent@example.com' } })
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Parent Two' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Join family' }))
+    expect(await screen.findByText('Home stub')).toBeTruthy()
+    expect(body).toMatchObject({ email: 'coparent@example.com' })
+  })
+
   it('sends a pending invitee to the confirmation screen', async () => {
     stubFamilyApi({
       override: (url, init) => {
