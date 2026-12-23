@@ -35,6 +35,16 @@ def _app_stacks() -> dict[str, dict[str, str]]:
     }
 
 
+def _web_faces(stack: str) -> list[str]:
+    return [face for face in stack.split(",") if face.startswith("'") and face != "'Segoe UI'"]
+
+
+def _email_display(app: dict[str, str]) -> str:
+    """App display faces first, then the body's sans fallback instead of any serif fallback."""
+    body_fallback = app["body"].split(",")[len(_web_faces(app["body"])) :]
+    return ",".join(_web_faces(app["display"]) + body_fallback)
+
+
 class _FontOutline(HTMLParser):
     """font-family and font-weight of the brand bar, heading, body cell, code, and muted lines."""
 
@@ -84,11 +94,22 @@ class TestBrandedEmailFonts:
     def test_each_element_uses_the_app_stack_for_its_role(self, locale: str) -> None:
         app = _app_stacks()[locale]
         fonts = _outline(locale).fonts
-        assert fonts["brand"] == (app["display"], "700")
-        assert fonts["heading"] == (app["display"], "700")
+        display = _email_display(app)
+        assert fonts["brand"] == (display, "700")
+        assert fonts["heading"] == (display, "700")
         assert fonts["body"][0] == app["body"]
         assert fonts["card"][0] == app["body"]
         assert fonts["code"] == (app["body"], "700")
+
+    @pytest.mark.parametrize("locale", ["en", "he"])
+    def test_display_keeps_app_faces_first_and_falls_back_to_sans(self, locale: str) -> None:
+        app = _app_stacks()[locale]
+        stack = _outline(locale).fonts["heading"][0]
+        faces = _web_faces(app["display"])
+        assert stack.split(",")[: len(faces)] == faces
+        assert stack.endswith(",sans-serif")
+        assert "Georgia" not in stack
+        assert ",serif" not in stack
 
     def test_head_link_is_the_spa_google_fonts_link(self) -> None:
         index = (_WEB / "index.html").read_text()

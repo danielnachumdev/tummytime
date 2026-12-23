@@ -15,11 +15,13 @@ _FONTS_URL = (
     "&amp;family=Rubik:wght@400;500;600;700"
     "&amp;family=Source+Sans+3:wght@400;500;600;700&amp;display=swap"
 )
-# Mirrors --font-display / --font-body in services/web/src/styles (tokens.css, base.css he).
+# Web faces mirror --font-display / --font-body in services/web/src/styles (tokens.css,
+# base.css he). Display falls back to the body sans, not the app's Georgia: Gmail strips web
+# fonts, and a serif fallback there looks nothing like Fraunces.
 _SANS_FALLBACK = "system-ui,-apple-system,'Segoe UI',sans-serif"
 _DISPLAY_FONTS = {
-    "en": "'Fraunces','Rubik',Georgia,serif",
-    "he": "'Rubik','Fraunces',system-ui,sans-serif",
+    "en": f"'Fraunces','Rubik',{_SANS_FALLBACK}",
+    "he": f"'Rubik','Fraunces',{_SANS_FALLBACK}",
 }
 _BODY_FONTS = {
     "en": f"'Source Sans 3','Assistant',{_SANS_FALLBACK}",

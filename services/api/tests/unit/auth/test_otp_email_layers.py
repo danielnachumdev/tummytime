@@ -163,9 +163,13 @@ class TestOtpEmailRenderer:
         assert '<html lang="en" dir="ltr">' in html
         assert "fonts.googleapis.com/css2?family=Assistant" in html
         assert ">Tummytime</td>" in html
-        assert "font-family:'Fraunces','Rubik',Georgia,serif;font-size:22px;font-weight:700" in html
+        assert (
+            "font-family:'Fraunces','Rubik',system-ui,-apple-system,'Segoe UI',sans-serif;"
+            "font-size:22px;font-weight:700"
+        ) in html
         assert "font-family:'Source Sans 3','Assistant',system-ui," in html
-        assert "Georgia,serif;font-size:22px;text-align" not in html
+        assert "Georgia" not in html
+        assert "serif;" not in html.replace("sans-serif;", "")
         assert "monospace" not in html
         assert "123456</p>" in html
 
