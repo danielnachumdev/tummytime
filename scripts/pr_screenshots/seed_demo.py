@@ -58,7 +58,7 @@ DEMO_BABIES: list[dict[str, Any]] = [
     {
         "name": "Demo Baby",
         "birth_date": (TODAY - timedelta(days=95)).isoformat(),
-        "sex": "other",
+        "sex": "female",
         "notes": "Fabricated demo infant for SPA screenshots. Not a real child.",
     },
     {
