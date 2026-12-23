@@ -127,6 +127,15 @@ def create_family_invite(
     return FamilyInvitesService(db).create_invite(ctx, body)
 
 
+@router.post("/family/invites/{invite_id}/resend", response_model=FamilyInviteCreatedOut)
+def resend_family_invite(
+    invite_id: int,
+    ctx: AuthContext = Depends(AuthDeps.require(Permission.FAMILY_INVITE)),
+    db: Session = Depends(get_db),
+) -> FamilyInviteCreatedOut:
+    return FamilyInvitesService(db).resend_invite(ctx, invite_id)
+
+
 @router.delete("/family/invites/{invite_id}", status_code=status.HTTP_204_NO_CONTENT)
 def revoke_family_invite(
     invite_id: int,

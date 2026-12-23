@@ -25,6 +25,9 @@ class EmailConfirmationService:
         self._db.flush()
         self._issue_or_rollback(user)
 
+    def mark_proven(self, user: User) -> None:
+        user.registration_status = COMPLETED
+
     def confirm(self, user: User, code: str) -> User:
         if user.registration_status == COMPLETED:
             return user

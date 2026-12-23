@@ -35,11 +35,16 @@ export type AdminInvite = {
   expires_at: string
   accepted_at: string | null
   created_at: string
+  emailed_at?: string | null
 }
+
+/** Outcome of emailing an invite or rejection; `no_email` when the invite has no address. */
+export type EmailStatus = 'sent' | 'failed' | 'not_configured' | 'no_email'
 
 export type AdminInviteCreated = AdminInvite & {
   token: string
   accept_path: string
+  email_status: EmailStatus
 }
 
 export type AdminRole = {
@@ -69,16 +74,23 @@ export type BetaAccessRequest = {
   email: string
   locale: string
   note: string | null
-  status: 'pending' | 'approved' | 'rejected'
+  status: 'pending' | 'approved' | 'rejected' | 'waitlisted'
   family_id: number | null
   invite_id: number | null
   created_at: string
   reviewed_at: string | null
+  waitlisted_at?: string | null
 }
 
 export type BetaAccessApproved = {
   request: BetaAccessRequest
   invite: AdminInviteCreated
+}
+
+export type BetaAccessRejected = {
+  request: BetaAccessRequest
+  email_status: EmailStatus
+  waitlist_path: string
 }
 
 export const adminApi = {
@@ -109,6 +121,8 @@ export const adminApi = {
   createFamilyInvite: (body: { family_name: string; email: string | null }) =>
     api.post<AdminInviteCreated>('/admin/invites/new-family', body),
   revokeInvite: (inviteId: number) => api.delete<void>(`/admin/invites/${inviteId}`),
+  resendInvite: (inviteId: number) =>
+    api.post<AdminInviteCreated>(`/admin/invites/${inviteId}/resend`),
 
   listBetaRequests: () => api.get<BetaAccessRequest[]>('/admin/beta-requests'),
   approveBetaRequest: (requestId: number, familyName?: string) =>
@@ -116,7 +130,7 @@ export const adminApi = {
       family_name: familyName ?? null,
     }),
   rejectBetaRequest: (requestId: number) =>
-    api.post<BetaAccessRequest>(`/admin/beta-requests/${requestId}/reject`),
+    api.post<BetaAccessRejected>(`/admin/beta-requests/${requestId}/reject`),
 
   listPermissions: () => api.get<Permission[]>('/admin/permissions'),
   listRoles: () => api.get<AdminRole[]>('/admin/roles'),

@@ -1,3 +1,4 @@
+import type { EmailStatus } from './admin'
 import { api, formDataWithFile } from './httpRequestManager'
 import {
   emitTransfer,
@@ -12,11 +13,13 @@ export type FamilyInvite = {
   expires_at: string
   accepted_at: string | null
   created_at: string
+  emailed_at?: string | null
 }
 
 export type FamilyInviteCreated = FamilyInvite & {
   token: string
   accept_path: string
+  email_status: EmailStatus
 }
 
 export type FeedLoggingMode = 'timestamp' | 'timer'
@@ -63,6 +66,8 @@ export const familyApi = {
   createInvite: (email: string | null) =>
     api.post<FamilyInviteCreated>('/family/invites', { email }),
   revokeInvite: (inviteId: number) => api.delete<void>(`/family/invites/${inviteId}`),
+  resendInvite: (inviteId: number) =>
+    api.post<FamilyInviteCreated>(`/family/invites/${inviteId}/resend`),
   requestFamilyDeleteCode: (confirmName: string) =>
     api.post<{ required: boolean }>('/family/delete-code', { confirm_name: confirmName }),
   deleteFamilyData: (confirmName: string, code?: string) =>

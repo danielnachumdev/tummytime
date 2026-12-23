@@ -48,7 +48,7 @@ function stubRichAdmin() {
       }
       if (url === '/api/v1/admin/invites' && method === 'GET') {
         return jsonResponse([
-          demoAdminInvite,
+          { ...demoAdminInvite, emailed_at: '2026-03-01T00:00:00Z' },
           {
             ...demoAdminInvite,
             id: 5,
@@ -59,6 +59,47 @@ function stubRichAdmin() {
           { ...demoAdminInvite, id: 6, email: 'expired@example.com', status: 'expired' },
         ])
       }
+      return undefined
+    },
+  })
+}
+
+type BetaRow = Record<string, unknown>
+
+function betaRequest(overrides: BetaRow = {}): BetaRow {
+  return {
+    id: 4,
+    display_name: 'Alex Parent',
+    email: 'alex@example.com',
+    locale: 'en',
+    note: null,
+    status: 'pending',
+    family_id: null,
+    invite_id: null,
+    created_at: '2026-03-01T00:00:00Z',
+    reviewed_at: null,
+    ...overrides,
+  }
+}
+
+function stubBetaRequests(
+  requests: BetaRow[],
+  extra?: (url: string, method: string) => Response | undefined,
+) {
+  return stubFamilyApi({
+    user: { ...adminUser, family_id: 1 },
+    override: (url, init) => {
+      const method = (init?.method ?? 'GET').toUpperCase()
+      const custom = extra?.(url, method)
+      if (custom) return custom
+      if (url === '/api/v1/admin/users') return jsonResponse([demoAdminUser])
+      if (url === '/api/v1/admin/families' && method === 'GET') {
+        return jsonResponse([demoAdminFamily])
+      }
+      if (url === '/api/v1/admin/roles' && method === 'GET') return jsonResponse([demoAdminRole])
+      if (url === '/api/v1/admin/permissions') return jsonResponse([demoPermission])
+      if (url === '/api/v1/admin/invites' && method === 'GET') return jsonResponse([])
+      if (url === '/api/v1/admin/beta-requests' && method === 'GET') return jsonResponse(requests)
       return undefined
     },
   })
@@ -227,6 +268,136 @@ describe('admin console sections', () => {
     expect(screen.getByText('Sam Parent')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
     expect(await screen.findByDisplayValue(/invite\/beta-invite-token/)).toBeTruthy()
+  })
+
+  it('emails a beta approval, resends it, and keeps a fallback copy link', async () => {
+    const fetchMock = stubBetaRequests([betaRequest()])
+    renderPage('/admin?tab=requests', '/admin', <AdminAccessPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }))
+    expect(await screen.findByText('Invite emailed to alex@example.com.')).toBeTruthy()
+    expect(screen.getByText('Or copy the link:')).toBeTruthy()
+    expect(screen.getByDisplayValue(/invite\/beta-invite-token/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Resend email' }))
+    expect(await screen.findByDisplayValue(/invite\/resent-invite-token/)).toBeTruthy()
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, init]) => String(url).includes('/admin/invites/12/resend') && init?.method === 'POST',
+      ),
+    ).toBe(true)
+  })
+
+  it('warns when the approval email fails and shows the link to send manually', async () => {
+    stubBetaRequests([betaRequest()], (url, method) => {
+      if (/\/approve$/.test(url) && method === 'POST') {
+        return jsonResponse({
+          request: { ...betaRequest(), status: 'approved' },
+          invite: {
+            ...demoAdminInvite,
+            id: 12,
+            email: 'alex@example.com',
+            token: 'beta-invite-token',
+            accept_path: '/invite/beta-invite-token',
+            email_status: 'failed',
+          },
+        })
+      }
+      return undefined
+    })
+    renderPage('/admin?tab=requests', '/admin', <AdminAccessPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }))
+    expect(await screen.findByText(/Couldn't email the invite to alex@example.com/)).toBeTruthy()
+    expect(screen.getByText('Invite link to share:')).toBeTruthy()
+    expect(screen.getByDisplayValue(/invite\/beta-invite-token/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Resend email' })).toBeTruthy()
+  })
+
+  it('notes when email is not configured and hides resend', async () => {
+    stubBetaRequests([betaRequest()], (url, method) => {
+      if (/\/approve$/.test(url) && method === 'POST') {
+        return jsonResponse({
+          request: { ...betaRequest(), status: 'approved' },
+          invite: {
+            ...demoAdminInvite,
+            id: 12,
+            email: 'alex@example.com',
+            token: 'beta-invite-token',
+            accept_path: '/invite/beta-invite-token',
+            email_status: 'not_configured',
+          },
+        })
+      }
+      return undefined
+    })
+    renderPage('/admin?tab=requests', '/admin', <AdminAccessPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }))
+    expect(await screen.findByText(/Email isn't set up on this server/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Resend email' })).toBeNull()
+  })
+
+  it('groups waitlisted requests and approves from the waitlist', async () => {
+    const fetchMock = stubBetaRequests([
+      betaRequest({
+        id: 7,
+        display_name: 'Sam Parent',
+        email: 'sam@example.com',
+        status: 'waitlisted',
+        waitlisted_at: '2026-03-03T00:00:00Z',
+      }),
+    ])
+    renderPage('/admin?tab=requests', '/admin', <AdminAccessPage />)
+    expect(await screen.findByRole('heading', { name: 'Waitlist' })).toBeTruthy()
+    const row = screen.getByText('Sam Parent').closest('li') as HTMLElement
+    expect(within(row).getByText(/Joined waitlist/)).toBeTruthy()
+    expect(within(row).queryByRole('button', { name: 'Reject' })).toBeNull()
+    fireEvent.click(within(row).getByRole('button', { name: 'Approve' }))
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([url]) => String(url).includes('/beta-requests/7/approve')),
+      ).toBe(true),
+    )
+  })
+
+  it('shows the waitlist link when a rejection could not be emailed', async () => {
+    stubBetaRequests([betaRequest()])
+    renderPage('/admin?tab=requests', '/admin', <AdminAccessPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Reject' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Reject' }))
+    expect(await screen.findByText(/Alex Parent wasn't notified/)).toBeTruthy()
+    expect(screen.getByDisplayValue(/waitlist\/demo-waitlist-token/)).toBeTruthy()
+  })
+
+  it('confirms an emailed rejection', async () => {
+    stubBetaRequests([betaRequest()], (url, method) => {
+      if (/\/reject$/.test(url) && method === 'POST') {
+        return jsonResponse({
+          request: { ...betaRequest(), status: 'rejected' },
+          email_status: 'sent',
+          waitlist_path: '/waitlist/demo-waitlist-token',
+        })
+      }
+      if (/\/reject$/.test(url)) return undefined
+      return undefined
+    })
+    renderPage('/admin?tab=requests', '/admin', <AdminAccessPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Reject' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Reject' }))
+    expect(
+      await screen.findByText('Rejection emailed to alex@example.com with a waitlist link.'),
+    ).toBeTruthy()
+    expect(screen.queryByDisplayValue(/waitlist\/demo-waitlist-token/)).toBeNull()
+  })
+
+  it('emails an admin invite and offers resend', async () => {
+    stubRichAdmin()
+    renderPage('/admin?tab=invites', '/admin', <AdminAccessPage />)
+    fireEvent.change(await screen.findByLabelText('Invitee email (optional)', { selector: '#admin-invites input[type=email]' }), {
+      target: { value: 'invitee@example.com' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Create invite link' }))
+    expect(await screen.findByText('Invite emailed to invitee@example.com.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Resend email' }))
+    expect(await screen.findByDisplayValue(/invite\/resent-invite-token/)).toBeTruthy()
+    expect(screen.getByText(/· Emailed$/)).toBeTruthy()
   })
 
   it('revokes a pending invite and lists accepted or expired rows', async () => {

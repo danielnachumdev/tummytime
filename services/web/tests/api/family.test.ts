@@ -38,6 +38,8 @@ describe('familyApi', () => {
     })
     await expect(api.revokeInvite(11)).resolves.toBeUndefined()
     expect(lastCall(fetchMock).url).toBe('/api/v1/family/invites/11')
+    await api.resendInvite(11)
+    expect(lastCall(fetchMock).url).toBe('/api/v1/family/invites/11/resend')
   })
 
   it('reads archive status and imports a family zip', async () => {

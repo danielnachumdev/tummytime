@@ -50,6 +50,7 @@ class AdminPresenter:
             expires_at=invite.expires_at,
             accepted_at=invite.accepted_at,
             created_at=invite.created_at,
+            emailed_at=invite.emailed_at,
         )
 
     def role_out(self, role: Role) -> AdminRoleOut:

@@ -154,9 +154,28 @@ export function stubFamilyApi(
           created_at: '2026-03-01T00:00:00Z',
           token: 'family-invite-token',
           accept_path: '/invite/family-invite-token',
+          email_status: 'sent',
+          emailed_at: '2026-03-01T00:00:00Z',
         },
         { status: 201 },
       )
+    }
+    if (/^\/api\/v1\/family\/invites\/\d+\/resend$/.test(url) && method === 'POST') {
+      return jsonResponse({
+        id: Number(url.split('/')[5]),
+        email: 'partner@example.com',
+        status: 'pending',
+        expires_at: '2026-04-01T00:00:00Z',
+        accepted_at: null,
+        created_at: '2026-03-01T00:00:00Z',
+        emailed_at: '2026-03-02T00:00:00Z',
+        token: 'family-resent-token',
+        accept_path: '/invite/family-resent-token',
+        email_status: 'sent',
+      })
+    }
+    if (/^\/api\/v1\/auth\/waitlist\/.+$/.test(url) && method === 'POST') {
+      return jsonResponse({ status: 'waitlisted' })
     }
     if (/^\/api\/v1\/family\/invites\/\d+$/.test(url) && method === 'DELETE') {
       return new Response(null, { status: 204 })
@@ -462,6 +481,7 @@ export function stubFamilyApi(
         ...demoAdminInvite,
         token: 'demo-invite-token',
         accept_path: '/invite/demo-invite-token',
+        email_status: 'sent',
       })
     }
     if (url === '/api/v1/admin/invites/new-family' && method === 'POST') {
@@ -469,8 +489,10 @@ export function stubFamilyApi(
         ...demoAdminInvite,
         family_id: 3,
         family_name: 'New Household',
+        email: null,
         token: 'new-family-token',
         accept_path: '/invite/new-family-token',
+        email_status: 'no_email',
       })
     }
     if (url === '/api/v1/admin/beta-requests' && method === 'GET') return jsonResponse([])
@@ -496,21 +518,38 @@ export function stubFamilyApi(
           email: 'alex@example.com',
           token: 'beta-invite-token',
           accept_path: '/invite/beta-invite-token',
+          email_status: 'sent',
+          emailed_at: '2026-03-02T00:00:00Z',
         },
       })
     }
     if (/^\/api\/v1\/admin\/beta-requests\/\d+\/reject$/.test(url) && method === 'POST') {
       return jsonResponse({
-        id: 1,
-        display_name: 'Alex Parent',
+        request: {
+          id: 1,
+          display_name: 'Alex Parent',
+          email: 'alex@example.com',
+          locale: 'en',
+          note: null,
+          status: 'rejected',
+          family_id: null,
+          invite_id: null,
+          created_at: '2026-03-01T00:00:00Z',
+          reviewed_at: '2026-03-02T00:00:00Z',
+        },
+        email_status: 'not_configured',
+        waitlist_path: '/waitlist/demo-waitlist-token',
+      })
+    }
+    if (/^\/api\/v1\/admin\/invites\/\d+\/resend$/.test(url) && method === 'POST') {
+      return jsonResponse({
+        ...demoAdminInvite,
+        id: Number(url.split('/')[5]),
         email: 'alex@example.com',
-        locale: 'en',
-        note: null,
-        status: 'rejected',
-        family_id: null,
-        invite_id: null,
-        created_at: '2026-03-01T00:00:00Z',
-        reviewed_at: '2026-03-02T00:00:00Z',
+        token: 'resent-invite-token',
+        accept_path: '/invite/resent-invite-token',
+        email_status: 'sent',
+        emailed_at: '2026-03-03T00:00:00Z',
       })
     }
     if (url.startsWith('/api/v1/admin/invites/') && method === 'DELETE') {

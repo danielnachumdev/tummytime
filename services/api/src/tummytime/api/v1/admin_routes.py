@@ -25,6 +25,7 @@ from ...schemas import (
     AdminUserRolePatch,
     BetaAccessApproveBody,
     BetaAccessApprovedOut,
+    BetaAccessRejectedOut,
     BetaAccessRequestOut,
     PermissionOut,
 )
@@ -164,11 +165,18 @@ def approve_beta_request(
     return BetaAccessService(db).approve(request_id, body, admin)
 
 
-@router.post("/beta-requests/{request_id}/reject", response_model=BetaAccessRequestOut)
+@router.post("/beta-requests/{request_id}/reject", response_model=BetaAccessRejectedOut)
 def reject_beta_request(
     request_id: int, _admin: AppAdmin, db: Session = Depends(get_db)
-) -> BetaAccessRequestOut:
+) -> BetaAccessRejectedOut:
     return BetaAccessService(db).reject(request_id)
+
+
+@router.post("/invites/{invite_id}/resend", response_model=AdminInviteCreatedOut)
+def resend_invite(
+    invite_id: int, admin: AppAdmin, db: Session = Depends(get_db)
+) -> AdminInviteCreatedOut:
+    return AdminInvitesService(db).resend_invite(invite_id, admin)
 
 
 @router.delete("/invites/{invite_id}", status_code=status.HTTP_204_NO_CONTENT)

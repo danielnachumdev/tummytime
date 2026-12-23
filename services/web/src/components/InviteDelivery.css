@@ -1,0 +1,18 @@
+/* ---------- Invite delivery ---------- */
+
+.invite-delivery {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+
+.invite-delivery > .notice,
+.invite-delivery > .copy-field {
+  justify-self: stretch;
+}
+
+.invite-delivery-fallback {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}

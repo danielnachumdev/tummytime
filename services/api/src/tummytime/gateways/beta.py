@@ -23,3 +23,13 @@ class BetaAccessGateway(BaseGateway[BetaAccessRequest]):
                 BetaAccessRequest.status == "pending",
             )
         )
+
+    def by_invite_id(self, invite_id: int) -> BetaAccessRequest | None:
+        return self._db.scalar(
+            select(BetaAccessRequest).where(BetaAccessRequest.invite_id == invite_id)
+        )
+
+    def by_waitlist_token_hash(self, token_hash: str) -> BetaAccessRequest | None:
+        return self._db.scalar(
+            select(BetaAccessRequest).where(BetaAccessRequest.waitlist_token_hash == token_hash)
+        )

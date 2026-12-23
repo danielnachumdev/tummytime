@@ -8,6 +8,7 @@ from ...schemas import (
     AcceptInviteBody,
     BetaAccessRequestCreate,
     BetaAccessRequestReceivedOut,
+    BetaWaitlistOut,
     CareNudgesOut,
     EmailConfirmBody,
     InvitePreviewOut,
@@ -40,6 +41,11 @@ def submit_beta_request(
     body: BetaAccessRequestCreate, db: Session = Depends(get_db)
 ) -> BetaAccessRequestReceivedOut:
     return BetaAccessService(db).submit(body)
+
+
+@router.post("/auth/waitlist/{token}", response_model=BetaWaitlistOut)
+def join_waitlist(token: str, db: Session = Depends(get_db)) -> BetaWaitlistOut:
+    return BetaAccessService(db).join_waitlist(token)
 
 
 @router.get("/auth/login-strategies", response_model=LoginStrategiesOut)

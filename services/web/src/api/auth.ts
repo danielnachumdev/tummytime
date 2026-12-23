@@ -59,6 +59,8 @@ export const authApi = {
   }) => api.post<User>('/auth/accept-invite', { strategy: PASSWORD_LOGIN_STRATEGY, ...body }),
   previewInvite: (token: string) =>
     api.get<InvitePreview>(`/auth/invites/${encodeURIComponent(token)}`),
+  joinWaitlist: (token: string) =>
+    api.post<{ status: 'waitlisted' }>(`/auth/waitlist/${encodeURIComponent(token)}`),
   patchPreferences: (body: {
     theme?: string
     locale?: string

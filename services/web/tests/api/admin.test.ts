@@ -74,6 +74,9 @@ describe('adminApi', () => {
     await api.admin.rejectBetaRequest(4)
     expect(lastCall(fetchMock).url).toBe('/api/v1/admin/beta-requests/4/reject')
     await api.admin.revokeInvite(9)
+    await api.admin.resendInvite(9)
+    expect(lastCall(fetchMock).url).toBe('/api/v1/admin/invites/9/resend')
+    expect(lastCall(fetchMock).init?.method).toBe('POST')
 
     await api.admin.listPermissions()
     await api.admin.listRoles()

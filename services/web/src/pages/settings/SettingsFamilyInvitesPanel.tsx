@@ -1,14 +1,24 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type FamilyInvite } from '../../api'
+import { api, type FamilyInvite, type FamilyInviteCreated } from '../../api'
 import { Button } from '../../components/Button'
-import { CopyField } from '../../components/CopyField'
 import { Disclosure } from '../../components/Disclosure'
 import { TextField } from '../../components/Field'
 import { errorMessage, LoadingState, Notice } from '../../components/Feedback'
+import { InviteDelivery, type InviteDeliveryState } from '../../components/InviteDelivery'
 import { List, ListRow } from '../../components/List'
 import { formatDate, parseApiDate } from '../../lib/format'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
+import { useToast } from '../../components/Toast'
+
+function deliveryOf(created: FamilyInviteCreated): InviteDeliveryState {
+  return {
+    inviteId: created.id,
+    email: created.email,
+    status: created.email_status,
+    link: `${window.location.origin}${created.accept_path}`,
+  }
+}
 
 type Props = {
   open: boolean
@@ -18,9 +28,11 @@ type Props = {
 export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
   const { t, i18n } = useTranslation()
   const { confirm, dialog: confirmDialog } = useConfirmDialog()
+  const toast = useToast()
   const [invites, setInvites] = useState<FamilyInvite[]>([])
   const [email, setEmail] = useState('')
-  const [link, setLink] = useState('')
+  const [delivery, setDelivery] = useState<InviteDeliveryState | null>(null)
+  const [resending, setResending] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -53,13 +65,30 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
       setBusy(true)
       try {
         const created = await api.createInvite(email.trim() ? email.trim() : null)
-        setLink(`${window.location.origin}${created.accept_path}`)
+        setDelivery(deliveryOf(created))
         setEmail('')
         await load()
       } catch (err) {
         setError(errorMessage(err, t('genericError')))
       } finally {
         setBusy(false)
+      }
+    })()
+  }
+
+  function resend() {
+    if (!delivery) return
+    void (async () => {
+      setError('')
+      setResending(true)
+      try {
+        setDelivery(deliveryOf(await api.resendInvite(delivery.inviteId)))
+        toast({ message: t('inviteResent') })
+        await load()
+      } catch (err) {
+        setError(errorMessage(err, t('genericError')))
+      } finally {
+        setResending(false)
       }
     })()
   }
@@ -112,7 +141,7 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
           {t('createInviteLink')}
         </Button>
       </form>
-      {link && <CopyField value={link} label={t('inviteLink')} copiedMessage={t('copyInvite')} />}
+      {delivery && <InviteDelivery delivery={delivery} onResend={resend} resendBusy={resending} />}
       {pending.length > 0 && (
         <List label={t('invite')}>
           {pending.map((invite) => (
@@ -120,9 +149,14 @@ export function SettingsFamilyInvitesPanel({ open, onOpenChange }: Props) {
               key={invite.id}
               icon="link"
               title={invite.email ? <bdi>{invite.email}</bdi> : t('adminInviteOpenLink')}
-              meta={t('adminInviteExpires', {
-                when: formatDate(parseApiDate(invite.expires_at), i18n.language),
-              })}
+              meta={[
+                t('adminInviteExpires', {
+                  when: formatDate(parseApiDate(invite.expires_at), i18n.language),
+                }),
+                invite.emailed_at ? t('inviteEmailedBadge') : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
               trailing={
                 <Button variant="ghost" size="sm" onClick={() => revoke(invite)}>
                   {t('revoke')}

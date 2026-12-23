@@ -137,6 +137,7 @@ describe('SettingsPage', () => {
               expires_at: '2026-04-01T00:00:00Z',
               accepted_at: null,
               created_at: '2026-03-01T00:00:00Z',
+              emailed_at: '2026-03-01T00:00:00Z',
             },
           ])
         }
@@ -146,11 +147,21 @@ describe('SettingsPage', () => {
     renderPage('/settings#family-invites', '/settings', <SettingsPage />)
     expect(await screen.findByText('Invite co-parent')).toBeTruthy()
     expect(await screen.findByText('partner@example.com')).toBeTruthy()
+    expect(screen.getByText(/· Emailed$/)).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Invitee email (optional)'), {
       target: { value: 'partner@example.com' },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Create invite link' }))
     expect(await screen.findByDisplayValue(/invite\/family-invite-token/)).toBeTruthy()
+    expect(screen.getByText('Invite emailed to partner@example.com.')).toBeTruthy()
+    expect(screen.getByText('Or copy the link:')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Resend email' }))
+    expect(await screen.findByDisplayValue(/invite\/family-resent-token/)).toBeTruthy()
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, init]) => String(url).includes('/family/invites/11/resend') && init?.method === 'POST',
+      ),
+    ).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Revoke' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Revoke' }))
     await waitFor(() =>

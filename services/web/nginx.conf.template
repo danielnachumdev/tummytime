@@ -5,6 +5,8 @@ map $uri $tummytime_log_uri {
     "~^/api/v1/auth/invites/[^/]+$" /api/v1/auth/invites/[redacted];
     "~^/api/auth/invites/[^/]+$" /api/auth/invites/[redacted];
     "~^/invite/[^/]+$" /invite/[redacted];
+    "~^/api/v1/auth/waitlist/[^/]+$" /api/v1/auth/waitlist/[redacted];
+    "~^/waitlist/[^/]+$" /waitlist/[redacted];
     "~^/share/album/[^/]+$" /share/album/[redacted];
     "~^/share/celebration/[^/]+$" /share/celebration/[redacted];
     "~^/api/v1/public/album-shares/[^/]+(?<album_rest>/.*)?$" /api/v1/public/album-shares/[redacted]$album_rest;

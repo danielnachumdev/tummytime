@@ -167,7 +167,11 @@ class AuthService:
             )
         )
         invite.accepted_at = datetime.now(UTC)
-        EmailConfirmationService(self._db).begin(user)
+        confirmation = EmailConfirmationService(self._db)
+        if self._email_proven_by(invite, email):
+            confirmation.mark_proven(user)
+        else:
+            confirmation.begin(user)
         self._gateway.commit()
         self.set_session(response, user)
         return self.user_out(user)
@@ -233,6 +237,11 @@ class AuthService:
     def _ensure_rbac(self) -> None:
         if not self._gateway.has_any_role() or not self._gateway.has_parent_role():
             rbac_seeder.seed(self._db)
+
+    @staticmethod
+    def _email_proven_by(invite: FamilyInvite, email: str) -> bool:
+        """Opening a link that was emailed to the bound address proves that inbox."""
+        return invite.email is not None and invite.email == email and invite.emailed_at is not None
 
     def _usable_invite(self, raw_token: str) -> FamilyInvite:
         invite = self._gateway.invite_by_token_hash(api_token_hasher.hash(raw_token))

@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from ...db.models import User
+from ...db.models import FamilyInvite, User
 from ...schemas import (
     AdminFamilyCreate,
     AdminInviteCreate,
@@ -9,6 +9,8 @@ from ...schemas import (
     AdminInviteOut,
     AdminNewFamilyInviteCreate,
 )
+from ...schemas.admin import EmailStatus
+from ..invite_delivery import InviteDelivery
 from ..invite_issuer import InviteIssuer
 from .families import AdminFamiliesService
 from .lookup import AdminLookup
@@ -33,10 +35,10 @@ class AdminInvitesService:
         family = self._lookup.require_family(body.family_id)
         role = self._lookup.require_membership_role(body.role)
         email = str(body.email).strip().lower() if body.email else None
-        return self._created(family.id, family.name, role.name, email, admin.id)
+        return self._created(family.id, family.name, role.name, email, admin)
 
     def create_family_invite(
-        self, body: AdminNewFamilyInviteCreate, admin: User
+        self, body: AdminNewFamilyInviteCreate, admin: User, *, notify: bool = True
     ) -> AdminInviteCreatedOut:
         email = str(body.email).strip().lower() if body.email else None
         if email and self._lookup.gateway.user_id_by_email(email) is not None:
@@ -47,7 +49,15 @@ class AdminInvitesService:
         family = AdminFamiliesService(self._db).create_family(
             AdminFamilyCreate(name=body.family_name)
         )
-        return self._created(family.id, family.name, "parent", email, admin.id)
+        return self._created(family.id, family.name, "parent", email, admin, notify=notify)
+
+    def resend_invite(self, invite_id: int, admin: User) -> AdminInviteCreatedOut:
+        invite = self._lookup.gateway.get_invite(invite_id)
+        if invite is None:
+            raise HTTPException(status_code=404, detail="Invite not found")
+        raw, status = InviteDelivery(self._db).resend(invite, admin)
+        family = self._lookup.gateway.get_family(invite.family_id)
+        return self._created_out(invite, family.name if family else None, raw, status)
 
     def revoke_invite(self, invite_id: int) -> None:
         invite = self._lookup.gateway.get_invite(invite_id)
@@ -64,14 +74,27 @@ class AdminInvitesService:
         family_name: str,
         role: str,
         email: str | None,
-        created_by_user_id: int,
+        admin: User,
+        *,
+        notify: bool = True,
     ) -> AdminInviteCreatedOut:
         invite, raw = self._issuer.mint(
             family_id=family_id,
             role=role,
             email=email,
-            created_by_user_id=created_by_user_id,
+            created_by_user_id=admin.id,
         )
         self._lookup.gateway.commit_refresh(invite)
+        status = InviteDelivery(self._db).send_from(invite, raw, admin) if notify else "no_email"
+        return self._created_out(invite, family_name, raw, status)
+
+    def _created_out(
+        self, invite: FamilyInvite, family_name: str | None, raw: str, status: EmailStatus
+    ) -> AdminInviteCreatedOut:
         base = self._present.invite_out(invite, family_name)
-        return AdminInviteCreatedOut(**base.model_dump(), token=raw, accept_path=f"/invite/{raw}")
+        return AdminInviteCreatedOut(
+            **base.model_dump(),
+            token=raw,
+            accept_path=f"/invite/{raw}",
+            email_status=status,
+        )
