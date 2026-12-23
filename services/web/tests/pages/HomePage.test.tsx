@@ -232,6 +232,50 @@ describe('HomePage', () => {
     expect(screen.getByText('Next taps will log at 10 min ago.')).toBeTruthy()
   })
 
+  it('steps the log time and never past now', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-03-15T12:00:00.000Z'))
+    try {
+      const fetchMock = stubFamilyApi()
+      renderPage('/', '/', <HomePage />)
+      await screen.findByRole('heading', { name: 'Demo Baby' })
+      const add5 = screen.getByRole('button', { name: 'Add 5 minutes' }) as HTMLButtonElement
+      expect(add5.disabled).toBe(true)
+      expect((screen.getByRole('button', { name: 'Add 1 hour' }) as HTMLButtonElement).disabled).toBe(
+        true,
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Subtract 1 hour' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Subtract 5 minutes' }))
+      expect(screen.getByText('Next taps will log at 1h 5m ago.')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Add 5 minutes' }))
+      expect(screen.getByText('Next taps will log at 1h ago.')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Subtract 30 minutes' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Add 1 hour' }))
+      expect(screen.getByText('Next taps will log at 30 min ago.')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Add 1 hour' }))
+      expect(screen.queryByText(/Next taps will log/)).toBeNull()
+      expect(add5.disabled).toBe(true)
+      expect(screen.getByRole('button', { name: 'Now' }).getAttribute('aria-pressed')).toBe('true')
+
+      fireEvent.click(screen.getByRole('button', { name: '20 min ago' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Subtract 30 minutes' }))
+      expect(screen.getByText('Next taps will log at 50 min ago.')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: /Pee/ }))
+      await waitFor(() =>
+        expect(
+          fetchMock.mock.calls.some(
+            ([url, init]) =>
+              String(url).endsWith('/events') &&
+              init?.method === 'POST' &&
+              String(init.body).includes('"recorded_at":"2026-03-15T11:10:00.000Z"'),
+          ),
+        ).toBe(true),
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('adds another baby from the dashboard form', async () => {
     stubFamilyApi()
     renderPage('/', '/', <HomePage />)

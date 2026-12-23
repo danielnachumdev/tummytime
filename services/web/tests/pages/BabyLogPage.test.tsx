@@ -84,6 +84,29 @@ describe('BabyLogPage', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Log' })).toBeTruthy())
   })
 
+  it('steps a custom time and clamps it to now', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 2, 15, 0, 20, 30))
+    try {
+      stubFamilyApi()
+      renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+      await screen.findByRole('heading', { name: 'Log' })
+      fireEvent.click(screen.getByRole('button', { name: /Custom time/ }))
+      const field = screen.getByLabelText('Date & time') as HTMLInputElement
+      fireEvent.change(field, { target: { value: '2026-03-15T00:10' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Subtract 30 minutes' }))
+      expect(field.value).toBe('2026-03-14T23:40')
+      expect(screen.getByText('Next quick-log taps will use this time.')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Add 1 hour' }))
+      expect(field.value).toBe('2026-03-15T00:20')
+      expect(
+        (screen.getByRole('button', { name: 'Add 5 minutes' }) as HTMLButtonElement).disabled,
+      ).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('deletes a diary event after confirmation', async () => {
     stubFamilyApi()
     renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)

@@ -38,6 +38,33 @@
   color: var(--brand);
 }
 
+.log-when-steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.log-when-step {
+  min-height: 40px;
+  padding-inline: 0.2rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-when-step:nth-child(3) {
+  margin-inline-end: 0.35rem;
+}
+
+.log-when-step:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.log-when-step:disabled:hover {
+  border-color: var(--line);
+  color: var(--ink-2);
+}
+
 .log-when-hint {
   margin: 0;
   color: var(--muted);
