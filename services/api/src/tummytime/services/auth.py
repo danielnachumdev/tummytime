@@ -29,6 +29,7 @@ from ..schemas import (
     UserPreferences,
 )
 from ..seed.rbac_seeder import rbac_seeder
+from ..terms import TERMS_VERSION
 from .admin.account_access import AccountAccess
 from .care_nudges.prefs import CareNudgePrefs
 from .care_nudges.service import CareNudgeService
@@ -149,6 +150,7 @@ class AuthService:
             email_bound=invite.email is not None,
             expires_at=invite.expires_at,
             family_name=family.name if family else None,
+            new_family=self._gateway.family_member_count(invite.family_id) == 0,
         )
 
     def accept_invite(self, body: AcceptInviteBody, response: Response) -> UserOut:
@@ -231,6 +233,8 @@ class AuthService:
             display_name=display_name.strip(),
             preferences_json=json.dumps(prefs, separators=(",", ":")),
             registration_status="pending",
+            terms_accepted_at=datetime.now(UTC),
+            terms_version=TERMS_VERSION,
         )
         return self._gateway.add(user)
 

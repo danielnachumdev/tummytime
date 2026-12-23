@@ -116,6 +116,7 @@ class TestLoginApi(AuthTestCase):
                 "password": "password1234",
                 "display_name": "Parent One",
                 "family_name": "Example Family",
+                "accept_terms": True,
             },
             expect_status=400,
         )

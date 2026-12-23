@@ -110,3 +110,16 @@ function stubAccepted() {
         : undefined,
   })
 }
+
+describe('RequestAccessPage legal note', () => {
+  it('points to the privacy policy and says the terms come at sign-up, without a checkbox', async () => {
+    stubFamilyApi({ user: null })
+    renderPage('/request', '/request', <RequestAccessPage />, { withBabies: false })
+    await screen.findByRole('heading', { name: 'Request a family space' })
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.getByText(/when you create your account/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Privacy policy' }).getAttribute('href')).toBe('/privacy')
+    expect(screen.getByRole('link', { name: 'Terms of use' }).getAttribute('href')).toBe('/terms')
+    expect(screen.getByRole('link', { name: 'Terms' }).getAttribute('href')).toBe('/terms')
+  })
+})

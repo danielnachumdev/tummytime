@@ -122,6 +122,7 @@ describe('AuthPage', () => {
     fireEvent.change(screen.getByLabelText('Family name'), { target: { value: 'Demo Family' } })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'parent@example.com' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to the Terms of use/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Create family' }))
     expect(await screen.findByText('Home stub')).toBeTruthy()
     unmount()
@@ -141,6 +142,7 @@ describe('AuthPage', () => {
     fireEvent.change(screen.getByLabelText('Family name'), { target: { value: 'Demo Family' } })
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'parent@example.com' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to the Terms of use/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Create family' }))
     expect(await screen.findByText('Confirm email stub')).toBeTruthy()
     pending.unmount()
@@ -178,5 +180,57 @@ describe('AuthPage', () => {
     })
     renderPage('/register', '/register', <AuthPage mode="register" />, { withBabies: false })
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Invite only' })).toBeTruthy())
+  })
+})
+
+describe('AuthPage terms consent', () => {
+  it('blocks family sign-up until the terms box is ticked and sends accept_terms', async () => {
+    let body: Record<string, unknown> | null = null
+    let calls = 0
+    stubFamilyApi({
+      override: (url, init) => {
+        if (url === '/api/v1/auth/register' && init?.method === 'POST') {
+          calls += 1
+          body = JSON.parse(String(init.body)) as Record<string, unknown>
+          return jsonResponse(demoUser)
+        }
+        return undefined
+      },
+    })
+    renderPage('/register', '/register', <AuthPage mode="register" />, { withBabies: false })
+    fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Parent One' } })
+    fireEvent.change(screen.getByLabelText('Family name'), { target: { value: 'Demo Family' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'parent@example.com' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password12' } })
+    const consent = screen.getByRole('checkbox', {
+      name: /I agree to the Terms of use, also for the family space I manage and the people I invite/,
+    }) as HTMLInputElement
+    expect(consent.checked).toBe(false)
+    expect(consent.required).toBe(true)
+    const termsLink = screen.getByRole('link', { name: 'Terms of use' })
+    expect(termsLink.getAttribute('href')).toBe('/terms')
+    expect(termsLink.getAttribute('target')).toBe('_blank')
+    expect(
+      screen.getByRole('link', { name: 'for the family space I manage and the people I invite' }).getAttribute('href'),
+    ).toBe('/terms#family')
+    expect(screen.getByRole('link', { name: 'Privacy policy' }).getAttribute('href')).toBe('/privacy')
+
+    fireEvent.submit(consent.form as HTMLFormElement)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(calls).toBe(0)
+
+    fireEvent.click(consent)
+    fireEvent.click(screen.getByRole('button', { name: 'Create family' }))
+    expect(await screen.findByText('Home stub')).toBeTruthy()
+    expect(body).toMatchObject({ family_name: 'Demo Family', accept_terms: true })
+  })
+
+  it('has no terms checkbox on login and links the terms in the footer', async () => {
+    stubFamilyApi()
+    renderPage('/login', '/login', <AuthPage mode="login" />, { withBabies: false })
+    await screen.findByRole('heading', { name: 'Welcome back' })
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Terms' }).getAttribute('href')).toBe('/terms')
+    expect(screen.getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('/privacy')
   })
 })

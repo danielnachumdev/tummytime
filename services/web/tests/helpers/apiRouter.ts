@@ -333,6 +333,7 @@ export function stubFamilyApi(
         latest_version: null,
         update_available: false,
         release_url: null,
+        terms_version: '1',
       })
     }
     if (url === '/api/v1/tracks' && method === 'GET') return jsonResponse([demoTrack])

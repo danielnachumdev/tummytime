@@ -166,6 +166,9 @@ shots:
   privacy:
     path: /privacy
     auth: logged_out
+  terms:
+    path: /terms
+    auth: logged_out
   invite:
     path: /invite/{invite_token}
     auth: logged_out

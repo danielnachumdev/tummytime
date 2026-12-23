@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, EmailStr, Field
 
@@ -10,6 +10,8 @@ class RegisterBody(BaseModel):
     password: str = Field(min_length=8, max_length=200)
     display_name: str = Field(min_length=1, max_length=200)
     family_name: str = Field(min_length=1, max_length=200)
+    # Required tick of the terms checkbox; anything but true is a 422.
+    accept_terms: Literal[True]
 
 
 class RegistrationOpenOut(BaseModel):
@@ -35,6 +37,7 @@ class AcceptInviteBody(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=200)
     display_name: str = Field(min_length=1, max_length=200)
+    accept_terms: Literal[True]
 
 
 class UserPreferences(BaseModel):
@@ -92,6 +95,8 @@ class InvitePreviewOut(BaseModel):
     email_bound: bool
     expires_at: datetime
     family_name: str | None = None
+    # No one has joined yet: whoever accepts sets up and manages the family space.
+    new_family: bool = False
 
 
 class RoleOut(BaseModel):

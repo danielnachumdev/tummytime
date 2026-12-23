@@ -29,6 +29,16 @@ class AuthGateway(BaseGateway[User]):
             select(FamilyMembership).where(FamilyMembership.user_id == user_id)
         ).one_or_none()
 
+    def family_member_count(self, family_id: int) -> int:
+        return int(
+            self._db.scalar(
+                select(func.count())
+                .select_from(FamilyMembership)
+                .where(FamilyMembership.family_id == family_id)
+            )
+            or 0
+        )
+
     def invite_by_token_hash(self, token_hash: str) -> FamilyInvite | None:
         return self._db.scalars(
             select(FamilyInvite).where(FamilyInvite.token_hash == token_hash)

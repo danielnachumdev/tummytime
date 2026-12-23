@@ -83,6 +83,7 @@ class TestFamilyInviteApi(AdminTestCase):
                     "token": created.token,
                     "email": "coparent@example.com",
                     "display_name": "Co Parent",
+                    "accept_terms": True,
                     "password": "password1234",
                 },
             ).parse(UserOut)

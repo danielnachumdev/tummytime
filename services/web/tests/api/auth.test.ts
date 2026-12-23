@@ -40,6 +40,7 @@ describe('authApi', () => {
       password: 'password1234',
       display_name: 'Parent One',
       family_name: 'Demo Family',
+      accept_terms: true,
     })
     expect(lastCall(fetchMock).init?.method).toBe('POST')
     expect(JSON.parse(String(lastCall(fetchMock).init?.body))).toMatchObject({
@@ -99,6 +100,7 @@ describe('authApi', () => {
       email: 'parent@example.com',
       password: 'password1234',
       display_name: 'Parent One',
+      accept_terms: true,
     })
     expect(lastCall(fetchMock).url).toBe('/api/v1/auth/accept-invite')
   })

@@ -21,6 +21,7 @@ import { HomePage } from './pages/HomePage'
 import { InvitePage } from './pages/InvitePage'
 import { LandingPage } from './pages/LandingPage'
 import { PrivacyPage } from './pages/PrivacyPage'
+import { TermsPage } from './pages/TermsPage'
 import { RequestAccessPage } from './pages/RequestAccessPage'
 import { PumpPage } from './pages/PumpPage'
 import { MusicPage } from './pages/music'
@@ -61,6 +62,7 @@ export default function App() {
       <Route path="/register" element={<AuthPage mode="register" />} />
       <Route path="/request" element={<RequestAccessPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
       <Route path="/invite/:token" element={<InvitePage />} />
       <Route path="/waitlist/:token" element={<WaitlistPage />} />
       <Route path="/confirm-email" element={<ConfirmEmailPage />} />

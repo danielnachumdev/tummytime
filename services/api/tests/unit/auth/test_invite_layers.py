@@ -43,6 +43,7 @@ class TestInviteAuthn(AuthTestCase):
                 "token": "bogus",
                 "email": "x@example.com",
                 "display_name": "X",
+                "accept_terms": True,
                 "password": INVITEE_PASSWORD,
             },
         )
@@ -94,6 +95,7 @@ class TestInviteApi(AuthTestCase):
                     "token": token,
                     "email": "wrong@example.com",
                     "display_name": "Wrong",
+                    "accept_terms": True,
                     "password": INVITEE_PASSWORD,
                 },
                 expect_status=400,
@@ -105,6 +107,7 @@ class TestInviteApi(AuthTestCase):
                     "token": token,
                     "email": "partner@example.com",
                     "display_name": "Partner",
+                    "accept_terms": True,
                     "password": INVITEE_PASSWORD,
                 },
             ).parse(UserOut)
@@ -117,6 +120,7 @@ class TestInviteApi(AuthTestCase):
                     "token": token,
                     "email": "partner@example.com",
                     "display_name": "Again",
+                    "accept_terms": True,
                     "password": INVITEE_PASSWORD,
                 },
                 expect_status=410,
@@ -136,6 +140,7 @@ class TestInviteApi(AuthTestCase):
                     "token": token,
                     "email": "anyone@example.com",
                     "display_name": "Anyone",
+                    "accept_terms": True,
                     "password": INVITEE_PASSWORD,
                 },
             )
@@ -165,6 +170,7 @@ class TestInviteApi(AuthTestCase):
                     "token": token,
                     "email": "late@example.com",
                     "display_name": "Late",
+                    "accept_terms": True,
                     "password": INVITEE_PASSWORD,
                 },
                 expect_status=410,

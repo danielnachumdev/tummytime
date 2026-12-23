@@ -22,6 +22,7 @@ describe('LandingPage', () => {
     )
     expect(screen.getByText('Phone for logging. Desktop for the album.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('/privacy')
+    expect(screen.getByRole('link', { name: 'Terms' }).getAttribute('href')).toBe('/terms')
   })
 
   it('offers a beta request when signup is closed', async () => {

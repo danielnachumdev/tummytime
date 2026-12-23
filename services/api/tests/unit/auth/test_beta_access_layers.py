@@ -177,6 +177,7 @@ class TestBetaAccessApi(AdminTestCase):
                     "token": approved.invite.token,
                     "email": "alex@example.com",
                     "display_name": "Alex Parent",
+                    "accept_terms": True,
                     "password": "password1234",
                 },
             ).parse(UserOut)

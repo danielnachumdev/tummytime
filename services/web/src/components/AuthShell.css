@@ -112,7 +112,8 @@
 }
 
 .auth-privacy {
-  display: block;
+  display: flex;
+  justify-content: center;
   margin-top: 0.45rem;
 }
 

@@ -5,6 +5,7 @@ export type VersionStatus = {
   latest_version: string | null
   update_available: boolean
   release_url: string | null
+  terms_version?: string
 }
 
 export const versionApi = {
