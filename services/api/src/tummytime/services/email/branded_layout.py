@@ -15,15 +15,15 @@ _FONTS_URL = (
     "&amp;family=Rubik:wght@400;500;600;700"
     "&amp;family=Source+Sans+3:wght@400;500;600;700&amp;display=swap"
 )
-_SANS_FALLBACK = "system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"
-_HEBREW_FALLBACK = "system-ui,-apple-system,'Segoe UI',Roboto,'Arial Hebrew',Arial,sans-serif"
+# Mirrors --font-display / --font-body in services/web/src/styles (tokens.css, base.css he).
+_SANS_FALLBACK = "system-ui,-apple-system,'Segoe UI',sans-serif"
 _DISPLAY_FONTS = {
     "en": "'Fraunces','Rubik',Georgia,serif",
-    "he": f"'Rubik','Fraunces',{_HEBREW_FALLBACK}",
+    "he": "'Rubik','Fraunces',system-ui,sans-serif",
 }
 _BODY_FONTS = {
     "en": f"'Source Sans 3','Assistant',{_SANS_FALLBACK}",
-    "he": f"'Assistant','Source Sans 3',{_HEBREW_FALLBACK}",
+    "he": f"'Assistant','Source Sans 3',{_SANS_FALLBACK}",
 }
 
 

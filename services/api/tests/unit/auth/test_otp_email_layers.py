@@ -175,7 +175,7 @@ class TestOtpEmailRenderer:
         assert '<html lang="he" dir="rtl">' in html
         assert "font-family:'Rubik','Fraunces',system-ui," in html
         assert "font-family:'Assistant','Source Sans 3',system-ui," in html
-        assert "'Arial Hebrew',Arial,sans-serif" in html
+        assert "'Arial Hebrew'" not in html
         assert "Fraunces','Rubik'" not in html
         assert 'dir="ltr" style="margin:0 0 18px;font-size:32px' in html
         assert "123456</p>" in html
