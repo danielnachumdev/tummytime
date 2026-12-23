@@ -22,6 +22,8 @@ function useNavItems(): NavItem[] {
   const { t } = useTranslation()
   const { pathname } = useLocation()
   const { selected } = useBabies()
+  const { user } = useAuth()
+  const isAppAdmin = Boolean(user?.permissions?.includes('app:admin'))
   const babyBase = selected ? `/babies/${selected.id}` : null
   const onLog = /^\/babies\/\d+\/(log|week)\/?$/.test(pathname)
   const onGrowth = /^\/babies\/\d+(\/growth-story)?\/?$/.test(pathname)
@@ -32,7 +34,7 @@ function useNavItems(): NavItem[] {
     pathname === '/music' ||
     /^\/babies\/\d+\/(routine|exercises)\/?$/.test(pathname)
 
-  return [
+  const items: NavItem[] = [
     {
       key: 'home',
       to: '/',
@@ -73,10 +75,19 @@ function useNavItems(): NavItem[] {
       to: '/settings',
       label: t('settings'),
       icon: 'sliders',
-      active:
-        pathname === '/settings' || pathname === '/tokens' || pathname === '/admin',
+      active: pathname === '/settings' || pathname === '/tokens',
     },
   ]
+  if (isAppAdmin) {
+    items.push({
+      key: 'admin',
+      to: '/admin',
+      label: t('navAdmin'),
+      icon: 'lock',
+      active: pathname === '/admin',
+    })
+  }
+  return items
 }
 
 function NavLinks({ items }: { items: NavItem[] }) {

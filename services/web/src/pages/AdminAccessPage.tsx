@@ -50,7 +50,7 @@ function AdminConsole({ user }: { user: User }) {
 
   return (
     <>
-      <PageHeader title={t('adminTitle')} subtitle={t('adminSubtitle')} backTo="/settings" />
+      <PageHeader title={t('adminTitle')} subtitle={t('adminSubtitle')} />
       {tab && (
         <div className="admin-tabs">
           <SegmentedControl<Tab>
