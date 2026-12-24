@@ -64,6 +64,32 @@ describe('Select', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ target: { value: 'Pacific/Honolulu' } }))
   })
 
+  it('keeps a long list scrolled after the menu itself scrolls', () => {
+    render(
+      <Select aria-label="Zone" defaultValue="zone-0" searchable searchLabel="Search zones">
+        {Array.from({ length: 30 }, (_, index) => (
+          <option key={index} value={`zone-${index}`}>{`Zone ${index}`}</option>
+        ))}
+      </Select>,
+    )
+    fireEvent.click(screen.getByRole('combobox', { name: 'Zone' }))
+    const menu = document.querySelector('.select-menu')
+    expect(menu).toBeTruthy()
+    const options = [...menu!.querySelectorAll<HTMLElement>('[role=option]')]
+    Object.defineProperty(menu, 'clientHeight', { configurable: true, value: 160 })
+    options.forEach((node, index) => {
+      Object.defineProperty(node, 'offsetTop', { configurable: true, value: index * 40 })
+      Object.defineProperty(node, 'offsetHeight', { configurable: true, value: 40 })
+    })
+    menu!.scrollTop = 480
+    fireEvent.scroll(menu!)
+    expect(menu!.scrollTop).toBe(480)
+
+    const trigger = screen.getByRole('combobox', { name: 'Zone' })
+    fireEvent.keyDown(trigger, { key: 'End' })
+    expect(menu!.scrollTop).toBeGreaterThan(480)
+  })
+
   it('keeps an uncontrolled choice and ignores a disabled select', () => {
     render(
       <>
