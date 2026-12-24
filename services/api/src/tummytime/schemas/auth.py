@@ -56,6 +56,10 @@ class UserPreferences(BaseModel):
     nudge_measurement_gap: bool | None = None
     settings_advanced: bool | None = None
     welcome_seen: bool = True
+    timezone_mode: str = "auto"
+    timezone: str | None = None
+    detected_timezone: str | None = None
+    effective_timezone: str = "UTC"
 
 
 class UserOut(BaseModel):
@@ -83,6 +87,9 @@ class PreferencesPatch(BaseModel):
     nudge_measurement_gap: bool | None = None
     settings_advanced: bool | None = None
     welcome_seen: bool | None = None
+    timezone_mode: Literal["auto", "manual"] | None = None
+    timezone: str | None = None
+    detected_timezone: str | None = None
 
 
 class EmailConfirmBody(BaseModel):

@@ -75,5 +75,8 @@ export const authApi = {
     nudge_measurement_gap?: boolean
     settings_advanced?: boolean
     welcome_seen?: boolean
+    timezone_mode?: 'auto' | 'manual'
+    timezone?: string | null
+    detected_timezone?: string
   }) => api.patch<User>('/me/preferences', body),
 }

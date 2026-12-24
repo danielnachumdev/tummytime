@@ -57,6 +57,7 @@ class CelebrationService:
         tz_offset_minutes: int,
         locale: str,
         today: date | None = None,
+        timezone: str | None = None,
     ) -> WrappedReportOut:
         milestone = CelebrationCalendar.get(baby.birth_date, key)
         on = today or datetime.now(UTC).date()
@@ -68,6 +69,7 @@ class CelebrationService:
             end_on=milestone.reached_on,
             tz_offset_minutes=tz_offset_minutes,
             locale=locale,
+            timezone=timezone,
         )
 
     def _evaluate_baby(self, baby: Baby, now: datetime) -> int:

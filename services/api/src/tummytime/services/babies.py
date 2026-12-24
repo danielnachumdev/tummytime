@@ -33,8 +33,8 @@ class BabyService:
         self._db = db
         self._gateway = BabyGateway(db)
 
-    def list_babies(self, family_id: int) -> list[BabyOut]:
-        return [self.baby_out(b) for b in self._gateway.list_for_family(family_id)]
+    def list_babies(self, family_id: int, *, on: date | None = None) -> list[BabyOut]:
+        return [self.baby_out(b, on=on) for b in self._gateway.list_for_family(family_id)]
 
     def create_baby(self, *, family_id: int, user_id: int, body: BabyCreate) -> BabyOut:
         baby = Baby(
@@ -64,8 +64,8 @@ class BabyService:
             )
         return self.baby_out(self._gateway.commit_refresh(baby))
 
-    def get_baby(self, baby: Baby) -> BabyOut:
-        return self.baby_out(baby)
+    def get_baby(self, baby: Baby, *, on: date | None = None) -> BabyOut:
+        return self.baby_out(baby, on=on)
 
     def update_baby(self, baby: Baby, body: BabyUpdate) -> BabyOut:
         if {"name", "name_en", "name_he"} & body.model_fields_set:
@@ -136,7 +136,7 @@ class BabyService:
         baby.avatar_content_type = None
         return self.baby_out(self._gateway.commit_refresh(baby))
 
-    def baby_out(self, baby: Baby) -> BabyOut:
+    def baby_out(self, baby: Baby, *, on: date | None = None) -> BabyOut:
         return BabyOut(
             id=baby.id,
             family_id=baby.family_id,
@@ -149,7 +149,7 @@ class BabyService:
             birth_height_cm=baby.birth_height_cm,
             notes=baby.notes,
             active=baby.active,
-            age_days=baby_age_days(baby.birth_date),
+            age_days=baby_age_days(baby.birth_date, on=on),
             avatar_url=self.avatar_url(baby),
         )
 

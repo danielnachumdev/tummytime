@@ -1,0 +1,9 @@
+.settings-timezone {
+  display: grid;
+  gap: 0.4rem;
+  width: min(100%, 18rem);
+}
+
+.settings-timezone-search {
+  min-height: 40px;
+}

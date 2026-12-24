@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next'
+import { activeTimeZone, startOfZonedDay, zonedParts } from './timezone'
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
@@ -64,48 +65,71 @@ export function isNoonUtcTimestamp(value: string): boolean {
 }
 
 export function formatTime(date: Date, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date)
+  return new Intl.DateTimeFormat(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: activeTimeZone(),
+  }).format(date)
 }
 
 export function formatDate(value: string | Date, locale: string): string {
+  const dateOnly = typeof value === 'string' && value.length <= 10
   const date = typeof value === 'string' ? parseApiDate(value) : value
-  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(
-    date,
-  )
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: dateOnly ? 'UTC' : activeTimeZone(),
+  }).format(date)
 }
 
 function startOfDay(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+  return startOfZonedDay(date).getTime()
 }
 
 export function dayKey(date: Date): string {
-  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
+  const parts = zonedParts(date)
+  return `${parts.year}-${parts.month - 1}-${parts.day}`
+}
+
+function dayDiff(date: Date): number {
+  return Math.round((startOfDay(new Date()) - startOfDay(date)) / 86_400_000)
 }
 
 export function formatDayHeading(date: Date, locale: string, t: TFunction): string {
-  const diffDays = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86_400_000)
+  const diffDays = dayDiff(date)
   if (diffDays === 0) return t('today')
   if (diffDays === 1) return t('yesterday')
-  return new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'short' }).format(
-    date,
-  )
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    timeZone: activeTimeZone(),
+  }).format(date)
 }
 
 /** Short calendar caption under Today/Yesterday; null when the heading already includes the date. */
 export function formatDayCaption(date: Date, locale: string): string | null {
-  const diffDays = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86_400_000)
+  const diffDays = dayDiff(date)
   if (diffDays > 1) return null
-  return new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(
-    date,
-  )
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: activeTimeZone(),
+  }).format(date)
 }
 
 /** Compact label for day-jump chips. */
 export function formatDayJumpLabel(date: Date, locale: string, t: TFunction): string {
-  const diffDays = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86_400_000)
+  const diffDays = dayDiff(date)
   if (diffDays === 0) return t('today')
   if (diffDays === 1) return t('yesterday')
-  return new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric' }).format(date)
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    timeZone: activeTimeZone(),
+  }).format(date)
 }
 
 /** "3 hours ago" / "in 5 minutes" style, from a number of hours elapsed. */

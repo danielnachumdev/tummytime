@@ -10,14 +10,17 @@ import { careKindMeta } from '../lib/careKinds'
 import { BabyNameLabel } from '../components/BabyNameLabel'
 import { displayBabyName } from '../lib/babyName'
 import { formatDate } from '../lib/format'
+import { activeTimeZone } from '../lib/timezone'
 import { buildWeekSheet, formatDuration } from '../lib/weekSheet'
 import './BabyWeekSheetPage.css'
 
 function formatTime(iso: string, locale: string): string {
   try {
-    return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(
-      new Date(iso),
-    )
+    return new Intl.DateTimeFormat(locale, {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: activeTimeZone(),
+    }).format(new Date(iso))
   } catch {
     return iso
   }

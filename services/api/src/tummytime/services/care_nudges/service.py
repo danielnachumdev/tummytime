@@ -17,6 +17,7 @@ from ...gateways.care import CareGateway
 from ...gateways.reminders import ReminderGateway
 from ...i18n.locale import UserLocale
 from ...utils.baby_names import BabyNames
+from ...utils.user_timezone import iana_for_user
 from ..push import PushNotifier
 from ..reminders.clock import ReminderClock
 from .nudge import ActiveNudge
@@ -71,9 +72,11 @@ class CareNudgeService:
 
         for family_id, users in users_by_family.items():
             quiet_start, quiet_end = self._thresholds.quiet_hours(family_id)
-            if ReminderClock.in_quiet_hours(now, quiet_start, quiet_end):
-                continue
             for user in users:
+                if ReminderClock.in_quiet_hours(
+                    now, quiet_start, quiet_end, iana_for_user(user)
+                ):
+                    continue
                 fired += self._notify_user(user, family_id, now)
         if fired:
             self._auth.commit()

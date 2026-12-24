@@ -14,7 +14,18 @@ describe('settings panels', () => {
   it('changes appearance preferences', () => {
     const onLocale = vi.fn()
     const onTheme = vi.fn()
-    render(<SettingsAppearanceSection language="en" theme="light" onLocale={onLocale} onTheme={onTheme} />)
+    render(
+      <SettingsAppearanceSection
+        language="en"
+        theme="light"
+        timezoneMode="auto"
+        timezoneOverride={null}
+        detectedTimezone="Asia/Jerusalem"
+        onLocale={onLocale}
+        onTheme={onTheme}
+        onTimeZone={vi.fn()}
+      />,
+    )
     fireEvent.click(screen.getByRole('radio', { name: 'עברית' }))
     expect(onLocale).toHaveBeenCalledWith('he')
     fireEvent.click(screen.getByRole('radio', { name: 'Dark' }))

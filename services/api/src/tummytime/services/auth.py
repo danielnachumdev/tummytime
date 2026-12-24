@@ -30,6 +30,13 @@ from ..schemas import (
 )
 from ..seed.rbac_seeder import rbac_seeder
 from ..terms import TERMS_VERSION
+from ..utils.user_timezone import (
+    detected_timezone,
+    effective_timezone_name,
+    timezone_mode,
+    timezone_override,
+    validate_iana,
+)
 from .admin.account_access import AccountAccess
 from .care_nudges.prefs import CareNudgePrefs
 from .care_nudges.service import CareNudgeService
@@ -109,6 +116,16 @@ class AuthService:
             value = getattr(body, key)
             if value is not None:
                 prefs[key] = value
+        fields = body.model_fields_set
+        if "timezone_mode" in fields and body.timezone_mode is not None:
+            prefs["timezone_mode"] = body.timezone_mode
+        if "timezone" in fields:
+            prefs["timezone"] = None if body.timezone is None else validate_iana(body.timezone)
+        if "detected_timezone" in fields and body.detected_timezone is not None:
+            prefs["detected_timezone"] = validate_iana(body.detected_timezone)
+        mode = prefs.get("timezone_mode") or "auto"
+        if mode == "manual" and not prefs.get("timezone"):
+            raise HTTPException(status_code=422, detail="Choose a time zone")
         user.preferences_json = json.dumps(prefs)
         self._gateway.commit()
         return self.user_out(user)
@@ -272,4 +289,9 @@ class AuthService:
             raw = data if isinstance(data, dict) else {}
         except json.JSONDecodeError:
             raw = {}
-        return UserPreferences.model_validate(raw)
+        prefs = UserPreferences.model_validate(raw)
+        prefs.timezone_mode = timezone_mode(user)
+        prefs.timezone = timezone_override(user)
+        prefs.detected_timezone = detected_timezone(user)
+        prefs.effective_timezone = effective_timezone_name(user)
+        return prefs

@@ -258,8 +258,23 @@ export function SettingsPage() {
         <SettingsAppearanceSection
           language={i18n.language}
           theme={theme}
+          timezoneMode={String(user?.preferences?.timezone_mode ?? 'auto')}
+          timezoneOverride={
+            typeof user?.preferences?.timezone === 'string' ? user.preferences.timezone : null
+          }
+          detectedTimezone={
+            typeof user?.preferences?.detected_timezone === 'string'
+              ? user.preferences.detected_timezone
+              : null
+          }
+          timezoneBusy={busy === 'timezone'}
           onLocale={setLocale}
           onTheme={setTheme}
+          onTimeZone={(next) => {
+            void run('timezone', async () => {
+              setUser(await api.patchPreferences(next))
+            })
+          }}
         />
         <div className="settings-panels">
           <SettingsPushPanel

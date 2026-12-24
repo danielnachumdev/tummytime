@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from ...db.models import CareEvent
 from .presenter import CarePresenter
@@ -89,7 +90,10 @@ def _clip_seconds(
 
 
 def window_start_at(
-    window: str, now: datetime, tz_offset_minutes: int = 0
+    window: str,
+    now: datetime,
+    tz_offset_minutes: int = 0,
+    timezone: str | None = None,
 ) -> tuple[str, datetime]:
     if window == "7d":
         return window, now - timedelta(days=7)
@@ -97,6 +101,10 @@ def window_start_at(
         return window, now - timedelta(days=30)
     aware = now if now.tzinfo is not None else now.replace(tzinfo=UTC)
     utc = aware.astimezone(UTC)
+    if timezone:
+        local = utc.astimezone(ZoneInfo(timezone))
+        local_midnight = local.replace(hour=0, minute=0, second=0, microsecond=0)
+        return "today", local_midnight.astimezone(UTC)
     # Date#getTimezoneOffset(): minutes to add to local time to get UTC.
     local = utc - timedelta(minutes=tz_offset_minutes)
     local_midnight = local.replace(hour=0, minute=0, second=0, microsecond=0)

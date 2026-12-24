@@ -3,15 +3,31 @@ import { Section } from '../../components/Section'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { SettingList, SettingRow } from '../../components/SettingRow'
 import type { ThemePreference } from '../../lib/theme'
+import { SettingsTimezoneRow } from './SettingsTimezoneRow'
 
 type Props = {
   language: string
   theme: ThemePreference
+  timezoneMode: string
+  timezoneOverride: string | null
+  detectedTimezone: string | null
+  timezoneBusy?: boolean
   onLocale: (locale: string) => void
   onTheme: (theme: ThemePreference) => void
+  onTimeZone: (next: { timezone_mode: 'auto' | 'manual'; timezone?: string }) => void
 }
 
-export function SettingsAppearanceSection({ language, theme, onLocale, onTheme }: Props) {
+export function SettingsAppearanceSection({
+  language,
+  theme,
+  timezoneMode,
+  timezoneOverride,
+  detectedTimezone,
+  timezoneBusy,
+  onLocale,
+  onTheme,
+  onTimeZone,
+}: Props) {
   const { t } = useTranslation()
 
   return (
@@ -41,6 +57,13 @@ export function SettingsAppearanceSection({ language, theme, onLocale, onTheme }
             ]}
           />
         </SettingRow>
+        <SettingsTimezoneRow
+          mode={timezoneMode}
+          override={timezoneOverride}
+          detected={detectedTimezone}
+          disabled={timezoneBusy}
+          onChange={onTimeZone}
+        />
       </SettingList>
     </Section>
   )
