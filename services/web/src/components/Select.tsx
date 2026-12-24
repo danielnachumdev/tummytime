@@ -86,6 +86,16 @@ function enabledIndex(options: OptionItem[], start: number, step: number): numbe
   return -1
 }
 
+function sameBox(current: MenuBox | null, next: MenuBox): boolean {
+  return (
+    current != null &&
+    current.top === next.top &&
+    current.left === next.left &&
+    current.width === next.width &&
+    current.maxHeight === next.maxHeight
+  )
+}
+
 function placeMenu(trigger: HTMLElement, menuHeight = 0, minWidth = 0): MenuBox {
   const rect = trigger.getBoundingClientRect()
   const gap = 6
@@ -144,6 +154,7 @@ export function Select({
   const menuRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const typeahead = useRef({ text: '', at: 0 })
+  const revealKey = useRef('')
   const needle = query.trim().toLowerCase()
   const visible = useMemo(() => {
     if (!searchable || !needle) return options
@@ -151,9 +162,13 @@ export function Select({
   }, [needle, options, searchable])
   const activeOption = visible[active]
 
+  function updateBox(next: MenuBox) {
+    setBox((current) => (sameBox(current, next) ? current : next))
+  }
+
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) return
-    setBox(
+    updateBox(
       placeMenu(
         triggerRef.current,
         menuRef.current?.offsetHeight ?? 0,
@@ -178,9 +193,11 @@ export function Select({
       if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) return
       setOpen(false)
     }
-    const onReposition = () => {
+    const onReposition = (event: Event) => {
+      const target = event.target
+      if (target instanceof Node && menuRef.current?.contains(target)) return
       if (triggerRef.current) {
-        setBox(
+        updateBox(
           placeMenu(
             triggerRef.current,
             menuRef.current?.offsetHeight ?? 0,
@@ -209,16 +226,22 @@ export function Select({
   }, [open, variant])
 
   useLayoutEffect(() => {
-    if (!open || !box) return
+    if (!open) {
+      revealKey.current = ''
+      return
+    }
+    if (!box) return
+    const key = `${active}:${needle}:${visible.length}`
+    if (revealKey.current === key) return
     const menu = menuRef.current
     const node = menu?.querySelector<HTMLElement>(`[data-index="${active}"]`)
-    if (!menu || active < 0) return
-    if (!menu || !node) return
+    if (!menu || active < 0 || !node) return
+    revealKey.current = key
     const top = node.offsetTop
     const bottom = top + node.offsetHeight
     if (top < menu.scrollTop) menu.scrollTop = top
     else if (bottom > menu.scrollTop + menu.clientHeight) menu.scrollTop = bottom - menu.clientHeight
-  }, [active, box, open])
+  }, [active, box, needle, open, visible.length])
 
   function commit(next: string) {
     const option = options.find((item) => item.value === next)
