@@ -1456,5 +1456,18 @@
   "adminUsageAccess": "הזמנות ובקשות",
   "adminUsageUpdated": "עודכן {{when}}",
   "adminUsageDailyAverage": "בערך {{value}} ביום",
-  "adminUsageOfFamilies": "אחוז מהמשפחות"
+  "adminUsageOfFamilies": "אחוז מהמשפחות",
+  "careStatusRow": "מצב טיפול",
+  "careStatusLastFeed": "האכלה אחרונה",
+  "careStatusLastDiaper": "החלפה אחרונה",
+  "careStatusRest": "שינה",
+  "careStatusAsleep": "ישן/ה עכשיו",
+  "careStatusAsleep_male": "ישן עכשיו",
+  "careStatusAsleep_female": "ישנה עכשיו",
+  "careStatusAwake": "ער/ה עכשיו",
+  "careStatusAwake_male": "ער עכשיו",
+  "careStatusAwake_female": "ערה עכשיו",
+  "careStatusToday": "היום",
+  "careStatusSleepToday": "שינה היום",
+  "careStatusAwakeToday": "ערות היום"
 }

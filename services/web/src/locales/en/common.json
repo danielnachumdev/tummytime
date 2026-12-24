@@ -1456,5 +1456,18 @@
   "adminUsageAccess": "Invites and requests",
   "adminUsageUpdated": "Updated {{when}}",
   "adminUsageDailyAverage": "about {{value}} a day",
-  "adminUsageOfFamilies": "Share of families"
+  "adminUsageOfFamilies": "Share of families",
+  "careStatusRow": "Care status",
+  "careStatusLastFeed": "Last feed",
+  "careStatusLastDiaper": "Last diaper",
+  "careStatusRest": "Sleep",
+  "careStatusAsleep": "Asleep now",
+  "careStatusAsleep_male": "Asleep now",
+  "careStatusAsleep_female": "Asleep now",
+  "careStatusAwake": "Awake now",
+  "careStatusAwake_male": "Awake now",
+  "careStatusAwake_female": "Awake now",
+  "careStatusToday": "Today",
+  "careStatusSleepToday": "Sleep today",
+  "careStatusAwakeToday": "Awake today"
 }

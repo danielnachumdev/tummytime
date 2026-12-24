@@ -14,7 +14,7 @@ import { PageHeader } from '../components/PageHeader'
 import { LogWhenChips, QuickLogWhen } from '../components/LogWhenChips'
 import { QuickLogButtons } from '../components/QuickLogButtons'
 import { Section } from '../components/Section'
-import { SleepDayTotals } from '../components/SleepDayTotals'
+import { CareStatusRow } from '../components/CareStatusRow'
 import { FeedTimerBanner } from '../components/FeedTimerBanner'
 import { SleepTimerBanner } from '../components/SleepTimerBanner'
 import { TipCard } from '../components/TipCard'
@@ -189,6 +189,14 @@ export function HomePage() {
         }
       />
 
+      <CareStatusRow
+        babyId={selected.id}
+        sex={selected.sex}
+        stats={stats}
+        sleepTimer={sleepTimer.timer}
+        statsLoadedAt={statsLoadedAt}
+      />
+
       <Section
         className="home-quick-log"
         title={
@@ -210,11 +218,6 @@ export function HomePage() {
           </ButtonLink>
         }
       >
-        <SleepDayTotals
-          stats={stats}
-          sleeping={sleepTimer.timer != null}
-          statsLoadedAt={statsLoadedAt}
-        />
         {sleepTimer.timer && (
           <SleepTimerBanner
             timer={sleepTimer.timer}

@@ -1,7 +1,11 @@
 from datetime import UTC, datetime, timedelta
 
 from tummytime.db.models import CareEvent
-from tummytime.services.care.sleep_totals import sleep_and_awake_seconds, window_start_at
+from tummytime.services.care.sleep_totals import (
+    current_sleep_status,
+    sleep_and_awake_seconds,
+    window_start_at,
+)
 
 
 def _event(
@@ -150,6 +154,48 @@ def test_open_sleep_across_local_midnight_counts_after_midnight() -> None:
     sleep, awake = sleep_and_awake_seconds(events, window_start=start, now=now)
     assert sleep == 10 * 3600
     assert awake == 0
+
+
+def test_current_sleep_status_needs_sleep_or_wakeup() -> None:
+    now = datetime(2026, 3, 15, 10, 0, tzinfo=UTC)
+    events = [_event("feed_left", datetime(2026, 3, 15, 9, 0, tzinfo=UTC), ident=1)]
+    assert current_sleep_status(events, now=now) is None
+
+
+def test_current_sleep_status_open_timer_is_asleep() -> None:
+    now = datetime(2026, 3, 15, 10, 0, tzinfo=UTC)
+    started = datetime(2026, 3, 15, 9, 0, tzinfo=UTC)
+    events = [_event("sleep", started, ident=1)]
+    assert current_sleep_status(events, now=now, active_started_at=started) == ("asleep", started)
+
+
+def test_current_sleep_status_uses_duration_end_not_sleep_start() -> None:
+    now = datetime(2026, 3, 15, 10, 0, tzinfo=UTC)
+    started = datetime(2026, 3, 15, 8, 0, tzinfo=UTC)
+    events = [_event("sleep", started, duration=3600, ident=1)]
+    assert current_sleep_status(events, now=now) == (
+        "awake",
+        datetime(2026, 3, 15, 9, 0, tzinfo=UTC),
+    )
+
+
+def test_current_sleep_status_feed_ends_open_sleep() -> None:
+    now = datetime(2026, 3, 15, 10, 0, tzinfo=UTC)
+    events = [
+        _event("sleep", datetime(2026, 3, 15, 8, 0, tzinfo=UTC), ident=1),
+        _event("feed_bottle", datetime(2026, 3, 15, 9, 0, tzinfo=UTC), ident=2),
+    ]
+    assert current_sleep_status(events, now=now) == (
+        "awake",
+        datetime(2026, 3, 15, 9, 0, tzinfo=UTC),
+    )
+
+
+def test_current_sleep_status_open_sleep_without_timer() -> None:
+    now = datetime(2026, 3, 15, 10, 0, tzinfo=UTC)
+    started = datetime(2026, 3, 15, 9, 0, tzinfo=UTC)
+    events = [_event("sleep", started, ident=1)]
+    assert current_sleep_status(events, now=now) == ("asleep", started)
 
 
 def test_active_timer_across_local_midnight_counts_after_midnight() -> None:

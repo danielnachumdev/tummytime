@@ -1,3 +1,7 @@
+.page:has(> .care-overview) {
+  gap: 1rem;
+}
+
 .home-pump {
   margin-top: 0.35rem;
 }
@@ -22,10 +26,6 @@
 
 .home-quick-log .section-action .btn {
   min-height: var(--tap);
-}
-
-.sleep-day-totals {
-  margin-block-end: 0.85rem;
 }
 
 .quick-log-empty {
