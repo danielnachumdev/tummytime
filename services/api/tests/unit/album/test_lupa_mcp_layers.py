@@ -6,7 +6,6 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any, ClassVar
 from unittest.mock import patch
-from urllib.parse import parse_qs, urlparse
 
 import httpx
 
@@ -189,7 +188,7 @@ class TestLupaMcpApi(AlbumTestCase):
         assert body.oauth_available is True
         assert body.availability == "available"
 
-    def test_lupa_oauth_tbd_for_public_public_base_url(self, tmp_path, monkeypatch) -> None:
+    def test_lupa_mcp_disabled_for_public_public_base_url(self, tmp_path, monkeypatch) -> None:
         self.boot_registered(
             tmp_path,
             monkeypatch,
@@ -198,15 +197,28 @@ class TestLupaMcpApi(AlbumTestCase):
             extra_env={
                 "PUBLIC_BASE_URL": "https://tummytime.example.com",
                 "CORS_ORIGINS": "https://tummytime.example.com",
+                "LUPA_OAUTH_ENABLED": "true",
             },
         )
         status = self.http.get("/api/v1/lupa/status").parse(LupaStatusOut)
         assert status.oauth_available is False
-        assert status.availability == "tbd"
+        assert status.availability == "localhost_only"
         assert status.public_base_url == "https://tummytime.example.com"
         assert status.connected is False
-        denied = self.http.post("/api/v1/lupa/oauth/start", expect_status=503)
-        assert "tbd" in str(denied.parse(ErrorBody).detail).lower()
+        denied = self.http.post("/api/v1/lupa/oauth/start", expect_status=403)
+        detail = str(denied.parse(ErrorBody).detail).lower()
+        assert "localhost" in detail
+        assert "lupa mcp" in detail
+        self.http.post("/api/v1/lupa/oauth/disconnect", expect_status=403)
+        self.http.get("/api/v1/lupa/tools", expect_status=403)
+        callback = self.http.raw.get(
+            "/api/v1/lupa/oauth/callback",
+            params={"code": "auth-code", "state": "unused"},
+            follow_redirects=False,
+        )
+        assert callback.status_code == 302
+        assert "lupa=error" in callback.headers["location"]
+        assert "localhost" in callback.headers["location"]
 
     def test_oauth_start_and_callback(self, tmp_path, monkeypatch) -> None:
         self._setup_registered(tmp_path, monkeypatch)
@@ -245,7 +257,7 @@ class TestLupaMcpApi(AlbumTestCase):
         self.http.post("/api/v1/lupa/oauth/disconnect")
         assert self.http.get("/api/v1/lupa/status").parse(LupaStatusOut).connected is False
 
-    def test_oauth_start_public_https_falls_back_to_cimd_when_dcr_rejects_redirect(
+    def test_oauth_start_refused_on_public_https_even_when_flag_forced(
         self, tmp_path, monkeypatch
     ) -> None:
         self.boot_registered(
@@ -259,38 +271,72 @@ class TestLupaMcpApi(AlbumTestCase):
                 "LUPA_OAUTH_ENABLED": "true",
             },
         )
-        dcr_response = httpx.Response(
-            400,
-            text='{"error":"invalid_redirect_uri","error_description":"A redirect URI is not allowed."}',
-            request=httpx.Request("POST", "https://api.lupa.co.il/oauth/register"),
-        )
-
-        def _dcr_rejected(_redirect_uri: str, **_kwargs: Any) -> str:
-            raise httpx.HTTPStatusError(
-                "Lupa DCR failed (400)", request=dcr_response.request, response=dcr_response
-            )
-
-        with patch(
-            "tummytime.integrations.lupa.mcp.oauth_client.LupaOAuthClient.register_public_client",
-            side_effect=_dcr_rejected,
-        ):
-            body = self.http.post("/api/v1/lupa/oauth/start").parse(LupaAuthorizeOut)
-        assert body.redirect_uri == "https://app.example.com/api/v1/lupa/oauth/callback"
-        meta_url = "https://app.example.com/api/v1/lupa/oauth/client-metadata"
-        query = parse_qs(urlparse(body.authorize_url).query)
-        assert query.get("client_id") == [meta_url]
-        assert query.get("resource") == ["https://mcp.lupa.co.il/mcp"]
-        db = self.open_db()
-        try:
-            pending = db.query(LupaOAuthPending).one()
-            assert pending.client_id == meta_url
-            assert pending.redirect_uri == body.redirect_uri
-        finally:
-            db.close()
+        denied = self.http.post("/api/v1/lupa/oauth/start", expect_status=403)
+        assert "localhost" in str(denied.parse(ErrorBody).detail).lower()
         meta = self.http.get("/api/v1/lupa/oauth/client-metadata").json()
-        assert meta["client_id"] == meta_url
-        assert meta["redirect_uris"] == [body.redirect_uri]
-        assert meta["token_endpoint_auth_method"] == "none"
+        assert meta["redirect_uris"] == ["https://app.example.com/api/v1/lupa/oauth/callback"]
+
+    def test_lupa_status_available_on_localhost_and_ipv6_loopback(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        self.boot_registered(
+            tmp_path,
+            monkeypatch,
+            password="password123",
+            token_pepper="test-pepper-lupa-mcp",
+            extra_env={
+                "PUBLIC_BASE_URL": "http://localhost:5173",
+                "CORS_ORIGINS": "http://localhost:5173",
+            },
+        )
+        status = self.http.get("/api/v1/lupa/status").parse(LupaStatusOut)
+        assert status.oauth_available is True
+        assert status.availability == "available"
+
+        monkeypatch.setenv("PUBLIC_BASE_URL", "http://[::1]:8088")
+        get_settings.cache_clear()
+        ipv6 = self.http.get("/api/v1/lupa/status").parse(LupaStatusOut)
+        assert ipv6.oauth_available is True
+        assert ipv6.availability == "available"
+
+    def test_lupa_mcp_disabled_for_lan_public_base_url(self, tmp_path, monkeypatch) -> None:
+        baby_id = self._setup_registered_with_baby(tmp_path, monkeypatch)
+        monkeypatch.setenv("PUBLIC_BASE_URL", "http://192.168.1.20:8088")
+        monkeypatch.setenv("LUPA_OAUTH_ENABLED", "true")
+        get_settings.cache_clear()
+        status = self.http.get("/api/v1/lupa/status").parse(LupaStatusOut)
+        assert status.oauth_available is False
+        assert status.availability == "localhost_only"
+        self._connect_lupa()
+        self.http.post("/api/v1/lupa/oauth/start", expect_status=403)
+        self.http.post("/api/v1/lupa/oauth/disconnect", expect_status=403)
+        self.http.get("/api/v1/lupa/tools", expect_status=403)
+        denied = self.http.post(
+            f"/api/v1/lupa/babies/{baby_id}/album/export", expect_status=403
+        )
+        assert "localhost" in str(denied.parse(ErrorBody).detail).lower()
+        assert self.http.get("/api/v1/lupa/status").parse(LupaStatusOut).connected is True
+
+        def _fake_build(self: Any, album: Any, out_path: Any) -> Any:
+            path = Path(out_path)
+            path.write_bytes(b"EPB-FAKE-PACK")
+            return path
+
+        self.http.post(
+            f"/api/v1/babies/{baby_id}/milestones",
+            json=MilestoneCreate(
+                catalog_key="social_smile",
+                title="Social smile",
+                achieved_at=date(2026, 2, 1),
+            ),
+        )
+        with patch(
+            "tummytime.integrations.lupa.epb.epb_builder.LupaEpbBuilder.build",
+            autospec=True,
+            side_effect=_fake_build,
+        ):
+            exported = self.http.get(f"/api/v1/babies/{baby_id}/album/export.epb")
+        assert exported.raw.content == b"EPB-FAKE-PACK"
 
     def test_album_export_requires_connection(self, tmp_path, monkeypatch) -> None:
         baby_id = self._setup_registered_with_baby(tmp_path, monkeypatch)

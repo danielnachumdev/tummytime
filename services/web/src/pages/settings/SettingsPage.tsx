@@ -9,6 +9,7 @@ import { errorMessage, Notice } from '../../components/Feedback'
 import { PageHeader } from '../../components/PageHeader'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { useToast } from '../../components/Toast'
+import { lupaConnectorAvailable, lupaLocalhostOnly } from '../../lib/lupaAvailability'
 import { applyTheme, readThemePreference, type ThemePreference } from '../../lib/theme'
 import { useConfirmDialog } from '../../hooks/useConfirmDialog'
 import { enableWebPush, pushSupported } from '../../lib/webPush'
@@ -50,6 +51,7 @@ export function SettingsPage() {
   const [busy, setBusy] = useState<string | null>(null)
   const [lupaConnected, setLupaConnected] = useState(false)
   const [lupaOauthAvailable, setLupaOauthAvailable] = useState(true)
+  const [lupaOnlyLocalhost, setLupaOnlyLocalhost] = useState(false)
   const [searchParams, setSearchParams] = useSearchParams()
   const [openPanel, setOpenPanel] = useState<PanelId | null>(() => panelFromHash(hash))
   const [advanced, setAdvanced] = useState(user?.preferences?.settings_advanced === true)
@@ -59,7 +61,8 @@ export function SettingsPage() {
       const [reminderRows, lupa] = await Promise.all([api.listReminders(), api.lupaStatus()])
       setRules(reminderRows)
       setLupaConnected(Boolean(lupa.connected))
-      setLupaOauthAvailable(lupa.oauth_available !== false && lupa.availability !== 'tbd')
+      setLupaOauthAvailable(lupaConnectorAvailable(lupa))
+      setLupaOnlyLocalhost(lupaLocalhostOnly(lupa))
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     }
@@ -317,6 +320,7 @@ export function SettingsPage() {
                 open={openPanel === 'lupa'}
                 onOpenChange={(open) => togglePanel('lupa', open)}
                 lupaOauthAvailable={lupaOauthAvailable}
+                lupaLocalhostOnly={lupaOnlyLocalhost}
                 lupaConnected={lupaConnected}
                 busy={busy}
                 run={(key, action) => void run(key, action)}

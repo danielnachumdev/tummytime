@@ -179,6 +179,7 @@ export function BabyAlbumPage() {
               exportOptions={exportState.exportOptions}
               total={total}
               lupaOauthAvailable={exportState.lupaOauthAvailable}
+              lupaLocalhostOnly={exportState.lupaLocalhostOnly}
               lupaConnected={exportState.lupaConnected}
               onToggle={() => exportState.setExportMenuOpen((open) => !open)}
               onChoose={exportState.chooseExportOption}

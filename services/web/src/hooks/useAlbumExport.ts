@@ -9,6 +9,7 @@ import {
   type AlbumExportOption,
   type AlbumExportOptionId,
 } from '../lib/albumExportOptions'
+import { lupaConnectorAvailable, lupaLocalhostOnly } from '../lib/lupaAvailability'
 import { placeAnchoredMenu, type MenuPlacement } from '../pages/album/albumExportMenu'
 
 export function useAlbumExport(id: number, rtl: boolean, total: number) {
@@ -22,6 +23,7 @@ export function useAlbumExport(id: number, rtl: boolean, total: number) {
   const [exportOptions, setExportOptions] = useState<AlbumExportOption[]>([])
   const [lupaConnected, setLupaConnected] = useState(false)
   const [lupaOauthAvailable, setLupaOauthAvailable] = useState(true)
+  const [lupaOnlyLocalhost, setLupaOnlyLocalhost] = useState(false)
   const [mcpBusy, setMcpBusy] = useState(false)
   const [mcpConfirmOpen, setMcpConfirmOpen] = useState(false)
   const [mcpPhase, setMcpPhase] = useState<'' | 'starting' | 'uploading' | 'finishing'>('')
@@ -58,6 +60,7 @@ export function useAlbumExport(id: number, rtl: boolean, total: number) {
   }
 
   async function exportLupaOnline() {
+    if (!lupaOauthAvailable) return
     setMcpBusy(true)
     setMcpDone(null)
     setMcpPhase('starting')
@@ -109,9 +112,8 @@ export function useAlbumExport(id: number, rtl: boolean, total: number) {
     ) => {
       setExportOptions(albumExportOptionsFromCatalog(catalog))
       setLupaConnected(Boolean(lupa?.connected))
-      setLupaOauthAvailable(
-        lupa == null || (lupa.oauth_available !== false && lupa.availability !== 'tbd'),
-      )
+      setLupaOauthAvailable(lupaConnectorAvailable(lupa))
+      setLupaOnlyLocalhost(lupaLocalhostOnly(lupa))
     },
     [],
   )
@@ -179,6 +181,7 @@ export function useAlbumExport(id: number, rtl: boolean, total: number) {
     exportOptions,
     lupaConnected,
     lupaOauthAvailable,
+    lupaLocalhostOnly: lupaOnlyLocalhost,
     mcpBusy,
     mcpConfirmOpen,
     setMcpConfirmOpen,
