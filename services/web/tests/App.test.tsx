@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '../src/App'
@@ -57,8 +57,15 @@ describe('App routing', () => {
     stubFamilyApi()
     renderApp('/')
     expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
-    expect(screen.getAllByRole('link', { name: 'Activities' }).length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: 'Memories' }).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Log, memories, and activities for this baby.')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Today' })).toBeNull()
+    const navs = screen.getAllByRole('navigation', { name: 'Main navigation' })
+    expect(navs.length).toBeGreaterThan(0)
+    for (const nav of navs) {
+      expect(within(nav).getByRole('link', { name: 'Log' })).toBeTruthy()
+      expect(within(nav).getByRole('link', { name: 'Memories' })).toBeTruthy()
+      expect(within(nav).getByRole('link', { name: 'Activities' })).toBeTruthy()
+    }
   })
 
   it('opens the activities and memories hubs', async () => {

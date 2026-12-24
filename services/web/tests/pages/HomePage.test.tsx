@@ -46,12 +46,22 @@ describe('HomePage', () => {
     renderPage('/', '/', <HomePage />)
     expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Full log' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Memories' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Activities' })).toBeTruthy()
     expect(await screen.findByText('Demo tummy tip')).toBeTruthy()
     expect(await screen.findByText('Demo feed gap')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(screen.queryByText('Demo feed gap')).toBeNull()
+  })
+
+  it('does not repeat Log, Memories, and Activities as home page rows', async () => {
+    stubFamilyApi()
+    renderPage('/', '/', <HomePage />)
+    expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Full log' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Log' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Today' })).toBeNull()
+    expect(screen.queryByText('Log, memories, and activities for this baby.')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Memories' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Activities' })).toBeNull()
   })
 
   it('shows a celebration banner and dismisses it', async () => {
@@ -94,7 +104,7 @@ describe('HomePage', () => {
     stubFamilyApi()
     renderPage('/', '/', <HomePage />)
     expect(await screen.findByRole('button', { name: /Pee/ })).toBeTruthy()
-    await waitFor(() => expect(screen.getByRole('link', { name: 'Memories' })).toBeTruthy())
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Full log' })).toBeTruthy())
     expect(screen.queryByRole('link', { name: /Pumping/ })).toBeNull()
   })
 
