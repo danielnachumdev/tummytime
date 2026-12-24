@@ -6,11 +6,15 @@
 
 .journal-toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.4rem;
   min-width: 0;
+}
+
+.journal-toolbar .segmented {
+  flex: none;
 }
 
 .journal-picker {
@@ -22,13 +26,16 @@
 }
 
 .journal-day-label {
+  min-width: 0;
   min-height: var(--tap);
-  padding: 0.2rem 0.45rem;
+  padding: 0.2rem 0.3rem;
   border: 0;
   background: transparent;
   color: var(--ink);
   font: inherit;
+  font-size: 0.92rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
 }
 
