@@ -209,59 +209,53 @@
 }
 
 /* Time reads left to right in both locales, like the care activity chart. */
-.admin-usage-trend-plot,
-.admin-usage-trend-axis {
-  direction: ltr;
-}
-
 .admin-usage-trend-plot {
-  position: relative;
-  block-size: 7.5rem;
+  direction: ltr;
+  inline-size: 100%;
+  min-width: 0;
+  block-size: 176px;
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--surface-solid) 70%, transparent);
-}
-
-.admin-usage-trend-plot svg {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
+  padding: 0.2rem 0.15rem 0;
   overflow: visible;
 }
 
-.admin-usage-trend-grid {
-  stroke: var(--line);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
+.admin-usage-trend-plot .recharts-responsive-container {
+  min-width: 0 !important;
 }
 
-.admin-usage-trend-stop {
-  stop-color: var(--brand);
+.admin-usage-trend-plot .recharts-wrapper,
+.admin-usage-trend-plot .recharts-surface {
+  overflow: visible;
 }
 
-.admin-usage-trend-line {
-  fill: none;
-  stroke: var(--brand);
-  stroke-width: 2.25;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.admin-usage-trend-tooltip {
+  min-inline-size: 7.5rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-size: 0.75rem;
+  box-shadow: 0 6px 18px rgb(21 36 30 / 0.12);
 }
 
-.admin-usage-trend-point {
-  position: absolute;
-  inline-size: 0.35rem;
-  block-size: 0.35rem;
-  border: 2px solid var(--surface-solid);
-  border-radius: 999px;
-  background: var(--brand);
-  transform: translate(-50%, -50%);
-  box-sizing: content-box;
+.admin-usage-trend-tooltip-day {
+  margin: 0 0 0.2rem;
+  color: var(--ink-2);
+  font-weight: 600;
 }
 
-.admin-usage-trend-axis {
+.admin-usage-trend-tooltip-count {
   display: flex;
   justify-content: space-between;
-  color: var(--muted);
-  font-size: 0.75rem;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.admin-usage-trend-tooltip-count strong {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {

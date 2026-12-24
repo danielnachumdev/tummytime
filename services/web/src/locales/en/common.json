@@ -1405,6 +1405,7 @@
   "adminUsagePhotos": "Photos and videos",
   "adminUsagePumping": "Pumping sessions",
   "adminUsagePerDay": "Care events per day",
+  "adminUsageChartDay": "Day",
   "adminUsageByKind": "Care events by kind",
   "adminUsageNoEvents": "No care events in this window.",
   "adminUsageNone": "Nothing yet",

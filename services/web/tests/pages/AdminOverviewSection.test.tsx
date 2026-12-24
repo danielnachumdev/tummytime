@@ -4,7 +4,7 @@ import { AdminAccessPage } from '../../src/pages/AdminAccessPage'
 import { renderPage } from '../helpers/render'
 import { jsonResponse } from '../helpers/fetchMock'
 import { stubFamilyApi } from '../helpers/apiRouter'
-import { adminUser } from '../helpers/fixtures'
+import { adminUser, demoAdminUsage } from '../helpers/fixtures'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -33,8 +33,28 @@ describe('admin Overview tab', () => {
     expect(within(section).getByText('Timer')).toBeTruthy()
     expect(within(section).getByText('5.2 MB')).toBeTruthy()
     const chart = within(section).getByRole('img', { name: 'Care events per day' })
-    expect(chart.querySelectorAll('.admin-usage-trend-point')).toHaveLength(30)
+    expect(within(section).getByRole('table', { name: 'Care events per day' }).querySelectorAll('tbody tr')).toHaveLength(30)
+    expect(chart).toBeTruthy()
     expect(within(section).getByText(/^Updated Mar 31, 2026/)).toBeTruthy()
+  })
+
+  it('keeps the empty chart state when the window has no care events', async () => {
+    stubFamilyApi({
+      user: adminUser,
+      override: (url) => {
+        if (!url.startsWith('/api/v1/admin/usage')) return undefined
+        const days = Number(new URL(url, 'http://localhost').searchParams.get('days') ?? 30)
+        const usage = demoAdminUsage(days)
+        return jsonResponse({
+          ...usage,
+          care_events_in_window: 0,
+          care_events_by_day: usage.care_events_by_day.map((row) => ({ ...row, count: 0 })),
+        })
+      },
+    })
+    renderPage('/admin?tab=overview', '/admin', <AdminAccessPage />)
+    expect(await screen.findByText('No care events in this window.')).toBeTruthy()
+    expect(screen.queryByRole('img', { name: 'Care events per day' })).toBeNull()
   })
 
   it('groups the counts into cards with tone-colored bars and mixes', async () => {
@@ -69,7 +89,9 @@ describe('admin Overview tab', () => {
     await screen.findByText('Active families')
     fireEvent.click(screen.getByRole('radio', { name: '90 days' }))
     await waitFor(() =>
-      expect(screen.getByRole('img', { name: 'Care events per day' }).getAttribute('title')?.split('\n')).toHaveLength(90),
+      expect(
+        screen.getByRole('table', { name: 'Care events per day' }).querySelectorAll('tbody tr'),
+      ).toHaveLength(90),
     )
     expect(
       screen.getByRole('img', { name: 'Care events per day' }).querySelectorAll('.admin-usage-trend-point'),
@@ -86,9 +108,7 @@ describe('admin Overview tab', () => {
     await waitFor(() => expect(usageCalls(fetchMock).at(-1)).toContain('days=7'))
     await waitFor(() =>
       expect(
-        screen.getByRole('img', { name: 'Care events per day' }).querySelectorAll(
-          '.admin-usage-trend-point',
-        ),
+        screen.getByRole('table', { name: 'Care events per day' }).querySelectorAll('tbody tr'),
       ).toHaveLength(7),
     )
 
