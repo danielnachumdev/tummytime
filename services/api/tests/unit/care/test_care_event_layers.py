@@ -89,6 +89,13 @@ class TestCareEventDb(CareTestCase):
                 "2026-02-10T09:30:00Z,feed_right,300,\n"
                 "2026-02-10T10:00:00Z,feed_bottle,180,expressed milk\n"
             )
+            csv_text = csv_text.replace(
+                "recorded_at,kind,duration_seconds,notes\n",
+                "recorded_at,kind,duration_seconds,notes,amount\n",
+            ).replace(
+                "2026-02-10T10:00:00Z,feed_bottle,180,expressed milk\n",
+                "2026-02-10T10:00:00Z,feed_bottle,180,expressed milk,90\n",
+            )
             self.import_events_csv(baby_id, csv_text, filename="backfill.csv")
             self.assert_row_count(CareEvent, 3, baby_id=baby_id)
             with self.db_session() as db:
@@ -228,6 +235,13 @@ class TestCareEventApi(CareTestCase):
                 "2026-02-10T09:30:00Z,feed_right,300,\n"
                 "2026-02-10T10:00:00Z,feed_bottle,180,expressed milk\n"
             )
+            csv_text = csv_text.replace(
+                "recorded_at,kind,duration_seconds,notes\n",
+                "recorded_at,kind,duration_seconds,notes,amount\n",
+            ).replace(
+                "2026-02-10T10:00:00Z,feed_bottle,180,expressed milk\n",
+                "2026-02-10T10:00:00Z,feed_bottle,180,expressed milk,90\n",
+            )
             payload = self.import_events_csv(baby_id, csv_text, filename="backfill.csv")
             assert payload.created == 3
             assert payload.skipped == 0
@@ -338,7 +352,7 @@ class TestCareEventActivityPushDb(CareTestCase):
             assert opted.preferences.activity_updates is False
             self.owner_http.post(
                 f"/api/v1/babies/{self.baby_id}/events",
-                json=CareEventCreate(kind="feed_bottle"),
+                json=CareEventCreate(kind="feed_bottle", amount=90),
             )
             with self.db_session() as db:
                 assert (

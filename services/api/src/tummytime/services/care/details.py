@@ -22,8 +22,9 @@ class CareEventDetails:
         detail: str | None,
         milk_kind: str | None,
         start_side: str | None,
+        require_bottle_amount: bool = True,
     ) -> dict[str, float | str | None]:
-        cleaned_amount = self._amount(kind, amount)
+        cleaned_amount = self._amount(kind, amount, require_bottle_amount=require_bottle_amount)
         return {
             "amount": cleaned_amount,
             "amount_unit": self._unit(kind, cleaned_amount, amount_unit),
@@ -33,10 +34,14 @@ class CareEventDetails:
             "start_side": self._side(kind, start_side),
         }
 
-    def _amount(self, kind: str, amount: float | None) -> float | None:
+    def _amount(
+        self, kind: str, amount: float | None, *, require_bottle_amount: bool = True
+    ) -> float | None:
         if amount is None:
             if kind == "temperature":
                 raise HTTPException(status_code=400, detail="Temperature needs an amount")
+            if kind == "feed_bottle" and require_bottle_amount:
+                raise HTTPException(status_code=400, detail="Bottle needs an amount")
             return None
         if kind not in AMOUNT_KINDS:
             return None

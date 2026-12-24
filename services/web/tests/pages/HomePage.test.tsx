@@ -205,12 +205,70 @@ describe('HomePage', () => {
     expect(await screen.findByText('Logged: Pee')).toBeTruthy()
   })
 
-  it('logs a bottle as a one-tap timestamp', async () => {
-    stubFamilyApi()
+  it('logs a bottle as a timestamp after the amount sheet', async () => {
+    const fetchMock = stubFamilyApi()
     renderPage('/', '/', <HomePage />)
     await screen.findByRole('heading', { name: 'Demo Baby' })
     fireEvent.click(screen.getByRole('button', { name: /Bottle/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Bottle amount' })
+    fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '90' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Logged: Bottle')).toBeTruthy()
+    const posted = fetchMock.mock.calls.find(
+      ([url, init]) => String(url).endsWith('/events') && (init?.method ?? 'GET') === 'POST',
+    )
+    expect(JSON.parse(String(posted?.[1]?.body))).toMatchObject({
+      kind: 'feed_bottle',
+      amount: 90,
+    })
+    expect(JSON.parse(String(posted?.[1]?.body)).duration_seconds).toBeUndefined()
+  })
+
+  it('opens a bottle amount sheet and saves a positive amount', async () => {
+    const fetchMock = stubFamilyApi({
+      override: (url, init) => {
+        if (url.includes('/events') && !url.includes('export') && (init?.method ?? 'GET') === 'GET') {
+          return jsonResponse([
+            {
+              id: 21,
+              baby_id: 7,
+              kind: 'feed_bottle',
+              recorded_at: '2026-03-15T08:00:00Z',
+              duration_seconds: null,
+              notes: null,
+              amount: 90,
+              amount_unit: 'ml',
+              reporter_user_id: 1,
+              reporter_display_name: 'Parent One',
+            },
+          ])
+        }
+        return undefined
+      },
+    })
+    renderPage('/', '/', <HomePage />)
+    await screen.findByRole('heading', { name: 'Demo Baby' })
+    fireEvent.click(screen.getByRole('button', { name: /Bottle/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Bottle amount' })
+    const amount = within(dialog).getByLabelText('Amount') as HTMLInputElement
+    expect(amount.value).toBe('90')
+    fireEvent.change(amount, { target: { value: '' } })
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toHaveProperty('disabled', true)
+    fireEvent.change(amount, { target: { value: '0' } })
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toHaveProperty('disabled', true)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add 10 ml' }))
+    expect(amount.value).toBe('10')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Logged: Bottle')).toBeTruthy()
+    const posted = fetchMock.mock.calls.find(
+      ([url, init]) => String(url).endsWith('/events') && (init?.method ?? 'GET') === 'POST',
+    )
+    expect(posted).toBeTruthy()
+    expect(JSON.parse(String(posted?.[1]?.body))).toMatchObject({
+      kind: 'feed_bottle',
+      amount: 10,
+      amount_unit: 'ml',
+    })
   })
 
   it('starts and stops a shared feed timer', async () => {
@@ -315,6 +373,9 @@ describe('HomePage', () => {
     renderPage('/', '/', <HomePage />)
     expect(await screen.findByText('Sleeping')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Bottle/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Bottle amount' })
+    fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '90' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Logged: Bottle')).toBeTruthy()
     expect(screen.queryByText('Sleeping')).toBeNull()
   })

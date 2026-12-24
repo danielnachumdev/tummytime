@@ -39,7 +39,7 @@ export function CareEventFields({ kind, draft, onChange }: Props) {
             step="any"
             value={draft.amount}
             onChange={(e) => set({ amount: e.target.value })}
-            required={kind === 'temperature'}
+            required={kind === 'temperature' || kind === 'feed_bottle'}
           />
           <TextField
             label={t('amountUnit')}

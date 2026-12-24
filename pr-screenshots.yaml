@@ -186,6 +186,14 @@ shots:
     path: /babies/{primary_baby_id}/log
     steps:
       - click_any: ["Log with details", "רישום עם פרטים"]
+  home-bottle-amount:
+    path: /
+    capture: viewport
+    steps:
+      - click_any: ["Bottle", "בקבוק"]
+  log-bottle-detail:
+    path: /babies/{primary_baby_id}/log?detail=feed_bottle
+    capture: viewport
   home-switcher:
     path: /
     capture: viewport

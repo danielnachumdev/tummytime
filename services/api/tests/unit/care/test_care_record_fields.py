@@ -1,6 +1,9 @@
 """Care detail fields, head circumference, and pump sessions."""
 
+from datetime import UTC, datetime
+
 from tests.unit.care.base import CareTestCase
+from tummytime.db.models import CareEvent
 from tummytime.schemas import CareEventOut, MeasurementOut, PumpSessionOut
 
 
@@ -46,6 +49,52 @@ class TestCareRecordFields(CareTestCase):
                 json={"kind": "medication"},
                 expect_status=400,
             )
+
+    def test_bottle_requires_a_positive_amount(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            self.http.post(
+                f"/api/v1/babies/{baby_id}/events",
+                json={"kind": "feed_bottle"},
+                expect_status=400,
+            )
+            self.http.post(
+                f"/api/v1/babies/{baby_id}/events",
+                json={"kind": "feed_bottle", "amount": 0},
+                expect_status=400,
+            )
+            saved = self.http.post(
+                f"/api/v1/babies/{baby_id}/events",
+                json={"kind": "feed_bottle", "amount": 90, "amount_unit": "ml"},
+            ).parse(CareEventOut)
+            assert saved.amount == 90
+            assert saved.amount_unit == "ml"
+            self.http.patch(
+                f"/api/v1/babies/{baby_id}/events/{saved.id}",
+                json={"amount": None},
+                expect_status=400,
+            )
+
+    def test_historical_bottle_without_amount_stays_readable(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            with self.db_session() as db:
+                event = CareEvent(
+                    baby_id=baby_id,
+                    kind="feed_bottle",
+                    recorded_at=datetime(2026, 3, 1, 8, 0, tzinfo=UTC),
+                    reporter_user_id=fam.user.id,
+                    amount=None,
+                )
+                db.add(event)
+                db.commit()
+                event_id = event.id
+            listed = self.http.get(f"/api/v1/babies/{baby_id}/events").parse_list(CareEventOut)
+            row = next(item for item in listed if item.id == event_id)
+            assert row.kind == "feed_bottle"
+            assert row.amount is None
 
     def test_head_only_measurement_is_stored(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch) as fam:

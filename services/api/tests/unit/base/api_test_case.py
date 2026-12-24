@@ -503,11 +503,14 @@ class ApiTestCase:
         client: TestClient | HttpClient | None = None,
         **fields: Any,
     ) -> CareEventOut:
+        payload = {"kind": kind, **fields}
+        if kind == "feed_bottle" and "amount" not in payload:
+            payload["amount"] = 60
         return (
             self._http(client)
             .post(
                 f"/api/v1/babies/{baby_id}/events",
-                json={"kind": kind, **fields},
+                json=payload,
                 expect_status=expect_status,
             )
             .parse(CareEventOut)

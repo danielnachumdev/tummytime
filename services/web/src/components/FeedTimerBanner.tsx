@@ -12,7 +12,7 @@ type Props = {
   timer: FeedTimer
   elapsedSeconds: number
   busy?: boolean
-  onStop: (amount?: number) => void
+  onStop: (amount?: number, amountUnit?: string) => void
   onCancel: () => void
 }
 
@@ -41,10 +41,12 @@ export function FeedTimerBanner({ timer, elapsedSeconds, busy, onStop, onCancel 
             <span>{t('feedTimerAmount')}</span>
             <input
               type="number"
-              min="1"
+              min="0"
               inputMode="decimal"
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
+              required
+              aria-required="true"
               placeholder={t('feedTimerAmountHint')}
             />
           </label>
@@ -57,7 +59,7 @@ export function FeedTimerBanner({ timer, elapsedSeconds, busy, onStop, onCancel 
         <Button
           variant="primary"
           size="sm"
-          disabled={busy}
+          disabled={busy || (bottle && !(Number(amount) > 0))}
           onClick={() => {
             const parsed = Number(amount)
             onStop(bottle && Number.isFinite(parsed) && parsed > 0 ? parsed : undefined)

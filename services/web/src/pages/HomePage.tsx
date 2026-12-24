@@ -15,13 +15,15 @@ import { LogWhenChips, QuickLogWhen } from '../components/LogWhenChips'
 import { QuickLogButtons } from '../components/QuickLogButtons'
 import { Section } from '../components/Section'
 import { CareStatusRow } from '../components/CareStatusRow'
+import { BottleAmountSheet } from '../components/BottleAmountSheet'
 import { FeedTimerBanner } from '../components/FeedTimerBanner'
 import { SleepTimerBanner } from '../components/SleepTimerBanner'
 import { TipCard } from '../components/TipCard'
 import { TummytimeTimerBanner } from '../components/TummytimeTimerBanner'
 import { displayBabyName, hebrewBabyNameClass } from '../lib/babyName'
 import { celebrationTitle } from '../lib/celebrations'
-import { careKindNeedsDetails } from '../lib/careKinds'
+import { careKindNeedsDetails, isFeedKind, type CareKind } from '../lib/careKinds'
+import { useBottleAmountSheet } from '../hooks/useBottleAmountSheet'
 import { formatAge } from '../lib/format'
 import { useFamilyCarePrefs } from '../hooks/useFamilyQuickActions'
 import { useFeedTimer } from '../hooks/useFeedTimer'
@@ -145,8 +147,40 @@ export function HomePage() {
     onStartFeedTimer: feedTimer.start,
     onStopFeedTimer: (endedAtIso) => feedTimer.stop({ endedAtIso }),
   })
+  const bottleSheet = useBottleAmountSheet(babyId)
+
+  function quickLogKind(kind: CareKind) {
+    if (careKindNeedsDetails(kind) && babyId) {
+      navigate(`/babies/${babyId}/log?detail=${kind}`)
+      return
+    }
+    if (kind === 'feed_bottle' && feedTimer.timer?.kind !== 'feed_bottle') {
+      void bottleSheet.openSheet({ recordedAtIso: logWhenToIso(logWhen) })
+      return
+    }
+    if (feedTimer.timer?.kind === 'feed_bottle' && kind === 'feed_bottle') {
+      void bottleSheet.openSheet({ recordedAtIso: logWhenToIso(logWhen), stopTimer: true })
+      return
+    }
+    if (
+      feedTimer.timer?.kind === 'feed_bottle' &&
+      isFeedKind(kind) &&
+      kind !== 'feed_bottle'
+    ) {
+      void bottleSheet.openSheet({
+        recordedAtIso: logWhenToIso(logWhen),
+        stopTimer: true,
+        switchAfter: { kind, recordedAtIso: logWhenToIso(logWhen) },
+      })
+      return
+    }
+    void log(kind, logWhenToIso(logWhen)).then((ok) => {
+      if (ok) setLogWhen(LOG_WHEN_NOW)
+    })
+  }
+
   useQuickLogShortcut(babyId, !loading, (kind) => {
-    void log(kind)
+    quickLogKind(kind)
   })
 
   const greeting = t(greetingKey(), { name: user?.display_name ?? '' })
@@ -235,8 +269,8 @@ export function HomePage() {
             timer={feedTimer.timer}
             elapsedSeconds={feedTimer.elapsedSeconds}
             busy={feedTimer.busy}
-            onStop={(amount) =>
-              void feedTimer.stop({ endedAtIso: logWhenToIso(logWhen), amount }).then((ok) => {
+            onStop={(amount, amountUnit) =>
+              void feedTimer.stop({ endedAtIso: logWhenToIso(logWhen), amount, amountUnit }).then((ok) => {
                 if (ok) setLogWhen(LOG_WHEN_NOW)
               })
             }
@@ -266,15 +300,7 @@ export function HomePage() {
             sleepElapsedSeconds={sleepTimer.timer ? sleepTimer.elapsedSeconds : null}
             feedRunningKind={feedTimer.timer?.kind ?? null}
             feedElapsedSeconds={feedTimer.timer ? feedTimer.elapsedSeconds : null}
-            onLog={(kind) => {
-              if (careKindNeedsDetails(kind) && babyId) {
-                navigate(`/babies/${babyId}/log?detail=${kind}`)
-                return
-              }
-              void log(kind, logWhenToIso(logWhen)).then((ok) => {
-                if (ok) setLogWhen(LOG_WHEN_NOW)
-              })
-            }}
+            onLog={quickLogKind}
           />
         )}
         {pumpingEnabled && (
@@ -295,6 +321,36 @@ export function HomePage() {
         onDismissCelebration={dismissCelebration}
         onDismissNudge={dismissNudge}
       />
+      {bottleSheet.open && (
+        <BottleAmountSheet
+          initialAmount={bottleSheet.amount}
+          unit={bottleSheet.unit}
+          onClose={bottleSheet.close}
+          onSave={async (amount, unit) => {
+            if (bottleSheet.stopTimer) {
+              const ok = await feedTimer.stop({
+                endedAtIso: bottleSheet.recordedAtIso,
+                amount,
+                amountUnit: unit,
+              })
+              if (!ok) return
+              const next = bottleSheet.switchAfter
+              bottleSheet.close()
+              setLogWhen(LOG_WHEN_NOW)
+              if (next) await feedTimer.start(next.kind, next.recordedAtIso)
+              return
+            }
+            const ok = await log('feed_bottle', bottleSheet.recordedAtIso, {
+              amount,
+              amount_unit: unit,
+            })
+            if (ok) {
+              bottleSheet.close()
+              setLogWhen(LOG_WHEN_NOW)
+            }
+          }}
+        />
+      )}
     </>
   )
 }

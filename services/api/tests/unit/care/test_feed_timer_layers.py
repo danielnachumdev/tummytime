@@ -104,6 +104,22 @@ class TestFeedTimerApi(CareTestCase):
             assert stopped.duration_seconds is not None
             self.http.post(
                 f"/api/v1/babies/{baby_id}/feed-timer/start",
+                json={"kind": "feed_bottle"},
+                expect_status=409,
+            )
+            self.http.post(
+                f"/api/v1/babies/{baby_id}/events",
+                json={"kind": "feed_bottle"},
+                expect_status=400,
+            )
+            bottle = self.http.post(
+                f"/api/v1/babies/{baby_id}/events",
+                json={"kind": "feed_bottle", "amount": 120, "amount_unit": "ml"},
+            ).parse(CareEventOut)
+            assert bottle.amount == 120
+            assert bottle.duration_seconds is None
+            self.http.post(
+                f"/api/v1/babies/{baby_id}/feed-timer/start",
                 json={"kind": "feed_left"},
             )
             self.http.post(f"/api/v1/babies/{baby_id}/feed-timer/cancel")

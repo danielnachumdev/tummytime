@@ -92,7 +92,7 @@ describe('care widgets', () => {
     expect(onLog).toHaveBeenCalledWith('feed_left')
   })
 
-  it('shows a running feed banner with an optional bottle amount', () => {
+  it('shows a running feed banner with a required bottle amount', () => {
     const onStop = vi.fn()
     const onCancel = vi.fn()
     render(
@@ -111,7 +111,8 @@ describe('care widgets', () => {
       />,
     )
     expect(screen.getByText('Bottle in progress')).toBeTruthy()
-    fireEvent.change(screen.getByPlaceholderText('Optional'), { target: { value: '90' } })
+    expect(screen.getByRole('button', { name: 'Stop' })).toHaveProperty('disabled', true)
+    fireEvent.change(screen.getByPlaceholderText('Required'), { target: { value: '90' } })
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onStop).toHaveBeenCalledWith(90)
