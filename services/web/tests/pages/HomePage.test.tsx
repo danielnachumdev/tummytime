@@ -64,6 +64,27 @@ describe('HomePage', () => {
     expect(screen.queryByRole('link', { name: 'Activities' })).toBeNull()
   })
 
+  it('puts the Full log link in the Quick log section header and opens the baby log', async () => {
+    stubFamilyApi()
+    renderPage('/', '/', <HomePage />)
+    expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
+
+    const pageHeader = document.querySelector('.page-header')
+    expect(pageHeader).toBeTruthy()
+    expect(within(pageHeader as HTMLElement).queryByRole('link', { name: 'Full log' })).toBeNull()
+
+    const quickLogHeading = screen.getByRole('heading', { name: 'Quick log' })
+    const section = quickLogHeading.closest('section')
+    expect(section).toBeTruthy()
+    const header = section!.querySelector('.section-header')
+    expect(header).toBeTruthy()
+    const fullLog = within(header as HTMLElement).getByRole('link', { name: 'Full log' })
+    expect(fullLog.getAttribute('href')).toBe('/babies/7/log')
+
+    fireEvent.click(fullLog)
+    expect(await screen.findByText('Baby log stub')).toBeTruthy()
+  })
+
   it('shows a celebration banner and dismisses it', async () => {
     stubFamilyApi({
       override: (url) => {
