@@ -155,6 +155,64 @@ describe('BabyLogPage', () => {
     expect(await screen.findByText('Baby missing')).toBeTruthy()
   })
 
+  it('shares one kind filter between the journal and stats', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url.includes('/events') && !url.includes('export') && !url.includes('import')) {
+          return jsonResponse([
+            {
+              id: 11,
+              baby_id: 7,
+              kind: 'pee',
+              recorded_at: new Date().toISOString(),
+              duration_seconds: null,
+              notes: 'Demo note',
+              reporter_user_id: 1,
+              reporter_display_name: 'Parent One',
+            },
+            {
+              id: 12,
+              baby_id: 7,
+              kind: 'sleep',
+              recorded_at: new Date().toISOString(),
+              duration_seconds: 1800,
+              notes: null,
+              reporter_user_id: 1,
+              reporter_display_name: 'Parent One',
+            },
+            {
+              id: 13,
+              baby_id: 7,
+              kind: 'feed_left',
+              recorded_at: new Date().toISOString(),
+              duration_seconds: 600,
+              notes: null,
+              reporter_user_id: 1,
+              reporter_display_name: 'Parent One',
+            },
+          ])
+        }
+        return undefined
+      },
+    })
+    renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+    expect(await screen.findByRole('button', { name: /^Pee,/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Sleep,/ })).toBeTruthy()
+    const journalFilter = screen.getByRole('radiogroup', { name: 'Care filter' })
+    fireEvent.click(within(journalFilter).getByRole('radio', { name: 'Sleep' }))
+    expect(screen.queryByRole('button', { name: /^Pee,/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Sleep,/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Stats/ }))
+    expect(screen.queryByText('Diapers')).toBeNull()
+    expect(screen.getAllByRole('radio', { name: 'Sleep' }).every((el) => el.getAttribute('aria-checked') === 'true')).toBe(
+      true,
+    )
+    const statsFilter = screen.getAllByRole('radiogroup', { name: 'Care filter' }).at(-1)!
+    fireEvent.click(within(statsFilter).getByRole('radio', { name: 'All' }))
+    expect(await screen.findByRole('button', { name: /^Pee,/ })).toBeTruthy()
+    expect(screen.getAllByText('Diapers').length).toBeGreaterThan(0)
+  })
+
   it('switches the stats window', async () => {
     stubFamilyApi()
     renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)

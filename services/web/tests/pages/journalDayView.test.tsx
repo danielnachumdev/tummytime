@@ -80,4 +80,106 @@ describe('JournalDayView', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Timeline' }))
     expect(onViewChange).toHaveBeenCalledWith('timeline')
   })
+
+  it('hides other kinds on the timeline and list, then restores them with All', () => {
+    setActiveTimeZone('UTC')
+    const events = [
+      event(11, 'pee', '2026-03-15T10:00:00Z'),
+      event(12, 'sleep', '2026-03-15T11:00:00Z'),
+      event(13, 'feed_bottle', '2026-03-15T12:00:00Z'),
+      event(14, 'solids', '2026-03-15T13:00:00Z'),
+      event(15, 'wakeup', '2026-03-15T14:00:00Z'),
+      event(16, 'diaper_dry', '2026-03-15T15:00:00Z'),
+    ]
+    const onKindFilterChange = vi.fn()
+    const { rerender } = render(
+      <AppProviders>
+        <JournalDayView
+          events={events}
+          day="2026-03-15"
+          view="timeline"
+          now={now}
+          kindFilter="sleep"
+          onKindFilterChange={onKindFilterChange}
+          onDayChange={() => {}}
+          onViewChange={() => {}}
+          onDelete={() => {}}
+          onSave={async () => {}}
+        />
+      </AppProviders>,
+    )
+    expect(screen.getByRole('radio', { name: 'All' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sleep, 11:00 AM' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Wakeup, 02:00 PM' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Pee, 10:00 AM' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Bottle, 12:00 PM' })).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'Diaper' }))
+    expect(onKindFilterChange).toHaveBeenCalledWith('diaper')
+
+    rerender(
+      <AppProviders>
+        <JournalDayView
+          events={events}
+          day="2026-03-15"
+          view="list"
+          now={now}
+          kindFilter="feed"
+          onKindFilterChange={onKindFilterChange}
+          onDayChange={() => {}}
+          onViewChange={() => {}}
+          onDelete={() => {}}
+          onSave={async () => {}}
+        />
+      </AppProviders>,
+    )
+    const list = screen.getByRole('list', { name: 'Care entries for this day' })
+    expect(list.textContent).toContain('Bottle')
+    expect(list.textContent).toContain('Solids')
+    expect(list.textContent).not.toContain('Pee')
+    expect(list.textContent).not.toContain('Sleep')
+
+    rerender(
+      <AppProviders>
+        <JournalDayView
+          events={events}
+          day="2026-03-15"
+          view="list"
+          now={now}
+          kindFilter="diaper"
+          onKindFilterChange={onKindFilterChange}
+          onDayChange={() => {}}
+          onViewChange={() => {}}
+          onDelete={() => {}}
+          onSave={async () => {}}
+        />
+      </AppProviders>,
+    )
+    expect(screen.getByRole('list', { name: 'Care entries for this day' }).textContent).toContain(
+      'Dry diaper',
+    )
+    expect(screen.getByRole('list', { name: 'Care entries for this day' }).textContent).not.toContain(
+      'Bottle',
+    )
+
+    rerender(
+      <AppProviders>
+        <JournalDayView
+          events={events}
+          day="2026-03-15"
+          view="list"
+          now={now}
+          kindFilter="all"
+          onKindFilterChange={onKindFilterChange}
+          onDayChange={() => {}}
+          onViewChange={() => {}}
+          onDelete={() => {}}
+          onSave={async () => {}}
+        />
+      </AppProviders>,
+    )
+    const allList = screen.getByRole('list', { name: 'Care entries for this day' })
+    expect(allList.textContent).toContain('Pee')
+    expect(allList.textContent).toContain('Sleep')
+    expect(allList.textContent).toContain('Bottle')
+  })
 })

@@ -10,7 +10,7 @@ import {
   YAxis,
 } from 'recharts'
 import type { CareEvent } from '../api'
-import { CARE_KINDS, type CareKind } from '../lib/careKinds'
+import { CARE_KINDS, type CareKind, type CareKindMeta } from '../lib/careKinds'
 import {
   buildCareActivitySeries,
   type StatsWindow,
@@ -40,9 +40,10 @@ const KIND_COLORS: Record<CareKind, string> = {
 type Props = {
   events: CareEvent[]
   window: StatsWindow
+  kinds?: CareKindMeta[]
 }
 
-export function CareActivityChart({ events, window }: Props) {
+export function CareActivityChart({ events, window, kinds = CARE_KINDS }: Props) {
   const { t, i18n } = useTranslation()
   const rows = useMemo(
     () => buildCareActivitySeries(events, window, i18n.language),
@@ -106,7 +107,7 @@ export function CareActivityChart({ events, window }: Props) {
                 return [n, kind ? t(kind.labelKey) : String(name)]
               }}
             />
-            {CARE_KINDS.map((k) => (
+            {kinds.map((k) => (
               <Bar
                 key={k.kind}
                 dataKey={k.kind}
@@ -120,7 +121,7 @@ export function CareActivityChart({ events, window }: Props) {
         </ResponsiveContainer>
       </div>
       <ul className="care-activity-legend" aria-hidden="true">
-        {CARE_KINDS.map((k) => (
+        {kinds.map((k) => (
           <li key={k.kind} className="care-activity-legend-item">
             <span className="care-activity-swatch" style={{ background: KIND_COLORS[k.kind] }} />
             {t(k.labelKey)}

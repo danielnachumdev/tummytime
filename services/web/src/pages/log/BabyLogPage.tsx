@@ -34,6 +34,7 @@ import { SleepTimerBanner } from '../../components/SleepTimerBanner'
 import { useToast } from '../../components/Toast'
 import { TummytimeTimerBanner } from '../../components/TummytimeTimerBanner'
 import type { StatsWindow } from '../../lib/careActivitySeries'
+import type { JournalKindFilter } from '../../lib/journalKindFilter'
 import { BabyNameLabel } from '../../components/BabyNameLabel'
 import { displayBabyName } from '../../lib/babyName'
 import { careKindNeedsDetails, isCareKind, type CareKind } from '../../lib/careKinds'
@@ -89,6 +90,7 @@ export function BabyLogPage() {
     return requested ? clampIsoDay(requested) : todayIsoDay()
   })
   const [journalView, setJournalView] = useState<JournalView>(() => readJournalView())
+  const [kindFilter, setKindFilter] = useState<JournalKindFilter>('all')
   const [dayEvents, setDayEvents] = useState<CareEvent[]>([])
   const [monthEvents, setMonthEvents] = useState<CareEvent[]>([])
   const [pumps, setPumps] = useState<PumpSession[]>([])
@@ -453,8 +455,10 @@ export function BabyLogPage() {
           pumpingEnabled={pumpingEnabled}
           pumps={pumps}
           monthEvents={monthEvents}
+          kindFilter={kindFilter}
           onDayChange={changeJournalDay}
           onViewChange={changeJournalView}
+          onKindFilterChange={setKindFilter}
           onCalendarOpen={(year, month) => void loadCalendarMonth(year, month)}
           onDelete={(event) => void removeEvent(event)}
           onSave={saveEvent}
@@ -471,6 +475,8 @@ export function BabyLogPage() {
             events={events}
             statsWindow={statsWindow}
             onWindow={setStatsWindow}
+            kindFilter={kindFilter}
+            onKindFilter={setKindFilter}
           />
         </Disclosure>
 
