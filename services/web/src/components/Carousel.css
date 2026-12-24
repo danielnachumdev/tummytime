@@ -27,7 +27,6 @@
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
@@ -97,8 +96,3 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .carousel-viewport {
-    scroll-behavior: auto;
-  }
-}

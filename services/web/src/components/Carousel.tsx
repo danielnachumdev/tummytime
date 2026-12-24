@@ -97,15 +97,17 @@ export function Carousel({
     const slide = viewport?.children[next] as HTMLElement | undefined
     if (!viewport || !slide) return
     scrollingRef.current = true
-    const delta = slideOffset(viewport, slide)
-    if (typeof viewport.scrollBy === 'function') {
-      viewport.scrollBy({ left: delta, behavior })
+    const left = viewport.scrollLeft + slideOffset(viewport, slide)
+    if (typeof viewport.scrollTo === 'function') {
+      viewport.scrollTo({ left, behavior })
     } else {
-      viewport.scrollLeft += delta
+      viewport.scrollLeft = left
     }
-    window.setTimeout(() => {
+    const clear = () => {
       scrollingRef.current = false
-    }, behavior === 'smooth' ? 400 : 0)
+    }
+    viewport.addEventListener('scrollend', clear, { once: true })
+    window.setTimeout(clear, behavior === 'smooth' ? 500 : 50)
   }, [])
 
   const goTo = useCallback(
