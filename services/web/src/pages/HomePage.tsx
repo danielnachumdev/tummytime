@@ -5,7 +5,6 @@ import { api, type CareNudge, type CareStats, type Celebration, type Tip } from 
 import type { TFunction } from 'i18next'
 import { useAuth } from '../auth'
 import { useBabies } from '../babies'
-import { Badge } from '../components/Badge'
 import { BabyAvatar } from '../components/BabyAvatar'
 import { Button, ButtonLink } from '../components/Button'
 import { Carousel, type CarouselSlide } from '../components/Carousel'
@@ -20,7 +19,6 @@ import { FeedTimerBanner } from '../components/FeedTimerBanner'
 import { SleepTimerBanner } from '../components/SleepTimerBanner'
 import { TipCard } from '../components/TipCard'
 import { TummytimeTimerBanner } from '../components/TummytimeTimerBanner'
-import { BabyNameLabel } from '../components/BabyNameLabel'
 import { displayBabyName, hebrewBabyNameClass } from '../lib/babyName'
 import { celebrationTitle } from '../lib/celebrations'
 import { careKindNeedsDetails } from '../lib/careKinds'
@@ -48,7 +46,7 @@ function greetingKey(): string {
 export function HomePage() {
   const { t, i18n } = useTranslation()
   const { user } = useAuth()
-  const { babies, loading, selected } = useBabies()
+  const { loading, selected } = useBabies()
   const [stats, setStats] = useState<CareStats | null>(null)
   const [statsLoadedAt, setStatsLoadedAt] = useState(0)
   const [tip, setTip] = useState<Tip | null>(null)
@@ -291,37 +289,6 @@ export function HomePage() {
         onDismissCelebration={dismissCelebration}
         onDismissNudge={dismissNudge}
       />
-
-      <Section
-        title={t('babies')}
-        icon="baby"
-        action={<Badge>{babies.length}</Badge>}
-      >
-        <List>
-          {babies.map((b) => (
-            <ListRow
-              key={b.id}
-              leading={
-                <BabyAvatar
-                  name={displayBabyName(b, i18n.language)}
-                  sex={b.sex}
-                  avatarUrl={b.avatar_url}
-                  size="sm"
-                />
-              }
-              tone={b.id === selected.id ? 'brand' : undefined}
-              title={<BabyNameLabel name={displayBabyName(b, i18n.language)} />}
-              meta={formatAge(b.age_days, t)}
-              to={`/babies/${b.id}`}
-              trailing={
-                <ButtonLink to={`/babies/${b.id}/log`} size="sm" variant="ghost" icon="clock">
-                  {t('navLog')}
-                </ButtonLink>
-              }
-            />
-          ))}
-        </List>
-      </Section>
     </>
   )
 }

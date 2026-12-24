@@ -47,6 +47,9 @@ describe('app layout and album chrome', () => {
     expect(screen.getByText('Parent One')).toBeTruthy()
     expect(screen.getAllByRole('link', { name: 'Activities' }).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('link', { name: 'Memories' }).length).toBeGreaterThan(0)
+    expect(
+      screen.getAllByRole('link', { name: 'Growth' }).every((link) => link.getAttribute('href') === '/babies/7'),
+    ).toBe(true)
     expect(screen.queryByRole('link', { name: 'Music' })).toBeNull()
   })
 
