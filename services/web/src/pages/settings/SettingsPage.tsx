@@ -319,6 +319,7 @@ export function SettingsPage() {
           <SettingsFamilyBabiesPanel
             open={openPanel === 'family-babies'}
             onOpenChange={(open) => togglePanel('family-babies', open)}
+            addOpen={hash === '#add-baby'}
           />
           <SettingsQuickActionsPanel
             open={openPanel === 'quick-actions'}

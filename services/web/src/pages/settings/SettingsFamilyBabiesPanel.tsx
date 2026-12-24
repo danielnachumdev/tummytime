@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useBabies } from '../../babies'
 import { AddBabyForm } from '../../components/AddBabyForm'
@@ -12,11 +13,26 @@ import { formatAge } from '../../lib/format'
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Opens the add-baby form straight away (from the baby menu). */
+  addOpen?: boolean
 }
 
-export function SettingsFamilyBabiesPanel({ open, onOpenChange }: Props) {
+export function SettingsFamilyBabiesPanel({ open, onOpenChange, addOpen = false }: Props) {
   const { t, i18n } = useTranslation()
   const { babies, loading, selected, select, refresh } = useBabies()
+  const [formOpen, setFormOpen] = useState<boolean | null>(null)
+  const formRef = useRef<HTMLDivElement>(null)
+  const showForm = formOpen ?? (addOpen || (!loading && babies.length === 0))
+
+  useEffect(() => {
+    setFormOpen(null)
+  }, [addOpen])
+
+  useEffect(() => {
+    if (!open || !addOpen || loading) return
+    formRef.current?.scrollIntoView?.({ block: 'center' })
+    formRef.current?.querySelector<HTMLElement>('input')?.focus()
+  }, [open, addOpen, loading])
 
   return (
     <Disclosure
@@ -52,14 +68,17 @@ export function SettingsFamilyBabiesPanel({ open, onOpenChange }: Props) {
           </List>
         )
       )}
-      <Disclosure label={t('addBaby')} defaultOpen={!loading && babies.length === 0}>
-        <AddBabyForm
-          onCreated={async (baby) => {
-            await refresh()
-            select(baby.id)
-          }}
-        />
-      </Disclosure>
+      <div ref={formRef}>
+        <Disclosure label={t('addBaby')} open={showForm} onOpenChange={setFormOpen}>
+          <AddBabyForm
+            onCreated={async (baby) => {
+              await refresh()
+              select(baby.id)
+              setFormOpen(false)
+            }}
+          />
+        </Disclosure>
+      </div>
     </Disclosure>
   )
 }

@@ -546,4 +546,13 @@ describe('SettingsPage', () => {
       ),
     ).toBe(true)
   })
+
+  it('opens the add-baby form directly from the #add-baby link', async () => {
+    stubFamilyApi()
+    renderPage('/settings#add-baby', '/settings', <SettingsPage />)
+    expect(await screen.findByRole('heading', { name: 'Family' })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: /Demo Baby/ })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Add baby' })[0]!.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByLabelText('English name')).toBeTruthy()
+  })
 })
