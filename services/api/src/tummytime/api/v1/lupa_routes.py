@@ -9,15 +9,34 @@ from sqlalchemy.orm import Session
 
 from ...auth.deps import AuthContext, AuthDeps
 from ...auth.rbac.permissions import Permission
-from ...config import get_settings
 from ...db.models import Baby
 from ...db.session import get_db
 from ...gateways.lupa_mcp import LupaMcpError
-from ...integrations.lupa.mcp import LupaMcpService, LupaOAuthClient
+from ...integrations.lupa.mcp import (
+    LUPA_LOCALHOST_ONLY,
+    LupaMcpService,
+    LupaOAuthClient,
+    lupa_connector_block_reason,
+)
 from ...schemas import AlbumPhotoSummaryOut, LupaAuthorizeOut, LupaStatusOut
 from ...services.milestones import MilestoneAlbumService
 
 router = APIRouter(prefix="/lupa", tags=["lupa"])
+
+
+def _require_lupa_connector() -> None:
+    reason = lupa_connector_block_reason()
+    if reason is None:
+        return
+    status = 403 if reason == LUPA_LOCALHOST_ONLY else 503
+    raise HTTPException(status_code=status, detail=reason)
+
+
+def _connector_http_error(exc: LupaMcpError) -> HTTPException:
+    detail = str(exc)
+    if detail == LUPA_LOCALHOST_ONLY:
+        return HTTPException(status_code=403, detail=detail)
+    return HTTPException(status_code=400, detail=detail)
 
 
 @router.get("/status", response_model=LupaStatusOut)
@@ -42,13 +61,11 @@ def lupa_oauth_start(
     ctx: AuthContext = Depends(AuthDeps.require(Permission.FAMILY_READ)),
     db: Session = Depends(get_db),
 ) -> LupaAuthorizeOut:
-    if not get_settings().lupa_oauth_is_available:
-        raise HTTPException(
-            status_code=503,
-            detail="Lupa OAuth is TBD for this deployment until the redirect URI is allowlisted",
-        )
+    _require_lupa_connector()
     try:
         data = LupaMcpService(db).begin_oauth(ctx.user.id)
+    except LupaMcpError as exc:
+        raise _connector_http_error(exc) from exc
     except (httpx.HTTPError, RuntimeError, OSError) as exc:
         raise HTTPException(status_code=502, detail=f"Could not start Lupa OAuth: {exc}") from exc
     return LupaAuthorizeOut(**data)
@@ -62,6 +79,12 @@ def lupa_oauth_callback(
     db: Session = Depends(get_db),
 ):
     """Browser redirect from Lupa AS — exchanges code then sends user to Settings."""
+    reason = lupa_connector_block_reason()
+    if reason is not None:
+        return RedirectResponse(
+            url=f"/settings?lupa=error&detail={quote(reason)[:200]}",
+            status_code=302,
+        )
     if error:
         return RedirectResponse(
             url=f"/settings?lupa=error&detail={quote(error)[:200]}",
@@ -71,7 +94,7 @@ def lupa_oauth_callback(
         return RedirectResponse(url="/settings?lupa=error&detail=missing_code", status_code=302)
     try:
         LupaMcpService(db).complete_oauth(state=state, code=code)
-    except (ValueError, RuntimeError, OSError, httpx.HTTPError) as exc:
+    except (LupaMcpError, ValueError, RuntimeError, OSError, httpx.HTTPError) as exc:
         return RedirectResponse(
             url=f"/settings?lupa=error&detail={quote(str(exc))[:200]}",
             status_code=302,
@@ -84,7 +107,11 @@ def lupa_oauth_disconnect(
     ctx: AuthContext = Depends(AuthDeps.require(Permission.FAMILY_READ)),
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
-    LupaMcpService(db).disconnect(ctx.user.id)
+    _require_lupa_connector()
+    try:
+        LupaMcpService(db).disconnect(ctx.user.id)
+    except LupaMcpError as exc:
+        raise _connector_http_error(exc) from exc
     return {"status": "ok"}
 
 
@@ -93,10 +120,11 @@ def lupa_list_tools(
     ctx: AuthContext = Depends(AuthDeps.require(Permission.FAMILY_READ)),
     db: Session = Depends(get_db),
 ) -> dict[str, list[str]]:
+    _require_lupa_connector()
     try:
         names = LupaMcpService(db).list_remote_tools(ctx.user.id)
     except LupaMcpError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise _connector_http_error(exc) from exc
     except (httpx.HTTPError, RuntimeError, OSError) as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     return {"tools": names}
@@ -110,10 +138,11 @@ def lupa_album_export(
     db: Session = Depends(get_db),
 ) -> dict:
     """Start Lupa album, upload milestone photos via ticket API, and finish."""
+    _require_lupa_connector()
     try:
         return MilestoneAlbumService(db).export_album_lupa_mcp(baby=baby, user_id=ctx.user.id)
     except LupaMcpError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise _connector_http_error(exc) from exc
     except (httpx.HTTPError, RuntimeError, OSError, ValueError) as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 

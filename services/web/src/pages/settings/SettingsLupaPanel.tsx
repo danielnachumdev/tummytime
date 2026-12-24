@@ -10,6 +10,7 @@ type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   lupaOauthAvailable: boolean
+  lupaLocalhostOnly: boolean
   lupaConnected: boolean
   busy: string | null
   run: (key: string, action: () => Promise<void>) => void
@@ -20,6 +21,7 @@ export function SettingsLupaPanel({
   open,
   onOpenChange,
   lupaOauthAvailable,
+  lupaLocalhostOnly,
   lupaConnected,
   busy,
   run,
@@ -27,8 +29,10 @@ export function SettingsLupaPanel({
 }: Props) {
   const { t } = useTranslation()
   const toast = useToast()
+  const unavailableLabel = lupaLocalhostOnly ? t('lupaLocalhostOnly') : t('lupaTbd')
+  const unavailableHint = lupaLocalhostOnly ? t('lupaLocalhostOnlyHint') : t('lupaTbdHint')
   const lupaMeta = !lupaOauthAvailable
-    ? t('lupaTbd')
+    ? unavailableLabel
     : lupaConnected
       ? t('lupaConnected')
       : t('lupaNotConnected')
@@ -43,21 +47,21 @@ export function SettingsLupaPanel({
       onOpenChange={onOpenChange}
     >
       <p className="settings-panel-hint">
-        {lupaOauthAvailable ? t('lupaHint') : t('lupaTbdHint')}
+        {lupaOauthAvailable ? t('lupaHint') : unavailableHint}
       </p>
       <SettingList>
         <SettingRow
           title={t('lupaConnection')}
           hint={
             !lupaOauthAvailable
-              ? t('lupaTbd')
+              ? unavailableLabel
               : lupaConnected
                 ? t('lupaConnected')
                 : t('lupaNotConnected')
           }
         >
           {!lupaOauthAvailable ? (
-            <Badge variant="tag">{t('lupaTbd')}</Badge>
+            <Badge variant="tag">{unavailableLabel}</Badge>
           ) : lupaConnected ? (
             <Button
               variant="secondary"

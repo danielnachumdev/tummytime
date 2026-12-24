@@ -53,7 +53,8 @@ class Settings(BaseSettings):
     lupa_oauth_redirect_uri: str = ""
     # Optional pre-registered / CIMD client id override (HTTPS URL or mcp-… id).
     lupa_oauth_client_id: str = ""
-    # Empty/auto → enable only for loopback PUBLIC_BASE_URL. true/false force.
+    # Empty/auto → enable on a localhost PUBLIC_BASE_URL. false forces off.
+    # true cannot enable Lupa MCP on a non-localhost deployment.
     lupa_oauth_enabled: str = ""
     # Shown on the public privacy page. Empty → generic "whoever runs this site" wording.
     privacy_operator_name: str = ""
@@ -72,15 +73,22 @@ class Settings(BaseSettings):
         return (urlparse(self.public_origin).hostname or "").lower()
 
     @property
+    def public_host_is_localhost(self) -> bool:
+        """True when the configured public site host is this machine.
+
+        Uses PUBLIC_BASE_URL, the deployment's public origin — not the API bind
+        address. localhost, 127.0.0.1, and ::1 count; a LAN or public hostname
+        does not.
+        """
+        return self.public_hostname in {"localhost", "127.0.0.1", "::1"}
+
+    @property
     def lupa_oauth_is_available(self) -> bool:
-        """Lupa AS only allowlists loopback DCR freely; public hosts stay TBD until allowlisted."""
-        flag = self.lupa_oauth_enabled.strip().lower()
-        if flag in {"1", "true", "yes", "on"}:
-            return True
-        if flag in {"0", "false", "no", "off"}:
+        """Lupa MCP connect and use are limited to a localhost deployment."""
+        if not self.public_host_is_localhost:
             return False
-        host = self.public_hostname
-        return host in {"localhost", "127.0.0.1", "::1"} or host.endswith(".localhost")
+        flag = self.lupa_oauth_enabled.strip().lower()
+        return flag not in {"0", "false", "no", "off"}
 
     @property
     def running_version(self) -> str:

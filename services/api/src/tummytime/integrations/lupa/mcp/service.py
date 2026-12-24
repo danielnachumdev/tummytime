@@ -6,7 +6,7 @@ from typing import Any
 import httpx
 from sqlalchemy.orm import Session
 
-from ....config import get_settings
+from ....config import Settings, get_settings
 from ....db.models import LupaOAuthConnection, LupaOAuthPending
 from ....gateways.lupa_mcp import LupaMcpError, LupaMcpGateway
 from ....gateways.lupa_oauth import LupaOAuthGateway
@@ -15,6 +15,22 @@ from .album_export import LupaAlbumExporter
 from .oauth_client import LupaOAuthClient
 from .token_bundle import TokenBundle
 from .token_cipher import LupaTokenCipher
+
+LUPA_LOCALHOST_ONLY = (
+    "Lupa connect only works when this site is deployed on localhost, "
+    "because of how Lupa MCP works."
+)
+LUPA_OAUTH_UNAVAILABLE = "Lupa OAuth is not available for this deployment"
+
+
+def lupa_connector_block_reason(settings: Settings | None = None) -> str | None:
+    """Why Lupa MCP actions are refused, or None when the connector may run."""
+    current = settings or get_settings()
+    if not current.public_host_is_localhost:
+        return LUPA_LOCALHOST_ONLY
+    if not current.lupa_oauth_is_available:
+        return LUPA_OAUTH_UNAVAILABLE
+    return None
 
 
 class LupaMcpService:
@@ -27,10 +43,16 @@ class LupaMcpService:
     def connection_status(self, user_id: int) -> dict[str, Any]:
         settings = get_settings()
         available = settings.lupa_oauth_is_available
+        if not settings.public_host_is_localhost:
+            availability = "localhost_only"
+        elif available:
+            availability = "available"
+        else:
+            availability = "tbd"
         row = self._gateway.connection_for_user(user_id)
         base = {
             "oauth_available": available,
-            "availability": "available" if available else "tbd",
+            "availability": availability,
             "public_base_url": settings.public_origin,
         }
         if row is None:
@@ -38,7 +60,7 @@ class LupaMcpService:
         return {**base, **self._connected_fields(row)}
 
     def begin_oauth(self, user_id: int) -> dict[str, str]:
-        self._require_oauth_available()
+        self._require_connector_available()
         redirect_uri = self._oauth.default_redirect_uri()
         client_id = self._oauth.resolve_client_id(redirect_uri)
         verifier, challenge = self._oauth.make_pkce()
@@ -53,6 +75,7 @@ class LupaMcpService:
         return {"authorize_url": url, "redirect_uri": redirect_uri}
 
     def complete_oauth(self, *, state: str, code: str) -> int:
+        self._require_connector_available()
         pending = self._require_pending(state)
         bundle = self._oauth.exchange_code(
             client_id=pending.client_id,
@@ -67,6 +90,7 @@ class LupaMcpService:
         return user_id
 
     def disconnect(self, user_id: int) -> None:
+        self._require_connector_available()
         row = self._gateway.connection_for_user(user_id)
         if row is None:
             return
@@ -75,6 +99,7 @@ class LupaMcpService:
         self._gateway.commit()
 
     def mcp_client(self, user_id: int) -> LupaMcpGateway:
+        self._require_connector_available()
         token, _ = self._access_token(user_id)
         return LupaMcpGateway(token, mcp_url=get_settings().lupa_mcp_url)
 
@@ -107,13 +132,11 @@ class LupaMcpService:
         }
 
     @staticmethod
-    def _require_oauth_available() -> None:
-        if get_settings().lupa_oauth_is_available:
+    def _require_connector_available() -> None:
+        reason = lupa_connector_block_reason()
+        if reason is None:
             return
-        raise RuntimeError(
-            "Lupa OAuth is TBD for this deployment host "
-            "(PUBLIC_BASE_URL is not loopback; set LUPA_OAUTH_ENABLED=true after allowlist)"
-        )
+        raise LupaMcpError(reason)
 
     def _store_pending(
         self,

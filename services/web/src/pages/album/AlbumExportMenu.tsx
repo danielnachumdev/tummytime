@@ -15,6 +15,7 @@ type Props = {
   exportOptions: AlbumExportOption[]
   total: number
   lupaOauthAvailable: boolean
+  lupaLocalhostOnly: boolean
   lupaConnected: boolean
   onToggle: () => void
   onChoose: (optionId: AlbumExportOptionId) => void
@@ -31,6 +32,7 @@ export function AlbumExportMenu({
   exportOptions,
   total,
   lupaOauthAvailable,
+  lupaLocalhostOnly,
   lupaConnected,
   onToggle,
   onChoose,
@@ -70,7 +72,7 @@ export function AlbumExportMenu({
         >
           {exportOptions.map((option) => {
             const needsPages = option.requiresPages && total <= 0
-            const lupaTbd = option.requiresLupaOauth && !lupaOauthAvailable
+            const lupaBlocked = option.requiresLupaOauth && !lupaOauthAvailable
             const needsConnect =
               option.requiresLupaOauth && lupaOauthAvailable && !lupaConnected
             if (needsPages) {
@@ -85,7 +87,7 @@ export function AlbumExportMenu({
                 </div>
               )
             }
-            if (lupaTbd) {
+            if (lupaBlocked) {
               return (
                 <div
                   key={option.id}
@@ -93,9 +95,11 @@ export function AlbumExportMenu({
                   role="none"
                 >
                   <p className="album-export-option-label">
-                    {tAlbum(option.labelKey)} · {tAlbum('lupaTbd')}
+                    {tAlbum(option.labelKey)} · {tAlbum(lupaLocalhostOnly ? 'lupaLocalhostOnly' : 'lupaTbd')}
                   </p>
-                  <p className="album-export-option-hint">{tAlbum('albumLupaTbdHint')}</p>
+                  <p className="album-export-option-hint">
+                    {tAlbum(lupaLocalhostOnly ? 'albumLupaLocalhostOnlyHint' : 'albumLupaTbdHint')}
+                  </p>
                 </div>
               )
             }

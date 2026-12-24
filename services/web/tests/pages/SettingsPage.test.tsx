@@ -192,6 +192,30 @@ describe('SettingsPage', () => {
     fireEvent.click(await screen.findByRole('switch', { name: 'Activity updates' }))
   })
 
+  it('shows Lupa disabled with a localhost note when the deployment is not localhost', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/lupa/status') {
+          return jsonResponse({
+            connected: false,
+            oauth_available: false,
+            availability: 'localhost_only',
+            public_base_url: 'https://app.example.com',
+          })
+        }
+        return undefined
+      },
+    })
+    renderPage('/settings#lupa', '/settings', <SettingsPage />)
+    expect(await screen.findByRole('button', { name: /Lupa/ })).toBeTruthy()
+    expect(
+      await screen.findByText(
+        'Connecting Lupa only works when this site is deployed on localhost, because of how Lupa MCP works. Desktop .epb export still works here.',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Connect Lupa' })).toBeNull()
+  })
+
   it('lets a parent mint and revoke a co-parent invite', async () => {
     const fetchMock = stubFamilyApi({
       user: { ...demoUser, permissions: ['tokens:manage', 'family:invite'] },

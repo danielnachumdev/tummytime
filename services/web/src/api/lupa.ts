@@ -3,7 +3,7 @@ import { api } from './httpRequestManager'
 export type LupaStatus = {
   connected: boolean
   oauth_available?: boolean
-  availability?: 'available' | 'tbd' | string
+  availability?: 'available' | 'tbd' | 'localhost_only' | string
   public_base_url?: string | null
   connected_at?: string | null
   updated_at?: string | null

@@ -40,6 +40,7 @@ function ExportMenuProbe() {
       ]}
       total={2}
       lupaOauthAvailable
+      lupaLocalhostOnly={false}
       lupaConnected={false}
       onToggle={vi.fn()}
       onChoose={vi.fn()}
@@ -280,5 +281,57 @@ describe('album surfaces', () => {
     expect(screen.getByRole('menu')).toBeTruthy()
     fireEvent.click(screen.getAllByRole('button', { name: tStub('albumLayoutPrev') })[1]!)
     fireEvent.click(screen.getAllByRole('button', { name: tStub('albumLayoutNext') })[1]!)
+  })
+
+  it('keeps desktop epb export and disables Lupa online off localhost', () => {
+    const onChoose = vi.fn()
+    function BlockedExportMenu() {
+      const exportMenuRef = useRef<HTMLDivElement>(null)
+      const exportMenuPanelRef = useRef<HTMLDivElement>(null)
+      return (
+        <AlbumExportMenu
+          tAlbum={tStub}
+          exportMenuId="export-menu"
+          exportMenuRef={exportMenuRef}
+          exportMenuPanelRef={exportMenuPanelRef}
+          exportMenuOpen
+          exportMenuPlacement={{ top: 8, left: 8, width: 240, maxHeight: 320 }}
+          anyExportBusy={false}
+          exportOptions={[
+            {
+              id: 'epb',
+              labelKey: 'albumExportOptionEpb',
+              hintKey: 'albumExportLupaHint',
+              requiresPages: true,
+              requiresLupaOauth: false,
+            },
+            {
+              id: 'lupa_mcp',
+              labelKey: 'albumExportOptionOnline',
+              hintKey: 'albumLupaOnlineHint',
+              requiresPages: true,
+              requiresLupaOauth: true,
+            },
+          ]}
+          total={2}
+          lupaOauthAvailable={false}
+          lupaLocalhostOnly
+          lupaConnected={false}
+          onToggle={vi.fn()}
+          onChoose={onChoose}
+        />
+      )
+    }
+    render(
+      <AppProviders>
+        <BlockedExportMenu />
+      </AppProviders>,
+    )
+    expect(screen.getByRole('menuitem', { name: /albumExportOptionEpb/ })).toBeTruthy()
+    expect(screen.getByText(/albumExportOptionOnline/)).toBeTruthy()
+    expect(screen.getByText('albumLupaLocalhostOnlyHint')).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: /albumExportOptionOnline/ })).toBeNull()
+    fireEvent.click(screen.getByRole('menuitem', { name: /albumExportOptionEpb/ }))
+    expect(onChoose).toHaveBeenCalledWith('epb')
   })
 })

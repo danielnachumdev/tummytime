@@ -86,10 +86,52 @@ describe('useAlbumExport', () => {
     })
     expect(click).toHaveBeenCalled()
 
+    act(() => {
+      result.current.applyExportCatalog(
+        [
+          {
+            type_id: 'lupa_mcp',
+            label: 'Online',
+            kind: 'remote',
+            requires_lupa_oauth: true,
+            requires_pages: true,
+          },
+        ],
+        { connected: true, oauth_available: true, availability: 'available' },
+      )
+    })
     await act(async () => {
       await result.current.exportLupaOnline()
     })
     expect(result.current.mcpDone?.uploaded).toBe(3)
     click.mockRestore()
+  })
+
+  it('treats a localhost-only Lupa status as unavailable and skips the online export', async () => {
+    const fetchMock = stubFetch(() => jsonResponse({ ok: true }))
+    const { result } = renderHook(() => useAlbumExport(7, false, 4), { wrapper: AppProviders })
+    act(() => {
+      result.current.applyExportCatalog(
+        [
+          {
+            type_id: 'lupa_mcp',
+            label: 'Online',
+            kind: 'remote',
+            requires_lupa_oauth: true,
+            requires_pages: true,
+          },
+        ],
+        { connected: true, oauth_available: false, availability: 'localhost_only' },
+      )
+    })
+    expect(result.current.lupaOauthAvailable).toBe(false)
+    expect(result.current.lupaLocalhostOnly).toBe(true)
+    act(() => result.current.chooseExportOption('lupa_mcp'))
+    expect(result.current.mcpConfirmOpen).toBe(false)
+    await act(async () => {
+      await result.current.exportLupaOnline()
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(result.current.mcpDone).toBeNull()
   })
 })

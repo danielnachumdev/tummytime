@@ -76,6 +76,7 @@ describe('settings panels', () => {
           open
           onOpenChange={vi.fn()}
           lupaOauthAvailable
+          lupaLocalhostOnly={false}
           lupaConnected={false}
           busy={null}
           run={(_key, action) => void action()}
@@ -117,6 +118,7 @@ describe('settings panels', () => {
           open
           onOpenChange={vi.fn()}
           lupaOauthAvailable={false}
+          lupaLocalhostOnly={false}
           lupaConnected={false}
           busy={null}
           run={vi.fn()}
@@ -147,6 +149,7 @@ describe('settings panels', () => {
           open
           onOpenChange={vi.fn()}
           lupaOauthAvailable
+          lupaLocalhostOnly={false}
           lupaConnected
           busy={null}
           run={(_key, action) => void action()}
@@ -167,6 +170,32 @@ describe('settings panels', () => {
     expect(screen.getByRole('button', { name: 'Enable' })).toBeTruthy()
   })
 
+  it('keeps Lupa visible and disabled when the site is not on localhost', () => {
+    render(
+      <AppProviders>
+        <SettingsLupaPanel
+          open
+          onOpenChange={vi.fn()}
+          lupaOauthAvailable={false}
+          lupaLocalhostOnly
+          lupaConnected={false}
+          busy={null}
+          run={vi.fn()}
+          onDisconnected={vi.fn()}
+        />
+      </AppProviders>,
+    )
+    expect(screen.getByText('Lupa')).toBeTruthy()
+    expect(screen.getAllByText('Only on localhost').length).toBeGreaterThan(0)
+    expect(
+      screen.getByText(
+        'Connecting Lupa only works when this site is deployed on localhost, because of how Lupa MCP works. Desktop .epb export still works here.',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Connect Lupa' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Disconnect' })).toBeNull()
+  })
+
   it('connects or disconnects Lupa and toggles every nudge switch', async () => {
     const assign = vi.fn()
     vi.stubGlobal('location', { ...window.location, assign, origin: window.location.origin })
@@ -178,6 +207,7 @@ describe('settings panels', () => {
           open
           onOpenChange={vi.fn()}
           lupaOauthAvailable
+          lupaLocalhostOnly={false}
           lupaConnected={false}
           busy={null}
           run={(_key, action) => void action()}
@@ -207,6 +237,7 @@ describe('settings panels', () => {
           open
           onOpenChange={vi.fn()}
           lupaOauthAvailable
+          lupaLocalhostOnly={false}
           lupaConnected
           busy={null}
           run={(_key, action) => void action()}
