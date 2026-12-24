@@ -8,6 +8,7 @@ import { chooseSelectOption } from '../helpers/select'
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  localStorage.removeItem('tummytime.journalView')
 })
 
 describe('BabyLogPage', () => {
@@ -25,7 +26,7 @@ describe('BabyLogPage', () => {
     stubFamilyApi()
     renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
     await screen.findByRole('heading', { name: 'Log' })
-    expect(await screen.findByRole('button', { name: /Pee/ })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: /^Pee,/ })).toBeTruthy()
     expect(screen.queryByText(/Pumping/)).toBeNull()
   })
 
@@ -86,10 +87,23 @@ describe('BabyLogPage', () => {
     expect(await screen.findByRole('heading', { name: 'Log' })).toBeTruthy()
     expect(screen.getByText('Demo Baby')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Print week' })).toBeTruthy()
-    expect(await screen.findByText(/by Parent One/)).toBeTruthy()
-    expect(screen.getByRole('list', { name: 'Today' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: /^Pee,/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Choose a day' }).textContent).toMatch(/Today/)
     fireEvent.click(screen.getByRole('button', { name: /Poop/ }))
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Log' })).toBeTruthy())
+  })
+
+  it('remembers the journal list view and cannot step past today', async () => {
+    localStorage.setItem('tummytime.journalView', 'list')
+    stubFamilyApi()
+    renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+    expect(await screen.findByRole('list', { name: 'Care entries for this day' })).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Next day' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    )
+    fireEvent.click(screen.getByRole('radio', { name: 'Timeline' }))
+    expect(localStorage.getItem('tummytime.journalView')).toBe('timeline')
+    localStorage.removeItem('tummytime.journalView')
   })
 
   it('steps a custom time and clamps it to now', async () => {
@@ -120,9 +134,10 @@ describe('BabyLogPage', () => {
   it('deletes a diary event after confirmation', async () => {
     stubFamilyApi()
     renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
-    await screen.findByText(/by Parent One/)
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
-    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(await screen.findByRole('button', { name: /^Pee,/ }))
+    const details = await screen.findByRole('dialog', { name: 'Entry details' })
+    fireEvent.click(within(details).getByRole('button', { name: 'Delete' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete' })
     fireEvent.click(dialog.querySelector('.btn-danger') as HTMLButtonElement)
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Log' })).toBeTruthy())
   })

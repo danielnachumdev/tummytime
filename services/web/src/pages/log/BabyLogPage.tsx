@@ -1,10 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { api, type Baby, type CareEvent, type CareEventImportResult, type CareStats } from '../../api'
+import {
+  api,
+  type Baby,
+  type CareEvent,
+  type CareEventImportResult,
+  type CareStats,
+  type PumpSession,
+} from '../../api'
 import { useRouteBaby } from '../../babies'
 import { Button } from '../../components/Button'
-import { DiaryTimeline } from '../../components/DiaryTimeline'
+import { JournalDayView } from './JournalDayView'
+import {
+  clampIsoDay,
+  dayBounds,
+  readJournalView,
+  todayIsoDay,
+  writeJournalView,
+  type JournalView,
+} from '../../lib/journalDay'
 import { Disclosure } from '../../components/Disclosure'
 import { List, ListRow } from '../../components/List'
 import { TextField } from '../../components/Field'
@@ -68,30 +83,85 @@ export function BabyLogPage() {
   const requestedDetail = searchParams.get('detail')
   const detailKind = requestedDetail && isCareKind(requestedDetail) ? requestedDetail : undefined
   const [detailsOpen, setDetailsOpen] = useState(Boolean(detailKind))
-  const { quickKinds, feedLogging } = useFamilyCarePrefs()
+  const { quickKinds, feedLogging, pumpingEnabled } = useFamilyCarePrefs()
+  const [journalDay, setJournalDay] = useState(() => {
+    const requested = searchParams.get('day')
+    return requested ? clampIsoDay(requested) : todayIsoDay()
+  })
+  const [journalView, setJournalView] = useState<JournalView>(() => readJournalView())
+  const [dayEvents, setDayEvents] = useState<CareEvent[]>([])
+  const [monthEvents, setMonthEvents] = useState<CareEvent[]>([])
+  const [pumps, setPumps] = useState<PumpSession[]>([])
+  const [journalNow, setJournalNow] = useState(() => new Date())
 
   const load = useCallback(async () => {
     try {
-      const [b, e, s, today] = await Promise.all([
+      const bounds = dayBounds(journalDay)
+      const [b, e, s, today, dayRows, pumpRows] = await Promise.all([
         api.getBaby(id),
         api.listEvents(id),
         api.stats(id, statsWindow),
         statsWindow === 'today' ? Promise.resolve(null) : api.stats(id, 'today'),
+        bounds
+          ? api.listEventsInRange(id, bounds.start.toISOString(), bounds.end.toISOString())
+          : Promise.resolve([] as CareEvent[]),
+        pumpingEnabled ? api.listPumpSessions() : Promise.resolve([] as PumpSession[]),
       ])
       setBaby(b)
       setEvents(e)
+      setDayEvents(dayRows)
       setStats(s)
       setTodayStats(today ?? s)
       setTodayStatsAt(Date.now())
+      setPumps(pumpRows)
+      setJournalNow(new Date())
       setError('')
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
     }
-  }, [id, statsWindow, t])
+  }, [id, statsWindow, t, journalDay, pumpingEnabled])
 
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setJournalNow(new Date()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  function changeJournalDay(next: string) {
+    const day = clampIsoDay(next)
+    setJournalDay(day)
+    const params = new URLSearchParams(searchParams)
+    if (day === todayIsoDay()) params.delete('day')
+    else params.set('day', day)
+    setSearchParams(params, { replace: true })
+  }
+
+  function changeJournalView(next: JournalView) {
+    setJournalView(next)
+    writeJournalView(next)
+  }
+
+  async function loadCalendarMonth(year: number, month: number) {
+    const start = dayBounds(
+      `${year}-${String(month).padStart(2, '0')}-01`,
+    )
+    if (!start) return
+    const endMonth = month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 }
+    const end = dayBounds(
+      `${endMonth.year}-${String(endMonth.month).padStart(2, '0')}-01`,
+    )
+    if (!end) return
+    try {
+      setMonthEvents(
+        await api.listEventsInRange(id, start.start.toISOString(), end.start.toISOString()),
+      )
+    } catch {
+      setMonthEvents([])
+    }
+  }
 
   const tummyTimer = useTummytimeTimer(id, load)
   const sleepTimer = useSleepTimer(id, load)
@@ -366,9 +436,26 @@ export function BabyLogPage() {
         </Disclosure>
       </Section>
 
-      <Section title={t('timeline')} icon="clock" description={t('timelineRecordsHint')}>
-        <DiaryTimeline
-          events={events}
+      <Section title={t('timeline')} icon="clock" description={t('journalDayHint')}>
+        <JournalDayView
+          events={dayEvents}
+          day={journalDay}
+          view={journalView}
+          now={journalNow}
+          openEventIds={
+            new Set(
+              [sleepTimer.timer?.sleep_event_id, feedTimer.timer?.feed_event_id].filter(
+                (value): value is number => value != null,
+              ),
+            )
+          }
+          tummyTimer={tummyTimer.timer}
+          pumpingEnabled={pumpingEnabled}
+          pumps={pumps}
+          monthEvents={monthEvents}
+          onDayChange={changeJournalDay}
+          onViewChange={changeJournalView}
+          onCalendarOpen={(year, month) => void loadCalendarMonth(year, month)}
           onDelete={(event) => void removeEvent(event)}
           onSave={saveEvent}
         />

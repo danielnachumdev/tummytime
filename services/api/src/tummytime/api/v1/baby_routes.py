@@ -151,10 +151,12 @@ def list_events(
     baby_id: int,
     _baby: Baby = Depends(AuthDeps.family_baby),
     limit: int = 100,
+    from_: datetime | None = Query(default=None, alias="from"),
+    to: datetime | None = Query(default=None),
     ctx: AuthContext = Depends(AuthDeps.require(Permission.CARE_READ)),
     db: Session = Depends(get_db),
 ) -> list[CareEventOut]:
-    return CareEventService(db).list_events(baby_id, limit=limit)
+    return CareEventService(db).list_events(baby_id, limit=limit, from_=from_, to=to)
 
 
 @router.get("/babies/{baby_id}/events/export.csv")

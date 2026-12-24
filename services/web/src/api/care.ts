@@ -230,6 +230,12 @@ export const careApi = {
     api.patch<CareEvent>(`/babies/${babyId}/events/${eventId}`, body),
   listEvents: (babyId: number, limit = 500) =>
     api.get<CareEvent[]>(`/babies/${babyId}/events?limit=${Math.min(500, Math.max(1, limit))}`),
+  listEventsInRange: (babyId: number, fromIso: string, toIso: string) => {
+    const params = new URLSearchParams()
+    params.set('from', fromIso)
+    params.set('to', toIso)
+    return api.get<CareEvent[]>(`/babies/${babyId}/events?${params}`)
+  },
   deleteEvent: (babyId: number, eventId: number) =>
     api.delete<{ status: string }>(`/babies/${babyId}/events/${eventId}`),
   getTummytimeTimer: (babyId: number) =>
