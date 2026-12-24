@@ -31,6 +31,7 @@ class Baby(Base):
     sex: Mapped[str | None] = mapped_column(String(16), nullable=True)
     birth_weight_kg: Mapped[float | None] = mapped_column(Float, nullable=True)
     birth_height_cm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    birth_head_cm: Mapped[float | None] = mapped_column(Float, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     avatar_storage_key: Mapped[str | None] = mapped_column(String(500), nullable=True)

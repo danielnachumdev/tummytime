@@ -63,6 +63,7 @@
   "birthDateFuture": "Birth date can't be in the future.",
   "birthWeightKg": "Birth weight (kg)",
   "birthHeightCm": "Birth length (cm)",
+  "birthHeadCm": "Birth head circumference (cm)",
   "addBirthDetails": "Add birth details",
   "addBirthDetailsHint": "Starts the growth chart",
   "recordedAt": "Date & time",

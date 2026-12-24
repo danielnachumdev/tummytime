@@ -14,6 +14,7 @@ const baby = {
   sex: null,
   birth_weight_kg: null,
   birth_height_cm: null,
+  birth_head_cm: null,
   notes: null,
   active: true,
   age_days: 100,

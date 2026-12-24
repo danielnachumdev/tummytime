@@ -63,6 +63,7 @@
   "birthDateFuture": "תאריך הלידה לא יכול להיות בעתיד.",
   "birthWeightKg": "משקל בלידה (ק״ג)",
   "birthHeightCm": "גובה בלידה (ס״מ)",
+  "birthHeadCm": "היקף ראש בלידה (ס״מ)",
   "addBirthDetails": "הוספת פרטי לידה",
   "addBirthDetailsHint": "פותח את גרף הצמיחה",
   "recordedAt": "תאריך ושעה",

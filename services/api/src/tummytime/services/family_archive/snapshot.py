@@ -74,6 +74,7 @@ class FamilyArchiveSnapshot:
             "sex": baby.sex,
             "birth_weight_kg": baby.birth_weight_kg,
             "birth_height_cm": baby.birth_height_cm,
+            "birth_head_cm": baby.birth_head_cm,
             "notes": baby.notes,
             "active": baby.active,
             "avatar_path": avatar_path,

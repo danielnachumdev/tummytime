@@ -125,7 +125,11 @@ class TestFamilyMigrationApi(FamilyMigrationCase):
                 for row in events
             )
             measurements = self.http.get(f"/api/v1/babies/{baby_id}/measurements").json()
-            assert any(row["weight_kg"] == 3.4 and row["height_cm"] == 50 for row in measurements)
+            assert any(
+                row["weight_kg"] == 3.4 and row["height_cm"] == 50 and row["head_cm"] == 34.5
+                for row in measurements
+            )
+            assert babies[0].birth_head_cm == 34.5
             assert any(
                 row["weight_kg"] == 4.2 and row["height_cm"] == 52 and row["head_cm"] == 38
                 for row in measurements

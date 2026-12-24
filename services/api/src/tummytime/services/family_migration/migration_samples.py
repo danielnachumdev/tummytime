@@ -22,7 +22,7 @@ babies.csv
   name: required
   birth_date: YYYY-MM-DD
   sex: female, male, other, or blank
-  name_en, name_he, birth_weight_kg, birth_height_cm, notes: optional
+  name_en, name_he, birth_weight_kg, birth_height_cm, birth_head_cm, notes: optional
 
 care_events.csv
   baby_key: must match a row in babies.csv
@@ -65,6 +65,7 @@ Photos and audio are not part of this template. Add those in the app after impor
                 "sex": "other",
                 "birth_weight_kg": "3.4",
                 "birth_height_cm": "50",
+                "birth_head_cm": "34.5",
                 "notes": "Sample row — replace with your baby",
             }
         ],

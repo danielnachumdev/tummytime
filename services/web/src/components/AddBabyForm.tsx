@@ -34,6 +34,7 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [birthWeight, setBirthWeight] = useState('')
   const [birthHeight, setBirthHeight] = useState('')
+  const [birthHead, setBirthHead] = useState('')
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -73,6 +74,7 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
         sex: sex || null,
         birth_weight_kg: positiveOrNull(birthWeight),
         birth_height_cm: positiveOrNull(birthHeight),
+        birth_head_cm: positiveOrNull(birthHead),
       })
       if (avatarFile) {
         baby = await api.uploadBabyAvatar(baby.id, avatarFile, {
@@ -86,6 +88,7 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
       setAvatarFile(null)
       setBirthWeight('')
       setBirthHeight('')
+      setBirthHead('')
       await onCreated(baby)
     } catch (err) {
       setError(errorMessage(err, t('genericError')))
@@ -174,6 +177,17 @@ export function AddBabyForm({ onCreated }: { onCreated: (baby: Baby) => void | P
             optional
           />
         </FieldRow>
+        <TextField
+          label={t('birthHeadCm')}
+          type="number"
+          inputMode="decimal"
+          step="0.1"
+          min="0"
+          value={birthHead}
+          onChange={(e) => setBirthHead(unsignedDecimal(e.target.value))}
+          onKeyDown={blockSignKeys}
+          optional
+        />
       </Disclosure>
       {error && <Notice tone="error">{error}</Notice>}
       <Button variant="primary" type="submit" icon="plus" busy={busy}>

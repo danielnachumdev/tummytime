@@ -47,6 +47,9 @@ class FamilyArchiveBabyRestore:
             birth_height_cm=ArchiveCodec.load_optional_float(
                 row.get("birth_height_cm"), field="babies.birth_height_cm"
             ),
+            birth_head_cm=ArchiveCodec.load_optional_float(
+                row.get("birth_head_cm"), field="babies.birth_head_cm"
+            ),
             notes=ArchiveCodec.load_optional_str(row.get("notes"), field="babies.notes"),
             active=self._active(row),
             avatar_storage_key=avatar_key,

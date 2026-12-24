@@ -43,6 +43,7 @@ class BabyService:
             sex=body.sex,
             birth_weight_kg=body.birth_weight_kg,
             birth_height_cm=body.birth_height_cm,
+            birth_head_cm=body.birth_head_cm,
             notes=body.notes,
             active=True,
         )
@@ -51,13 +52,18 @@ class BabyService:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         self._gateway.add(baby)
-        if body.birth_weight_kg is not None or body.birth_height_cm is not None:
+        if (
+            body.birth_weight_kg is not None
+            or body.birth_height_cm is not None
+            or body.birth_head_cm is not None
+        ):
             self._gateway.add(
                 Measurement(
                     baby_id=baby.id,
                     recorded_at=birth_measurement_recorded_at(body.birth_date),
                     weight_kg=body.birth_weight_kg,
                     height_cm=body.birth_height_cm,
+                    head_cm=body.birth_head_cm,
                     notes=None,
                     created_by_user_id=user_id,
                 )
@@ -88,6 +94,8 @@ class BabyService:
             baby.birth_weight_kg = body.birth_weight_kg
         if body.birth_height_cm is not None:
             baby.birth_height_cm = body.birth_height_cm
+        if body.birth_head_cm is not None:
+            baby.birth_head_cm = body.birth_head_cm
         if body.notes is not None:
             baby.notes = body.notes
         if body.active is not None:
@@ -147,6 +155,7 @@ class BabyService:
             sex=baby.sex,
             birth_weight_kg=baby.birth_weight_kg,
             birth_height_cm=baby.birth_height_cm,
+            birth_head_cm=baby.birth_head_cm,
             notes=baby.notes,
             active=baby.active,
             age_days=baby_age_days(baby.birth_date, on=on),
