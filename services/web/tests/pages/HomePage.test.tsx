@@ -85,6 +85,49 @@ describe('HomePage', () => {
     expect(await screen.findByText('Baby log stub')).toBeTruthy()
   })
 
+  it('puts celebrations, reminders, and the tip in one carousel', async () => {
+    stubFamilyApi({
+      override: (url) => {
+        if (url === '/api/v1/me/nudges') {
+          return jsonResponse({
+            nudges: [
+              {
+                key: 'feed-gap-7',
+                kind: 'feed_gap',
+                baby_id: 7,
+                baby_name: 'Demo Baby',
+                title: 'Demo feed gap',
+                body: 'A fictional nudge for tests.',
+                url: '/babies/7/log',
+              },
+            ],
+          })
+        }
+        if (url.startsWith('/api/v1/babies/7/celebrations')) {
+          return jsonResponse([
+            {
+              baby_id: 7,
+              key: 'week1',
+              reached_on: '2026-03-08',
+              url: '/babies/7/celebrate/week1',
+            },
+          ])
+        }
+        return undefined
+      },
+    })
+    renderPage('/', '/', <HomePage />)
+    expect(await screen.findByText('One week with Demo Baby')).toBeTruthy()
+    expect(screen.getByText('Celebration')).toBeTruthy()
+    expect(screen.getByText('Reminder')).toBeTruthy()
+    expect(screen.getByText('Demo feed gap')).toBeTruthy()
+    expect(screen.getByText('Demo tummy tip')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Celebrations' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(screen.queryByText('One week with Demo Baby')).toBeNull()
+    expect(screen.getByText('Demo feed gap')).toBeTruthy()
+  })
+
   it('shows a celebration banner and dismisses it', async () => {
     stubFamilyApi({
       override: (url) => {
