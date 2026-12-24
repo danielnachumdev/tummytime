@@ -25,7 +25,7 @@ import { List, ListRow } from '../../components/List'
 import { TextField } from '../../components/Field'
 import { errorMessage, LoadingState, Notice } from '../../components/Feedback'
 import { PageHeader } from '../../components/PageHeader'
-import { LogWhenChips } from '../../components/LogWhenChips'
+import { LogWhenChips, QuickLogWhen } from '../../components/LogWhenChips'
 import { QuickLogButtons } from '../../components/QuickLogButtons'
 import { Section } from '../../components/Section'
 import { SleepDayTotals } from '../../components/SleepDayTotals'
@@ -322,7 +322,15 @@ export function BabyLogPage() {
       />
       {error && <Notice tone="error">{error}</Notice>}
 
-      <Section title={t('quickLog')} description={t('quickLogHint')}>
+      <Section
+        title={
+          <>
+            {t('quickLog')}
+            <QuickLogWhen value={logWhen} />
+          </>
+        }
+        description={t('quickLogHint')}
+      >
         <SleepDayTotals
           stats={todayStats}
           sleeping={sleepTimer.timer != null}
@@ -375,6 +383,27 @@ export function BabyLogPage() {
             </div>
           </div>
         )}
+        <LogWhenChips value={logWhen} onChange={applyLogWhen} />
+        <Disclosure label={t('customTime')} meta={t('customTimeMeta')} icon="clock">
+          <TextField
+            label={t('recordedAt')}
+            type="datetime-local"
+            value={customTime || toDatetimeLocalValue()}
+            onFocus={() => {
+              if (!customTime) setCustomTime(toDatetimeLocalValue())
+              setUseCustomTime(true)
+              setLogWhen({ kind: 'custom', value: customTime || toDatetimeLocalValue() })
+            }}
+            onChange={(e) => {
+              setCustomTime(e.target.value)
+              setUseCustomTime(Boolean(e.target.value))
+              setLogWhen(
+                e.target.value ? { kind: 'custom', value: e.target.value } : LOG_WHEN_NOW,
+              )
+            }}
+            hint={t('customTimeHint')}
+          />
+        </Disclosure>
         {quickKinds.length === 0 ? (
           <p className="quick-log-empty">
             {t('quickActionsEmpty')}{' '}
@@ -402,27 +431,6 @@ export function BabyLogPage() {
             }}
           />
         )}
-        <LogWhenChips value={logWhen} onChange={applyLogWhen} />
-        <Disclosure label={t('customTime')} icon="clock">
-          <TextField
-            label={t('recordedAt')}
-            type="datetime-local"
-            value={customTime || toDatetimeLocalValue()}
-            onFocus={() => {
-              if (!customTime) setCustomTime(toDatetimeLocalValue())
-              setUseCustomTime(true)
-              setLogWhen({ kind: 'custom', value: customTime || toDatetimeLocalValue() })
-            }}
-            onChange={(e) => {
-              setCustomTime(e.target.value)
-              setUseCustomTime(Boolean(e.target.value))
-              setLogWhen(
-                e.target.value ? { kind: 'custom', value: e.target.value } : LOG_WHEN_NOW,
-              )
-            }}
-            hint={t('customTimeHint')}
-          />
-        </Disclosure>
         <Disclosure
           label={t('logDetails')}
           icon="plus"

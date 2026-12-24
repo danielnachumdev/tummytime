@@ -34,7 +34,7 @@ describe('BabyLogPage CSV and custom time', () => {
     stubFamilyApi()
     renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
     await screen.findByRole('button', { name: /^Pee,/ })
-    fireEvent.click(screen.getByRole('button', { name: 'Custom time' }))
+    fireEvent.click(screen.getByRole('button', { name: /Custom time/ }))
     expect(screen.getByLabelText('Date & time')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /^Pee,/ }))
     expect(await screen.findByText('Parent One')).toBeTruthy()

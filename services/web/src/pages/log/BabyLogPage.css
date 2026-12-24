@@ -9,6 +9,11 @@
 
 /* ---------- Custom quick-log time ---------- */
 
+.log-when + .disclosure {
+  margin-block-end: 0.85rem;
+}
+
+
 .custom-time-banner {
   display: flex;
   align-items: flex-start;

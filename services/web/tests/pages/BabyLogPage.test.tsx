@@ -81,6 +81,50 @@ describe('BabyLogPage', () => {
     expect(screen.getByPlaceholderText('Optional')).toBeTruthy()
   })
 
+  it('puts Log time above the tiles and shows the chosen time next to Quick log', async () => {
+    stubFamilyApi()
+    renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+    await screen.findByRole('heading', { name: 'Log' })
+
+    const heading = screen.getByRole('heading', { name: /Quick log/ })
+    expect(heading.textContent).toContain('Now')
+    const chips = screen.getByRole('group', { name: 'Log time' })
+    const tiles = screen.getByRole('group', { name: 'Quick log' })
+    expect(chips.compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const custom = screen.getByRole('button', { name: /Custom time/ })
+    expect(custom.textContent).toContain('Exact date and time')
+    expect(chips.compareDocumentPosition(custom) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(custom.compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Subtract 5 minutes' }))
+    expect(heading.textContent).toContain('5 min ago')
+  })
+
+  it('saves the chosen earlier time when a tile is tapped', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-03-15T12:00:00.000Z'))
+    try {
+      const fetchMock = stubFamilyApi()
+      renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+      await screen.findByRole('heading', { name: 'Log' })
+      fireEvent.click(screen.getByRole('button', { name: '30 minutes' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Subtract 30 minutes' }))
+      fireEvent.click(screen.getByRole('button', { name: /Pee/ }))
+      await waitFor(() =>
+        expect(
+          fetchMock.mock.calls.some(
+            ([url, init]) =>
+              String(url).endsWith('/events') &&
+              init?.method === 'POST' &&
+              String(init.body).includes('"recorded_at":"2026-03-15T11:30:00.000Z"'),
+          ),
+        ).toBe(true),
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('loads the log, quick-logs, and shows the diary', async () => {
     stubFamilyApi()
     renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
@@ -114,6 +158,9 @@ describe('BabyLogPage', () => {
       renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
       await screen.findByRole('heading', { name: 'Log' })
       fireEvent.click(screen.getByRole('button', { name: /Custom time/ }))
+      expect(
+        screen.getByText('Use this for an exact date and time. Log time above is faster for a few minutes ago.'),
+      ).toBeTruthy()
       const field = screen.getByLabelText('Date & time') as HTMLInputElement
       fireEvent.change(field, { target: { value: '2026-03-15T00:10' } })
       fireEvent.click(screen.getByRole('button', { name: '30 minutes' }))
