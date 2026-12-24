@@ -88,12 +88,17 @@ def _clip_seconds(
     return int((clipped_end - clipped_start).total_seconds())
 
 
-def window_start_at(window: str, now: datetime) -> tuple[str, datetime]:
+def window_start_at(
+    window: str, now: datetime, tz_offset_minutes: int = 0
+) -> tuple[str, datetime]:
     if window == "7d":
         return window, now - timedelta(days=7)
     if window == "30d":
         return window, now - timedelta(days=30)
-    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    if start.tzinfo is None:
-        start = start.replace(tzinfo=UTC)
+    aware = now if now.tzinfo is not None else now.replace(tzinfo=UTC)
+    utc = aware.astimezone(UTC)
+    # Date#getTimezoneOffset(): minutes to add to local time to get UTC.
+    local = utc - timedelta(minutes=tz_offset_minutes)
+    local_midnight = local.replace(hour=0, minute=0, second=0, microsecond=0)
+    start = (local_midnight + timedelta(minutes=tz_offset_minutes)).astimezone(UTC)
     return "today", start

@@ -314,10 +314,11 @@ def care_stats(
     baby_id: int,
     _baby: Baby = Depends(AuthDeps.family_baby),
     window: str = "today",
+    tz_offset_minutes: int = Query(default=0, ge=-840, le=840),
     ctx: AuthContext = Depends(AuthDeps.require(Permission.CARE_READ)),
     db: Session = Depends(get_db),
 ) -> CareStatsOut:
-    return CareStatsService(db).stats(baby_id, window)
+    return CareStatsService(db).stats(baby_id, window, tz_offset_minutes)
 
 
 @router.get("/babies/{baby_id}/brief", response_model=BabyBriefOut)

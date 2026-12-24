@@ -38,8 +38,15 @@ describe('careApi', () => {
 
   it('reads stats, brief, wrapped, timer, and nudges', async () => {
     const fetchMock = stubFetch((url) => jsonResponse({ url }))
-    await api.stats(7, '7d')
-    expect(lastCall(fetchMock).url).toBe('/api/v1/babies/7/stats?window=7d')
+    await api.stats(7, '7d', -120)
+    expect(lastCall(fetchMock).url).toBe(
+      '/api/v1/babies/7/stats?window=7d&tz_offset_minutes=-120',
+    )
+    await api.stats(7)
+    expect(lastCall(fetchMock).url).toContain('/api/v1/babies/7/stats?window=today')
+    expect(lastCall(fetchMock).url).toContain(
+      `tz_offset_minutes=${new Date().getTimezoneOffset()}`,
+    )
     await api.brief(7, 99)
     expect(lastCall(fetchMock).url).toBe('/api/v1/babies/7/brief?recent_limit=50')
     await api.wrapped(7, 2026, -120)
