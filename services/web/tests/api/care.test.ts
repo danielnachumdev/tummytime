@@ -32,6 +32,10 @@ describe('careApi', () => {
     expect(lastCall(fetchMock).url).toBe('/api/v1/babies/7/events?limit=500')
     await api.listEvents(7, 0)
     expect(lastCall(fetchMock).url).toBe('/api/v1/babies/7/events?limit=1')
+    await api.listEventsInRange(7, '2026-03-15T00:00:00.000Z', '2026-03-16T00:00:00.000Z')
+    expect(lastCall(fetchMock).url).toBe(
+      '/api/v1/babies/7/events?from=2026-03-15T00%3A00%3A00.000Z&to=2026-03-16T00%3A00%3A00.000Z',
+    )
     await api.deleteEvent(7, 3)
     expect(lastCall(fetchMock).init?.method).toBe('DELETE')
   })

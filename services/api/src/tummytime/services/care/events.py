@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -77,12 +77,42 @@ class CareEventService:
         self._gateway.refresh(event)
         return self._present.event_out(event)
 
-    def list_events(self, baby_id: int, *, limit: int = 100) -> list[CareEventOut]:
-        limit = max(1, min(limit, 500))
-        return [
-            self._present.event_out(event)
-            for event in self._gateway.list_events(baby_id, limit=limit)
+    def list_events(
+        self,
+        baby_id: int,
+        *,
+        limit: int = 100,
+        from_: datetime | None = None,
+        to: datetime | None = None,
+    ) -> list[CareEventOut]:
+        if from_ is None and to is None:
+            limit = max(1, min(limit, 500))
+            return [
+                self._present.event_out(event)
+                for event in self._gateway.list_events(baby_id, limit=limit)
+            ]
+        start = CarePresenter.aware(from_) if from_ is not None else None
+        end = CarePresenter.aware(to) if to is not None else None
+        if start is not None and end is not None and start >= end:
+            raise HTTPException(status_code=400, detail="from must be before to")
+        now = datetime.now(UTC)
+        open_ids = self._open_timer_event_ids(baby_id)
+        rows = [
+            event
+            for event in self._gateway.list_events(baby_id)
+            if _event_overlaps(event, start, end, now=now, open_ids=open_ids)
         ]
+        return [self._present.event_out(event) for event in rows]
+
+    def _open_timer_event_ids(self, baby_id: int) -> set[int]:
+        ids: set[int] = set()
+        sleep = self._gateway.active_sleep_timer(baby_id)
+        if sleep is not None and sleep.sleep_event_id is not None:
+            ids.add(sleep.sleep_event_id)
+        feed = self._gateway.active_feed_timer(baby_id)
+        if feed is not None and feed.feed_event_id is not None:
+            ids.add(feed.feed_event_id)
+        return ids
 
     def delete_event(self, *, baby_id: int, event_id: int) -> None:
         event = self._require_event(baby_id, event_id)
@@ -138,3 +168,37 @@ class CareEventService:
         event.milk_kind = details["milk_kind"]
         event.start_side = details["start_side"]
         event.reporter_user_id = reporter.id
+
+
+def _event_overlaps(
+    event: CareEvent,
+    start: datetime | None,
+    end: datetime | None,
+    *,
+    now: datetime,
+    open_ids: set[int],
+) -> bool:
+    """True when the event interval intersects [start, end)."""
+    event_start, event_end = _event_interval(event, now=now, open_ids=open_ids)
+    if end is not None and event_start >= end:
+        return False
+    if start is None:
+        return True
+    if event_end > event_start:
+        return event_end > start
+    return event_start >= start
+
+
+def _event_interval(
+    event: CareEvent, *, now: datetime, open_ids: set[int]
+) -> tuple[datetime, datetime]:
+    recorded = CarePresenter.aware(event.recorded_at)
+    duration = event.duration_seconds
+    if event.kind == "tummytime" and duration:
+        span = timedelta(seconds=max(0, duration))
+        return recorded - span, recorded
+    if duration:
+        return recorded, recorded + timedelta(seconds=max(0, duration))
+    if event.id in open_ids or (event.kind == "sleep" and duration is None):
+        return recorded, max(recorded, now)
+    return recorded, recorded

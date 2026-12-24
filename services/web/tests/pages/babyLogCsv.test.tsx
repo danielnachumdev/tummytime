@@ -33,9 +33,11 @@ describe('BabyLogPage CSV and custom time', () => {
   it('opens custom time and edits a diary event', async () => {
     stubFamilyApi()
     renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
-    await screen.findByText(/by Parent One/)
+    await screen.findByRole('button', { name: /^Pee,/ })
     fireEvent.click(screen.getByRole('button', { name: 'Custom time' }))
     expect(screen.getByLabelText('Date & time')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Pee,/ }))
+    expect(await screen.findByText('Parent One')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
     expect(screen.getByLabelText('Notes')).toHaveProperty('value', 'Demo note')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))

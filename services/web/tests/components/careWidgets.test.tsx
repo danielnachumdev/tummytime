@@ -3,14 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { AddBabyForm } from '../../src/components/AddBabyForm'
 import { CareActivityChart } from '../../src/components/CareActivityChart'
 import { CareDayTimeline } from '../../src/components/CareDayTimeline'
-import { DiaryTimeline } from '../../src/components/DiaryTimeline'
 import { QuickLogButtons } from '../../src/components/QuickLogButtons'
 import { SleepDayTotals } from '../../src/components/SleepDayTotals'
 import { FeedTimerBanner } from '../../src/components/FeedTimerBanner'
 import { SleepTimerBanner } from '../../src/components/SleepTimerBanner'
 import { AppProviders } from '../helpers/render'
 import { stubFamilyApi } from '../helpers/apiRouter'
-import { demoEvent, emptyStats } from '../helpers/fixtures'
+import { emptyStats } from '../helpers/fixtures'
 import { QUICK_LOG_KINDS } from '../../src/lib/careKinds'
 import { afterEach } from 'vitest'
 import { jsonResponse } from '../helpers/fetchMock'
@@ -157,19 +156,6 @@ describe('care widgets', () => {
     )
     expect(screen.getByText('No chart data yet')).toBeTruthy()
     expect(screen.getByText('No timeline marks yet')).toBeTruthy()
-  })
-
-  it('edits a diary event and supports empty history', async () => {
-    const onSave = vi.fn(async () => {})
-    const onDelete = vi.fn()
-    const { rerender } = render(
-      <DiaryTimeline events={[]} onDelete={onDelete} onSave={onSave} />,
-    )
-    expect(screen.getByText('Nothing logged yet')).toBeTruthy()
-    rerender(<DiaryTimeline events={[demoEvent]} onDelete={onDelete} onSave={onSave} />)
-    fireEvent.click(screen.getByRole('button', { name: /Edit/i }))
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(onSave).toHaveBeenCalled()
   })
 
   it('creates a demo baby from the add form', async () => {
