@@ -349,7 +349,7 @@ describe('HomePage', () => {
       expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
       const feed = await screen.findByRole('link', { name: 'Last feed: 1 hr. ago' })
       const row = feed.closest('[role="group"]') as HTMLElement
-      const quickLog = screen.getByRole('heading', { name: 'Quick log' })
+      const quickLog = screen.getByRole('heading', { name: /Quick log/ })
       expect(row.compareDocumentPosition(quickLog) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(within(row).getByRole('link', { name: 'Last diaper: 2 hr. ago' })).toBeTruthy()
       expect(within(row).getByRole('link', { name: 'Awake now: 2h' })).toBeTruthy()
@@ -435,7 +435,7 @@ describe('HomePage', () => {
     expect(today.textContent).toContain('1h 30m')
     expect(today.textContent).toContain('Awake today')
     expect(today.textContent).toContain('30m')
-    expect(screen.getByRole('heading', { name: 'Quick log' }).closest('section')?.contains(today)).toBe(
+    expect(screen.getByRole('heading', { name: /Quick log/ }).closest('section')?.contains(today)).toBe(
       false,
     )
     fireEvent.click(screen.getByRole('button', { name: 'Subtract 5 minutes' }))
