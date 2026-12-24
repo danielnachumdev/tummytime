@@ -12,6 +12,7 @@ class BabyCreate(BaseModel):
     sex: Literal["female", "male", "other"] | None = None
     birth_weight_kg: float | None = Field(default=None, gt=0)
     birth_height_cm: float | None = Field(default=None, gt=0)
+    birth_head_cm: float | None = Field(default=None, gt=0)
     notes: str | None = None
 
 
@@ -23,6 +24,7 @@ class BabyUpdate(BaseModel):
     sex: Literal["female", "male", "other"] | None = None
     birth_weight_kg: float | None = Field(default=None, gt=0)
     birth_height_cm: float | None = Field(default=None, gt=0)
+    birth_head_cm: float | None = Field(default=None, gt=0)
     notes: str | None = None
     active: bool | None = None
 
@@ -37,6 +39,7 @@ class BabyOut(BaseModel):
     sex: str | None
     birth_weight_kg: float | None = None
     birth_height_cm: float | None = None
+    birth_head_cm: float | None = None
     notes: str | None
     active: bool
     age_days: int

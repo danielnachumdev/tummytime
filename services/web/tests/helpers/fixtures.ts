@@ -53,6 +53,7 @@ export const demoBaby: Baby = {
   sex: 'female',
   birth_weight_kg: 3.2,
   birth_height_cm: 50,
+  birth_head_cm: 34.5,
   notes: null,
   active: true,
   age_days: 40,

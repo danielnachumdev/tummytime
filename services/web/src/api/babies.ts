@@ -16,6 +16,7 @@ export type Baby = {
   sex: string | null
   birth_weight_kg: number | null
   birth_height_cm: number | null
+  birth_head_cm: number | null
   notes: string | null
   active: boolean
   age_days: number
@@ -32,6 +33,7 @@ export const babiesApi = {
     sex?: string | null
     birth_weight_kg?: number | null
     birth_height_cm?: number | null
+    birth_head_cm?: number | null
     notes?: string | null
   }) => api.post<Baby>('/babies', body),
   getBaby: (id: number) => api.get<Baby>(`/babies/${id}`),

@@ -73,12 +73,14 @@ class FamilyMigrationBabyImport:
             raise FamilyMigrationError(f"Baby {name} is missing birth_date")
         weight = self._positive(row, "birth_weight_kg", name)
         height = self._positive(row, "birth_height_cm", name)
+        head = self._positive(row, "birth_head_cm", name)
         baby = Baby(
             family_id=family_id,
             birth_date=self._csv.parse_date(birth, field="birth_date"),
             sex=self._sex(row),
             birth_weight_kg=weight,
             birth_height_cm=height,
+            birth_head_cm=head,
             notes=self._csv.cell(row, "notes") or None,
             active=True,
         )
@@ -93,7 +95,11 @@ class FamilyMigrationBabyImport:
         return baby
 
     def _seed_birth_measurement(self, baby: Baby, importer_id: int) -> None:
-        if baby.birth_weight_kg is None and baby.birth_height_cm is None:
+        if (
+            baby.birth_weight_kg is None
+            and baby.birth_height_cm is None
+            and baby.birth_head_cm is None
+        ):
             return
         self._babies.add(
             Measurement(
@@ -101,6 +107,7 @@ class FamilyMigrationBabyImport:
                 recorded_at=birth_measurement_recorded_at(baby.birth_date),
                 weight_kg=baby.birth_weight_kg,
                 height_cm=baby.birth_height_cm,
+                head_cm=baby.birth_head_cm,
                 notes=None,
                 created_by_user_id=importer_id,
             )

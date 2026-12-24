@@ -218,10 +218,12 @@ class TestBabyApi(BabiesTestCase):
                     "sex": "female",
                     "birth_weight_kg": 3.2,
                     "birth_height_cm": 49.5,
+                    "birth_head_cm": 34.5,
                 },
             ).parse(BabyOut)
             assert payload.birth_weight_kg == 3.2
             assert payload.birth_height_cm == 49.5
+            assert payload.birth_head_cm == 34.5
             baby_id = payload.id
             rows = self.http.get(f"/api/v1/babies/{baby_id}/measurements").parse_list(
                 MeasurementOut
@@ -230,6 +232,7 @@ class TestBabyApi(BabiesTestCase):
             row = rows[0]
             assert row.weight_kg == 3.2
             assert row.height_cm == 49.5
+            assert row.head_cm == 34.5
             recorded = row.recorded_at
             if recorded.tzinfo is None:
                 recorded = recorded.replace(tzinfo=UTC)
@@ -242,10 +245,58 @@ class TestBabyApi(BabiesTestCase):
             ).parse(BabyOut)
             baby_id = baby.id
             assert baby.birth_weight_kg is None
+            assert baby.birth_head_cm is None
             measurements = self.http.get(f"/api/v1/babies/{baby_id}/measurements").parse_list(
                 MeasurementOut
             )
             assert measurements == []
+
+    def test_create_baby_with_birth_head_only_seeds_measurement(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch, password="password123", with_baby=False):
+            payload = self.http.post(
+                "/api/v1/babies",
+                json={
+                    "name": "Demo Baby",
+                    "birth_date": "2026-01-15",
+                    "birth_head_cm": 34.5,
+                },
+            ).parse(BabyOut)
+            assert payload.birth_head_cm == 34.5
+            assert payload.birth_weight_kg is None
+            rows = self.http.get(f"/api/v1/babies/{payload.id}/measurements").parse_list(
+                MeasurementOut
+            )
+            assert len(rows) == 1
+            assert rows[0].head_cm == 34.5
+            assert rows[0].weight_kg is None
+            assert rows[0].height_cm is None
+
+    def test_update_baby_birth_head_and_rejects_non_positive(self, tmp_path, monkeypatch) -> None:
+        with self.family_session(tmp_path, monkeypatch) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            before = self.http.get(f"/api/v1/babies/{baby_id}").parse(BabyOut)
+            assert before.birth_head_cm is None
+            updated = self.http.patch(
+                f"/api/v1/babies/{baby_id}", json={"birth_head_cm": 35.0}
+            ).parse(BabyOut)
+            assert updated.birth_head_cm == 35.0
+            self.assert_columns(self.assert_row_exists(Baby, id=baby_id), birth_head_cm=35.0)
+            unchanged = self.http.patch(
+                f"/api/v1/babies/{baby_id}", json={"notes": "Demo notes"}
+            ).parse(BabyOut)
+            assert unchanged.birth_head_cm == 35.0
+            self.http.post(
+                "/api/v1/babies",
+                json={"name": "Demo Baby", "birth_date": "2026-01-15", "birth_head_cm": 0},
+                expect_status=422,
+            )
+            self.http.patch(
+                f"/api/v1/babies/{baby_id}",
+                json={"birth_head_cm": -1},
+                expect_status=422,
+            )
+            self.assert_columns(self.assert_row_exists(Baby, id=baby_id), birth_head_cm=35.0)
 
 
 class TestMeasurementApi(BabiesTestCase):

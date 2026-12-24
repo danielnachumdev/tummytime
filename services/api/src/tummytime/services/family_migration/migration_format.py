@@ -13,6 +13,7 @@ BABY_COLUMNS = (
     "sex",
     "birth_weight_kg",
     "birth_height_cm",
+    "birth_head_cm",
     "notes",
 )
 CARE_COLUMNS = (

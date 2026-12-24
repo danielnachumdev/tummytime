@@ -122,6 +122,7 @@ class TestFamilyArchiveApi(FamilyArchiveCase):
         self.boot_registered_with_baby(tmp_path, monkeypatch, baby_name="Demo Baby")
         source = self.http.get("/api/v1/auth/me").parse(UserOut)
         baby_id = self.http.get("/api/v1/babies").parse_list(BabyOut)[0].id
+        self.http.patch(f"/api/v1/babies/{baby_id}", json={"birth_head_cm": 34.5}).parse(BabyOut)
         seeded = self._seed_family_content(baby_id)
         zip_bytes = self._export_zip()
 
@@ -139,7 +140,9 @@ class TestFamilyArchiveApi(FamilyArchiveCase):
         assert restored.replaced is True
         names = {baby.name for baby in self.http.get("/api/v1/babies").parse_list(BabyOut)}
         assert names == {"Demo Baby"}
-        restored_id = self.http.get("/api/v1/babies").parse_list(BabyOut)[0].id
+        restored_baby = self.http.get("/api/v1/babies").parse_list(BabyOut)[0]
+        restored_id = restored_baby.id
+        assert restored_baby.birth_head_cm == 34.5
         events = self.http.get(f"/api/v1/babies/{restored_id}/events").json()
         assert any(
             row["notes"] == "Evening bottle" and row["amount"] == 90 for row in events
