@@ -7,7 +7,8 @@ export const JOURNAL_VIEW_KEY = 'tummytime.journalView'
 export type JournalView = 'timeline' | 'list'
 
 const DIAPER_PAIR_MS = 15 * 60 * 1000
-const POINT_LAYOUT_MS = 18 * 60 * 1000
+/** Match the timeline chip min-height so close entries take separate lanes. */
+const POINT_LAYOUT_MS = 55 * 60 * 1000
 const MAX_LANES = 3
 
 export type JournalInterval = {
@@ -170,11 +171,12 @@ function layoutSpan(interval: JournalInterval, day: string): { start: number; en
   if (!clipped) return null
   let start = dayFractionInZone(clipped.start, day)
   let end = dayFractionInZone(clipped.end, day)
-  if (end <= start) {
-    const bounds = dayBounds(day)
-    const span = bounds ? bounds.end.getTime() - bounds.start.getTime() : 86_400_000
-    end = Math.min(1, start + POINT_LAYOUT_MS / span)
-    if (end <= start) start = Math.max(0, end - POINT_LAYOUT_MS / span)
+  const bounds = dayBounds(day)
+  const span = bounds ? bounds.end.getTime() - bounds.start.getTime() : 86_400_000
+  const minFrac = POINT_LAYOUT_MS / span
+  if (end - start < minFrac) {
+    end = Math.min(1, start + minFrac)
+    if (end - start < minFrac) start = Math.max(0, end - minFrac)
   }
   return { start, end }
 }

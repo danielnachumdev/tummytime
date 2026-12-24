@@ -113,4 +113,18 @@ describe('journal day filtering', () => {
       true,
     )
   })
+
+  it('keeps a short feed from covering the next nearby entry', () => {
+    setActiveTimeZone('UTC')
+    const events = [
+      event(1, 'feed_bottle', '2026-03-15T08:15:00Z', 480),
+      event(2, 'pee', '2026-03-15T08:40:00Z'),
+    ]
+    const placed = layoutDayEntries(
+      eventsForDay(events, '2026-03-15', new Date('2026-03-15T12:00:00Z')),
+      '2026-03-15',
+    )
+    expect(placed).toHaveLength(2)
+    expect(new Set(placed.map((row) => row.lane)).size).toBe(2)
+  })
 })
