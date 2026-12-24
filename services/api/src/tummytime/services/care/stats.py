@@ -9,7 +9,7 @@ from ...utils.diaper_counts import diaper_change_count
 from ...utils.user_timezone import iana_for_user
 from .kinds import CareEventKinds
 from .presenter import CarePresenter
-from .sleep_totals import sleep_and_awake_seconds, window_start_at
+from .sleep_totals import current_sleep_status, sleep_and_awake_seconds, window_start_at
 
 
 class CareStatsService:
@@ -36,6 +36,11 @@ class CareStatsService:
             now=now,
             active_started_at=timer.started_at if timer else None,
         )
+        rest = current_sleep_status(
+            events,
+            now=now,
+            active_started_at=timer.started_at if timer else None,
+        )
         return CareStatsOut(
             window=window,
             counts=counts,
@@ -44,6 +49,8 @@ class CareStatsService:
             sleep_duration_seconds=sleep_seconds,
             awake_seconds=awake_seconds,
             diaper_changes=diaper_change_count(events, since=window_start),
+            sleep_status=rest[0] if rest else None,
+            sleep_status_since=rest[1] if rest else None,
         )
 
     @staticmethod

@@ -43,6 +43,8 @@ export type CareStats = {
   sleep_duration_seconds?: number
   awake_seconds?: number
   diaper_changes?: number
+  sleep_status?: 'asleep' | 'awake' | null
+  sleep_status_since?: string | null
 }
 
 export type TummytimeTimer = {

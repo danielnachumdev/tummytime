@@ -1,0 +1,71 @@
+.care-status-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-block-end: 0.85rem;
+}
+
+.care-status {
+  --tone: var(--brand);
+  display: grid;
+  align-content: center;
+  gap: 0.2rem;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0.7rem 0.65rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--tone) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--tone) 20%, transparent);
+  color: inherit;
+  text-decoration: none;
+}
+
+.care-status:hover,
+.care-status:focus-visible {
+  background: color-mix(in srgb, var(--tone) 16%, var(--surface));
+}
+
+.care-status-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.care-status-label .icon {
+  flex: none;
+  color: var(--tone);
+}
+
+.care-status-value {
+  font-family: var(--font-numeric);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+  overflow-wrap: anywhere;
+}
+
+.care-status.is-empty .care-status-value {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+@media (min-width: 620px) {
+  .care-status {
+    padding: 0.85rem 0.9rem;
+  }
+
+  .care-status-label {
+    font-size: 0.85rem;
+  }
+
+  .care-status-value {
+    font-size: 1.45rem;
+  }
+}

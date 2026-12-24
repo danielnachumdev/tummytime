@@ -73,6 +73,9 @@ class TestSleepTimerApi(CareTestCase):
                 SleepTimerStatusOut
             )
             assert seen.timer is not None
+            running = self.http.get(f"/api/v1/babies/{baby_id}/stats").parse(CareStatsOut)
+            assert running.sleep_status == "asleep"
+            assert running.sleep_status_since is not None
             self.http.post(
                 f"/api/v1/babies/{baby_id}/sleep-timer/start",
                 expect_status=409,
@@ -87,6 +90,8 @@ class TestSleepTimerApi(CareTestCase):
             assert (stopped.sleep.duration_seconds or 0) >= 9 * 60
             stats = self.http.get(f"/api/v1/babies/{baby_id}/stats").parse(CareStatsOut)
             assert stats.sleep_duration_seconds >= 9 * 60
+            assert stats.sleep_status == "awake"
+            assert stats.sleep_status_since is not None
             assert stats.awake_seconds >= 0
             self.http.post(f"/api/v1/babies/{baby_id}/sleep-timer/start")
             self.http.post(f"/api/v1/babies/{baby_id}/sleep-timer/cancel")

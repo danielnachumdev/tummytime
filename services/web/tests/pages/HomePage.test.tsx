@@ -321,6 +321,95 @@ describe('HomePage', () => {
     expect(screen.queryByText('Sleeping')).toBeNull()
   })
 
+  it('shows last feed, last diaper, and rest status above Quick log', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-03-15T12:00:00.000Z'))
+    try {
+      stubFamilyApi({
+        override: (url) => {
+          if (url.includes('/stats')) {
+            return jsonResponse({
+              ...emptyStats,
+              last_by_kind: {
+                feed_left: '2026-03-15T09:00:00Z',
+                solids: '2026-03-15T11:00:00Z',
+                pee: '2026-03-15T08:00:00Z',
+                diaper_dry: '2026-03-15T10:30:00Z',
+              },
+              sleep_duration_seconds: 5400,
+              awake_seconds: 1800,
+              sleep_status: 'awake',
+              sleep_status_since: '2026-03-15T10:00:00Z',
+            })
+          }
+          return undefined
+        },
+      })
+      renderPage('/', '/', <HomePage />)
+      expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
+      const feed = await screen.findByRole('link', { name: 'Last feed: 1 hr. ago' })
+      const row = feed.closest('[role="group"]') as HTMLElement
+      const quickLog = screen.getByRole('heading', { name: 'Quick log' })
+      expect(row.compareDocumentPosition(quickLog) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(within(row).getByRole('link', { name: 'Last diaper: 2 hr. ago' })).toBeTruthy()
+      expect(within(row).getByRole('link', { name: 'Awake: 2h' })).toBeTruthy()
+      expect(screen.getByText('1h 30m')).toBeTruthy()
+      expect(screen.getByText('30m')).toBeTruthy()
+      expect(feed.getAttribute('href')).toBe('/babies/7/log')
+      expect(within(row).getByRole('link', { name: 'Last diaper: 2 hr. ago' }).getAttribute('href')).toBe(
+        '/babies/7/log',
+      )
+      expect(within(row).getByRole('link', { name: 'Awake: 2h' }).getAttribute('href')).toBe(
+        '/babies/7/log',
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('shows empty status values when feed, diaper, and sleep were never logged', async () => {
+    stubFamilyApi()
+    renderPage('/', '/', <HomePage />)
+    const row = await screen.findByRole('group', { name: 'Care status' })
+    expect(within(row).getByRole('link', { name: 'Last feed: Not yet' })).toBeTruthy()
+    expect(within(row).getByRole('link', { name: 'Last diaper: Not yet' })).toBeTruthy()
+    expect(within(row).getByRole('link', { name: 'Sleep: Not yet' })).toBeTruthy()
+  })
+
+  it('shows asleep for how long while the sleep timer is running', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-03-15T12:00:00.000Z'))
+    try {
+      stubFamilyApi({
+        override: (url) => {
+          if (
+            url.includes('/sleep-timer') &&
+            !url.endsWith('/start') &&
+            !url.endsWith('/stop') &&
+            !url.endsWith('/cancel')
+          ) {
+            return jsonResponse({
+              timer: {
+                baby_id: 7,
+                started_at: '2026-03-15T10:30:00Z',
+                started_by_user_id: 1,
+                started_by_display_name: 'Parent One',
+                sleep_event_id: 21,
+              },
+            })
+          }
+          return undefined
+        },
+      })
+      renderPage('/', '/', <HomePage />)
+      const row = await screen.findByRole('group', { name: 'Care status' })
+      expect(await within(row).findByRole('link', { name: 'Asleep: 1h 30m' })).toBeTruthy()
+      expect(screen.getByText('Sleeping')).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('shows today sleep totals and backfill chips', async () => {
     stubFamilyApi({
       override: (url) => {

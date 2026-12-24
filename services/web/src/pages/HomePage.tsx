@@ -14,6 +14,7 @@ import { PageHeader } from '../components/PageHeader'
 import { LogWhenChips, QuickLogWhen } from '../components/LogWhenChips'
 import { QuickLogButtons } from '../components/QuickLogButtons'
 import { Section } from '../components/Section'
+import { CareStatusRow } from '../components/CareStatusRow'
 import { SleepDayTotals } from '../components/SleepDayTotals'
 import { FeedTimerBanner } from '../components/FeedTimerBanner'
 import { SleepTimerBanner } from '../components/SleepTimerBanner'
@@ -187,6 +188,13 @@ export function HomePage() {
             size="lg"
           />
         }
+      />
+
+      <CareStatusRow
+        babyId={selected.id}
+        sex={selected.sex}
+        stats={stats}
+        sleepTimer={sleepTimer.timer}
       />
 
       <Section

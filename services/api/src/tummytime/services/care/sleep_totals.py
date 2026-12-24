@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from ...db.models import CareEvent
 from .presenter import CarePresenter
 from .sleep_wake import implies_wake
+
+SleepStatus = Literal["asleep", "awake"]
 
 
 def sleep_and_awake_seconds(
@@ -87,6 +90,63 @@ def _clip_seconds(
     if clipped_end <= clipped_start:
         return 0
     return int((clipped_end - clipped_start).total_seconds())
+
+
+def current_sleep_status(
+    events: list[CareEvent],
+    *,
+    now: datetime,
+    active_started_at: datetime | None = None,
+) -> tuple[SleepStatus, datetime] | None:
+    """Return whether the baby is asleep or awake now, and since when.
+
+    An open sleep timer means asleep now. Otherwise this follows the same
+    sleep/wakeup walk as ``sleep_and_awake_seconds``. Returns ``None`` when
+    no sleep or wakeup has been logged.
+    """
+    if active_started_at is not None:
+        return "asleep", CarePresenter.aware(active_started_at)
+
+    ordered = sorted(events, key=lambda event: (CarePresenter.aware(event.recorded_at), event.id))
+    open_start: datetime | None = None
+    awake_since: datetime | None = None
+    saw_rest = False
+
+    for event in ordered:
+        recorded = CarePresenter.aware(event.recorded_at)
+        if recorded > now:
+            continue
+        if event.kind == "sleep":
+            saw_rest = True
+            if event.duration_seconds is not None:
+                end = recorded + timedelta(seconds=max(0, event.duration_seconds))
+                end = _first_wake_before(ordered, recorded, end)
+                if end > now:
+                    open_start = recorded
+                    awake_since = None
+                else:
+                    open_start = None
+                    awake_since = min(end, now)
+            else:
+                open_start = recorded
+                awake_since = None
+        elif (
+            open_start is not None
+            and recorded >= open_start
+            and (event.kind == "wakeup" or implies_wake(event.kind))
+        ):
+            saw_rest = True
+            open_start = None
+            awake_since = recorded
+        elif event.kind == "wakeup":
+            saw_rest = True
+            awake_since = recorded
+
+    if open_start is not None:
+        return "asleep", open_start
+    if saw_rest and awake_since is not None:
+        return "awake", awake_since
+    return None
 
 
 def window_start_at(
