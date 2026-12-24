@@ -188,14 +188,24 @@ export function HomePage() {
             size="lg"
           />
         }
-        actions={
-          <ButtonLink to={`/babies/${selected.id}/log`} variant="primary" icon="clock" iconEnd="chevronRight">
+      />
+
+      <Section
+        className="home-quick-log"
+        title={t('quickLog')}
+        description={t('quickLogHint')}
+        action={
+          <ButtonLink
+            to={`/babies/${selected.id}/log`}
+            variant="primary"
+            size="sm"
+            icon="clock"
+            iconEnd="chevronRight"
+          >
             {t('openLog')}
           </ButtonLink>
         }
-      />
-
-      <Section title={t('quickLog')} description={t('quickLogHint')}>
+      >
         <SleepDayTotals
           stats={stats}
           sleeping={sleepTimer.timer != null}
