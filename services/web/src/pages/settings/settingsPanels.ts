@@ -1,4 +1,5 @@
 export type PanelId =
+  | 'timezone'
   | 'push'
   | 'care-nudges'
   | 'reminders'
@@ -11,6 +12,7 @@ export type PanelId =
   | 'feed-logging'
 
 export const PANEL_IDS: PanelId[] = [
+  'timezone',
   'push',
   'care-nudges',
   'reminders',

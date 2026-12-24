@@ -18,12 +18,8 @@ describe('settings panels', () => {
       <SettingsAppearanceSection
         language="en"
         theme="light"
-        timezoneMode="auto"
-        timezoneOverride={null}
-        detectedTimezone="Asia/Jerusalem"
         onLocale={onLocale}
         onTheme={onTheme}
-        onTimeZone={vi.fn()}
       />,
     )
     fireEvent.click(screen.getByRole('radio', { name: 'עברית' }))

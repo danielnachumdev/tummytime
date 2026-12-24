@@ -88,6 +88,17 @@
   overscroll-behavior: contain;
 }
 
+.select-search {
+  width: 100%;
+  min-height: var(--tap);
+  margin: 0 0 0.15rem;
+}
+
+.select-options {
+  display: grid;
+  gap: 0.2rem;
+}
+
 .select-option {
   display: flex;
   align-items: center;

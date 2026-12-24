@@ -58,6 +58,7 @@ describe('baby detail catalog helpers', () => {
 
 describe('settings helpers', () => {
   it('maps hashes onto settings panels', () => {
+    expect(panelFromHash('#timezone')).toBe('timezone')
     expect(panelFromHash('#push')).toBe('push')
     expect(panelFromHash('#family-invites')).toBe('family-invites')
     expect(panelFromHash('#family-archive')).toBe('family-archive')

@@ -35,6 +35,9 @@ type MenuBox = {
 export type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size' | 'multiple'> & {
   variant?: 'field' | 'bare'
   triggerRole?: 'combobox' | 'button'
+  /** Filter the open list from a search field inside the menu. */
+  searchable?: boolean
+  searchLabel?: string
 }
 
 function textOf(node: ReactNode): string {
@@ -111,6 +114,8 @@ export function Select({
   autoFocus,
   className,
   children,
+  searchable = false,
+  searchLabel,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
   'aria-describedby': ariaDescribedBy,
@@ -133,10 +138,18 @@ export function Select({
   const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(selectedIndex)
+  const [query, setQuery] = useState('')
   const [box, setBox] = useState<MenuBox | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
   const typeahead = useRef({ text: '', at: 0 })
+  const needle = query.trim().toLowerCase()
+  const visible = useMemo(() => {
+    if (!searchable || !needle) return options
+    return options.filter((option) => option.text.toLowerCase().includes(needle))
+  }, [needle, options, searchable])
+  const activeOption = visible[active]
 
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) return
@@ -147,7 +160,15 @@ export function Select({
         variant === 'bare' ? 176 : 0,
       ),
     )
-  }, [open, current, options.length, variant])
+  }, [open, current, options.length, query, variant, visible.length])
+
+  useEffect(() => {
+    if (!open) {
+      setQuery('')
+      return
+    }
+    if (searchable) searchRef.current?.focus()
+  }, [open, searchable])
 
   useEffect(() => {
     if (!open) return
@@ -191,6 +212,7 @@ export function Select({
     if (!open || !box) return
     const menu = menuRef.current
     const node = menu?.querySelector<HTMLElement>(`[data-index="${active}"]`)
+    if (!menu || active < 0) return
     if (!menu || !node) return
     const top = node.offsetTop
     const bottom = top + node.offsetHeight
@@ -214,8 +236,8 @@ export function Select({
   }
 
   function move(step: number) {
-    const from = active >= 0 ? active : selectedIndex
-    const next = enabledIndex(options, from, step)
+    const from = active >= 0 ? active : visible.findIndex((option) => option.value === current)
+    const next = enabledIndex(visible, from, step)
     if (next >= 0) setActive(next)
   }
 
@@ -229,18 +251,18 @@ export function Select({
     }
     if (event.key === 'Home' && open) {
       event.preventDefault()
-      setActive(enabledIndex(options, -1, 1))
+      setActive(enabledIndex(visible, -1, 1))
       return
     }
     if (event.key === 'End' && open) {
       event.preventDefault()
-      setActive(enabledIndex(options, 0, -1))
+      setActive(enabledIndex(visible, 0, -1))
       return
     }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
       if (!open) openMenu()
-      else if (active >= 0) commit(options[active]?.value ?? current)
+      else if (active >= 0) commit(visible[active]?.value ?? current)
       return
     }
     if (event.key === 'Tab') {
@@ -252,7 +274,7 @@ export function Select({
       const nextText =
         now - typeahead.current.at > 500 ? event.key : `${typeahead.current.text}${event.key}`
       typeahead.current = { text: nextText.toLowerCase(), at: now }
-      const match = options.findIndex(
+      const match = visible.findIndex(
         (option) => !option.disabled && option.text.toLowerCase().startsWith(typeahead.current.text),
       )
       if (match >= 0) {
@@ -262,7 +284,25 @@ export function Select({
     }
   }
 
-  const activeId = open && active >= 0 ? `${listId}-opt-${active}` : undefined
+  const activeId = open && activeOption ? `${listId}-opt-${active}` : undefined
+
+  function onSearchKey(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      move(event.key === 'ArrowDown' ? 1 : -1)
+      return
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      if (active >= 0) commit(visible[active]?.value ?? current)
+      return
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      setOpen(false)
+      triggerRef.current?.focus()
+    }
+  }
   const triggerClass = [
     'select-trigger',
     variant === 'field' ? 'input' : 'select-trigger-bare',
@@ -321,14 +361,30 @@ export function Select({
       </button>
       {open &&
         createPortal(
-          <div
-            ref={menuRef}
-            id={listId}
-            className="select-menu"
-            role="listbox"
-            style={menuStyle}
-          >
-            {options.map((option, index) => (
+          <div ref={menuRef} className="select-menu" style={menuStyle}>
+            {searchable && (
+              <input
+                ref={searchRef}
+                className="input select-search"
+                type="search"
+                value={query}
+                placeholder={searchLabel}
+                aria-label={searchLabel}
+                autoComplete="off"
+                onChange={(event) => {
+                  const next = event.target.value
+                  setQuery(next)
+                  const nextNeedle = next.trim().toLowerCase()
+                  const nextVisible = nextNeedle
+                    ? options.filter((option) => option.text.toLowerCase().includes(nextNeedle))
+                    : options
+                  setActive(enabledIndex(nextVisible, -1, 1))
+                }}
+                onKeyDown={onSearchKey}
+              />
+            )}
+            <div id={listId} className="select-options" role="listbox">
+            {visible.map((option, index) => (
               <div
                 key={`${option.value}-${index}`}
                 id={`${listId}-opt-${index}`}
@@ -354,6 +410,7 @@ export function Select({
                 {option.value === current && <Icon name="check" size={16} className="select-check" />}
               </div>
             ))}
+            </div>
           </div>,
           document.body,
         )}

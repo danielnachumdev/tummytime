@@ -46,6 +46,24 @@ describe('Select', () => {
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 
+  it('filters a searchable list from the field inside the menu', () => {
+    const onChange = vi.fn()
+    render(
+      <Select aria-label="Zone" defaultValue="auto" searchable searchLabel="Search zones" onChange={onChange}>
+        <option value="auto">Automatic (Asia/Jerusalem)</option>
+        <option value="Pacific/Honolulu">Pacific/Honolulu</option>
+        <option value="Europe/Paris">Europe/Paris</option>
+      </Select>,
+    )
+    fireEvent.click(screen.getByRole('combobox', { name: 'Zone' }))
+    const search = screen.getByLabelText('Search zones')
+    expect(screen.getByRole('listbox').contains(search)).toBe(false)
+    fireEvent.change(search, { target: { value: 'honolulu' } })
+    expect(screen.queryByRole('option', { name: 'Europe/Paris' })).toBeNull()
+    fireEvent.click(screen.getByRole('option', { name: 'Pacific/Honolulu' }))
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ target: { value: 'Pacific/Honolulu' } }))
+  })
+
   it('keeps an uncontrolled choice and ignores a disabled select', () => {
     render(
       <>

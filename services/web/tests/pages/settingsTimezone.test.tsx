@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SettingsPage } from '../../src/pages/settings/SettingsPage'
 import { renderPage } from '../helpers/render'
@@ -12,23 +12,34 @@ afterEach(() => {
 
 const detected = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 
+function timeZoneRow() {
+  return screen.getByRole('button', { name: new RegExp(`Time zone`) })
+}
+
 describe('Settings time zone', () => {
-  it('shows Automatic with the detected zone', async () => {
+  it('shows a collapsed row with Automatic and the detected zone', async () => {
     stubFamilyApi({ user: demoUser })
     renderPage('/settings', '/settings', <SettingsPage />)
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy()
-    expect(screen.getByLabelText('Time zone').textContent).toContain(`Automatic (${detected})`)
+    const row = timeZoneRow()
+    expect(row.getAttribute('aria-expanded')).toBe('false')
+    expect(row.textContent).toContain(`Automatic (${detected})`)
+    expect(screen.queryByLabelText('Search time zones')).toBeNull()
   })
 
   it('saves a chosen zone and can switch back to Automatic', async () => {
     const fetchMock = stubFamilyApi({ user: demoUser })
     renderPage('/settings', '/settings', <SettingsPage />)
-    expect(await screen.findByLabelText('Time zone')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeTruthy()
 
+    fireEvent.click(timeZoneRow())
+    expect(timeZoneRow().getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(screen.getByLabelText('Time zone'))
+    const menu = screen.getByRole('listbox')
     fireEvent.change(screen.getByLabelText('Search time zones'), {
       target: { value: 'Pacific/Honolulu' },
     })
-    chooseSelectOption('Time zone', 'Pacific/Honolulu')
+    fireEvent.click(within(menu).getByRole('option', { name: 'Pacific/Honolulu' }))
     await waitFor(() =>
       expect(
         fetchMock.mock.calls.some(([, init]) => {
@@ -38,11 +49,8 @@ describe('Settings time zone', () => {
         }),
       ).toBe(true),
     )
-    await waitFor(() =>
-      expect(screen.getByLabelText('Time zone').textContent).toContain('Pacific/Honolulu'),
-    )
+    await waitFor(() => expect(timeZoneRow().textContent).toContain('Pacific/Honolulu'))
 
-    fireEvent.change(screen.getByLabelText('Search time zones'), { target: { value: '' } })
     chooseSelectOption('Time zone', `Automatic (${detected})`)
     await waitFor(() =>
       expect(
@@ -53,8 +61,6 @@ describe('Settings time zone', () => {
         }),
       ).toBe(true),
     )
-    await waitFor(() =>
-      expect(screen.getByLabelText('Time zone').textContent).toContain(`Automatic (${detected})`),
-    )
+    await waitFor(() => expect(timeZoneRow().textContent).toContain(`Automatic (${detected})`))
   })
 })
