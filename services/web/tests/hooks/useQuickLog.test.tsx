@@ -79,13 +79,28 @@ describe('useQuickLog', () => {
     expect(stopSleep).toHaveBeenCalled()
   })
 
-  it('starts, switches, and stops a feed timer', async () => {
+  it('starts, switches, and stops a nursing timer, and logs a bottle as a timestamp', async () => {
     const startFeed = vi.fn(async () => {})
     const stopFeed = vi.fn(async () => {})
+    const onChange = vi.fn()
+    stubFetch((_url, init) => {
+      if (init?.method === 'POST') {
+        return jsonResponse({
+          id: 12,
+          baby_id: 7,
+          kind: 'feed_bottle',
+          recorded_at: '2026-03-15T10:00:00Z',
+          duration_seconds: null,
+          notes: null,
+          reporter_user_id: 1,
+          reporter_display_name: 'Parent One',
+        })
+      }
+      return jsonResponse({ status: 'deleted' })
+    })
     const { result, rerender } = renderHook(
       ({ running }) =>
-        useQuickLog(7, vi.fn(), {
-          feedLogging: 'timer',
+        useQuickLog(7, onChange, {
           feedRunningKind: running,
           onStartFeedTimer: startFeed,
           onStopFeedTimer: stopFeed,
@@ -108,5 +123,10 @@ describe('useQuickLog', () => {
       await result.current.log('feed_left', '2026-03-15T10:20:00.000Z')
     })
     expect(stopFeed).toHaveBeenCalledWith('2026-03-15T10:20:00.000Z')
+    await act(async () => {
+      await result.current.log('feed_bottle')
+    })
+    expect(startFeed).toHaveBeenCalledTimes(2)
+    expect(onChange).toHaveBeenCalled()
   })
 })

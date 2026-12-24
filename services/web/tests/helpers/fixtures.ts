@@ -403,10 +403,6 @@ export function demoAdminUsage(days = 30): AdminUsage {
     pump_sessions_in_window: 3,
     onboarding_completed: 3,
     pumping_enabled: 1,
-    feed_logging_mix: [
-      { key: 'timestamp', count: 3 },
-      { key: 'timer', count: 1 },
-    ],
     push_subscriptions_count: 4,
     reminders_enabled: 8,
     tokens_active: 2,

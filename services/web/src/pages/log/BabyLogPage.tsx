@@ -84,7 +84,7 @@ export function BabyLogPage() {
   const requestedDetail = searchParams.get('detail')
   const detailKind = requestedDetail && isCareKind(requestedDetail) ? requestedDetail : undefined
   const [detailsOpen, setDetailsOpen] = useState(Boolean(detailKind))
-  const { quickKinds, feedLogging, pumpingEnabled } = useFamilyCarePrefs()
+  const { quickKinds, pumpingEnabled } = useFamilyCarePrefs()
   const [journalDay, setJournalDay] = useState(() => {
     const requested = searchParams.get('day')
     return requested ? clampIsoDay(requested) : todayIsoDay()
@@ -177,7 +177,6 @@ export function BabyLogPage() {
     onStartSleepTimer: sleepTimer.start,
     onStopSleepTimer: sleepTimer.stop,
     sleepRunning: sleepTimer.timer != null,
-    feedLogging,
     feedRunningKind: feedTimer.timer?.kind ?? null,
     onStartFeedTimer: feedTimer.start,
     onStopFeedTimer: (endedAtIso) => feedTimer.stop({ endedAtIso }),
@@ -417,7 +416,6 @@ export function BabyLogPage() {
             showCounts={statsWindow === 'today'}
             tummytimeElapsedSeconds={tummyTimer.timer ? tummyTimer.elapsedSeconds : null}
             sleepElapsedSeconds={sleepTimer.timer ? sleepTimer.elapsedSeconds : null}
-            feedTimerMode={feedLogging === 'timer'}
             feedRunningKind={feedTimer.timer?.kind ?? null}
             feedElapsedSeconds={feedTimer.timer ? feedTimer.elapsedSeconds : null}
             onLog={(kind) => {

@@ -16,7 +16,6 @@ class TestFamilyPreferencesDb(ApiTestCase):
             body = self.http.get("/api/v1/family/preferences").parse(FamilyPreferencesOut)
             assert body.quick_actions == _DEFAULT
             assert body.onboarding_complete is False
-            assert body.feed_logging == "timestamp"
             row = self.assert_row_exists(Family, id=fam.user.family_id)
             stored = json.loads(row.preferences_json)
             assert stored["quick_actions"] == _DEFAULT
@@ -114,21 +113,27 @@ class TestFamilyPreferencesDb(ApiTestCase):
             again = self.http.get("/api/v1/family/preferences").parse(FamilyPreferencesOut)
             assert again.quick_actions == ["pee", "solids", "bath"]
 
-    def test_feed_logging_defaults_to_timestamp_and_can_switch(self, tmp_path, monkeypatch) -> None:
+    def test_feed_logging_is_not_a_family_preference(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch) as fam:
-            saved = self.http.patch(
+            body = self.http.get("/api/v1/family/preferences").parse(FamilyPreferencesOut)
+            assert "feed_logging" not in body.model_dump()
+            self.http.patch(
                 "/api/v1/family/preferences",
                 json={"feed_logging": "timer"},
-            ).parse(FamilyPreferencesOut)
-            assert saved.feed_logging == "timer"
-            assert saved.quick_actions == _DEFAULT
-            row = self.assert_row_exists(Family, id=fam.user.family_id)
-            assert json.loads(row.preferences_json)["feed_logging"] == "timer"
-            back = self.http.patch(
-                "/api/v1/family/preferences",
-                json={"feed_logging": "timestamp"},
-            ).parse(FamilyPreferencesOut)
-            assert back.feed_logging == "timestamp"
+                expect_status=422,
+            )
+            with self.db_session() as db:
+                row = db.get(Family, fam.user.family_id)
+                assert row is not None
+                row.preferences_json = (
+                    '{"quick_actions":["feed_left","feed_right","feed_bottle",'
+                    '"pee","poop","sleep","wakeup","tummytime"],'
+                    '"onboarding_complete":true,"feed_logging":"timer"}'
+                )
+                db.commit()
+            stored = self.http.get("/api/v1/family/preferences").parse(FamilyPreferencesOut)
+            assert "feed_logging" not in stored.model_dump()
+            assert stored.onboarding_complete is True
 
     def test_pumping_is_off_by_default_and_can_switch(self, tmp_path, monkeypatch) -> None:
         with self.family_session(tmp_path, monkeypatch) as fam:

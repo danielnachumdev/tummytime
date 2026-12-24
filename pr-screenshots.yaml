@@ -139,7 +139,7 @@ stack:
             require_column: families.preferences_json
             sql: "UPDATE families SET preferences_json = ? WHERE id = (SELECT family_id FROM family_memberships JOIN users ON users.id = family_memberships.user_id WHERE users.email = ?)"
             params:
-              - '{"quick_actions":["feed_left","feed_right","feed_bottle","pee","poop","sleep","wakeup","tummytime"],"onboarding_complete":true,"feed_logging":"timer"}'
+              - '{"quick_actions":["feed_left","feed_right","feed_bottle","pee","poop","sleep","wakeup","tummytime"],"onboarding_complete":true}'
               - "{email}"
     invite:
       after_seed:
@@ -231,6 +231,8 @@ shots:
       - click_any_optional: ["Quick actions", "פעולות מהירות"]
   settings-feed-logging:
     path: /settings#feed-logging
+    steps:
+      - click_any_optional: ["Feed logging", "רישום האכלה"]
   home-feed-timer:
     path: /
     stack_flag: feed-timer
@@ -240,7 +242,7 @@ shots:
     path: /babies/{primary_baby_id}/log
     stack_flag: feed-timer
     steps:
-      - click_any: ["Bottle", "בקבוק"]
+      - click_any: ["Left breast", "שד שמאל"]
   settings-hub:
     path: /settings
   settings-advanced:

@@ -44,23 +44,22 @@ describe('BabyLogPage', () => {
     expect((await screen.findByLabelText('Kind')).textContent).toContain('Solids')
   })
 
-  it('starts a feed timer from the log in timer mode', async () => {
+  it('starts a nursing timer from the log and logs a bottle as a timestamp', async () => {
     let running = false
     const timer = {
       baby_id: 7,
-      kind: 'feed_bottle',
+      kind: 'feed_left',
       started_at: '2026-03-15T10:00:00Z',
       started_by_user_id: 1,
       started_by_display_name: 'Parent One',
       feed_event_id: 41,
     }
-    stubFamilyApi({
+    const fetchMock = stubFamilyApi({
       override: (url, init) => {
         if (url === '/api/v1/family/preferences') {
           return jsonResponse({
-            quick_actions: ['feed_bottle', 'pee'],
+            quick_actions: ['feed_left', 'feed_bottle', 'pee'],
             onboarding_complete: true,
-            feed_logging: 'timer',
           })
         }
         if (url.endsWith('/feed-timer') && (init?.method ?? 'GET') !== 'POST') {
@@ -74,11 +73,44 @@ describe('BabyLogPage', () => {
       },
     })
     renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
-    const bottle = await screen.findByRole('button', { name: /Bottle/ })
-    await waitFor(() => expect(within(bottle).getByText('Tap to start')).toBeTruthy())
-    fireEvent.click(bottle)
-    expect(await screen.findByText('Bottle in progress')).toBeTruthy()
-    expect(screen.getByPlaceholderText('Optional')).toBeTruthy()
+    const left = await screen.findByRole('button', { name: /Left breast/ })
+    await waitFor(() => expect(within(left).getByText('Tap to start')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: /Bottle/ }))
+    expect(await screen.findByText('Logged: Bottle')).toBeTruthy()
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, init]) => String(url).endsWith('/events') && init?.method === 'POST',
+      ),
+    ).toBe(true)
+    fireEvent.click(left)
+    expect(await screen.findByText('Left breast in progress')).toBeTruthy()
+  })
+
+  it('saves a nursing timestamp and a timed bottle from log with details', async () => {
+    const fetchMock = stubFamilyApi()
+    renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+    await screen.findByRole('heading', { name: 'Log' })
+    fireEvent.click(screen.getByRole('button', { name: /Log with details/ }))
+    await chooseSelectOption('Kind', 'Left breast')
+    fireEvent.click(screen.getAllByRole('button', { name: 'Log with details' }).at(-1)!)
+    expect(await screen.findByText('Logged: Left breast')).toBeTruthy()
+    const nursing = fetchMock.mock.calls.find(
+      ([url, init]) => String(url).endsWith('/events') && init?.method === 'POST',
+    )
+    expect(JSON.parse(String(nursing?.[1]?.body))).toMatchObject({ kind: 'feed_left' })
+    expect(JSON.parse(String(nursing?.[1]?.body)).duration_seconds).toBeUndefined()
+
+    await chooseSelectOption('Kind', 'Bottle')
+    fireEvent.change(screen.getByLabelText('Duration (seconds)'), { target: { value: '180' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Log with details' }).at(-1)!)
+    expect(await screen.findByText('Logged: Bottle')).toBeTruthy()
+    const bottle = fetchMock.mock.calls
+      .filter(([url, init]) => String(url).endsWith('/events') && init?.method === 'POST')
+      .at(-1)
+    expect(JSON.parse(String(bottle?.[1]?.body))).toMatchObject({
+      kind: 'feed_bottle',
+      duration_seconds: 180,
+    })
   })
 
   it('puts Log time above the tiles and shows the chosen time next to Quick log', async () => {

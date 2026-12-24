@@ -128,7 +128,6 @@ export type AdminUsage = {
   pump_sessions_in_window: number
   onboarding_completed: number
   pumping_enabled: number
-  feed_logging_mix: UsageCount[]
   push_subscriptions_count: number
   reminders_enabled: number
   tokens_active: number

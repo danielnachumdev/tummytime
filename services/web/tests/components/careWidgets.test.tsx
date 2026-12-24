@@ -64,21 +64,21 @@ describe('care widgets', () => {
     expect(screen.getByText('Tap to wake')).toBeTruthy()
   })
 
-  it('shows timer-mode feed tiles and lets a running feed stop or switch', () => {
+  it('shows nursing timer tiles and keeps bottle as a timestamp', () => {
     const onLog = vi.fn()
     const { rerender } = render(
       <QuickLogButtons
         kinds={QUICK_LOG_KINDS}
-        feedTimerMode
         onLog={onLog}
         showCounts={false}
       />,
     )
-    expect(screen.getAllByText('Tap to start').length).toBeGreaterThan(2)
+    expect(screen.getByRole('button', { name: /Left breast/ }).textContent).toContain('Tap to start')
+    expect(screen.getByRole('button', { name: /Right breast/ }).textContent).toContain('Tap to start')
+    expect(screen.getByRole('button', { name: /Bottle/ }).textContent).not.toContain('Tap to start')
     rerender(
       <QuickLogButtons
         kinds={QUICK_LOG_KINDS}
-        feedTimerMode
         feedRunningKind="feed_left"
         feedElapsedSeconds={75}
         onLog={onLog}
@@ -86,7 +86,8 @@ describe('care widgets', () => {
       />,
     )
     expect(screen.getByRole('button', { name: /Left breast/ })).toHaveProperty('disabled', false)
-    expect(screen.getAllByText('Tap to switch')).toHaveLength(2)
+    expect(screen.getAllByText('Tap to switch')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: /Bottle/ }).textContent).not.toContain('Tap to switch')
     fireEvent.click(screen.getByRole('button', { name: /Left breast/ }))
     expect(onLog).toHaveBeenCalledWith('feed_left')
   })

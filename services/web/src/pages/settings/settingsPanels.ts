@@ -9,7 +9,6 @@ export type PanelId =
   | 'family-archive'
   | 'family-migration'
   | 'quick-actions'
-  | 'feed-logging'
   | 'family-babies'
 
 export const PANEL_IDS: PanelId[] = [
@@ -23,7 +22,6 @@ export const PANEL_IDS: PanelId[] = [
   'family-archive',
   'family-migration',
   'quick-actions',
-  'feed-logging',
   'family-babies',
 ]
 

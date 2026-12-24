@@ -1,19 +1,14 @@
-import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { FeedLoggingMode } from '../../api'
 import { Icon, type IconName } from '../../components/Icon'
-import { SegmentedControl } from '../../components/SegmentedControl'
-import { CARE_KINDS, isFeedKind, type CareKind } from '../../lib/careKinds'
+import { CARE_KINDS, type CareKind } from '../../lib/careKinds'
 import '../../components/QuickLogButtons.css'
 
 type Props = {
   enabled: CareKind[]
   pumping: boolean
-  feedLogging: FeedLoggingMode
   disabled?: boolean
   onEnabledChange: (next: CareKind[]) => void
   onPumpingChange: (next: boolean) => void
-  onFeedLoggingChange: (next: FeedLoggingMode) => void
 }
 
 type TileProps = {
@@ -50,19 +45,14 @@ function TrackTile({ label, icon, tone, side, pressed, disabled, onToggle }: Til
   )
 }
 
-const LAST_FEED_KIND = CARE_KINDS.filter((row) => isFeedKind(row.kind)).at(-1)?.kind
-
 export function OnboardingTrackStep({
   enabled,
   pumping,
-  feedLogging,
   disabled,
   onEnabledChange,
   onPumpingChange,
-  onFeedLoggingChange,
 }: Props) {
   const { t } = useTranslation()
-  const feedOn = enabled.some(isFeedKind)
 
   function toggle(kind: CareKind) {
     const wanted = new Set(enabled)
@@ -74,35 +64,16 @@ export function OnboardingTrackStep({
   return (
     <div className="onboarding-tiles" role="group" aria-label={t('quickActions')}>
       {CARE_KINDS.map((row) => (
-        <Fragment key={row.kind}>
-          <TrackTile
-            label={t(row.labelKey)}
-            icon={row.icon}
-            tone={row.tone}
-            side={row.side}
-            pressed={enabled.includes(row.kind)}
-            disabled={disabled}
-            onToggle={() => toggle(row.kind)}
-          />
-          {row.kind === LAST_FEED_KIND && feedOn && (
-            <div className="onboarding-feed">
-              <p className="onboarding-feed-title">{t('onboardingFeedTitle')}</p>
-              <SegmentedControl
-                label={t('onboardingFeedTitle')}
-                value={feedLogging}
-                stretch
-                options={[
-                  { value: 'timestamp', label: t('onboardingFeedQuick'), icon: 'check' },
-                  { value: 'timer', label: t('onboardingFeedTimer'), icon: 'clock' },
-                ]}
-                onChange={onFeedLoggingChange}
-              />
-              <p className="onboarding-feed-hint">
-                {feedLogging === 'timer' ? t('onboardingFeedTimerHint') : t('onboardingFeedQuickHint')}
-              </p>
-            </div>
-          )}
-        </Fragment>
+        <TrackTile
+          key={row.kind}
+          label={t(row.labelKey)}
+          icon={row.icon}
+          tone={row.tone}
+          side={row.side}
+          pressed={enabled.includes(row.kind)}
+          disabled={disabled}
+          onToggle={() => toggle(row.kind)}
+        />
       ))}
       <TrackTile
         label={t('pumpTitle')}

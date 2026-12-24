@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { CareStats, FeedTimerKind } from '../api'
-import { isFeedKind, type CareKind, type CareKindMeta } from '../lib/careKinds'
+import { isNursingKind, type CareKind, type CareKindMeta } from '../lib/careKinds'
 import { formatElapsedLabel, formatHoursAgo } from '../lib/format'
 import { Icon } from './Icon'
 import './QuickLogButtons.css'
@@ -14,9 +14,7 @@ type Props = {
   tummytimeElapsedSeconds?: number | null
   /** Live elapsed when a shared sleep timer is running. */
   sleepElapsedSeconds?: number | null
-  /** Family chose timer feed logging, so feed tiles start a shared session. */
-  feedTimerMode?: boolean
-  /** Kind of the running shared feed timer. */
+  /** Kind of the running shared nursing timer. */
   feedRunningKind?: FeedTimerKind | null
   /** Live elapsed when a shared feed timer is running. */
   feedElapsedSeconds?: number | null
@@ -30,7 +28,6 @@ export function QuickLogButtons({
   showCounts = true,
   tummytimeElapsedSeconds = null,
   sleepElapsedSeconds = null,
-  feedTimerMode = false,
   feedRunningKind = null,
   feedElapsedSeconds = null,
   kinds,
@@ -49,10 +46,11 @@ export function QuickLogButtons({
         const isTummyRunning = k.kind === 'tummytime' && tummyRunning
         const isSleepRunning = k.kind === 'sleep' && sleepRunning
         const isWakeStop = k.kind === 'wakeup' && sleepRunning
-        const isFeed = isFeedKind(k.kind)
-        const isFeedRunning = isFeed && feedRunning && feedRunningKind === k.kind
-        const isFeedSwitch = isFeed && feedRunning && feedRunningKind !== k.kind
-        const feedIdleTimer = feedTimerMode && isFeed && !feedRunning
+        const isNursing = isNursingKind(k.kind)
+        const isFeedRunning = feedRunning && feedRunningKind === k.kind
+        const nursingRunning = feedRunningKind === 'feed_left' || feedRunningKind === 'feed_right'
+        const isFeedSwitch = isNursing && nursingRunning && feedRunningKind !== k.kind
+        const feedIdleTimer = isNursing && !feedRunning
         const timerRunning = isTummyRunning || isSleepRunning || isFeedRunning
         return (
           <button

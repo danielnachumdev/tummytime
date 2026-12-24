@@ -1,16 +1,15 @@
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type FeedLoggingMode, type FeedTimerKind } from '../api'
+import { api, type FeedTimerKind } from '../api'
 import { useToast } from '../components/Toast'
 import { errorMessage } from '../components/Feedback'
-import { careKindMeta, isFeedKind, type CareKind } from '../lib/careKinds'
+import { careKindMeta, isNursingKind, type CareKind } from '../lib/careKinds'
 
 type QuickLogTimers = {
   onStartTummytimeTimer?: () => Promise<void> | void
   onStartSleepTimer?: (startedAtIso?: string) => Promise<boolean | void> | boolean | void
   onStopSleepTimer?: (endedAtIso?: string) => Promise<boolean | void> | boolean | void
   sleepRunning?: boolean
-  feedLogging?: FeedLoggingMode
   feedRunningKind?: FeedTimerKind | null
   onStartFeedTimer?: (
     kind: FeedTimerKind,
@@ -33,7 +32,6 @@ export function useQuickLog(
   const onStartSleepTimer = timers.onStartSleepTimer
   const onStopSleepTimer = timers.onStopSleepTimer
   const sleepRunning = Boolean(timers.sleepRunning)
-  const feedLogging = timers.feedLogging ?? 'timestamp'
   const feedRunningKind = timers.feedRunningKind ?? null
   const onStartFeedTimer = timers.onStartFeedTimer
   const onStopFeedTimer = timers.onStopFeedTimer
@@ -72,7 +70,7 @@ export function useQuickLog(
           setBusyKind(null)
         }
       }
-      if (isFeedKind(kind) && (feedLogging === 'timer' || feedRunningKind != null)) {
+      if (isNursingKind(kind) || feedRunningKind === kind) {
         setBusyKind(kind)
         try {
           if (feedRunningKind === kind) {
@@ -112,7 +110,6 @@ export function useQuickLog(
     },
     [
       babyId,
-      feedLogging,
       feedRunningKind,
       onChange,
       onStartFeedTimer,
