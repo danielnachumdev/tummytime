@@ -17,6 +17,19 @@
   flex: none;
 }
 
+.journal-kind-filter {
+  min-width: 0;
+}
+
+.journal-kind-filter .segmented {
+  width: 100%;
+}
+
+.journal-kind-filter .segment {
+  padding-inline: 0.35rem;
+  font-size: 0.82rem;
+}
+
 .journal-picker {
   position: relative;
   display: inline-flex;

@@ -4,9 +4,11 @@ import type { CareEvent, PumpSession, TummytimeTimer } from '../../api'
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/Feedback'
 import { Icon } from '../../components/Icon'
+import { JournalKindFilterControl } from '../../components/JournalKindFilter'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { careDetailParts } from '../../lib/careEventDetails'
 import { careKindMeta } from '../../lib/careKinds'
+import { filterByKind, type JournalKindFilter } from '../../lib/journalKindFilter'
 import { formatTime, parseApiDate } from '../../lib/format'
 import {
   clampIsoDay,
@@ -42,8 +44,10 @@ type Props = {
   pumpingEnabled?: boolean
   pumps?: PumpSession[]
   monthEvents?: CareEvent[]
+  kindFilter?: JournalKindFilter
   onDayChange: (day: string) => void
   onViewChange: (view: JournalView) => void
+  onKindFilterChange?: (filter: JournalKindFilter) => void
   onCalendarOpen?: (year: number, month: number) => void
   onDelete: (event: CareEvent) => void
   onSave: (event: CareEvent, patch: CareEventPatch) => Promise<void> | void
@@ -61,8 +65,10 @@ export function JournalDayView({
   pumpingEnabled = false,
   pumps = [],
   monthEvents,
+  kindFilter = 'all',
   onDayChange,
   onViewChange,
+  onKindFilterChange,
   onCalendarOpen,
   onDelete,
   onSave,
@@ -73,12 +79,14 @@ export function JournalDayView({
   const [cluster, setCluster] = useState<CareEvent[] | null>(null)
   const [editing, setEditing] = useState(false)
   const today = todayIsoDay(now)
+  const visibleEvents = useMemo(() => filterByKind(events, kindFilter), [events, kindFilter])
   const intervals = useMemo(
-    () => eventsForDay(events, day, now, openEventIds),
-    [events, day, now, openEventIds],
+    () => eventsForDay(visibleEvents, day, now, openEventIds),
+    [visibleEvents, day, now, openEventIds],
   )
   const placements = useMemo(() => layoutDayEntries(intervals, day), [intervals, day])
-  const summary = summarizeDay(events, day, now, openEventIds, pumpingEnabled ? pumps : [])
+  const summary = summarizeDay(visibleEvents, day, now, openEventIds, pumpingEnabled ? pumps : [])
+  const showTummy = kindFilter === 'all'
   const isToday = day === today
   const dayDate = parseIsoDay(day) ?? now
 
@@ -126,24 +134,34 @@ export function JournalDayView({
         />
       </div>
 
+      {onKindFilterChange && (
+        <JournalKindFilterControl value={kindFilter} onChange={onKindFilterChange} />
+      )}
+
       <p className="journal-summary" aria-label={t('journalDaySummary')}>
-        <span>
-          {t('feeds')} {summary.feeds}
-        </span>
-        <span>
-          {t('diapers')} {summary.diapers}
-        </span>
-        <span>
-          {t('sleeps')} {formatDuration(summary.sleepSeconds) ?? t('durationZero')}
-        </span>
-        {pumpingEnabled && (
+        {(kindFilter === 'all' || kindFilter === 'feed') && (
+          <span>
+            {t('feeds')} {summary.feeds}
+          </span>
+        )}
+        {(kindFilter === 'all' || kindFilter === 'diaper') && (
+          <span>
+            {t('diapers')} {summary.diapers}
+          </span>
+        )}
+        {(kindFilter === 'all' || kindFilter === 'sleep') && (
+          <span>
+            {t('sleeps')} {formatDuration(summary.sleepSeconds) ?? t('durationZero')}
+          </span>
+        )}
+        {pumpingEnabled && kindFilter === 'all' && (
           <span>
             {t('pumpTitle')} {summary.pumps}
           </span>
         )}
       </p>
 
-      {intervals.length === 0 && !ongoingTummyOnDay(tummyTimer, day, now) ? (
+      {intervals.length === 0 && !(showTummy && ongoingTummyOnDay(tummyTimer, day, now)) ? (
         <EmptyState icon="clock" title={t('journalEmptyDay')} body={t('journalEmptyDayHint')} />
       ) : view === 'timeline' ? (
         <DayTimeline
@@ -151,7 +169,7 @@ export function JournalDayView({
           now={now}
           isToday={isToday}
           placements={placements}
-          tummyTimer={tummyTimer}
+          tummyTimer={showTummy ? tummyTimer : null}
           locale={i18n.language}
           onOpen={openEvent}
           onCluster={setCluster}

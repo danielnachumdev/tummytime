@@ -13,17 +13,19 @@ import {
   type TimedCareEvent,
 } from '../lib/careActivitySeries'
 import { dayKey, formatDayHeading, formatTime } from '../lib/format'
+import type { JournalKindFilter } from '../lib/journalKindFilter'
 import { EmptyState } from './Feedback'
 import './CareDayTimeline.css'
 
 type Props = {
   events: CareEvent[]
   window: StatsWindow
+  kindFilter?: JournalKindFilter
 }
 
 const HOUR_MARKS = [0, 6, 12, 18, 24] as const
 
-export function CareDayTimeline({ events, window }: Props) {
+export function CareDayTimeline({ events, window, kindFilter = 'all' }: Props) {
   const { t, i18n } = useTranslation()
   const now = useMemo(() => new Date(), [events, window])
   const strips = useMemo(() => buildDayStrips(events, window, now), [events, window, now])
@@ -60,10 +62,14 @@ export function CareDayTimeline({ events, window }: Props) {
 
       {strips.map((strip) => {
         const isToday = strip.key === todayKey
-        const feeds = strip.events.filter((e) => isFeedKind(e.kind))
-        const diapers = strip.events.filter((e) => isDiaperKind(e.kind))
+        const feeds = strip.events.filter((e) => isFeedKind(e.kind) || e.kind === 'solids')
+        const diapers = strip.events.filter((e) => isDiaperKind(e.kind) || e.kind === 'diaper_dry')
         const sleeps = strip.events.filter((e) => isSleepKind(e.kind))
         const tummy = strip.events.filter((e) => isTummytimeKind(e.kind))
+        const showFeeds = kindFilter === 'all' || kindFilter === 'feed'
+        const showDiapers = kindFilter === 'all' || kindFilter === 'diaper'
+        const showSleep = kindFilter === 'all' || kindFilter === 'sleep'
+        const showTummy = kindFilter === 'all'
         return (
           <div key={strip.key} className="care-day-strip" role="listitem">
             <div className="care-day-strip-label">
@@ -73,42 +79,50 @@ export function CareDayTimeline({ events, window }: Props) {
               <span className="care-day-strip-count">{strip.events.length}</span>
             </div>
             <div className="care-day-strip-lanes">
-              <Lane
-                label={t('feeds')}
-                events={feeds}
-                language={i18n.language}
-                kindLabel={(e) => {
-                  const meta = careKindMeta(e.kind)
-                  return meta ? t(meta.labelKey) : e.kind
-                }}
-              />
-              <Lane
-                label={t('diapers')}
-                events={diapers}
-                language={i18n.language}
-                kindLabel={(e) => {
-                  const meta = careKindMeta(e.kind)
-                  return meta ? t(meta.labelKey) : e.kind
-                }}
-              />
-              <Lane
-                label={t('sleeps')}
-                events={sleeps}
-                language={i18n.language}
-                kindLabel={(e) => {
-                  const meta = careKindMeta(e.kind)
-                  return meta ? t(meta.labelKey) : e.kind
-                }}
-              />
-              <Lane
-                label={t('tummytime')}
-                events={tummy}
-                language={i18n.language}
-                kindLabel={(e) => {
-                  const meta = careKindMeta(e.kind)
-                  return meta ? t(meta.labelKey) : e.kind
-                }}
-              />
+              {showFeeds && (
+                <Lane
+                  label={t('feeds')}
+                  events={feeds}
+                  language={i18n.language}
+                  kindLabel={(e) => {
+                    const meta = careKindMeta(e.kind)
+                    return meta ? t(meta.labelKey) : e.kind
+                  }}
+                />
+              )}
+              {showDiapers && (
+                <Lane
+                  label={t('diapers')}
+                  events={diapers}
+                  language={i18n.language}
+                  kindLabel={(e) => {
+                    const meta = careKindMeta(e.kind)
+                    return meta ? t(meta.labelKey) : e.kind
+                  }}
+                />
+              )}
+              {showSleep && (
+                <Lane
+                  label={t('sleeps')}
+                  events={sleeps}
+                  language={i18n.language}
+                  kindLabel={(e) => {
+                    const meta = careKindMeta(e.kind)
+                    return meta ? t(meta.labelKey) : e.kind
+                  }}
+                />
+              )}
+              {showTummy && (
+                <Lane
+                  label={t('tummytime')}
+                  events={tummy}
+                  language={i18n.language}
+                  kindLabel={(e) => {
+                    const meta = careKindMeta(e.kind)
+                    return meta ? t(meta.labelKey) : e.kind
+                  }}
+                />
+              )}
               {isToday && (
                 <span
                   className="care-day-now"
@@ -123,22 +137,30 @@ export function CareDayTimeline({ events, window }: Props) {
       })}
 
       <ul className="care-day-timeline-legend" aria-hidden="true">
-        <li>
-          <span className="care-day-lane-dot" data-lane="feed" />
-          {t('feeds')}
-        </li>
-        <li>
-          <span className="care-day-lane-dot" data-lane="diaper" />
-          {t('diapers')}
-        </li>
-        <li>
-          <span className="care-day-lane-dot" data-lane="sleep" />
-          {t('sleeps')}
-        </li>
-        <li>
-          <span className="care-day-lane-dot" data-lane="tummytime" />
-          {t('tummytime')}
-        </li>
+        {(kindFilter === 'all' || kindFilter === 'feed') && (
+          <li>
+            <span className="care-day-lane-dot" data-lane="feed" />
+            {t('feeds')}
+          </li>
+        )}
+        {(kindFilter === 'all' || kindFilter === 'diaper') && (
+          <li>
+            <span className="care-day-lane-dot" data-lane="diaper" />
+            {t('diapers')}
+          </li>
+        )}
+        {(kindFilter === 'all' || kindFilter === 'sleep') && (
+          <li>
+            <span className="care-day-lane-dot" data-lane="sleep" />
+            {t('sleeps')}
+          </li>
+        )}
+        {kindFilter === 'all' && (
+          <li>
+            <span className="care-day-lane-dot" data-lane="tummytime" />
+            {t('tummytime')}
+          </li>
+        )}
       </ul>
     </div>
   )
