@@ -28,3 +28,21 @@
   margin: 0;
   color: var(--muted);
 }
+
+.home-notice-slide {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.home-notice-type {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+html[lang='he'] .home-notice-type {
+  letter-spacing: 0;
+}

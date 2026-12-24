@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api, type CareNudge, type CareStats, type Celebration, type Tip } from '../api'
+import type { TFunction } from 'i18next'
 import { useAuth } from '../auth'
 import { useBabies } from '../babies'
 import { AddBabyForm } from '../components/AddBabyForm'
@@ -9,6 +10,7 @@ import { Badge } from '../components/Badge'
 import { BabyAvatar } from '../components/BabyAvatar'
 import { Button, ButtonLink } from '../components/Button'
 import { Disclosure } from '../components/Disclosure'
+import { Carousel, type CarouselSlide } from '../components/Carousel'
 import { EmptyState, LoadingState, Notice } from '../components/Feedback'
 import { List, ListRow } from '../components/List'
 import { PageHeader } from '../components/PageHeader'
@@ -281,55 +283,15 @@ export function HomePage() {
         )}
       </Section>
 
-      {visibleCelebrations.length > 0 && selected && (
-        <Section title={t('celebrations')} icon="star" description={t('celebrationsHomeHint')}>
-          {visibleCelebrations.map((row) => (
-            <Notice
-              key={row.key}
-              tone="success"
-              title={celebrationTitle(t, row.key, displayBabyName(selected, i18n.language))}
-            >
-              <p>{t('celebrationBody')}</p>
-              <p className="form-actions">
-                <ButtonLink to={row.url} variant="secondary" size="sm">
-                  {t('celebrationOpen')}
-                </ButtonLink>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => dismissCelebration(`${row.baby_id}:${row.key}`)}
-                >
-                  {t('dismiss')}
-                </Button>
-              </p>
-            </Notice>
-          ))}
-        </Section>
-      )}
-
-      {visibleNudges.length > 0 && (
-        <Section title={t('careNudges')} icon="bell" description={t('careNudgesHomeHint')}>
-          {visibleNudges.map((nudge) => (
-            <Notice key={nudge.key} tone="info" title={nudge.title}>
-              <p>{nudge.body}</p>
-              <p className="form-actions">
-                <ButtonLink to={nudge.url} variant="secondary" size="sm">
-                  {t('careNudgeOpen')}
-                </ButtonLink>
-                <Button variant="ghost" size="sm" onClick={() => dismissNudge(nudge.key)}>
-                  {t('dismiss')}
-                </Button>
-              </p>
-            </Notice>
-          ))}
-        </Section>
-      )}
-
-      {tip && (
-        <Section title={t('todayTip')} icon="bulb">
-          <TipCard tip={tip} />
-        </Section>
-      )}
+      <HomeNoticesCarousel
+        celebrations={visibleCelebrations}
+        nudges={visibleNudges}
+        tip={tip}
+        babyName={displayBabyName(selected, i18n.language)}
+        t={t}
+        onDismissCelebration={dismissCelebration}
+        onDismissNudge={dismissNudge}
+      />
 
       <Section
         title={t('babies')}
@@ -370,6 +332,93 @@ export function HomePage() {
         </Disclosure>
       </Section>
     </>
+  )
+}
+
+function HomeNoticesCarousel({
+  celebrations,
+  nudges,
+  tip,
+  babyName,
+  t,
+  onDismissCelebration,
+  onDismissNudge,
+}: {
+  celebrations: Celebration[]
+  nudges: CareNudge[]
+  tip: Tip | null
+  babyName: string
+  t: TFunction
+  onDismissCelebration: (key: string) => void
+  onDismissNudge: (key: string) => void
+}) {
+  const slides: CarouselSlide[] = [
+    ...celebrations.map((row) => ({
+      id: `celebration:${row.baby_id}:${row.key}`,
+      label: t('homeNoticeCelebration'),
+      content: (
+        <div className="home-notice-slide">
+          <p className="home-notice-type">{t('homeNoticeCelebration')}</p>
+          <Notice tone="success" title={celebrationTitle(t, row.key, babyName)}>
+            <p>{t('celebrationBody')}</p>
+            <p className="form-actions">
+              <ButtonLink to={row.url} variant="secondary" size="sm">
+                {t('celebrationOpen')}
+              </ButtonLink>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onDismissCelebration(`${row.baby_id}:${row.key}`)}
+              >
+                {t('dismiss')}
+              </Button>
+            </p>
+          </Notice>
+        </div>
+      ),
+    })),
+    ...nudges.map((nudge) => ({
+      id: `nudge:${nudge.key}`,
+      label: t('homeNoticeReminder'),
+      content: (
+        <div className="home-notice-slide">
+          <p className="home-notice-type">{t('homeNoticeReminder')}</p>
+          <Notice tone="info" title={nudge.title}>
+            <p>{nudge.body}</p>
+            <p className="form-actions">
+              <ButtonLink to={nudge.url} variant="secondary" size="sm">
+                {t('careNudgeOpen')}
+              </ButtonLink>
+              <Button variant="ghost" size="sm" onClick={() => onDismissNudge(nudge.key)}>
+                {t('dismiss')}
+              </Button>
+            </p>
+          </Notice>
+        </div>
+      ),
+    })),
+    ...(tip
+      ? [
+          {
+            id: 'tip',
+            label: t('todayTip'),
+            content: <TipCard tip={tip} label={t('todayTip')} />,
+          },
+        ]
+      : []),
+  ]
+  if (slides.length === 0) return null
+  return (
+    <Carousel
+      slides={slides}
+      label={t('homeNotices')}
+      prevLabel={t('carouselPrev')}
+      nextLabel={t('carouselNext')}
+      goToLabel={(n) => t('carouselGoTo', { n })}
+      statusLabel={(slideLabel, current, total) =>
+        t('carouselStatus', { label: slideLabel, current, total })
+      }
+    />
   )
 }
 
