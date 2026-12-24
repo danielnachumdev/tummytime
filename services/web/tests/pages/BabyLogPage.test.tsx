@@ -92,6 +92,7 @@ describe('BabyLogPage', () => {
     const tiles = screen.getByRole('group', { name: 'Quick log' })
     expect(chips.compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const custom = screen.getByRole('button', { name: /Custom time/ })
+    expect(custom.textContent).toContain('Exact date and time')
     expect(chips.compareDocumentPosition(custom) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(custom.compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
@@ -157,6 +158,9 @@ describe('BabyLogPage', () => {
       renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
       await screen.findByRole('heading', { name: 'Log' })
       fireEvent.click(screen.getByRole('button', { name: /Custom time/ }))
+      expect(
+        screen.getByText('Use this for an exact date and time. Log time above is faster for a few minutes ago.'),
+      ).toBeTruthy()
       const field = screen.getByLabelText('Date & time') as HTMLInputElement
       fireEvent.change(field, { target: { value: '2026-03-15T00:10' } })
       fireEvent.click(screen.getByRole('button', { name: '30 minutes' }))

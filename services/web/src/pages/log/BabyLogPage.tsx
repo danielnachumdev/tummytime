@@ -384,7 +384,7 @@ export function BabyLogPage() {
           </div>
         )}
         <LogWhenChips value={logWhen} onChange={applyLogWhen} />
-        <Disclosure label={t('customTime')} icon="clock">
+        <Disclosure label={t('customTime')} meta={t('customTimeMeta')} icon="clock">
           <TextField
             label={t('recordedAt')}
             type="datetime-local"

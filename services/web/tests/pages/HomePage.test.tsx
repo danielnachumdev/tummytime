@@ -355,6 +355,7 @@ describe('HomePage', () => {
     const chips = screen.getByRole('group', { name: 'Log time' })
     const tiles = screen.getByRole('group', { name: 'Quick log' })
     expect(chips.compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Custom time/ })).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Subtract 5 minutes' }))
     expect(heading.textContent).toContain('5 min ago')
