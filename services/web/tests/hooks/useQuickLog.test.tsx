@@ -124,7 +124,7 @@ describe('useQuickLog', () => {
     })
     expect(stopFeed).toHaveBeenCalledWith('2026-03-15T10:20:00.000Z')
     await act(async () => {
-      await result.current.log('feed_bottle')
+      await result.current.log('feed_bottle', undefined, { amount: 90, amount_unit: 'ml' })
     })
     expect(startFeed).toHaveBeenCalledTimes(2)
     expect(onChange).toHaveBeenCalled()

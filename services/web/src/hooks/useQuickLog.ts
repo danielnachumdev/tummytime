@@ -40,9 +40,16 @@ export function useQuickLog(
   const [busyKind, setBusyKind] = useState<CareKind | null>(null)
 
   const log = useCallback(
-    async (kind: CareKind, recordedAtIso?: string) => {
+    async (
+      kind: CareKind,
+      recordedAtIso?: string,
+      details?: { amount: number; amount_unit?: string | null },
+    ) => {
       if (!babyId) return false
       const meta = careKindMeta(kind)
+      if (kind === 'feed_bottle' && feedRunningKind !== 'feed_bottle') {
+        if (!(details?.amount != null && details.amount > 0)) return false
+      }
       if (kind === 'tummytime' && meta?.startsTimer) {
         setBusyKind(kind)
         try {
@@ -88,6 +95,9 @@ export function useQuickLog(
         const event = await api.createEvent(babyId, {
           kind,
           ...(recordedAtIso ? { recorded_at: recordedAtIso } : {}),
+          ...(kind === 'feed_bottle' && details
+            ? { amount: details.amount, amount_unit: details.amount_unit || 'ml' }
+            : {}),
         })
         await onChange()
         toast({

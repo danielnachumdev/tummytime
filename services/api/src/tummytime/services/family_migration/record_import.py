@@ -90,6 +90,7 @@ class FamilyMigrationRecordImport:
                 detail=self._csv.cell(row, "detail") or None,
                 milk_kind=self._csv.cell(row, "milk_kind") or None,
                 start_side=self._csv.cell(row, "start_side") or None,
+                require_bottle_amount=False,
             )
         except HTTPException as exc:
             raise FamilyMigrationError(f"care_events.csv row {index}: {exc.detail}") from exc

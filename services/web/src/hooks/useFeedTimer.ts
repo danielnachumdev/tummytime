@@ -96,13 +96,15 @@ export function useFeedTimer(
   )
 
   const stop = useCallback(
-    async (opts?: { endedAtIso?: string; amount?: number }) => {
+    async (opts?: { endedAtIso?: string; amount?: number; amountUnit?: string }) => {
       if (!babyId) return false
       setBusy(true)
       try {
         const result = await api.stopFeedTimer(babyId, {
           ...(opts?.endedAtIso ? { ended_at: opts.endedAtIso } : {}),
-          ...(opts?.amount != null ? { amount: opts.amount, amount_unit: 'ml' } : {}),
+          ...(opts?.amount != null
+            ? { amount: opts.amount, amount_unit: opts.amountUnit || 'ml' }
+            : {}),
         })
         setTimer(null)
         setElapsedSeconds(0)

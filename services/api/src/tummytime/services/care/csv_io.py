@@ -150,6 +150,8 @@ class CareCsvService:
         if not any(col in field_map for col in detail_cols):
             if kind == "temperature":
                 raise HTTPException(status_code=400, detail="Temperature needs an amount")
+            if kind == "feed_bottle":
+                raise HTTPException(status_code=400, detail="Bottle needs an amount")
             return None
         amount_raw = self._cell(row, field_map, "amount").strip()
         amount = float(amount_raw) if amount_raw else None

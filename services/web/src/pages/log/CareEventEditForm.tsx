@@ -106,7 +106,7 @@ export function CareEventEditForm({ event, onSave, onCancel }: Props) {
         rows={2}
       />
       <div className="form-actions">
-        <Button type="submit" icon="check" disabled={saving}>
+        <Button type="submit" icon="check" disabled={saving || !careDetailReady(kind, details)}>
           {t('save')}
         </Button>
         <Button type="button" variant="ghost" disabled={saving} onClick={onCancel}>

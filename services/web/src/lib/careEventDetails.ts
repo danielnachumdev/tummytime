@@ -70,7 +70,7 @@ export function detailsPayload(kind: CareKind, draft: CareDetailDraft) {
 export function careDetailReady(kind: CareKind, draft: CareDetailDraft): boolean {
   if (careKindUsesLabel(kind) && !draft.label.trim()) return false
   if (!careKindUsesAmount(kind)) return true
-  if (kind === 'temperature' && !(Number(draft.amount) > 0)) return false
+  if ((kind === 'temperature' || kind === 'feed_bottle') && !(Number(draft.amount) > 0)) return false
   if (draft.amount.trim() && !(Number(draft.amount) > 0)) return false
   return true
 }

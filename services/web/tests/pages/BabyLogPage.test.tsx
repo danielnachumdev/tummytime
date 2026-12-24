@@ -76,6 +76,9 @@ describe('BabyLogPage', () => {
     const left = await screen.findByRole('button', { name: /Left breast/ })
     await waitFor(() => expect(within(left).getByText('Tap to start')).toBeTruthy())
     fireEvent.click(screen.getByRole('button', { name: /Bottle/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Bottle amount' })
+    fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '90' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('Logged: Bottle')).toBeTruthy()
     expect(
       fetchMock.mock.calls.some(
@@ -101,6 +104,7 @@ describe('BabyLogPage', () => {
     expect(JSON.parse(String(nursing?.[1]?.body)).duration_seconds).toBeUndefined()
 
     await chooseSelectOption('Kind', 'Bottle')
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '90' } })
     fireEvent.change(screen.getByLabelText('Duration (seconds)'), { target: { value: '180' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'Log with details' }).at(-1)!)
     expect(await screen.findByText('Logged: Bottle')).toBeTruthy()
@@ -109,6 +113,7 @@ describe('BabyLogPage', () => {
       .at(-1)
     expect(JSON.parse(String(bottle?.[1]?.body))).toMatchObject({
       kind: 'feed_bottle',
+      amount: 90,
       duration_seconds: 180,
     })
   })
@@ -323,5 +328,27 @@ describe('BabyLogPage', () => {
         ([url, init]) => String(url).includes('/events') && init?.method === 'POST',
       ),
     ).toBe(true)
+  })
+
+  it('keeps the bottle detail save disabled until the amount is greater than zero', async () => {
+    stubFamilyApi()
+    renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+    await screen.findByRole('heading', { name: 'Log' })
+    fireEvent.click(screen.getByRole('button', { name: 'Log with details' }))
+    chooseSelectOption('Kind', 'Bottle')
+    const save = screen.getAllByRole('button', { name: 'Log with details' }).at(-1)!
+    expect(save).toHaveProperty('disabled', true)
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '0' } })
+    expect(save).toHaveProperty('disabled', true)
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '90' } })
+    expect(save).toHaveProperty('disabled', false)
+  })
+
+  it('opens a bottle amount sheet from the log quick action', async () => {
+    stubFamilyApi()
+    renderPage('/babies/7/log', '/babies/:babyId/log', <BabyLogPage />)
+    fireEvent.click(await screen.findByRole('button', { name: /Bottle/ }))
+    expect(await screen.findByRole('dialog', { name: 'Bottle amount' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', true)
   })
 })

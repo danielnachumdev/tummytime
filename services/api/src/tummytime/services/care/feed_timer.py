@@ -118,9 +118,9 @@ class CareFeedTimerService:
             raise HTTPException(status_code=400, detail="Feed stop is before the feed started")
         event = self._feed_event_for_timer(baby, reporter, timer, started)
         event.duration_seconds = max(0, int((ended - started).total_seconds()))
-        if timer.kind == "feed_bottle" and amount is not None:
-            if amount <= 0:
-                raise HTTPException(status_code=400, detail="Bottle amount must be positive")
+        if timer.kind == "feed_bottle":
+            if amount is None or amount <= 0:
+                raise HTTPException(status_code=400, detail="Bottle needs an amount")
             event.amount = amount
             event.amount_unit = (amount_unit or "ml").strip() or "ml"
         self._gateway.delete(timer)

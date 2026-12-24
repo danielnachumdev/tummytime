@@ -29,6 +29,7 @@ import { LogWhenChips, QuickLogWhen } from '../../components/LogWhenChips'
 import { QuickLogButtons } from '../../components/QuickLogButtons'
 import { Section } from '../../components/Section'
 import { SleepDayTotals } from '../../components/SleepDayTotals'
+import { BottleAmountSheet } from '../../components/BottleAmountSheet'
 import { FeedTimerBanner } from '../../components/FeedTimerBanner'
 import { SleepTimerBanner } from '../../components/SleepTimerBanner'
 import { useToast } from '../../components/Toast'
@@ -37,7 +38,8 @@ import type { StatsWindow } from '../../lib/careActivitySeries'
 import type { JournalKindFilter } from '../../lib/journalKindFilter'
 import { BabyNameLabel } from '../../components/BabyNameLabel'
 import { displayBabyName } from '../../lib/babyName'
-import { careKindNeedsDetails, isCareKind, type CareKind } from '../../lib/careKinds'
+import { careKindNeedsDetails, isCareKind, isFeedKind, type CareKind } from '../../lib/careKinds'
+import { useBottleAmountSheet } from '../../hooks/useBottleAmountSheet'
 import {
   datetimeLocalToIso,
   formatAge,
@@ -181,6 +183,7 @@ export function BabyLogPage() {
     onStartFeedTimer: feedTimer.start,
     onStopFeedTimer: (endedAtIso) => feedTimer.stop({ endedAtIso }),
   })
+  const bottleSheet = useBottleAmountSheet(id, events)
 
   useEffect(() => {
     if (detailKind) setDetailsOpen(true)
@@ -353,8 +356,8 @@ export function BabyLogPage() {
             timer={feedTimer.timer}
             elapsedSeconds={feedTimer.elapsedSeconds}
             busy={feedTimer.busy}
-            onStop={(amount) =>
-              void feedTimer.stop({ endedAtIso: recordedAtIso, amount }).then((ok) => {
+            onStop={(amount, amountUnit) =>
+              void feedTimer.stop({ endedAtIso: recordedAtIso, amount, amountUnit }).then((ok) => {
                 if (ok) resetCustomTime()
               })
             }
@@ -421,6 +424,26 @@ export function BabyLogPage() {
             onLog={(kind) => {
               if (careKindNeedsDetails(kind)) {
                 openDetail(kind)
+                return
+              }
+              if (kind === 'feed_bottle' && feedTimer.timer?.kind !== 'feed_bottle') {
+                void bottleSheet.openSheet({ recordedAtIso })
+                return
+              }
+              if (feedTimer.timer?.kind === 'feed_bottle' && kind === 'feed_bottle') {
+                void bottleSheet.openSheet({ recordedAtIso, stopTimer: true })
+                return
+              }
+              if (
+                feedTimer.timer?.kind === 'feed_bottle' &&
+                isFeedKind(kind) &&
+                kind !== 'feed_bottle'
+              ) {
+                void bottleSheet.openSheet({
+                  recordedAtIso,
+                  stopTimer: true,
+                  switchAfter: { kind, recordedAtIso },
+                })
                 return
               }
               void log(kind, recordedAtIso).then((ok) => {
@@ -497,6 +520,36 @@ export function BabyLogPage() {
           />
         </Disclosure>
       </div>
+      {bottleSheet.open && (
+        <BottleAmountSheet
+          initialAmount={bottleSheet.amount}
+          unit={bottleSheet.unit}
+          onClose={bottleSheet.close}
+          onSave={async (amount, unit) => {
+            if (bottleSheet.stopTimer) {
+              const ok = await feedTimer.stop({
+                endedAtIso: bottleSheet.recordedAtIso,
+                amount,
+                amountUnit: unit,
+              })
+              if (!ok) return
+              const next = bottleSheet.switchAfter
+              bottleSheet.close()
+              resetCustomTime()
+              if (next) await feedTimer.start(next.kind, next.recordedAtIso)
+              return
+            }
+            const ok = await log('feed_bottle', bottleSheet.recordedAtIso, {
+              amount,
+              amount_unit: unit,
+            })
+            if (ok) {
+              bottleSheet.close()
+              resetCustomTime()
+            }
+          }}
+        />
+      )}
     </>
   )
 }

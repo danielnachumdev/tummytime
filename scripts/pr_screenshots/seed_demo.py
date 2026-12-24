@@ -98,6 +98,8 @@ DEMO_EVENTS: list[dict[str, Any]] = [
         "notes": "demo:seed:feed_bottle",
         "hours_ago": 8,
         "duration_seconds": 300,
+        "amount": 90,
+        "amount_unit": "ml",
     },
     {
         "kind": "sleep",
@@ -135,6 +137,9 @@ for _i, _kind in enumerate(_WRAPPED_KINDS):
         _spec["duration_seconds"] = 3600 + _i * 120
     elif _kind.startswith("feed_"):
         _spec["duration_seconds"] = 480 + _i * 30
+    if _kind == "feed_bottle":
+        _spec["amount"] = 90
+        _spec["amount_unit"] = "ml"
     DEMO_EVENTS.append(_spec)
 
 DEMO_MEASUREMENTS: list[dict[str, Any]] = [
@@ -469,6 +474,10 @@ def ensure_events(client: ApiClient, baby_id: int) -> None:
         }
         if spec.get("duration_seconds") is not None:
             body["duration_seconds"] = spec["duration_seconds"]
+        if spec.get("amount") is not None:
+            body["amount"] = spec["amount"]
+        if spec.get("amount_unit") is not None:
+            body["amount_unit"] = spec["amount_unit"]
         client.request("POST", f"/api/v1/babies/{baby_id}/events", body)
         print(f"  + event {spec['kind']}")
 
