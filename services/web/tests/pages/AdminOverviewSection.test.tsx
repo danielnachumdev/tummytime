@@ -30,7 +30,6 @@ describe('admin Overview tab', () => {
     expect(within(section).getByText('6 enabled · 1 disabled')).toBeTruthy()
     expect(within(section).getByText('Waitlisted')).toBeTruthy()
     expect(within(section).getByText('Pee')).toBeTruthy()
-    expect(within(section).getByText('Timer')).toBeTruthy()
     expect(within(section).getByText('5.2 MB')).toBeTruthy()
     const chart = within(section).getByRole('img', { name: 'Care events per day' })
     expect(within(section).getByRole('table', { name: 'Care events per day' }).querySelectorAll('tbody tr')).toHaveLength(30)

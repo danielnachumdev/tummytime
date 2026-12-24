@@ -95,7 +95,6 @@ export function stubFamilyApi(
           'tummytime',
         ],
         onboarding_complete: true,
-        feed_logging: 'timestamp',
         pumping_enabled: false,
       })
     }
@@ -104,7 +103,6 @@ export function stubFamilyApi(
         ? (JSON.parse(String(init.body)) as {
             quick_actions?: string[]
             onboarding_complete?: boolean
-            feed_logging?: 'timestamp' | 'timer'
             pumping_enabled?: boolean
           })
         : {}
@@ -120,7 +118,6 @@ export function stubFamilyApi(
           'tummytime',
         ],
         onboarding_complete: body.onboarding_complete ?? true,
-        feed_logging: body.feed_logging ?? 'timestamp',
         pumping_enabled: body.pumping_enabled ?? false,
       })
     }

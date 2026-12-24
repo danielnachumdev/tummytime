@@ -48,7 +48,6 @@ export type {
   FamilyMigrationImportResult,
   FamilyPreferences,
   FamilyPreferencesPatch,
-  FeedLoggingMode,
 } from './family'
 export type { ApiToken, ApiTokenCreated, TokenRole } from './tokens'
 export type { Baby } from './babies'

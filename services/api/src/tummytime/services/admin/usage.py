@@ -10,7 +10,6 @@ from ...db.models import Family
 from ...gateways.admin_usage import AdminUsageGateway
 from ...schemas import AdminUsageOut, UsageCountOut, UsageDayCountOut
 from ..family_preferences import (
-    read_feed_logging,
     read_onboarding_complete,
     read_pumping_enabled,
 )
@@ -18,9 +17,6 @@ from ..family_preferences import (
 MIN_WINDOW_DAYS = 1
 MAX_WINDOW_DAYS = 90
 BETA_STATUSES = ("pending", "approved", "rejected", "waitlisted")
-FEED_LOGGING_MODES = ("timestamp", "timer")
-
-
 def clamp_window(days: int) -> int:
     return max(MIN_WINDOW_DAYS, min(days, MAX_WINDOW_DAYS))
 
@@ -41,7 +37,7 @@ class AdminUsageService:
         now = datetime.now(UTC)
         since = self._window_start(now, days)
         events = self._gateway.care_events_in_window(since, now)
-        onboarded, pumping, feed_mix = self._family_preferences()
+        onboarded, pumping = self._family_preferences()
         invites_open, invites_consumed = self._invite_mix(now)
         beta = self._gateway.beta_requests_by_status()
         return AdminUsageOut(
@@ -67,9 +63,6 @@ class AdminUsageService:
             pump_sessions_in_window=self._gateway.count_pump_sessions_since(since),
             onboarding_completed=onboarded,
             pumping_enabled=pumping,
-            feed_logging_mix=[
-                UsageCountOut(key=mode, count=feed_mix[mode]) for mode in FEED_LOGGING_MODES
-            ],
             push_subscriptions_count=self._gateway.count_push_subscriptions(),
             reminders_enabled=self._gateway.count_enabled_reminders(),
             tokens_active=self._gateway.count_tokens(revoked=False),
@@ -80,17 +73,15 @@ class AdminUsageService:
             media_bytes=self._media_bytes(),
         )
 
-    def _family_preferences(self) -> tuple[int, int, Counter[str]]:
+    def _family_preferences(self) -> tuple[int, int]:
         pumping_families = self._gateway.family_ids_with_pump_sessions()
         onboarded = 0
         pumping = 0
-        feed_mix: Counter[str] = Counter()
         for family_id, raw in self._gateway.family_preferences():
             family = Family(id=family_id, preferences_json=raw)
             onboarded += read_onboarding_complete(family)
             pumping += read_pumping_enabled(family, family_id in pumping_families)
-            feed_mix[read_feed_logging(family)] += 1
-        return onboarded, pumping, feed_mix
+        return onboarded, pumping
 
     def _invite_mix(self, now: datetime) -> tuple[int, int]:
         open_count = 0

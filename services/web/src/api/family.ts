@@ -22,19 +22,15 @@ export type FamilyInviteCreated = FamilyInvite & {
   email_status: EmailStatus
 }
 
-export type FeedLoggingMode = 'timestamp' | 'timer'
-
 export type FamilyPreferences = {
   quick_actions: string[]
   onboarding_complete: boolean
-  feed_logging: FeedLoggingMode
   pumping_enabled: boolean
 }
 
 export type FamilyPreferencesPatch = {
   quick_actions?: string[]
   onboarding_complete?: boolean
-  feed_logging?: FeedLoggingMode
   pumping_enabled?: boolean
 }
 

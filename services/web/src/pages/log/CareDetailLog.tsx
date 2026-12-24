@@ -12,7 +12,7 @@ import {
   EMPTY_CARE_DETAILS,
   type CareDetailDraft,
 } from '../../lib/careEventDetails'
-import { CARE_KINDS, type CareKind } from '../../lib/careKinds'
+import { CARE_KINDS, isFeedKind, type CareKind } from '../../lib/careKinds'
 import { datetimeLocalToIso, toDatetimeLocalValue } from '../../lib/format'
 
 type Props = {
@@ -28,6 +28,7 @@ export function CareDetailLog({ babyId, recordedAt, initialKind, onSaved }: Prop
   const [kind, setKind] = useState<CareKind>(initialKind ?? 'diaper_dry')
   const [draft, setDraft] = useState<CareDetailDraft>(EMPTY_CARE_DETAILS)
   const [when, setWhen] = useState('')
+  const [duration, setDuration] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -35,21 +36,28 @@ export function CareDetailLog({ babyId, recordedAt, initialKind, onSaved }: Prop
     if (!initialKind) return
     setKind(initialKind)
     setDraft(EMPTY_CARE_DETAILS)
+    setDuration('')
     setError('')
   }, [initialKind])
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     if (!careDetailReady(kind, draft)) return
+    const durationRaw = duration.trim()
+    const durationSeconds =
+      durationRaw === '' ? null : Math.max(0, Math.round(Number(durationRaw)))
+    if (durationRaw !== '' && (durationSeconds == null || Number.isNaN(durationSeconds))) return
     setSaving(true)
     setError('')
     try {
       await api.createEvent(babyId, {
         kind,
         recorded_at: recordedAt || (when ? datetimeLocalToIso(when) : undefined),
+        ...(isFeedKind(kind) && durationSeconds != null ? { duration_seconds: durationSeconds } : {}),
         ...detailsPayload(kind, draft),
       })
       setDraft(EMPTY_CARE_DETAILS)
+      setDuration('')
       await onSaved()
       toast({
         message: t('loggedKind', {
@@ -72,6 +80,7 @@ export function CareDetailLog({ babyId, recordedAt, initialKind, onSaved }: Prop
         onChange={(e) => {
           setKind(e.target.value as CareKind)
           setDraft(EMPTY_CARE_DETAILS)
+          setDuration('')
           setError('')
         }}
       >
@@ -82,6 +91,18 @@ export function CareDetailLog({ babyId, recordedAt, initialKind, onSaved }: Prop
         ))}
       </SelectField>
       <CareEventFields kind={kind} draft={draft} onChange={setDraft} />
+      {isFeedKind(kind) && (
+        <TextField
+          label={t('durationSeconds')}
+          type="number"
+          inputMode="numeric"
+          min="0"
+          step="1"
+          value={duration}
+          onChange={(e) => setDuration(e.target.value)}
+          hint={t('durationSecondsHint')}
+        />
+      )}
       {!recordedAt && (
         <TextField
           label={t('recordedAt')}

@@ -45,7 +45,6 @@ class AdminUsageOut(BaseModel):
 
     onboarding_completed: int
     pumping_enabled: int
-    feed_logging_mix: list[UsageCountOut]
     push_subscriptions_count: int
     reminders_enabled: int
     tokens_active: int

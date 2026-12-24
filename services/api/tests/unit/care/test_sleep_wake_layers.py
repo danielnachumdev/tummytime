@@ -76,7 +76,6 @@ class TestSleepWakeApi(CareTestCase):
         with self.family_session(tmp_path, monkeypatch) as fam:
             baby_id = fam.baby_id
             assert baby_id is not None
-            self.http.patch("/api/v1/family/preferences", json={"feed_logging": "timer"})
             started = datetime.now(UTC) - timedelta(minutes=9)
             self.http.post(
                 f"/api/v1/babies/{baby_id}/sleep-timer/start",
@@ -84,7 +83,7 @@ class TestSleepWakeApi(CareTestCase):
             )
             self.http.post(
                 f"/api/v1/babies/{baby_id}/feed-timer/start",
-                json={"kind": "feed_bottle"},
+                json={"kind": "feed_left"},
             )
             empty = self.http.get(f"/api/v1/babies/{baby_id}/sleep-timer").parse(
                 SleepTimerStatusOut

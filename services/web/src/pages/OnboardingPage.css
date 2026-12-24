@@ -202,32 +202,6 @@ html[data-theme='dark'] .onboarding-tile[aria-pressed='true'] .onboarding-tile-i
   color: #fff;
 }
 
-.onboarding-feed {
-  grid-column: 1 / -1;
-  display: grid;
-  gap: 0.45rem;
-  padding: 0.8rem;
-  border: 1px solid color-mix(in srgb, var(--tone-feed-bottle) 35%, var(--line));
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--tone-feed-bottle) 7%, var(--surface-solid));
-}
-
-.onboarding-feed-title {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-
-.onboarding-feed .segment {
-  min-height: var(--tap);
-}
-
-.onboarding-feed-hint {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-
 .onboarding-preview .quick-log {
   margin: 0.75rem 0 0;
   padding: 0;

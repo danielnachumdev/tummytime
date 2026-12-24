@@ -9,7 +9,6 @@ from ..db.models import Family, User
 from ..db.models.family import DEFAULT_FAMILY_PREFERENCES_JSON
 from ..gateways.pump import PumpGateway
 from ..schemas import CareEventKind, FamilyPreferencesOut, FamilyPreferencesPatch
-from ..schemas.family import FeedLoggingMode
 
 # Same order as the SPA care-kind catalog.
 CARE_KIND_ORDER: tuple[CareEventKind, ...] = (
@@ -68,12 +67,6 @@ def read_onboarding_complete(family: Family) -> bool:
     return _preferences(family).get("onboarding_complete") is not False
 
 
-def read_feed_logging(family: Family) -> FeedLoggingMode:
-    """Missing or unknown values keep one-tap timestamp feeds."""
-    value = _preferences(family).get("feed_logging")
-    return "timer" if value == "timer" else "timestamp"
-
-
 def read_pumping_enabled(family: Family, has_pump_sessions: bool) -> bool:
     """Without a saved choice, pumping stays on only for families that already log it."""
     value = _preferences(family).get("pumping_enabled")
@@ -98,8 +91,6 @@ class FamilyPreferencesService:
             self.write_onboarding_complete(family, True)
             if user is not None:
                 self.mark_welcome_seen(user)
-        if body.feed_logging is not None:
-            self.write_feed_logging(family, body.feed_logging)
         if body.pumping_enabled is not None:
             self.write_pumping_enabled(family, body.pumping_enabled)
         self._db.commit()
@@ -109,11 +100,6 @@ class FamilyPreferencesService:
     def apply(self, family: Family, kinds: list[str]) -> None:
         data = self._load(family)
         data["quick_actions"] = normalize_quick_actions(kinds)
-        family.preferences_json = json.dumps(data, separators=(",", ":"))
-
-    def write_feed_logging(self, family: Family, mode: FeedLoggingMode) -> None:
-        data = self._load(family)
-        data["feed_logging"] = mode
         family.preferences_json = json.dumps(data, separators=(",", ":"))
 
     def write_pumping_enabled(self, family: Family, enabled: bool) -> None:
@@ -145,7 +131,6 @@ class FamilyPreferencesService:
         return FamilyPreferencesOut(
             quick_actions=self.quick_actions(family),
             onboarding_complete=read_onboarding_complete(family),
-            feed_logging=read_feed_logging(family),
             pumping_enabled=read_pumping_enabled(
                 family, PumpGateway(self._db).family_has_sessions(family.id)
             ),

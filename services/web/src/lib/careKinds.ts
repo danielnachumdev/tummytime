@@ -32,8 +32,8 @@ export type CareKindMeta = {
 }
 
 export const CARE_KINDS: CareKindMeta[] = [
-  { kind: 'feed_left', labelKey: 'feedLeft', icon: 'breastLeft', tone: 'feed-left', side: 'left', quick: true },
-  { kind: 'feed_right', labelKey: 'feedRight', icon: 'breastRight', tone: 'feed-right', side: 'right', quick: true },
+  { kind: 'feed_left', labelKey: 'feedLeft', icon: 'breastLeft', tone: 'feed-left', side: 'left', startsTimer: true, quick: true },
+  { kind: 'feed_right', labelKey: 'feedRight', icon: 'breastRight', tone: 'feed-right', side: 'right', startsTimer: true, quick: true },
   { kind: 'feed_bottle', labelKey: 'feedBottle', icon: 'bottle', tone: 'feed-bottle', quick: true },
   { kind: 'pee', labelKey: 'pee', icon: 'drop', tone: 'pee', quick: true },
   { kind: 'poop', labelKey: 'poop', icon: 'poop', tone: 'poop', quick: true },
@@ -74,6 +74,10 @@ export function careKindNeedsDetails(kind: CareKind): boolean {
 
 export function isFeedKind(kind: CareKind): kind is 'feed_left' | 'feed_right' | 'feed_bottle' {
   return kind === 'feed_left' || kind === 'feed_right' || kind === 'feed_bottle'
+}
+
+export function isNursingKind(kind: CareKind): kind is 'feed_left' | 'feed_right' {
+  return kind === 'feed_left' || kind === 'feed_right'
 }
 
 export function enabledQuickKinds(enabled: readonly string[]): CareKindMeta[] {

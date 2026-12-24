@@ -20,7 +20,6 @@ type PrefsPatch = {
   quick_actions?: string[]
   onboarding_complete?: boolean
   pumping_enabled?: boolean
-  feed_logging?: string
 }
 
 function renderApp(path: string) {
@@ -59,7 +58,6 @@ function stubOnboarding(
         return jsonResponse({
           quick_actions: ['pee', 'sleep'],
           onboarding_complete: complete,
-          feed_logging: 'timestamp',
           pumping_enabled: false,
           ...prefs,
         })
@@ -102,17 +100,13 @@ describe('OnboardingPage', () => {
     expect(tile('Sleep').getAttribute('aria-pressed')).toBe('false')
     fireEvent.click(tile('Left breast'))
     expect(tile('Left breast').getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('radiogroup', { name: 'How do you want to log feeds?' })).toBeTruthy()
-    expect(screen.getByText('One tap records the time.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('radio', { name: 'Timer' }))
-    expect(screen.getByRole('radio', { name: 'Timer' }).getAttribute('aria-checked')).toBe('true')
     fireEvent.click(tile('Pumping'))
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
 
     expect(await screen.findByRole('heading', { name: "You're all set" })).toBeTruthy()
     expect(screen.getByText('Step 3 of 3')).toBeTruthy()
     expect(prefsPatches(fetchMock)).toEqual([
-      { quick_actions: ['feed_left', 'pee'], pumping_enabled: true, feed_logging: 'timer' },
+      { quick_actions: ['feed_left', 'pee'], pumping_enabled: true },
     ])
     const preview = screen.getByRole('list', { name: 'Your quick log' })
     expect(preview.textContent).toContain('Left breast')
@@ -124,7 +118,6 @@ describe('OnboardingPage', () => {
     await screen.findByText('Step 2 of 3')
     expect(tile('Sleep').getAttribute('aria-pressed')).toBe('false')
     expect(tile('Pumping').getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('radio', { name: 'Timer' }).getAttribute('aria-checked')).toBe('true')
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     await screen.findByRole('heading', { name: "You're all set" })
@@ -133,20 +126,15 @@ describe('OnboardingPage', () => {
     expect(prefsPatches(fetchMock).at(-1)).toEqual({ onboarding_complete: true })
   })
 
-  it('hides the feed choice when every feed tile is off and keeps the saved mode', async () => {
-    const fetchMock = stubOnboarding({ quick_actions: ['feed_bottle'], feed_logging: 'timer' })
+  it('does not ask how feeds should be logged', async () => {
+    const fetchMock = stubOnboarding({ quick_actions: ['feed_bottle'] })
     renderApp('/onboarding')
     await screen.findByText('Step 2 of 3')
-    expect(screen.getByRole('radio', { name: 'Timer' }).getAttribute('aria-checked')).toBe('true')
-    expect(screen.getByText('Start and stop a timer to see how long each feed took.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('radio', { name: 'Quick tap' }))
-    fireEvent.click(tile('Bottle'))
     expect(screen.queryByRole('radiogroup', { name: 'How do you want to log feeds?' })).toBeNull()
+    fireEvent.click(tile('Bottle'))
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect(await screen.findByText('No quick actions yet. You can add them in Settings.')).toBeTruthy()
-    expect(prefsPatches(fetchMock)).toEqual([
-      { quick_actions: [], pumping_enabled: false, feed_logging: 'timestamp' },
-    ])
+    expect(prefsPatches(fetchMock)).toEqual([{ quick_actions: [], pumping_enabled: false }])
   })
 
   it('shows the existing baby on the first step with Next enabled', async () => {

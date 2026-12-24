@@ -127,7 +127,7 @@ export function HomePage() {
   )
 
   const navigate = useNavigate()
-  const { quickKinds, feedLogging, pumpingEnabled } = useFamilyCarePrefs()
+  const { quickKinds, pumpingEnabled } = useFamilyCarePrefs()
   const tummyTimer = useTummytimeTimer(babyId, loadStats)
   const sleepTimer = useSleepTimer(babyId, loadStats)
   const reloadCare = useCallback(async () => {
@@ -141,7 +141,6 @@ export function HomePage() {
     onStartSleepTimer: sleepTimer.start,
     onStopSleepTimer: sleepTimer.stop,
     sleepRunning: sleepTimer.timer != null,
-    feedLogging,
     feedRunningKind: feedTimer.timer?.kind ?? null,
     onStartFeedTimer: feedTimer.start,
     onStopFeedTimer: (endedAtIso) => feedTimer.stop({ endedAtIso }),
@@ -265,7 +264,6 @@ export function HomePage() {
             kinds={quickKinds}
             tummytimeElapsedSeconds={tummyTimer.timer ? tummyTimer.elapsedSeconds : null}
             sleepElapsedSeconds={sleepTimer.timer ? sleepTimer.elapsedSeconds : null}
-            feedTimerMode={feedLogging === 'timer'}
             feedRunningKind={feedTimer.timer?.kind ?? null}
             feedElapsedSeconds={feedTimer.timer ? feedTimer.elapsedSeconds : null}
             onLog={(kind) => {

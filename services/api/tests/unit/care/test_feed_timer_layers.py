@@ -9,12 +9,8 @@ from tummytime.db.models import CareEvent, FeedTimer
 from tummytime.schemas import CareEventOut, FeedTimerOut, FeedTimerStatusOut
 
 
-def _enable_timer(http) -> None:
-    http.patch("/api/v1/family/preferences", json={"feed_logging": "timer"})
-
-
 class TestFeedTimerDb(CareTestCase):
-    def test_start_requires_timer_mode_and_stop_writes_duration(
+    def test_nursing_starts_without_a_family_mode_and_bottle_stays_a_timestamp(
         self, tmp_path, monkeypatch
     ) -> None:
         with self.family_session(tmp_path, monkeypatch) as fam:
@@ -22,10 +18,10 @@ class TestFeedTimerDb(CareTestCase):
             assert baby_id is not None
             self.http.post(
                 f"/api/v1/babies/{baby_id}/feed-timer/start",
-                json={"kind": "feed_left"},
+                json={"kind": "feed_bottle"},
                 expect_status=409,
             )
-            _enable_timer(self.http)
+            self.assert_row_count(FeedTimer, 0, baby_id=baby_id)
             self.http.post(
                 f"/api/v1/babies/{baby_id}/feed-timer/start",
                 json={"kind": "feed_left"},
@@ -63,7 +59,6 @@ class TestFeedTimerAuthz(CareTestCase):
         ) as fam:
             baby_a = fam.baby_id
             assert baby_a is not None
-            _enable_timer(self.http)
             with self.other_family(email="feed-b@example.com"):
                 self.assert_not_found(
                     self.http,
@@ -79,7 +74,6 @@ class TestFeedTimerApi(CareTestCase):
         with self.family_with_partner(tmp_path, monkeypatch) as fam:
             baby_id = fam.baby_id
             assert baby_id is not None
-            _enable_timer(self.http)
             started = datetime.now(UTC) - timedelta(minutes=8)
             timer = self.http.post(
                 f"/api/v1/babies/{baby_id}/feed-timer/start",
@@ -103,17 +97,11 @@ class TestFeedTimerApi(CareTestCase):
                 if row.kind == "feed_left"
             )
             assert (left.duration_seconds or 0) >= 7 * 60
-            bottle = self.http.post(
-                f"/api/v1/babies/{baby_id}/feed-timer/start",
-                json={"kind": "feed_bottle"},
-            ).parse(FeedTimerOut)
-            assert bottle.kind == "feed_bottle"
             stopped = self.http.post(
                 f"/api/v1/babies/{baby_id}/feed-timer/stop",
-                json={"amount": 90, "amount_unit": "ml"},
             ).parse(CareEventOut)
-            assert stopped.kind == "feed_bottle"
-            assert stopped.amount == 90
+            assert stopped.kind == "feed_right"
+            assert stopped.duration_seconds is not None
             self.http.post(
                 f"/api/v1/babies/{baby_id}/feed-timer/start",
                 json={"kind": "feed_left"},
@@ -126,10 +114,9 @@ class TestFeedTimerApi(CareTestCase):
         with self.family_session(tmp_path, monkeypatch) as fam:
             baby_id = fam.baby_id
             assert baby_id is not None
-            _enable_timer(self.http)
             timer = self.http.post(
                 f"/api/v1/babies/{baby_id}/feed-timer/start",
-                json={"kind": "feed_bottle"},
+                json={"kind": "feed_left"},
             ).parse(FeedTimerOut)
             assert timer.feed_event_id is not None
             self.http.delete(f"/api/v1/babies/{baby_id}/events/{timer.feed_event_id}")

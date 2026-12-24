@@ -230,18 +230,6 @@ export function AdminOverviewSection({ onError }: Props) {
                 ]}
               />
             </div>
-            <div className="admin-usage-figure">
-              <p className="subheading">{t('feedLogging')}</p>
-              <UsageMix
-                segments={usage.feed_logging_mix.map((row) => ({
-                  key: row.key,
-                  label: t(row.key === 'timer' ? 'feedLoggingTimer' : 'feedLoggingTimestamp'),
-                  value: row.count,
-                  tone: row.key === 'timer' ? 'brand' : 'feed-right',
-                }))}
-                format={n}
-              />
-            </div>
             <StatGrid compact>
               <StatTile icon="bell" label={t('adminUsagePush')} value={n(usage.push_subscriptions_count)} />
               <StatTile icon="clock" label={t('adminUsageReminders')} value={n(usage.reminders_enabled)} />

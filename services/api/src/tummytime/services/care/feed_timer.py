@@ -3,10 +3,9 @@ from datetime import UTC, datetime, timedelta
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from ...db.models import Baby, CareEvent, Family, FeedTimer, User
+from ...db.models import Baby, CareEvent, FeedTimer, User
 from ...gateways.care import CareGateway
 from ...schemas import CareEventOut, FeedTimerOut, FeedTimerStart, FeedTimerStatusOut, FeedTimerStop
-from ..family_preferences import read_feed_logging
 from ..push import PushNotifier
 from .presenter import CarePresenter
 from .sleep_wake import end_sleep_for_wake, restore_sleep_after_wake_removed
@@ -14,6 +13,7 @@ from .sleep_wake import end_sleep_for_wake, restore_sleep_after_wake_removed
 _MAX_BACKDATE = timedelta(hours=48)
 _FUTURE_SKEW = timedelta(seconds=60)
 _FEED_KINDS = frozenset({"feed_left", "feed_right", "feed_bottle"})
+_NURSING_KINDS = frozenset({"feed_left", "feed_right"})
 
 
 class CareFeedTimerService:
@@ -28,7 +28,8 @@ class CareFeedTimerService:
         return FeedTimerStatusOut(timer=self._present.feed_timer_out(timer) if timer else None)
 
     def start_timer(self, *, baby: Baby, user: User, body: FeedTimerStart) -> FeedTimerOut:
-        self._require_timer_mode(baby)
+        if body.kind not in _NURSING_KINDS:
+            raise HTTPException(status_code=409, detail="Bottle feeds are logged as a timestamp")
         active = self._gateway.active_feed_timer(baby.id)
         if active is not None and active.kind == body.kind:
             raise HTTPException(status_code=409, detail="Feed timer already running")
@@ -40,7 +41,7 @@ class CareFeedTimerService:
             kind=body.kind,
             recorded_at=started,
             reporter_user_id=user.id,
-            start_side=body.kind.removeprefix("feed_") if body.kind != "feed_bottle" else None,
+            start_side=body.kind.removeprefix("feed_"),
         )
         self._gateway.add(event)
         self._gateway.flush()
@@ -142,11 +143,6 @@ class CareFeedTimerService:
         self._gateway.add(event)
         self._gateway.flush()
         return event
-
-    def _require_timer_mode(self, baby: Baby) -> None:
-        family = self._db.get(Family, baby.family_id)
-        if family is None or read_feed_logging(family) != "timer":
-            raise HTTPException(status_code=409, detail="Feed timer is off")
 
     @staticmethod
     def _clamp_instant(value: datetime | None, *, field: str) -> datetime:

@@ -49,7 +49,7 @@ class AdminUsageTestCase(AdminTestCase):
             for family in db.scalars(select(Family)).all():
                 family.preferences_json = "{}"
             db.get(Family, second.id).preferences_json = json.dumps(
-                {"onboarding_complete": False, "feed_logging": "timer", "pumping_enabled": True}
+                {"onboarding_complete": False, "pumping_enabled": True}
             )
             reporter = self.admin_user.id
             for kind, age in [
@@ -149,10 +149,6 @@ class TestAdminUsageApi(AdminUsageTestCase):
             assert usage.growth_entries_in_window == 1
             assert usage.onboarding_completed == 1
             assert usage.pumping_enabled == 1
-            assert {row.key: row.count for row in usage.feed_logging_mix} == {
-                "timestamp": 1,
-                "timer": 1,
-            }
             assert (usage.tokens_active, usage.tokens_revoked) == (1, 1)
             assert usage.media_bytes == 123
 

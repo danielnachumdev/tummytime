@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type FeedLoggingMode } from '../api'
+import { api } from '../api'
 import { useAuth } from '../auth'
 import { useBabies } from '../babies'
 import { Brand } from '../components/Brand'
@@ -46,7 +46,6 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
   const { babies, selected, loading: babiesLoading, refresh } = useBabies()
   const [enabled, setEnabled] = useState<CareKind[]>(DEFAULT_QUICK_ACTIONS)
   const [pumping, setPumping] = useState(false)
-  const [feedLogging, setFeedLogging] = useState<FeedLoggingMode>('timestamp')
   const [ready, setReady] = useState(false)
   const [stepIndex, setStepIndex] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
@@ -75,7 +74,6 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
         if (!cancelled) {
           setEnabled(knownKinds(prefs.quick_actions))
           setPumping(prefs.pumping_enabled === true)
-          setFeedLogging(prefs.feed_logging === 'timer' ? 'timer' : 'timestamp')
           setReady(true)
         }
       })
@@ -146,11 +144,9 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
         <OnboardingTrackStep
           enabled={enabled}
           pumping={pumping}
-          feedLogging={feedLogging}
           disabled={busy}
           onEnabledChange={setEnabled}
           onPumpingChange={setPumping}
-          onFeedLoggingChange={setFeedLogging}
         />
       ),
       nextLabel: t('onboardingNext'),
@@ -161,7 +157,6 @@ export function OnboardingPage({ onComplete }: { onComplete: () => void }) {
           await api.patchFamilyPreferences({
             quick_actions: enabled,
             pumping_enabled: pumping,
-            feed_logging: feedLogging,
           })
           advance()
         }),

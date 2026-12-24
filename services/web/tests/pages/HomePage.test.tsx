@@ -182,7 +182,6 @@ describe('HomePage', () => {
             jsonResponse({
               quick_actions: ['pee'],
               onboarding_complete: true,
-              feed_logging: 'timestamp',
               pumping_enabled: true,
             }),
           )
@@ -206,12 +205,12 @@ describe('HomePage', () => {
     expect(await screen.findByText('Logged: Pee')).toBeTruthy()
   })
 
-  it('keeps timestamp feeds as one-tap logs', async () => {
+  it('logs a bottle as a one-tap timestamp', async () => {
     stubFamilyApi()
     renderPage('/', '/', <HomePage />)
     await screen.findByRole('heading', { name: 'Demo Baby' })
-    fireEvent.click(screen.getByRole('button', { name: /Left breast/ }))
-    expect(await screen.findByText('Logged: Left breast')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Bottle/ }))
+    expect(await screen.findByText('Logged: Bottle')).toBeTruthy()
   })
 
   it('starts and stops a shared feed timer', async () => {
@@ -239,7 +238,6 @@ describe('HomePage', () => {
               'tummytime',
             ],
             onboarding_complete: true,
-            feed_logging: 'timer',
           })
         }
         if (url.endsWith('/feed-timer') && (init?.method ?? 'GET') !== 'POST') {
@@ -303,7 +301,7 @@ describe('HomePage', () => {
           return jsonResponse({
             id: 44,
             baby_id: 7,
-            kind: 'feed_left',
+            kind: 'feed_bottle',
             recorded_at: new Date().toISOString(),
             duration_seconds: null,
             notes: null,
@@ -316,8 +314,8 @@ describe('HomePage', () => {
     })
     renderPage('/', '/', <HomePage />)
     expect(await screen.findByText('Sleeping')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /Left breast/ }))
-    expect(await screen.findByText('Logged: Left breast')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Bottle/ }))
+    expect(await screen.findByText('Logged: Bottle')).toBeTruthy()
     expect(screen.queryByText('Sleeping')).toBeNull()
   })
 

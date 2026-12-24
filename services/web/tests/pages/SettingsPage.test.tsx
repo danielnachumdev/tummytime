@@ -78,20 +78,12 @@ describe('SettingsPage', () => {
     )
   })
 
-  it('switches family feed logging to a timer', async () => {
-    const fetchMock = stubFamilyApi()
-    renderPage('/settings#feed-logging', '/settings', <SettingsPage />)
-    expect(await screen.findByRole('radio', { name: 'Timer' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('radio', { name: 'Timer' }))
-    await waitFor(() =>
-      expect(
-        fetchMock.mock.calls.some(([url, init]) => {
-          if (!String(url).includes('/family/preferences') || init?.method !== 'PATCH') return false
-          const body = JSON.parse(String(init.body)) as { feed_logging?: string }
-          return body.feed_logging === 'timer'
-        }),
-      ).toBe(true),
-    )
+  it('does not offer a family feed logging choice', async () => {
+    stubFamilyApi()
+    renderPage('/settings', '/settings', <SettingsPage />)
+    expect(await screen.findByRole('heading', { name: 'Family' })).toBeTruthy()
+    expect(screen.queryByText('Feed logging')).toBeNull()
+    expect(screen.queryByRole('radio', { name: 'Timer' })).toBeNull()
   })
 
   it('toggles a family quick action', async () => {
@@ -142,7 +134,6 @@ describe('SettingsPage', () => {
             jsonResponse({
               quick_actions: ['pee', 'poop', 'sleep', 'wakeup', 'tummytime'],
               onboarding_complete: true,
-              feed_logging: 'timestamp',
               pumping_enabled: false,
             }),
           )
