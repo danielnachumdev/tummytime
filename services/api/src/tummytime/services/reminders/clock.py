@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 
 class ReminderClock:
@@ -17,10 +18,12 @@ class ReminderClock:
         return (now - cls.aware(ts)).total_seconds() / 3600.0
 
     @staticmethod
-    def in_quiet_hours(now: datetime, start: int | None, end: int | None) -> bool:
+    def in_quiet_hours(
+        now: datetime, start: int | None, end: int | None, timezone: str | None = None
+    ) -> bool:
         if start is None or end is None:
             return False
-        hour = now.hour
+        hour = now.astimezone(ZoneInfo(timezone)).hour if timezone else now.hour
         if start == end:
             return False
         if start < end:

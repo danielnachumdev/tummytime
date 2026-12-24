@@ -4,6 +4,7 @@ import itertools
 from collections import Counter
 from datetime import UTC, date, datetime, timedelta
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from ..diaper_counts import diaper_change_count
 from .report import (
@@ -43,13 +44,19 @@ class WrappedReporter:
             return dt.replace(tzinfo=UTC)
         return dt.astimezone(UTC)
 
-    def local_parts(self, dt: datetime, tz_offset_minutes: int) -> tuple[date, int]:
-        """Convert UTC-ish datetime to local calendar date + hour using JS-style offset.
+    def local_parts(
+        self, dt: datetime, tz_offset_minutes: int, timezone: str | None = None
+    ) -> tuple[date, int]:
+        """Convert UTC-ish datetime to local calendar date + hour.
 
+        ``timezone`` is an IANA name when the user has one. Otherwise
         ``tz_offset_minutes`` matches ``Date#getTimezoneOffset()`` (minutes to add to
         local to get UTC). Israel winter (UTC+2) → -120.
         """
         utc = self._aware(dt)
+        if timezone:
+            local = utc.astimezone(ZoneInfo(timezone))
+            return local.date(), local.hour
         local = utc - timedelta(minutes=tz_offset_minutes)
         return local.date(), local.hour
 
@@ -117,6 +124,7 @@ class WrappedReporter:
         now: datetime | None = None,
         range_start: datetime | None = None,
         range_end: datetime | None = None,
+        timezone: str | None = None,
     ) -> WrappedReport:
         if range_start is not None and range_end is not None:
             period_kind: Literal["year", "all_time", "range"] = "range"
@@ -125,7 +133,7 @@ class WrappedReporter:
         else:
             period_kind, resolved_year, start, end = self.resolve_period(events, year=year, now=now)
         scoped = self.filter_events_in_range(events, start, end)
-        counts, extras = self._scan(scoped, tz_offset_minutes)
+        counts, extras = self._scan(scoped, tz_offset_minutes, timezone)
         total = len(scoped)
         range_start, range_end = self._display_range(start, end)
         highlights, milestone_count, media_count = self._milestones(
@@ -161,7 +169,12 @@ class WrappedReporter:
             enough_data=total >= MIN_EVENTS_FOR_WRAPPED,
         )
 
-    def _scan(self, scoped: list[CareEventRow], tz_offset_minutes: int) -> tuple[dict, dict]:
+    def _scan(
+        self,
+        scoped: list[CareEventRow],
+        tz_offset_minutes: int,
+        timezone: str | None = None,
+    ) -> tuple[dict, dict]:
         counts = {kind: 0 for kind in sorted(CARE_KINDS)}
         by_day: Counter[date] = Counter()
         by_hour: Counter[int] = Counter()
@@ -173,7 +186,9 @@ class WrappedReporter:
         for event in scoped:
             if event.kind in counts:
                 counts[event.kind] += 1
-            local_date, local_hour = self.local_parts(event.recorded_at, tz_offset_minutes)
+            local_date, local_hour = self.local_parts(
+                event.recorded_at, tz_offset_minutes, timezone
+            )
             by_day[local_date] += 1
             by_hour[local_hour] += 1
             if local_hour in NIGHT_HOURS:

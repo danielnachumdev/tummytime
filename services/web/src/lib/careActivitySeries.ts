@@ -2,6 +2,7 @@ import type { CareEvent } from '../api'
 import type { CareKind } from './careKinds'
 import { CARE_KINDS } from './careKinds'
 import { dayKey, parseApiDate } from './format'
+import { activeTimeZone, addZonedDays, startOfZonedDay, zonedParts } from './timezone'
 
 export type StatsWindow = 'today' | '7d' | '30d'
 
@@ -37,13 +38,11 @@ function emptyCounts(): CareKindCounts {
 }
 
 function startOfLocalDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate())
+  return startOfZonedDay(date)
 }
 
 function addDays(date: Date, days: number): Date {
-  const next = new Date(date)
-  next.setDate(next.getDate() + days)
-  return next
+  return addZonedDays(date, days)
 }
 
 /** Inclusive local-day window start for stats/charts. */
@@ -67,16 +66,16 @@ export function eventsInWindow(events: CareEvent[], window: StatsWindow, now = n
 }
 
 function hourLabel(hour: number, locale: string): string {
-  const d = new Date()
-  d.setHours(hour, 0, 0, 0)
-  return new Intl.DateTimeFormat(locale, { hour: 'numeric' }).format(d)
+  return new Intl.DateTimeFormat(locale, { hour: 'numeric', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(2026, 0, 1, hour)),
+  )
 }
 
 function dayLabel(date: Date, locale: string, compact: boolean): string {
-  return new Intl.DateTimeFormat(locale, compact
-    ? { weekday: 'short', day: 'numeric' }
-    : { month: 'short', day: 'numeric' },
-  ).format(date)
+  return new Intl.DateTimeFormat(locale, {
+    ...(compact ? { weekday: 'short', day: 'numeric' } : { month: 'short', day: 'numeric' }),
+    timeZone: activeTimeZone(),
+  }).format(date)
 }
 
 /** Hourly (today) or daily (7d/30d) stacked counts by care kind. */
@@ -98,7 +97,7 @@ export function buildCareActivitySeries(
     }))
     for (const event of timed) {
       if (dayKey(event.at) !== dayKey(today)) continue
-      const hour = event.at.getHours()
+      const hour = zonedParts(event.at).hour
       const kind = event.kind as CareKind
       if (!KIND_KEYS.includes(kind)) continue
       buckets[hour][kind] += 1
@@ -184,10 +183,11 @@ export function isTummytimeKind(kind: string): boolean {
 
 /** Fraction of local day [0,1] for positioning on a 24h strip. */
 export function dayFraction(at: Date): number {
+  const parts = zonedParts(at)
   const ms =
-    at.getHours() * 3_600_000 +
-    at.getMinutes() * 60_000 +
-    at.getSeconds() * 1_000 +
+    parts.hour * 3_600_000 +
+    parts.minute * 60_000 +
+    parts.second * 1_000 +
     at.getMilliseconds()
   return Math.min(1, Math.max(0, ms / 86_400_000))
 }

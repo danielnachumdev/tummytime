@@ -10,6 +10,7 @@ from ...i18n.locale import UserLocale
 from ...schemas import BabyBriefOut, BabyBriefReminderOut
 from ...utils.baby_age import baby_age_days
 from ...utils.baby_names import BabyNames
+from ...utils.user_timezone import local_date_for_user
 from .presenter import CarePresenter
 from .stats import CareStatsService
 
@@ -26,7 +27,7 @@ class CareBriefService:
         return BabyBriefOut(
             baby_id=baby.id,
             baby_name=BabyNames.display(baby, UserLocale.for_user(ctx.user)),
-            age_days=baby_age_days(baby.birth_date),
+            age_days=baby_age_days(baby.birth_date, on=local_date_for_user(ctx.user)),
             as_of=now,
             last_by_kind=last_by_kind,
             hours_since=CareStatsService.hours_since(last_by_kind, now),

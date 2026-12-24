@@ -45,6 +45,7 @@ from ...services.care import (
     CareWrappedService,
 )
 from ...services.celebrations import CelebrationService
+from ...utils.user_timezone import iana_for_user, local_date_for_user
 
 router = APIRouter()
 
@@ -54,7 +55,7 @@ def list_babies(
     ctx: AuthContext = Depends(AuthDeps.require(Permission.BABIES_READ)),
     db: Session = Depends(get_db),
 ) -> list[BabyOut]:
-    return BabyService(db).list_babies(ctx.family_id)
+    return BabyService(db).list_babies(ctx.family_id, on=local_date_for_user(ctx.user))
 
 
 @router.post("/babies", response_model=BabyOut)
@@ -73,7 +74,7 @@ def get_baby(
     ctx: AuthContext = Depends(AuthDeps.require(Permission.BABIES_READ)),
     db: Session = Depends(get_db),
 ) -> BabyOut:
-    return BabyService(db).get_baby(baby)
+    return BabyService(db).get_baby(baby, on=local_date_for_user(ctx.user))
 
 
 @router.patch("/babies/{baby_id}", response_model=BabyOut)
@@ -318,7 +319,7 @@ def care_stats(
     ctx: AuthContext = Depends(AuthDeps.require(Permission.CARE_READ)),
     db: Session = Depends(get_db),
 ) -> CareStatsOut:
-    return CareStatsService(db).stats(baby_id, window, tz_offset_minutes)
+    return CareStatsService(db).stats(baby_id, window, tz_offset_minutes, user=ctx.user)
 
 
 @router.get("/babies/{baby_id}/brief", response_model=BabyBriefOut)
@@ -346,6 +347,7 @@ def baby_wrapped(
         year=year,
         tz_offset_minutes=tz_offset_minutes,
         locale=UserLocale.for_user(ctx.user),
+        timezone=iana_for_user(ctx.user),
     )
 
 
@@ -376,4 +378,5 @@ def celebration_wrapped(
         key=key,
         tz_offset_minutes=tz_offset_minutes,
         locale=UserLocale.for_user(ctx.user),
+        timezone=iana_for_user(ctx.user),
     )

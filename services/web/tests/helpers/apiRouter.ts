@@ -25,6 +25,25 @@ import {
 } from './fixtures'
 import type { User } from '../../src/api'
 
+function withDetectedZone(user: User | null): User | null {
+  if (!user) return user
+  const detected =
+    typeof user.preferences?.detected_timezone === 'string'
+      ? user.preferences.detected_timezone
+      : Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+  const mode = user.preferences?.timezone_mode === 'manual' ? 'manual' : 'auto'
+  const override = typeof user.preferences?.timezone === 'string' ? user.preferences.timezone : null
+  return {
+    ...user,
+    preferences: {
+      timezone_mode: mode,
+      detected_timezone: detected,
+      effective_timezone: mode === 'manual' && override ? override : detected,
+      ...user.preferences,
+    },
+  }
+}
+
 export type ApiOverride = (
   url: string,
   init?: RequestInit,
@@ -50,7 +69,7 @@ export function stubFamilyApi(
     override?: ApiOverride
   } = {},
 ): FetchMock {
-  const user = options.user === undefined ? demoUser : options.user
+  const user = withDetectedZone(options.user === undefined ? demoUser : options.user)
   const babies = options.babies ?? [demoBaby]
   return stubFetch((rawUrl, init) => {
     const custom = options.override?.(rawUrl, init)
@@ -188,7 +207,7 @@ export function stubFamilyApi(
       return jsonResponse({ strategies: [{ id: 'password' }] })
     }
     if (url === '/api/v1/auth/login' || url === '/api/v1/auth/register' || url === '/api/v1/auth/accept-invite') {
-      return jsonResponse(user ?? demoUser)
+      return jsonResponse(user ?? withDetectedZone(demoUser))
     }
     if (url === '/api/v1/auth/logout') return jsonResponse({ status: 'ok' })
     if (url === '/api/v1/auth/email/confirm' && method === 'POST') {
@@ -212,9 +231,16 @@ export function stubFamilyApi(
     if (url === '/api/v1/me/preferences' && method === 'PATCH') {
       const base = user ?? demoUser
       const patch = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {}
+      const preferences: User['preferences'] = { ...base.preferences, locale: 'en', ...patch }
+      const mode = preferences.timezone_mode === 'manual' ? 'manual' : 'auto'
+      const override = typeof preferences.timezone === 'string' ? preferences.timezone : null
+      const detected =
+        typeof preferences.detected_timezone === 'string' ? preferences.detected_timezone : null
+      preferences.timezone_mode = mode
+      preferences.effective_timezone = mode === 'manual' && override ? override : detected || 'UTC'
       return jsonResponse({
         ...base,
-        preferences: { ...base.preferences, locale: 'en', ...patch },
+        preferences,
       })
     }
     if (url === '/api/v1/babies' && method === 'GET') return jsonResponse(babies)

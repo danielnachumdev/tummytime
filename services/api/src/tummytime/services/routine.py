@@ -24,10 +24,10 @@ class RoutineService:
         self._db = db
         self._gateway = RoutineGateway(db)
 
-    def today(self, baby: Baby, *, locale: str) -> RoutineTodayOut:
+    def today(self, baby: Baby, *, locale: str, on: date | None = None) -> RoutineTodayOut:
         self._ensure_catalog()
-        age = baby_age_days(baby.birth_date)
-        local_date = date.today()
+        local_date = on or date.today()
+        age = baby_age_days(baby.birth_date, on=local_date)
         catalog = self._gateway.items_for_age(age)
         checks = {
             row.item_key: row.checked for row in self._gateway.checks_for_day(baby.id, local_date)
@@ -49,11 +49,17 @@ class RoutineService:
         )
 
     def check(
-        self, baby: Baby, *, item_key: str, body: RoutineCheckBody, locale: str
+        self,
+        baby: Baby,
+        *,
+        item_key: str,
+        body: RoutineCheckBody,
+        locale: str,
+        on: date | None = None,
     ) -> RoutineItemOut:
         self._ensure_catalog()
-        age = baby_age_days(baby.birth_date)
-        local_date = date.today()
+        local_date = on or date.today()
+        age = baby_age_days(baby.birth_date, on=local_date)
         item = self._gateway.get_item_by_key(item_key)
         if item is None or not (item.days_from <= age <= item.days_to):
             raise HTTPException(status_code=404, detail="Routine item not found for this age")

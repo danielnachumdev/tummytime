@@ -6,6 +6,7 @@ from ...db.models import Baby, ReminderRule
 from ...gateways.babies import BabyGateway
 from ...gateways.care import CareGateway
 from ...gateways.reminders import ReminderGateway
+from ...utils.user_timezone import iana_for_user
 from ..push import PushNotifier
 from .clock import ReminderClock
 from .defaults import ReminderDefaults
@@ -24,7 +25,20 @@ class ReminderEngine:
         now = datetime.now(UTC)
         fired = 0
         for rule in self._reminders.list_enabled():
-            if ReminderClock.in_quiet_hours(now, rule.quiet_hours_start, rule.quiet_hours_end):
+            users = [
+                user
+                for user in self._reminders.family_users(rule.family_id)
+                if user.disabled_at is None
+            ]
+            if users and all(
+                ReminderClock.in_quiet_hours(
+                    now,
+                    rule.quiet_hours_start,
+                    rule.quiet_hours_end,
+                    iana_for_user(user),
+                )
+                for user in users
+            ):
                 continue
             if ReminderClock.recently_fired(rule.last_fired_at, now):
                 continue
@@ -51,6 +65,12 @@ class ReminderEngine:
         if hit is None:
             return False
         for user in self._reminders.family_users(rule.family_id):
+            if user.disabled_at is not None:
+                continue
+            if ReminderClock.in_quiet_hours(
+                now, rule.quiet_hours_start, rule.quiet_hours_end, iana_for_user(user)
+            ):
+                continue
             title, body = strategy.copy(rule, baby, user, hit)
             self._push.notify_user(
                 user_id=user.id,

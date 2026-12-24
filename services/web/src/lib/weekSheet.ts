@@ -1,3 +1,5 @@
+import { addZonedDays, startOfZonedDay, zonedParts } from './timezone'
+
 /** Group care events into the last N local calendar days for print preview. */
 
 export type WeekEventLike = {
@@ -15,28 +17,23 @@ export type WeekDayGroup = {
 }
 
 function localDayKey(iso: string, now = new Date()): string {
-  const d = new Date(iso)
-  // Format in local timezone
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
   void now
-  return `${y}-${m}-${day}`
+  return localDayKeyFromDate(new Date(iso))
 }
 
 function localDayKeyFromDate(d: Date): string {
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
+  const parts = zonedParts(d)
+  const m = String(parts.month).padStart(2, '0')
+  const day = String(parts.day).padStart(2, '0')
+  return `${parts.year}-${m}-${day}`
 }
 
 /** Inclusive window of `days` local calendar days ending today. */
 export function weekDayKeys(days = 7, now = new Date()): string[] {
   const keys: string[] = []
+  const today = startOfZonedDay(now)
   for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
-    keys.push(localDayKeyFromDate(d))
+    keys.push(localDayKeyFromDate(addZonedDays(today, -i)))
   }
   return keys
 }

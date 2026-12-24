@@ -1,5 +1,6 @@
 import type { CareEvent } from '../api'
 import { dayKey, parseApiDate } from './format'
+import { startOfZonedDay } from './timezone'
 
 export type DiaryDayGroup = {
   key: string
@@ -9,7 +10,7 @@ export type DiaryDayGroup = {
 
 /** Calendar-day offset from today (0 = today, 1 = yesterday, …). */
 export function daysAgo(date: Date, now = new Date()): number {
-  const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const start = (d: Date) => startOfZonedDay(d).getTime()
   return Math.round((start(now) - start(date)) / 86_400_000)
 }
 

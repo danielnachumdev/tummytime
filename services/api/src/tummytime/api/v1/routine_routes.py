@@ -9,6 +9,7 @@ from ...db.models import Baby
 from ...db.session import get_db
 from ...schemas import RoutineCheckBody, RoutineItemOut, RoutineTodayOut
 from ...services.routine import RoutineService
+from ...utils.user_timezone import local_date_for_user
 
 router = APIRouter(tags=["routine"])
 
@@ -21,7 +22,7 @@ def routine_today(
     ctx: AuthContext = Depends(AuthDeps.require(Permission.MILESTONES_READ)),
     db: Session = Depends(get_db),
 ) -> RoutineTodayOut:
-    return RoutineService(db).today(baby, locale=locale)
+    return RoutineService(db).today(baby, locale=locale, on=local_date_for_user(ctx.user))
 
 
 @router.post(
@@ -37,4 +38,6 @@ def routine_check(
     ctx: AuthContext = Depends(AuthDeps.require(Permission.MILESTONES_WRITE)),
     db: Session = Depends(get_db),
 ) -> RoutineItemOut:
-    return RoutineService(db).check(baby, item_key=item_key, body=body, locale=locale)
+    return RoutineService(db).check(
+        baby, item_key=item_key, body=body, locale=locale, on=local_date_for_user(ctx.user)
+    )

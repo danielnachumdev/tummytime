@@ -199,7 +199,7 @@ class TestRoutineApi(CareTestCase):
             assert nb_data.baby_id == newborn_id
             assert nb_data.age_days == 0
             assert nb_data.age_band == "0_3"
-            assert nb_data.local_date == date.today()
+            assert nb_data.local_date == datetime.now(UTC).date()
             assert 5 <= nb_data.total_count <= 12
             nb_keys = {item.key for item in nb_data.items}
             assert "tummy_time_supervised" in nb_keys

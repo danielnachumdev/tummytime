@@ -25,7 +25,13 @@ class CareWrappedService:
         self._present = CarePresenter(self._gateway)
 
     def wrapped(
-        self, *, baby: Baby, year: int | None, tz_offset_minutes: int, locale: str
+        self,
+        *,
+        baby: Baby,
+        year: int | None,
+        tz_offset_minutes: int,
+        locale: str,
+        timezone: str | None = None,
     ) -> WrappedReportOut:
         report = WrappedReporter().build(
             self._event_rows(baby.id),
@@ -33,6 +39,7 @@ class CareWrappedService:
             self._measurement_rows(baby.id),
             year=year,
             tz_offset_minutes=tz_offset_minutes,
+            timezone=timezone,
         )
         return self._out(baby, report, locale=locale)
 
@@ -44,6 +51,7 @@ class CareWrappedService:
         end_on: date,
         tz_offset_minutes: int,
         locale: str,
+        timezone: str | None = None,
     ) -> WrappedReportOut:
         start = datetime.combine(start_on, time.min, tzinfo=UTC)
         end = datetime.combine(end_on + timedelta(days=1), time.min, tzinfo=UTC)
@@ -54,6 +62,7 @@ class CareWrappedService:
             tz_offset_minutes=tz_offset_minutes,
             range_start=start,
             range_end=end,
+            timezone=timezone,
         )
         return self._out(baby, report, locale=locale)
 

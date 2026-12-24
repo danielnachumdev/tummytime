@@ -2,10 +2,11 @@ from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
-from ...db.models import CareEvent
+from ...db.models import CareEvent, User
 from ...gateways.care import CareGateway
 from ...schemas import CareStatsOut
 from ...utils.diaper_counts import diaper_change_count
+from ...utils.user_timezone import iana_for_user
 from .kinds import CareEventKinds
 from .presenter import CarePresenter
 from .sleep_totals import sleep_and_awake_seconds, window_start_at
@@ -15,9 +16,17 @@ class CareStatsService:
     def __init__(self, db: Session) -> None:
         self._gateway = CareGateway(db)
 
-    def stats(self, baby_id: int, window: str, tz_offset_minutes: int = 0) -> CareStatsOut:
+    def stats(
+        self,
+        baby_id: int,
+        window: str,
+        tz_offset_minutes: int = 0,
+        user: User | None = None,
+    ) -> CareStatsOut:
         now = datetime.now(UTC)
-        window, window_start = window_start_at(window, now, tz_offset_minutes)
+        window, window_start = window_start_at(
+            window, now, tz_offset_minutes, timezone=iana_for_user(user)
+        )
         events = self._gateway.list_events(baby_id)
         counts, last_by_kind = self._count(events, window_start.timestamp())
         timer = self._gateway.active_sleep_timer(baby_id)

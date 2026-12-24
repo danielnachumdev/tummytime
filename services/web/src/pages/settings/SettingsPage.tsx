@@ -18,6 +18,7 @@ import { SettingsFamilyArchiveSection } from './SettingsFamilyArchiveSection'
 import { SettingsFamilyMigrationSection } from './SettingsFamilyMigrationSection'
 import { SettingsFamilyInvitesPanel } from './SettingsFamilyInvitesPanel'
 import { SettingsAppearanceSection } from './SettingsAppearanceSection'
+import { SettingsTimezoneRow } from './SettingsTimezoneRow'
 import { SettingsLupaPanel } from './SettingsLupaPanel'
 import { SettingsNudgesPanel, type NudgePrefKey } from './SettingsNudgesPanel'
 import { SettingsPushPanel } from './SettingsPushPanel'
@@ -262,6 +263,25 @@ export function SettingsPage() {
           onTheme={setTheme}
         />
         <div className="settings-panels">
+          <SettingsTimezoneRow
+            mode={String(user?.preferences?.timezone_mode ?? 'auto')}
+            override={
+              typeof user?.preferences?.timezone === 'string' ? user.preferences.timezone : null
+            }
+            detected={
+              typeof user?.preferences?.detected_timezone === 'string'
+                ? user.preferences.detected_timezone
+                : null
+            }
+            disabled={busy === 'timezone'}
+            open={openPanel === 'timezone'}
+            onOpenChange={(open) => togglePanel('timezone', open)}
+            onChange={(next) => {
+              void run('timezone', async () => {
+                setUser(await api.patchPreferences(next))
+              })
+            }}
+          />
           <SettingsPushPanel
             open={openPanel === 'push'}
             onOpenChange={(open) => togglePanel('push', open)}

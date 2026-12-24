@@ -28,6 +28,7 @@ from ...services.milestones import (
     MilestoneService,
     TipService,
 )
+from ...utils.user_timezone import local_date_for_user
 
 router = APIRouter()
 
@@ -276,4 +277,4 @@ def today_tip(
     ctx: AuthContext = Depends(AuthDeps.require(Permission.MILESTONES_READ)),
     db: Session = Depends(get_db),
 ) -> TipOut | None:
-    return TipService(db).today_tip(baby, locale=locale)
+    return TipService(db).today_tip(baby, locale=locale, on=local_date_for_user(ctx.user))
