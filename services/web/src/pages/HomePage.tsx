@@ -15,7 +15,6 @@ import { LogWhenChips, QuickLogWhen } from '../components/LogWhenChips'
 import { QuickLogButtons } from '../components/QuickLogButtons'
 import { Section } from '../components/Section'
 import { CareStatusRow } from '../components/CareStatusRow'
-import { SleepDayTotals } from '../components/SleepDayTotals'
 import { FeedTimerBanner } from '../components/FeedTimerBanner'
 import { SleepTimerBanner } from '../components/SleepTimerBanner'
 import { TipCard } from '../components/TipCard'
@@ -195,6 +194,7 @@ export function HomePage() {
         sex={selected.sex}
         stats={stats}
         sleepTimer={sleepTimer.timer}
+        statsLoadedAt={statsLoadedAt}
       />
 
       <Section
@@ -218,11 +218,6 @@ export function HomePage() {
           </ButtonLink>
         }
       >
-        <SleepDayTotals
-          stats={stats}
-          sleeping={sleepTimer.timer != null}
-          statsLoadedAt={statsLoadedAt}
-        />
         {sleepTimer.timer && (
           <SleepTimerBanner
             timer={sleepTimer.timer}

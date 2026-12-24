@@ -1461,10 +1461,13 @@
   "careStatusLastFeed": "Last feed",
   "careStatusLastDiaper": "Last diaper",
   "careStatusRest": "Sleep",
-  "careStatusAsleep": "Asleep",
-  "careStatusAsleep_male": "Asleep",
-  "careStatusAsleep_female": "Asleep",
-  "careStatusAwake": "Awake",
-  "careStatusAwake_male": "Awake",
-  "careStatusAwake_female": "Awake"
+  "careStatusAsleep": "Asleep now",
+  "careStatusAsleep_male": "Asleep now",
+  "careStatusAsleep_female": "Asleep now",
+  "careStatusAwake": "Awake now",
+  "careStatusAwake_male": "Awake now",
+  "careStatusAwake_female": "Awake now",
+  "careStatusToday": "Today",
+  "careStatusSleepToday": "Sleep today",
+  "careStatusAwakeToday": "Awake today"
 }

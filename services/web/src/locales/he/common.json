@@ -1461,10 +1461,13 @@
   "careStatusLastFeed": "האכלה אחרונה",
   "careStatusLastDiaper": "החלפה אחרונה",
   "careStatusRest": "שינה",
-  "careStatusAsleep": "ישן/ה",
-  "careStatusAsleep_male": "ישן",
-  "careStatusAsleep_female": "ישנה",
-  "careStatusAwake": "ער/ה",
-  "careStatusAwake_male": "ער",
-  "careStatusAwake_female": "ערה"
+  "careStatusAsleep": "ישן/ה עכשיו",
+  "careStatusAsleep_male": "ישן עכשיו",
+  "careStatusAsleep_female": "ישנה עכשיו",
+  "careStatusAwake": "ער/ה עכשיו",
+  "careStatusAwake_male": "ער עכשיו",
+  "careStatusAwake_female": "ערה עכשיו",
+  "careStatusToday": "היום",
+  "careStatusSleepToday": "שינה היום",
+  "careStatusAwakeToday": "ערות היום"
 }

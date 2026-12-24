@@ -1,18 +1,22 @@
+.care-overview {
+  display: grid;
+  gap: 0.3rem;
+}
+
 .care-status-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin-block-end: 0.85rem;
+  gap: 0.4rem;
 }
 
 .care-status {
   --tone: var(--brand);
   display: grid;
   align-content: center;
-  gap: 0.2rem;
+  gap: 0.1rem;
   min-width: 0;
   min-height: var(--tap);
-  padding: 0.7rem 0.65rem;
+  padding: 0.35rem 0.4rem;
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--tone) 10%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--tone) 20%, transparent);
@@ -28,12 +32,12 @@
 .care-status-label {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.25rem;
   min-width: 0;
   color: var(--ink-2);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .care-status-label .icon {
@@ -43,12 +47,12 @@
 
 .care-status-value {
   font-family: var(--font-numeric);
-  font-size: 1.2rem;
+  font-size: 0.86rem;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums lining-nums;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .care-status.is-empty .care-status-value {
@@ -56,16 +60,35 @@
   font-weight: 600;
 }
 
+.care-day-totals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding-inline: 0.15rem;
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.care-day-totals strong {
+  color: var(--ink);
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 700;
+}
+
 @media (min-width: 620px) {
   .care-status {
-    padding: 0.85rem 0.9rem;
+    padding: 0.5rem 0.7rem;
   }
 
   .care-status-label {
-    font-size: 0.85rem;
+    font-size: 0.78rem;
   }
 
   .care-status-value {
-    font-size: 1.45rem;
+    font-size: 1.15rem;
   }
 }

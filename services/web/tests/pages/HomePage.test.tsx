@@ -352,14 +352,19 @@ describe('HomePage', () => {
       const quickLog = screen.getByRole('heading', { name: 'Quick log' })
       expect(row.compareDocumentPosition(quickLog) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(within(row).getByRole('link', { name: 'Last diaper: 2 hr. ago' })).toBeTruthy()
-      expect(within(row).getByRole('link', { name: 'Awake: 2h' })).toBeTruthy()
-      expect(screen.getByText('1h 30m')).toBeTruthy()
-      expect(screen.getByText('30m')).toBeTruthy()
+      expect(within(row).getByRole('link', { name: 'Awake now: 2h' })).toBeTruthy()
+      const today = screen.getByLabelText('Today')
+      expect(today.compareDocumentPosition(quickLog) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(today.textContent).toContain('Sleep today')
+      expect(today.textContent).toContain('1h 30m')
+      expect(today.textContent).toContain('Awake today')
+      expect(today.textContent).toContain('30m')
+      expect(quickLog.closest('section')?.contains(today)).toBe(false)
       expect(feed.getAttribute('href')).toBe('/babies/7/log')
       expect(within(row).getByRole('link', { name: 'Last diaper: 2 hr. ago' }).getAttribute('href')).toBe(
         '/babies/7/log',
       )
-      expect(within(row).getByRole('link', { name: 'Awake: 2h' }).getAttribute('href')).toBe(
+      expect(within(row).getByRole('link', { name: 'Awake now: 2h' }).getAttribute('href')).toBe(
         '/babies/7/log',
       )
     } finally {
@@ -403,7 +408,7 @@ describe('HomePage', () => {
       })
       renderPage('/', '/', <HomePage />)
       const row = await screen.findByRole('group', { name: 'Care status' })
-      expect(await within(row).findByRole('link', { name: 'Asleep: 1h 30m' })).toBeTruthy()
+      expect(await within(row).findByRole('link', { name: 'Asleep now: 1h 30m' })).toBeTruthy()
       expect(screen.getByText('Sleeping')).toBeTruthy()
     } finally {
       vi.useRealTimers()
@@ -425,8 +430,14 @@ describe('HomePage', () => {
     })
     renderPage('/', '/', <HomePage />)
     expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
-    expect(await screen.findByText('1h 30m')).toBeTruthy()
-    expect(screen.getByText('30m')).toBeTruthy()
+    const today = await screen.findByLabelText('Today')
+    expect(today.textContent).toContain('Sleep today')
+    expect(today.textContent).toContain('1h 30m')
+    expect(today.textContent).toContain('Awake today')
+    expect(today.textContent).toContain('30m')
+    expect(screen.getByRole('heading', { name: 'Quick log' }).closest('section')?.contains(today)).toBe(
+      false,
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Subtract 5 minutes' }))
     fireEvent.click(screen.getByRole('button', { name: 'Subtract 5 minutes' }))
     expect(screen.getByText('10 min ago')).toBeTruthy()
