@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from tests.unit.care.base import CareTestCase
 from tummytime.db.models import CareEvent, SleepTimer
 from tummytime.schemas import CareEventOut, CareStatsOut, SleepTimerOut, SleepTimerStatusOut
+from tummytime.services.care.sleep_totals import window_start_at
 
 
 class TestSleepWakeApi(CareTestCase):
@@ -164,3 +165,40 @@ class TestSleepWakeApi(CareTestCase):
             assert stats.counts["pee"] == 2
             assert stats.counts["poop"] == 1
             assert stats.diaper_changes == 2
+
+    def test_today_stats_clip_overnight_sleep_to_local_midnight(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        with self.family_session(tmp_path, monkeypatch) as fam:
+            baby_id = fam.baby_id
+            assert baby_id is not None
+            offset = -120
+            now = datetime.now(UTC)
+            _name, start = window_start_at("today", now, offset)
+            span = (now - start).total_seconds()
+            assert span > 5
+            sleep_start = start - timedelta(hours=2)
+            wake = start + timedelta(seconds=max(1, int(span // 2)))
+            duration = int((wake - sleep_start).total_seconds())
+            self.log_care_event(
+                baby_id,
+                "sleep",
+                recorded_at=sleep_start.isoformat(),
+                duration_seconds=duration,
+            )
+            self.log_care_event(baby_id, "wakeup", recorded_at=wake.isoformat())
+            stats = self.http.get(
+                f"/api/v1/babies/{baby_id}/stats",
+                params={"window": "today", "tz_offset_minutes": offset},
+            ).parse(CareStatsOut)
+            expected_sleep = int((wake - start).total_seconds())
+            assert abs(stats.sleep_duration_seconds - expected_sleep) <= 2
+            elapsed = int((datetime.now(UTC) - start).total_seconds())
+            assert abs(stats.awake_seconds - (elapsed - stats.sleep_duration_seconds)) <= 2
+            utc_stats = self.http.get(
+                f"/api/v1/babies/{baby_id}/stats",
+                params={"window": "today", "tz_offset_minutes": 0},
+            ).parse(CareStatsOut)
+            utc_start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+            if start < utc_start:
+                assert stats.sleep_duration_seconds > utc_stats.sleep_duration_seconds

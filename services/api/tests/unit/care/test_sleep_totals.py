@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from tummytime.db.models import CareEvent
 from tummytime.services.care.sleep_totals import sleep_and_awake_seconds, window_start_at
@@ -108,7 +108,57 @@ def test_window_start_today_and_ranges() -> None:
     now = datetime(2026, 3, 15, 10, 30, tzinfo=UTC)
     name, start = window_start_at("today", now)
     assert name == "today"
-    assert start.hour == 0
+    assert start == datetime(2026, 3, 15, 0, 0, tzinfo=UTC)
     assert window_start_at("7d", now)[0] == "7d"
     assert window_start_at("30d", now)[0] == "30d"
     assert window_start_at("nope", now)[0] == "today"
+
+
+def test_window_start_today_uses_local_midnight() -> None:
+    now = datetime(2026, 3, 15, 10, 30, tzinfo=UTC)
+    name, start = window_start_at("today", now, tz_offset_minutes=-120)
+    assert name == "today"
+    assert start == datetime(2026, 3, 14, 22, 0, tzinfo=UTC)
+    later = datetime(2026, 3, 14, 23, 30, tzinfo=UTC)
+    assert window_start_at("today", later, tz_offset_minutes=-120)[1] == datetime(
+        2026, 3, 14, 22, 0, tzinfo=UTC
+    )
+    assert window_start_at("today", now, tz_offset_minutes=0)[1] == datetime(
+        2026, 3, 15, 0, 0, tzinfo=UTC
+    )
+    assert window_start_at("7d", now, tz_offset_minutes=-120)[1] == now - timedelta(days=7)
+    assert window_start_at("30d", now, tz_offset_minutes=-120)[1] == now - timedelta(days=30)
+
+
+def test_overnight_sleep_clips_to_local_midnight() -> None:
+    now = datetime(2026, 3, 15, 8, 0, tzinfo=UTC)
+    _name, start = window_start_at("today", now, tz_offset_minutes=-120)
+    events = [
+        _event("sleep", datetime(2026, 3, 14, 20, 0, tzinfo=UTC), duration=8 * 3600, ident=1),
+        _event("wakeup", datetime(2026, 3, 15, 4, 0, tzinfo=UTC), ident=2),
+    ]
+    sleep, awake = sleep_and_awake_seconds(events, window_start=start, now=now)
+    assert start == datetime(2026, 3, 14, 22, 0, tzinfo=UTC)
+    assert sleep == 6 * 3600
+    assert awake == 4 * 3600
+
+
+def test_open_sleep_across_local_midnight_counts_after_midnight() -> None:
+    now = datetime(2026, 3, 15, 8, 0, tzinfo=UTC)
+    _name, start = window_start_at("today", now, tz_offset_minutes=-120)
+    events = [_event("sleep", datetime(2026, 3, 14, 20, 0, tzinfo=UTC), ident=1)]
+    sleep, awake = sleep_and_awake_seconds(events, window_start=start, now=now)
+    assert sleep == 10 * 3600
+    assert awake == 0
+
+
+def test_active_timer_across_local_midnight_counts_after_midnight() -> None:
+    now = datetime(2026, 3, 15, 8, 0, tzinfo=UTC)
+    _name, start = window_start_at("today", now, tz_offset_minutes=-120)
+    started = datetime(2026, 3, 14, 20, 0, tzinfo=UTC)
+    events = [_event("sleep", started, ident=1)]
+    sleep, awake = sleep_and_awake_seconds(
+        events, window_start=start, now=now, active_started_at=started
+    )
+    assert sleep == 10 * 3600
+    assert awake == 0

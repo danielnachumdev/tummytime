@@ -15,9 +15,9 @@ class CareStatsService:
     def __init__(self, db: Session) -> None:
         self._gateway = CareGateway(db)
 
-    def stats(self, baby_id: int, window: str) -> CareStatsOut:
+    def stats(self, baby_id: int, window: str, tz_offset_minutes: int = 0) -> CareStatsOut:
         now = datetime.now(UTC)
-        window, window_start = window_start_at(window, now)
+        window, window_start = window_start_at(window, now, tz_offset_minutes)
         events = self._gateway.list_events(baby_id)
         counts, last_by_kind = self._count(events, window_start.timestamp())
         timer = self._gateway.active_sleep_timer(baby_id)
@@ -53,8 +53,10 @@ class CareStatsService:
         return CareStatsService._hours_since(last_by_kind, now)
 
     @staticmethod
-    def _window_start(window: str, now: datetime) -> tuple[str, float]:
-        name, start = window_start_at(window, now)
+    def _window_start(
+        window: str, now: datetime, tz_offset_minutes: int = 0
+    ) -> tuple[str, float]:
+        name, start = window_start_at(window, now, tz_offset_minutes)
         return name, start.timestamp()
 
     @staticmethod

@@ -266,8 +266,16 @@ export const careApi = {
   ) => api.post<CareEvent>(`/babies/${babyId}/feed-timer/stop`, body ?? {}),
   cancelFeedTimer: (babyId: number) =>
     api.post<{ status: string }>(`/babies/${babyId}/feed-timer/cancel`),
-  stats: (babyId: number, window = 'today') =>
-    api.get<CareStats>(`/babies/${babyId}/stats?window=${window}`),
+  stats: (
+    babyId: number,
+    window = 'today',
+    tzOffsetMinutes = new Date().getTimezoneOffset(),
+  ) => {
+    const params = new URLSearchParams()
+    params.set('window', window)
+    params.set('tz_offset_minutes', String(tzOffsetMinutes))
+    return api.get<CareStats>(`/babies/${babyId}/stats?${params}`)
+  },
   brief: (babyId: number, recentLimit = 10) =>
     api.get<BabyBrief>(
       `/babies/${babyId}/brief?recent_limit=${Math.min(50, Math.max(1, recentLimit))}`,
