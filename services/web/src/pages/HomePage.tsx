@@ -5,11 +5,9 @@ import { api, type CareNudge, type CareStats, type Celebration, type Tip } from 
 import type { TFunction } from 'i18next'
 import { useAuth } from '../auth'
 import { useBabies } from '../babies'
-import { AddBabyForm } from '../components/AddBabyForm'
 import { Badge } from '../components/Badge'
 import { BabyAvatar } from '../components/BabyAvatar'
 import { Button, ButtonLink } from '../components/Button'
-import { Disclosure } from '../components/Disclosure'
 import { Carousel, type CarouselSlide } from '../components/Carousel'
 import { EmptyState, LoadingState, Notice } from '../components/Feedback'
 import { List, ListRow } from '../components/List'
@@ -50,7 +48,7 @@ function greetingKey(): string {
 export function HomePage() {
   const { t, i18n } = useTranslation()
   const { user } = useAuth()
-  const { babies, loading, selected, select, refresh } = useBabies()
+  const { babies, loading, selected } = useBabies()
   const [stats, setStats] = useState<CareStats | null>(null)
   const [statsLoadedAt, setStatsLoadedAt] = useState(0)
   const [tip, setTip] = useState<Tip | null>(null)
@@ -162,15 +160,16 @@ export function HomePage() {
     return (
       <>
         <PageHeader eyebrow={greeting} title={t('welcomeTitle')} subtitle={t('tagline')} />
-        <EmptyState icon="baby" title={t('noBabiesTitle')} body={t('noBabies')} />
-        <Section title={t('addBaby')} icon="plus" variant="raised">
-          <AddBabyForm
-            onCreated={async (baby) => {
-              await refresh()
-              select(baby.id)
-            }}
-          />
-        </Section>
+        <EmptyState
+          icon="baby"
+          title={t('noBabiesTitle')}
+          body={t('noBabies')}
+          action={
+            <ButtonLink to="/settings#family-babies" variant="primary" icon="plus">
+              {t('addBaby')}
+            </ButtonLink>
+          }
+        />
       </>
     )
   }
@@ -322,14 +321,6 @@ export function HomePage() {
             />
           ))}
         </List>
-        <Disclosure label={t('addBaby')}>
-          <AddBabyForm
-            onCreated={async (baby) => {
-              await refresh()
-              select(baby.id)
-            }}
-          />
-        </Disclosure>
       </Section>
     </>
   )

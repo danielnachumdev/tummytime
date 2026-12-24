@@ -11,15 +11,13 @@ afterEach(() => {
 })
 
 describe('HomePage', () => {
-  it('shows the empty family state and add-baby form', async () => {
+  it('shows the empty family state and a link to add a baby in Settings', async () => {
     stubFamilyApi({ babies: [] })
     renderPage('/', '/', <HomePage />)
     expect(await screen.findByText('No babies yet')).toBeTruthy()
-    expect(screen.getByLabelText('English name')).toBeTruthy()
-    expect(screen.getByLabelText('Hebrew name')).toBeTruthy()
-    expect(screen.getByText('Baby name').tagName).toBe('LEGEND')
-    expect(screen.getByRole('combobox', { name: 'Sex (optional)' })).toBeTruthy()
-    expect(screen.queryByLabelText('Birth weight (kg) (optional)')).toBeNull()
+    expect(screen.queryByLabelText('English name')).toBeNull()
+    const add = screen.getByRole('link', { name: 'Add baby' })
+    expect(add.getAttribute('href')).toBe('/settings#family-babies')
   })
 
   it('renders the selected baby dashboard, tip, and dismisses a nudge', async () => {
@@ -408,14 +406,13 @@ describe('HomePage', () => {
     }
   })
 
-  it('adds another baby from the dashboard form', async () => {
+  it('does not offer add-baby on Home when a baby already exists', async () => {
     stubFamilyApi()
     renderPage('/', '/', <HomePage />)
     await screen.findByRole('heading', { name: 'Demo Baby' })
-    fireEvent.click(screen.getByRole('button', { name: 'Add baby' }))
-    fireEvent.change(screen.getByLabelText('English name'), { target: { value: 'Sibling Baby' } })
-    fireEvent.change(screen.getByLabelText('Birth date'), { target: { value: '2026-02-01' } })
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add baby' }).at(-1)!)
-    expect(await screen.findByRole('heading', { name: 'Demo Baby' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Babies' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Add baby' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Add baby' })).toBeNull()
+    expect(screen.queryByLabelText('English name')).toBeNull()
   })
 })

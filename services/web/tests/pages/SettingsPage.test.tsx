@@ -4,7 +4,7 @@ import { SettingsPage } from '../../src/pages/settings/SettingsPage'
 import { renderPage } from '../helpers/render'
 import { jsonResponse } from '../helpers/fetchMock'
 import { stubFamilyApi } from '../helpers/apiRouter'
-import { adminUser, demoUser } from '../helpers/fixtures'
+import { adminUser, demoBaby, demoUser } from '../helpers/fixtures'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -18,6 +18,7 @@ describe('SettingsPage', () => {
     expect(screen.getByRole('heading', { name: 'Me' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Family' })).toBeTruthy()
     expect(screen.getByText('Everyone in the family shares these settings.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Babies/ })).toBeTruthy()
     expect(screen.getByText('Appearance')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Notifications/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Care nudges/ })).toBeNull()
@@ -509,5 +510,39 @@ describe('SettingsPage', () => {
     })
     renderPage('/settings', '/settings', <SettingsPage />)
     expect(await screen.findByText('Settings down')).toBeTruthy()
+  })
+
+  it('lists family babies in Simple settings and creates another baby', async () => {
+    const addedBaby = { ...demoBaby, id: 8, name: 'Sibling Baby', name_en: 'Sibling Baby', name_he: null }
+    let babies = [demoBaby]
+    const fetchMock = stubFamilyApi({
+      babies,
+      override: (url, init) => {
+        const method = (init?.method ?? 'GET').toUpperCase()
+        if (url === '/api/v1/babies' && method === 'GET') return jsonResponse(babies)
+        if (url === '/api/v1/babies' && method === 'POST') {
+          babies = [...babies, addedBaby]
+          return jsonResponse(addedBaby, { status: 201 })
+        }
+        return undefined
+      },
+    })
+    renderPage('/settings#family-babies', '/settings', <SettingsPage />)
+    expect(await screen.findByRole('heading', { name: 'Family' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Simple' }).getAttribute('aria-checked')).toBe('true')
+    expect(await screen.findByRole('link', { name: /Demo Baby/ })).toBeTruthy()
+    expect(screen.getByText('5 wk 5 d')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Add baby' }))
+    expect(screen.getByRole('combobox', { name: 'Sex (optional)' })).toBeTruthy()
+    expect(screen.queryByLabelText('Birth weight (kg) (optional)')).toBeNull()
+    fireEvent.change(screen.getByLabelText('English name'), { target: { value: 'Sibling Baby' } })
+    fireEvent.change(screen.getByLabelText('Birth date'), { target: { value: '2026-02-01' } })
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add baby' }).at(-1)!)
+    expect(await screen.findByRole('link', { name: /Sibling Baby/ })).toBeTruthy()
+    expect(
+      fetchMock.mock.calls.some(
+        ([url, init]) => String(url) === '/api/v1/babies' && init?.method === 'POST',
+      ),
+    ).toBe(true)
   })
 })

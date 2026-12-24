@@ -9,6 +9,7 @@ export type PanelId =
   | 'family-migration'
   | 'quick-actions'
   | 'feed-logging'
+  | 'family-babies'
 
 export const PANEL_IDS: PanelId[] = [
   'push',
@@ -21,6 +22,7 @@ export const PANEL_IDS: PanelId[] = [
   'family-migration',
   'quick-actions',
   'feed-logging',
+  'family-babies',
 ]
 
 const ADVANCED_PANELS: ReadonlySet<PanelId> = new Set([
