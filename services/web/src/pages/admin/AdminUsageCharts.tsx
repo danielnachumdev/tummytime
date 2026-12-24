@@ -1,4 +1,13 @@
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import type { UsageDayCount } from '../../api'
 import { Icon, type IconName } from '../../components/Icon'
 
@@ -86,13 +95,133 @@ export function UsageMix({ segments, format }: { segments: UsageSegment[]; forma
   )
 }
 
-const TREND_W = 320
-const TREND_H = 100
-const TREND_PAD = 6
+const CHART_HEIGHT = 176
 /** Past a month the dots crowd the line, so only the area is drawn. */
 const MAX_DOTS = 31
 
-/** Daily area chart; dots are HTML so they stay round while the SVG stretches. */
+type TrendRow = {
+  day: string
+  label: string
+  fullLabel: string
+  count: number
+}
+
+type TooltipEntry = {
+  payload?: TrendRow
+}
+
+/** Round steps (1/2/5 × 10ⁿ) so the axis reads 0 / 50 / 100 rather than the raw peak. */
+export function niceCountTicks(maxCount: number): number[] {
+  const peak = Math.max(0, Math.ceil(maxCount))
+  if (peak <= 0) return [0, 1]
+  const raw = Math.max(peak / 4, 1)
+  const exponent = Math.floor(Math.log10(raw))
+  const fraction = raw / 10 ** exponent
+  const nice = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10
+  const step = Math.max(1, Math.round(nice * 10 ** exponent))
+  const top = Math.ceil(peak / step) * step
+  const ticks: number[] = []
+  for (let value = 0; value <= top; value += step) ticks.push(value)
+  return ticks
+}
+
+export function formatAxisTick(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
+    notation: Math.abs(value) >= 1000 ? 'compact' : 'standard',
+    maximumFractionDigits: 1,
+  }).format(value)
+}
+
+function dayLabels(day: string, locale: string) {
+  const at = new Date(`${day}T00:00:00Z`)
+  return {
+    label: at.toLocaleDateString(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' }),
+    fullLabel: at.toLocaleDateString(locale, {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    }),
+  }
+}
+
+/** Measure the plot; a fallback size covers the first paint and zero-size test DOMs. */
+function usePlotSize(fallbackWidth: number, fallbackHeight: number) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ width: fallbackWidth, height: fallbackHeight })
+  useEffect(() => {
+    const node = ref.current
+    if (!node) return
+    const update = () => {
+      const width = node.clientWidth
+      const height = node.clientHeight
+      if (width > 0 && height > 0) setSize({ width, height })
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+  return { ref, size }
+}
+
+function axisDayTicks(rows: TrendRow[]): string[] {
+  if (rows.length <= 8) return rows.map((row) => row.label)
+  const middle = rows[Math.floor((rows.length - 1) / 2)]
+  return [rows[0].label, middle.label, rows[rows.length - 1].label]
+}
+
+function TrendDot({
+  cx,
+  cy,
+  payload,
+}: {
+  cx?: number
+  cy?: number
+  payload?: TrendRow
+}) {
+  if (cx == null || cy == null || !payload || payload.count <= 0) return null
+  return (
+    <circle
+      className="admin-usage-trend-point"
+      cx={cx}
+      cy={cy}
+      r={3.5}
+      fill="var(--brand)"
+      stroke="var(--surface-solid)"
+      strokeWidth={1.5}
+    />
+  )
+}
+
+/** Hover and tap readout: localized day plus the formatted count. */
+export function UsageTrendTooltip({
+  active,
+  payload,
+  locale,
+  format,
+  countLabel,
+}: {
+  active?: boolean
+  payload?: readonly TooltipEntry[]
+  locale: string
+  format: Format
+  countLabel: string
+}) {
+  const row = payload?.[0]?.payload
+  if (!active || !row) return null
+  return (
+    <div className="admin-usage-trend-tooltip" dir={locale.startsWith('he') ? 'rtl' : 'ltr'}>
+      <p className="admin-usage-trend-tooltip-day">{row.fullLabel}</p>
+      <p className="admin-usage-trend-tooltip-count">
+        <span>{countLabel}</span>
+        <strong>{format(row.count)}</strong>
+      </p>
+    </div>
+  )
+}
+
+/** Daily area chart with a magnitude axis and a hover/tap tooltip. */
 export function UsageTrend({
   days,
   label,
@@ -104,73 +233,102 @@ export function UsageTrend({
   locale: string
   format: Format
 }) {
+  const { t } = useTranslation()
+  const fillId = useId().replace(/:/g, '')
+  const rows = useMemo<TrendRow[]>(
+    () =>
+      days.map((day) => ({
+        ...day,
+        ...dayLabels(day.day, locale),
+      })),
+    [days, locale],
+  )
   const max = Math.max(0, ...days.map((day) => day.count))
-  const dayLabel = (day: string) =>
-    new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, {
-      month: 'short',
-      day: 'numeric',
-      timeZone: 'UTC',
-    })
-  const step = days.length <= 1 ? 0 : (TREND_W - TREND_PAD * 2) / (days.length - 1)
-  const points = days.map((day, index) => ({
-    ...day,
-    x: TREND_PAD + index * step,
-    y: TREND_H - TREND_PAD - (max > 0 ? day.count / max : 0) * (TREND_H - TREND_PAD * 2),
-  }))
-  const line = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
-  const base = TREND_H - TREND_PAD
-  const area =
-    points.length > 0
-      ? `${line} L${points[points.length - 1].x.toFixed(1)} ${base} L${points[0].x.toFixed(1)} ${base} Z`
-      : ''
-  const middle = days[Math.floor((days.length - 1) / 2)]
+  const ticks = niceCountTicks(max)
+  const yTop = ticks[ticks.length - 1] ?? 1
+  const showDots = days.length <= MAX_DOTS
+  const xTicks = axisDayTicks(rows)
+  const countLabel = t('adminUsageCareEvents')
+  const { ref, size } = usePlotSize(320, CHART_HEIGHT)
 
   return (
-    <figure className="admin-usage-trend">
-      <div
-        className="admin-usage-trend-plot"
-        role="img"
-        aria-label={label}
-        title={days.map((day) => `${dayLabel(day.day)}: ${format(day.count)}`).join('\n')}
-      >
-        <svg viewBox={`0 0 ${TREND_W} ${TREND_H}`} preserveAspectRatio="none" aria-hidden="true">
+    <figure className="admin-usage-trend" dir="ltr">
+      <div className="admin-usage-trend-plot" role="img" aria-label={label} ref={ref}>
+        <AreaChart
+          data={rows}
+          width={size.width}
+          height={size.height}
+          margin={{ top: 8, right: 8, left: 4, bottom: 0 }}
+        >
           <defs>
-            <linearGradient id="admin-usage-trend-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop className="admin-usage-trend-stop" offset="0%" stopOpacity="0.32" />
-              <stop className="admin-usage-trend-stop" offset="100%" stopOpacity="0.02" />
+            <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.32} />
+              <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.02} />
             </linearGradient>
           </defs>
-          {[TREND_PAD, TREND_H / 2, base].map((y) => (
-            <line
-              key={y}
-              className="admin-usage-trend-grid"
-              x1="0"
-              x2={TREND_W}
-              y1={y}
-              y2={y}
-              vectorEffect="non-scaling-stroke"
-            />
-          ))}
-          <path d={area} fill="url(#admin-usage-trend-fill)" />
-          <path className="admin-usage-trend-line" d={line} vectorEffect="non-scaling-stroke" />
-        </svg>
-        {days.length <= MAX_DOTS &&
-          points.map((p) =>
-            p.count > 0 ? (
-              <span
-                key={p.day}
-                className="admin-usage-trend-point"
-                style={{ left: `${(p.x / TREND_W) * 100}%`, top: `${(p.y / TREND_H) * 100}%` }}
-                title={`${dayLabel(p.day)}: ${format(p.count)}`}
+          <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
+          <XAxis
+            dataKey="label"
+            ticks={xTicks}
+            tick={{ fill: 'var(--muted)', fontSize: 11 }}
+            tickLine={false}
+            axisLine={{ stroke: 'var(--line)' }}
+            interval={0}
+            minTickGap={8}
+          />
+          <YAxis
+            allowDecimals={false}
+            width={44}
+            ticks={ticks}
+            domain={[0, yTop]}
+            tickFormatter={(value: number) => formatAxisTick(value, locale)}
+            tick={{ fill: 'var(--muted)', fontSize: 11 }}
+            tickLine={false}
+            axisLine={false}
+          />
+          <Tooltip
+            cursor={{ stroke: 'var(--line-strong)', strokeDasharray: '3 3' }}
+            content={(props) => (
+              <UsageTrendTooltip
+                active={props.active}
+                payload={props.payload as readonly TooltipEntry[] | undefined}
+                locale={locale}
+                format={format}
+                countLabel={countLabel}
               />
-            ) : null,
-          )}
+            )}
+            wrapperStyle={{ outline: 'none' }}
+          />
+          <Area
+            type="linear"
+            dataKey="count"
+            stroke="var(--brand)"
+            strokeWidth={2.25}
+            fill={`url(#${fillId})`}
+            fillOpacity={1}
+            dot={showDots ? <TrendDot /> : false}
+            activeDot={{ r: 5, fill: 'var(--brand)', stroke: 'var(--surface-solid)', strokeWidth: 2 }}
+            isAnimationActive={false}
+          />
+        </AreaChart>
       </div>
-      <figcaption className="admin-usage-trend-axis">
-        <span>{dayLabel(days[0].day)}</span>
-        {days.length > 2 && <span>{dayLabel(middle.day)}</span>}
-        <span>{dayLabel(days[days.length - 1].day)}</span>
-      </figcaption>
+      <table className="visually-hidden">
+        <caption>{label}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t('adminUsageChartDay')}</th>
+            <th scope="col">{countLabel}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.day}>
+              <th scope="row">{row.fullLabel}</th>
+              <td>{format(row.count)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </figure>
   )
 }
