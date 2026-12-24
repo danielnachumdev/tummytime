@@ -35,6 +35,8 @@ export function CareStatusRow({ babyId, sex, stats, sleepTimer }: Props) {
     return () => window.clearInterval(id)
   }, [])
 
+  if (stats == null) return null
+
   return (
     <div className="care-status-row" role="group" aria-label={t('careStatusRow')}>
       <StatusLink
