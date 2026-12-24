@@ -2,10 +2,14 @@ import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useBabies } from '../babies'
 import { displayBabyName } from '../lib/babyName'
-import { BabyNameLabel } from './BabyNameLabel'
 import { BabyAvatar } from './BabyAvatar'
 import { Select } from './Select'
 import './BabySwitcher.css'
+
+const ADD_BABY = 'add-baby'
+
+/** Where the Settings add-baby form opens from. */
+export const ADD_BABY_SETTINGS_PATH = '/settings#add-baby'
 
 /** Rewrites `/babies/:id[/sub]` to the newly selected baby; family routes stay put. */
 function retarget(pathname: string, id: number): string | null {
@@ -23,7 +27,6 @@ export function BabySwitcher({ compact = false }: { compact?: boolean }) {
   if (!selected) return null
 
   const selectedName = displayBabyName(selected, i18n.language)
-  const className = compact ? 'baby-switcher compact' : 'baby-switcher'
   const avatar = (
     <BabyAvatar
       name={selectedName}
@@ -33,26 +36,19 @@ export function BabySwitcher({ compact = false }: { compact?: boolean }) {
     />
   )
 
-  if (babies.length < 2) {
-    return (
-      <div className={className}>
-        {avatar}
-        <span className="baby-switcher-name">
-          <BabyNameLabel name={selectedName} />
-        </span>
-      </div>
-    )
-  }
-
   return (
-    <div className={`${className} has-select`}>
+    <div className={`${compact ? 'baby-switcher compact' : 'baby-switcher'} has-select`}>
       {avatar}
       <Select
         variant="bare"
         triggerRole="button"
-        aria-label={t('switchBaby')}
+        aria-label={t('babyMenu')}
         value={String(selected.id)}
         onChange={(e) => {
+          if (e.target.value === ADD_BABY) {
+            navigate(ADD_BABY_SETTINGS_PATH)
+            return
+          }
           const id = Number(e.target.value)
           select(id)
           const next = retarget(pathname, id)
@@ -64,6 +60,7 @@ export function BabySwitcher({ compact = false }: { compact?: boolean }) {
             {displayBabyName(b, i18n.language)}
           </option>
         ))}
+        <option value={ADD_BABY}>{t('addBaby')}</option>
       </Select>
     </div>
   )

@@ -16,6 +16,7 @@ import { SettingsAccountPanel } from './SettingsAccountPanel'
 import { SettingsDangerZone } from './SettingsDangerZone'
 import { SettingsFamilyArchiveSection } from './SettingsFamilyArchiveSection'
 import { SettingsFamilyMigrationSection } from './SettingsFamilyMigrationSection'
+import { SettingsFamilyBabiesPanel } from './SettingsFamilyBabiesPanel'
 import { SettingsFamilyInvitesPanel } from './SettingsFamilyInvitesPanel'
 import { SettingsAppearanceSection } from './SettingsAppearanceSection'
 import { SettingsTimezoneRow } from './SettingsTimezoneRow'
@@ -335,6 +336,11 @@ export function SettingsPage() {
         <h2 id="settings-family">{t('settingsFamily')}</h2>
         <p>{t('settingsFamilyHint')}</p>
         <div className="settings-panels">
+          <SettingsFamilyBabiesPanel
+            open={openPanel === 'family-babies'}
+            onOpenChange={(open) => togglePanel('family-babies', open)}
+            addOpen={hash === '#add-baby'}
+          />
           <SettingsQuickActionsPanel
             open={openPanel === 'quick-actions'}
             onOpenChange={(open) => togglePanel('quick-actions', open)}

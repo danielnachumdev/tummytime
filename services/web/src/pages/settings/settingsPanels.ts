@@ -10,6 +10,7 @@ export type PanelId =
   | 'family-migration'
   | 'quick-actions'
   | 'feed-logging'
+  | 'family-babies'
 
 export const PANEL_IDS: PanelId[] = [
   'timezone',
@@ -23,6 +24,7 @@ export const PANEL_IDS: PanelId[] = [
   'family-migration',
   'quick-actions',
   'feed-logging',
+  'family-babies',
 ]
 
 const ADVANCED_PANELS: ReadonlySet<PanelId> = new Set([
@@ -36,6 +38,8 @@ export function panelFromHash(hash: string): PanelId | null {
   const id = decodeURIComponent(hash.replace(/^#/, ''))
   // Legacy #access deep link opened the family/admin section; now account.
   if (id === 'access') return 'account'
+  // The baby menu's Add baby entry opens the family babies panel with the form.
+  if (id === 'add-baby') return 'family-babies'
   return PANEL_IDS.includes(id as PanelId) ? (id as PanelId) : null
 }
 

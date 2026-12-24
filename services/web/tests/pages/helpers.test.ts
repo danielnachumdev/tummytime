@@ -61,6 +61,7 @@ describe('settings helpers', () => {
     expect(panelFromHash('#timezone')).toBe('timezone')
     expect(panelFromHash('#push')).toBe('push')
     expect(panelFromHash('#family-invites')).toBe('family-invites')
+    expect(panelFromHash('#family-babies')).toBe('family-babies')
     expect(panelFromHash('#family-archive')).toBe('family-archive')
     expect(panelFromHash('#family-migration')).toBe('family-migration')
     expect(panelFromHash('#access')).toBe('account')

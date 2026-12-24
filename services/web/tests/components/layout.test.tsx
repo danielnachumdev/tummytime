@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { AppLayout } from '../../src/components/AppLayout'
 import { BabySwitcher } from '../../src/components/BabySwitcher'
 import { AlbumLanguageControl } from '../../src/components/AlbumLanguageControl'
@@ -15,6 +15,11 @@ import { adminUser, demoBaby, siblingBaby } from '../helpers/fixtures'
 afterEach(() => {
   vi.unstubAllGlobals()
 })
+
+function SettingsProbe() {
+  const { pathname, hash } = useLocation()
+  return <p>{`Settings at ${pathname}${hash}`}</p>
+}
 
 function LocaleProbe() {
   const { lang, dir } = useAlbumLocale()
@@ -47,6 +52,9 @@ describe('app layout and album chrome', () => {
     expect(screen.getByText('Parent One')).toBeTruthy()
     expect(screen.getAllByRole('link', { name: 'Activities' }).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('link', { name: 'Memories' }).length).toBeGreaterThan(0)
+    expect(
+      screen.getAllByRole('link', { name: 'Growth' }).every((link) => link.getAttribute('href') === '/babies/7'),
+    ).toBe(true)
     expect(screen.queryByRole('link', { name: 'Music' })).toBeNull()
   })
 
@@ -152,12 +160,31 @@ describe('app layout and album chrome', () => {
         </BabiesProvider>
       </MemoryRouter>,
     )
-    const select = await screen.findByRole('button', { name: 'Switch baby' })
+    const select = await screen.findByRole('button', { name: 'Baby menu' })
     fireEvent.click(select)
     fireEvent.click(screen.getAllByRole('option')[1]!)
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
-    fireEvent.click(screen.getByRole('button', { name: 'Switch baby' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Baby menu' }))
     expect(screen.getAllByRole('option')[1]).toHaveProperty('ariaSelected', 'true')
+  })
+
+  it('offers Add baby in the baby menu, also with a single baby, and opens the Settings form', async () => {
+    stubFamilyApi({ babies: [demoBaby] })
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <BabiesProvider>
+          <Routes>
+            <Route path="/" element={<BabySwitcher />} />
+            <Route path="/settings" element={<SettingsProbe />} />
+          </Routes>
+        </BabiesProvider>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Baby menu' }))
+    const options = screen.getAllByRole('option')
+    expect(options).toHaveLength(2)
+    fireEvent.click(screen.getByRole('option', { name: 'Add baby' }))
+    expect(await screen.findByText('Settings at /settings#add-baby')).toBeTruthy()
   })
 
   it('keeps the activities hub when switching babies', async () => {
@@ -172,7 +199,7 @@ describe('app layout and album chrome', () => {
         </BabiesProvider>
       </MemoryRouter>,
     )
-    const select = await screen.findByRole('button', { name: 'Switch baby' })
+    const select = await screen.findByRole('button', { name: 'Baby menu' })
     fireEvent.click(select)
     fireEvent.click(screen.getAllByRole('option')[1]!)
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())

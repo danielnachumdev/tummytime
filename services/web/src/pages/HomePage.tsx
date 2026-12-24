@@ -5,11 +5,8 @@ import { api, type CareNudge, type CareStats, type Celebration, type Tip } from 
 import type { TFunction } from 'i18next'
 import { useAuth } from '../auth'
 import { useBabies } from '../babies'
-import { AddBabyForm } from '../components/AddBabyForm'
-import { Badge } from '../components/Badge'
 import { BabyAvatar } from '../components/BabyAvatar'
 import { Button, ButtonLink } from '../components/Button'
-import { Disclosure } from '../components/Disclosure'
 import { Carousel, type CarouselSlide } from '../components/Carousel'
 import { EmptyState, LoadingState, Notice } from '../components/Feedback'
 import { List, ListRow } from '../components/List'
@@ -22,7 +19,6 @@ import { FeedTimerBanner } from '../components/FeedTimerBanner'
 import { SleepTimerBanner } from '../components/SleepTimerBanner'
 import { TipCard } from '../components/TipCard'
 import { TummytimeTimerBanner } from '../components/TummytimeTimerBanner'
-import { BabyNameLabel } from '../components/BabyNameLabel'
 import { displayBabyName, hebrewBabyNameClass } from '../lib/babyName'
 import { celebrationTitle } from '../lib/celebrations'
 import { careKindNeedsDetails } from '../lib/careKinds'
@@ -50,7 +46,7 @@ function greetingKey(): string {
 export function HomePage() {
   const { t, i18n } = useTranslation()
   const { user } = useAuth()
-  const { babies, loading, selected, select, refresh } = useBabies()
+  const { loading, selected } = useBabies()
   const [stats, setStats] = useState<CareStats | null>(null)
   const [statsLoadedAt, setStatsLoadedAt] = useState(0)
   const [tip, setTip] = useState<Tip | null>(null)
@@ -162,15 +158,16 @@ export function HomePage() {
     return (
       <>
         <PageHeader eyebrow={greeting} title={t('welcomeTitle')} subtitle={t('tagline')} />
-        <EmptyState icon="baby" title={t('noBabiesTitle')} body={t('noBabies')} />
-        <Section title={t('addBaby')} icon="plus" variant="raised">
-          <AddBabyForm
-            onCreated={async (baby) => {
-              await refresh()
-              select(baby.id)
-            }}
-          />
-        </Section>
+        <EmptyState
+          icon="baby"
+          title={t('noBabiesTitle')}
+          body={t('noBabies')}
+          action={
+            <ButtonLink to="/settings#family-babies" variant="primary" icon="plus">
+              {t('addBaby')}
+            </ButtonLink>
+          }
+        />
       </>
     )
   }
@@ -292,45 +289,6 @@ export function HomePage() {
         onDismissCelebration={dismissCelebration}
         onDismissNudge={dismissNudge}
       />
-
-      <Section
-        title={t('babies')}
-        icon="baby"
-        action={<Badge>{babies.length}</Badge>}
-      >
-        <List>
-          {babies.map((b) => (
-            <ListRow
-              key={b.id}
-              leading={
-                <BabyAvatar
-                  name={displayBabyName(b, i18n.language)}
-                  sex={b.sex}
-                  avatarUrl={b.avatar_url}
-                  size="sm"
-                />
-              }
-              tone={b.id === selected.id ? 'brand' : undefined}
-              title={<BabyNameLabel name={displayBabyName(b, i18n.language)} />}
-              meta={formatAge(b.age_days, t)}
-              to={`/babies/${b.id}`}
-              trailing={
-                <ButtonLink to={`/babies/${b.id}/log`} size="sm" variant="ghost" icon="clock">
-                  {t('navLog')}
-                </ButtonLink>
-              }
-            />
-          ))}
-        </List>
-        <Disclosure label={t('addBaby')}>
-          <AddBabyForm
-            onCreated={async (baby) => {
-              await refresh()
-              select(baby.id)
-            }}
-          />
-        </Disclosure>
-      </Section>
     </>
   )
 }
