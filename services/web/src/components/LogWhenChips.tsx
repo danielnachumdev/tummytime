@@ -31,25 +31,53 @@ function stepAriaLabel(delta: number, t: TFunction): string {
   return t(delta < 0 ? 'logWhenSubtractMinutes' : 'logWhenAddMinutes', { n })
 }
 
+export function logWhenPrimaryLabel(value: LogWhen, t: TFunction): string {
+  if (value.kind === 'ago') return agoLabel(value.minutes, t)
+  if (value.kind === 'yesterday') return t('yesterday')
+  if (value.kind === 'custom') return t('customTime')
+  return t('logWhenNow')
+}
+
+export function logWhenClockLabel(
+  value: LogWhen,
+  locale: string,
+  now = new Date(),
+): string | null {
+  const iso = logWhenToIso(value, now)
+  if (!iso) return null
+  const at = new Date(iso)
+  return at.toDateString() === now.toDateString()
+    ? formatTime(at, locale)
+    : `${formatDate(at, locale)} · ${formatTime(at, locale)}`
+}
+
+export function logWhenSummary(
+  value: LogWhen,
+  t: TFunction,
+  locale: string,
+  now = new Date(),
+): string {
+  const primary = logWhenPrimaryLabel(value, t)
+  const clock = logWhenClockLabel(value, locale, now)
+  return clock ? `${primary} · ${clock}` : primary
+}
+
+export function QuickLogWhen({ value }: { value: LogWhen }) {
+  const { t, i18n } = useTranslation()
+  const summary = logWhenSummary(value, t, i18n.language)
+  return (
+    <span className={value.kind === 'now' ? 'quick-log-when' : 'quick-log-when is-active'}>
+      {summary}
+    </span>
+  )
+}
+
 export function LogWhenChips({ value, onChange }: Props) {
   const { t, i18n } = useTranslation()
   const [step, setStep] = useState<StepSize>(5)
   const now = new Date()
-  const iso = logWhenToIso(value, now)
-  const at = iso ? new Date(iso) : null
-  const primary =
-    value.kind === 'ago'
-      ? agoLabel(value.minutes, t)
-      : value.kind === 'yesterday'
-        ? t('yesterday')
-        : value.kind === 'custom'
-          ? t('customTime')
-          : t('logWhenNow')
-  const clock =
-    at &&
-    (at.toDateString() === now.toDateString()
-      ? formatTime(at, i18n.language)
-      : `${formatDate(at, i18n.language)} · ${formatTime(at, i18n.language)}`)
+  const primary = logWhenPrimaryLabel(value, t)
+  const clock = logWhenClockLabel(value, i18n.language, now)
   const backfill = value.kind !== 'now'
   return (
     <div className="log-when" role="group" aria-label={t('logWhen')}>

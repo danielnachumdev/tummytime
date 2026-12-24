@@ -71,7 +71,7 @@ describe('HomePage', () => {
     expect(pageHeader).toBeTruthy()
     expect(within(pageHeader as HTMLElement).queryByRole('link', { name: 'Full log' })).toBeNull()
 
-    const quickLogHeading = screen.getByRole('heading', { name: 'Quick log' })
+    const quickLogHeading = screen.getByRole('heading', { name: /Quick log/ })
     const section = quickLogHeading.closest('section')
     expect(section).toBeTruthy()
     const header = section!.querySelector('.section-header')
@@ -341,6 +341,39 @@ describe('HomePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Subtract 5 minutes' }))
     fireEvent.click(screen.getByRole('button', { name: 'Subtract 5 minutes' }))
     expect(screen.getByText('10 min ago')).toBeTruthy()
+  })
+
+  it('puts Log time above the tiles and shows the chosen time next to Quick log', async () => {
+    stubFamilyApi()
+    renderPage('/', '/', <HomePage />)
+    await screen.findByRole('heading', { name: 'Demo Baby' })
+
+    const heading = screen.getByRole('heading', { name: /Quick log/ })
+    expect(heading.textContent).toContain('Now')
+    expect(screen.getByRole('group', { name: 'Log time' })).toBeTruthy()
+
+    const chips = screen.getByRole('group', { name: 'Log time' })
+    const tiles = screen.getByRole('group', { name: 'Quick log' })
+    expect(chips.compareDocumentPosition(tiles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Subtract 5 minutes' }))
+    expect(heading.textContent).toContain('5 min ago')
+  })
+
+  it('logs immediately on one tap while Now is selected', async () => {
+    const fetchMock = stubFamilyApi()
+    renderPage('/', '/', <HomePage />)
+    fireEvent.click(await screen.findByRole('button', { name: /Pee/ }))
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([url, init]) =>
+            String(url).endsWith('/events') &&
+            init?.method === 'POST' &&
+            !String(init.body).includes('recorded_at'),
+        ),
+      ).toBe(true),
+    )
   })
 
   it('steps the log time and never past now', async () => {

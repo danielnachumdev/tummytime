@@ -11,7 +11,7 @@ import { Carousel, type CarouselSlide } from '../components/Carousel'
 import { EmptyState, LoadingState, Notice } from '../components/Feedback'
 import { List, ListRow } from '../components/List'
 import { PageHeader } from '../components/PageHeader'
-import { LogWhenChips } from '../components/LogWhenChips'
+import { LogWhenChips, QuickLogWhen } from '../components/LogWhenChips'
 import { QuickLogButtons } from '../components/QuickLogButtons'
 import { Section } from '../components/Section'
 import { SleepDayTotals } from '../components/SleepDayTotals'
@@ -191,7 +191,12 @@ export function HomePage() {
 
       <Section
         className="home-quick-log"
-        title={t('quickLog')}
+        title={
+          <>
+            {t('quickLog')}
+            <QuickLogWhen value={logWhen} />
+          </>
+        }
         description={t('quickLogHint')}
         action={
           <ButtonLink
@@ -244,6 +249,7 @@ export function HomePage() {
             onStop={() => void tummyTimer.stop()}
           />
         )}
+        <LogWhenChips value={logWhen} onChange={setLogWhen} />
         {quickKinds.length === 0 ? (
           <p className="quick-log-empty">
             {t('quickActionsEmpty')}{' '}
@@ -270,7 +276,6 @@ export function HomePage() {
             }}
           />
         )}
-        <LogWhenChips value={logWhen} onChange={setLogWhen} />
         {pumpingEnabled && (
           <div className="home-pump">
             <List>

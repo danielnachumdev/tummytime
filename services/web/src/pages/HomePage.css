@@ -2,7 +2,7 @@
   margin-top: 0.35rem;
 }
 
-/* Keep Full log on the Quick log title row without wrapping the header. */
+/* Keep Full log on the Quick log title row; allow the chosen log time to wrap. */
 .home-quick-log .section-header {
   flex-wrap: nowrap;
   align-items: flex-start;
@@ -10,6 +10,10 @@
 
 .home-quick-log .section-heading {
   flex: 1;
+}
+
+.home-quick-log .section-heading h2 {
+  flex-wrap: wrap;
 }
 
 .home-quick-log .section-action {
