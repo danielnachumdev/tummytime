@@ -108,6 +108,7 @@ export function JournalDayView({
           calendarOpen={calendarOpen}
           monthEvents={monthEvents ?? events}
           now={now}
+          openEventIds={openEventIds}
           onDayChange={(next) => {
             onDayChange(clampIsoDay(next, now))
             setCalendarOpen(false)
@@ -171,6 +172,7 @@ export function JournalDayView({
           placements={placements}
           tummyTimer={showTummy ? tummyTimer : null}
           locale={i18n.language}
+          openEventIds={openEventIds}
           onOpen={openEvent}
           onCluster={setCluster}
         />
@@ -251,6 +253,7 @@ function DayPicker({
   calendarOpen,
   monthEvents,
   now,
+  openEventIds,
   onDayChange,
   onToggleCalendar,
   onCloseCalendar,
@@ -262,6 +265,7 @@ function DayPicker({
   calendarOpen: boolean
   monthEvents: CareEvent[]
   now: Date
+  openEventIds: ReadonlySet<number>
   onDayChange: (day: string) => void
   onToggleCalendar: () => void
   onCloseCalendar: () => void
@@ -270,7 +274,7 @@ function DayPicker({
   const { t } = useTranslation()
   const date = parseIsoDay(day) ?? now
   const label = dayLabel(day, today, locale, t)
-  const filled = daysWithEntries(monthEvents, now)
+  const filled = daysWithEntries(monthEvents, now, openEventIds)
   const parts = zonedParts(date)
   const [cursor, setCursor] = useState({ year: parts.year, month: parts.month })
   const pickerRef = useRef<HTMLDivElement>(null)
@@ -431,6 +435,7 @@ function DayTimeline({
   placements,
   tummyTimer,
   locale,
+  openEventIds,
   onOpen,
   onCluster,
 }: {
@@ -440,6 +445,7 @@ function DayTimeline({
   placements: ReturnType<typeof layoutDayEntries>
   tummyTimer: TummytimeTimer | null
   locale: string
+  openEventIds: ReadonlySet<number>
   onOpen: (event: CareEvent) => void
   onCluster: (events: CareEvent[]) => void
 }) {
@@ -491,7 +497,7 @@ function DayTimeline({
           }
           const event = placement.events[0]!
           const meta = careKindMeta(event.kind)
-          const label = entryAria(event, day, locale, t, now)
+          const label = entryAria(event, day, locale, t, now, openEventIds)
           return (
             <button
               key={placement.key}
@@ -617,10 +623,11 @@ function entryAria(
   locale: string,
   t: (key: string) => string,
   now: Date,
+  openEventIds: ReadonlySet<number>,
 ): string {
   const meta = careKindMeta(event.kind)
   const name = meta ? t(meta.labelKey) : event.kind
-  const clipped = clipIntervalToDay(eventInterval(event, now), day)
+  const clipped = clipIntervalToDay(eventInterval(event, now, openEventIds), day)
   const time = formatTime(clipped?.start ?? parseApiDate(event.recorded_at), locale)
   return `${name}, ${time}`
 }
