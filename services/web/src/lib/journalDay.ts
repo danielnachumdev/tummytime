@@ -111,8 +111,7 @@ export function eventInterval(
       open: false,
     }
   }
-  const open =
-    openEventIds.has(event.id) || (event.kind === 'sleep' && duration == null)
+  const open = openEventIds.has(event.id)
   if (open) {
     return { event, start: recorded, end: now.getTime() > recorded.getTime() ? now : recorded, open: true }
   }
@@ -359,10 +358,14 @@ export function shiftMonth(year: number, month: number, delta: number): { year: 
   return { year: next.getUTCFullYear(), month: next.getUTCMonth() + 1 }
 }
 
-export function daysWithEntries(events: CareEvent[], now = new Date()): Set<string> {
+export function daysWithEntries(
+  events: CareEvent[],
+  now = new Date(),
+  openEventIds: ReadonlySet<number> = new Set(),
+): Set<string> {
   const days = new Set<string>()
   for (const event of events) {
-    const interval = eventInterval(event, now)
+    const interval = eventInterval(event, now, openEventIds)
     let cursor = startOfZonedDay(interval.start)
     const last = interval.end.getTime() > interval.start.getTime()
       ? new Date(interval.end.getTime() - 1)

@@ -127,4 +127,63 @@ describe('journal day filtering', () => {
     expect(placed).toHaveLength(2)
     expect(new Set(placed.map((row) => row.lane)).size).toBe(2)
   })
+
+  it('keeps a closed sleep with duration inside that span', () => {
+    setActiveTimeZone('UTC')
+    const now = new Date('2026-03-15T16:00:00Z')
+    const sleep = event(1, 'sleep', '2026-03-15T10:00:00Z', 90 * 60)
+    const placed = layoutDayEntries(eventsForDay([sleep], '2026-03-15', now), '2026-03-15')
+    expect(placed).toHaveLength(1)
+    expect(placed[0]?.startFrac).toBeCloseTo(10 / 24)
+    expect(placed[0]?.endFrac).toBeCloseTo(11.5 / 24)
+    expect(summarizeDay([sleep], '2026-03-15', now).sleepSeconds).toBe(90 * 60)
+  })
+
+  it('does not stretch a finished sleep without duration across the rest of the day', () => {
+    setActiveTimeZone('UTC')
+    const now = new Date('2026-03-15T16:00:00Z')
+    const sleep = event(2, 'sleep', '2026-03-15T10:00:00Z')
+    const placed = layoutDayEntries(eventsForDay([sleep], '2026-03-15', now), '2026-03-15')
+    expect(placed).toHaveLength(1)
+    expect(placed[0]?.startFrac).toBeCloseTo(10 / 24)
+    expect(placed[0]?.endFrac).toBeLessThan(12 / 24)
+    expect(summarizeDay([sleep], '2026-03-15', now).sleepSeconds).toBeLessThan(2 * 3600)
+  })
+
+  it('does not paint yesterday undurationed sleep across today', () => {
+    setActiveTimeZone('UTC')
+    const now = new Date('2026-03-15T16:00:00Z')
+    const sleep = event(4, 'sleep', '2026-03-14T21:00:00Z')
+    expect(eventsForDay([sleep], '2026-03-15', now)).toHaveLength(0)
+    const yesterday = layoutDayEntries(eventsForDay([sleep], '2026-03-14', now), '2026-03-14')
+    expect(yesterday).toHaveLength(1)
+    expect(yesterday[0]?.endFrac).toBeLessThan(1)
+  })
+
+  it('extends a live open sleep until now', () => {
+    setActiveTimeZone('UTC')
+    const now = new Date('2026-03-15T16:00:00Z')
+    const sleep = event(3, 'sleep', '2026-03-15T14:00:00Z')
+    const placed = layoutDayEntries(
+      eventsForDay([sleep], '2026-03-15', now, new Set([3])),
+      '2026-03-15',
+    )
+    expect(placed).toHaveLength(1)
+    expect(placed[0]?.startFrac).toBeCloseTo(14 / 24)
+    expect(placed[0]?.endFrac).toBeCloseTo(16 / 24)
+    expect(summarizeDay([sleep], '2026-03-15', now, new Set([3])).sleepSeconds).toBe(2 * 3600)
+  })
+
+  it('clips a live overnight sleep onto the next day until now', () => {
+    setActiveTimeZone('UTC')
+    const now = new Date('2026-03-15T04:00:00Z')
+    const sleep = event(8, 'sleep', '2026-03-14T22:00:00Z')
+    const open = new Set([8])
+    expect(eventsForDay([sleep], '2026-03-14', now, open)).toHaveLength(1)
+    const today = layoutDayEntries(eventsForDay([sleep], '2026-03-15', now, open), '2026-03-15')
+    expect(today).toHaveLength(1)
+    expect(today[0]?.startFrac).toBeCloseTo(0)
+    expect(today[0]?.endFrac).toBeCloseTo(4 / 24)
+    expect(summarizeDay([sleep], '2026-03-15', now, open).sleepSeconds).toBe(4 * 3600)
+  })
 })

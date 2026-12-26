@@ -182,4 +182,29 @@ describe('JournalDayView', () => {
     expect(allList.textContent).toContain('Sleep')
     expect(allList.textContent).toContain('Bottle')
   })
+
+  it('sizes a finished sleep block to its span instead of the rest of the day', () => {
+    setActiveTimeZone('UTC')
+    const finished: CareEvent = {
+      ...event(21, 'sleep', '2026-03-15T10:00:00Z'),
+      duration_seconds: null,
+    }
+    render(
+      <AppProviders>
+        <JournalDayView
+          events={[finished]}
+          day="2026-03-15"
+          view="timeline"
+          now={now}
+          onDayChange={() => {}}
+          onViewChange={() => {}}
+          onDelete={() => {}}
+          onSave={async () => {}}
+        />
+      </AppProviders>,
+    )
+    const block = screen.getByRole('button', { name: 'Sleep, 10:00 AM' })
+    const height = Number.parseFloat(block.style.height)
+    expect(height).toBeLessThan(12)
+  })
 })

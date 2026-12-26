@@ -199,6 +199,6 @@ def _event_interval(
         return recorded - span, recorded
     if duration:
         return recorded, recorded + timedelta(seconds=max(0, duration))
-    if event.id in open_ids or (event.kind == "sleep" and duration is None):
+    if event.id in open_ids:
         return recorded, max(recorded, now)
     return recorded, recorded
