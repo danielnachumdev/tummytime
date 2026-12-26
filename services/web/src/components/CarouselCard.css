@@ -1,0 +1,79 @@
+/* Shared carousel card chrome — daily-tip visual language. */
+
+.carousel-card {
+  --carousel-card-accent: var(--accent);
+  --carousel-card-bg: color-mix(in srgb, var(--carousel-card-accent) 7%, var(--surface));
+  --carousel-card-fg: var(--ink-2);
+  --carousel-card-title: var(--ink);
+  --carousel-card-muted: var(--muted);
+  --carousel-card-icon-bg: color-mix(in srgb, var(--carousel-card-accent) 18%, transparent);
+  --carousel-card-icon-fg: var(--carousel-card-accent);
+
+  display: flex;
+  gap: 0.9rem;
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  border-inline-start: 3px solid var(--carousel-card-accent);
+  border-radius: var(--radius);
+  background: var(--carousel-card-bg);
+  color: var(--carousel-card-fg);
+}
+
+.carousel-card-notice {
+  --carousel-card-accent: var(--brand);
+}
+
+.carousel-card-celebration {
+  --carousel-card-accent: var(--success);
+}
+
+.carousel-card-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--carousel-card-icon-bg);
+  color: var(--carousel-card-icon-fg);
+}
+
+.carousel-card-content {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.carousel-card-kicker {
+  margin: 0;
+  color: var(--carousel-card-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+html[lang='he'] .carousel-card-kicker {
+  letter-spacing: 0;
+}
+
+.carousel-card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--carousel-card-title);
+}
+
+.carousel-card-body {
+  margin: 0;
+  color: var(--carousel-card-fg);
+}
+
+.carousel-card-actions {
+  margin-top: 0.45rem;
+}
+
+.carousel-card-actions .btn {
+  min-height: var(--tap);
+}

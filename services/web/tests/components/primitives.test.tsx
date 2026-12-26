@@ -125,6 +125,7 @@ describe('shared primitives', () => {
     )
     expect(screen.getByRole('heading', { name: /Growth/ })).toBeTruthy()
     expect(screen.getByText('Demo tummy tip')).toBeTruthy()
+    expect(document.querySelector('.carousel-card-tip')).toBeTruthy()
     expect(screen.getByText('Follows the device')).toBeTruthy()
   })
 })
