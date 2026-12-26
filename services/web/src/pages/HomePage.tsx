@@ -6,9 +6,12 @@ import type { TFunction } from 'i18next'
 import { useAuth } from '../auth'
 import { useBabies } from '../babies'
 import { BabyAvatar } from '../components/BabyAvatar'
-import { Button, ButtonLink } from '../components/Button'
+import { ButtonLink } from '../components/Button'
 import { Carousel, type CarouselSlide } from '../components/Carousel'
-import { EmptyState, LoadingState, Notice } from '../components/Feedback'
+import { CelebrationCard } from '../components/CelebrationCard'
+import { DailyTipCard } from '../components/DailyTipCard'
+import { EmptyState, LoadingState } from '../components/Feedback'
+import { NoticeCard } from '../components/NoticeCard'
 import { List, ListRow } from '../components/List'
 import { PageHeader } from '../components/PageHeader'
 import { LogWhenChips, QuickLogWhen } from '../components/LogWhenChips'
@@ -18,7 +21,6 @@ import { CareStatusRow } from '../components/CareStatusRow'
 import { BottleAmountSheet } from '../components/BottleAmountSheet'
 import { FeedTimerBanner } from '../components/FeedTimerBanner'
 import { SleepTimerBanner } from '../components/SleepTimerBanner'
-import { TipCard } from '../components/TipCard'
 import { TummytimeTimerBanner } from '../components/TummytimeTimerBanner'
 import { displayBabyName, hebrewBabyNameClass } from '../lib/babyName'
 import { celebrationTitle } from '../lib/celebrations'
@@ -377,44 +379,30 @@ function HomeNoticesCarousel({
       id: `celebration:${row.baby_id}:${row.key}`,
       label: t('homeNoticeCelebration'),
       content: (
-        <div className="home-notice-slide">
-          <p className="home-notice-type">{t('homeNoticeCelebration')}</p>
-          <Notice tone="success" title={celebrationTitle(t, row.key, babyName)}>
-            <p>{t('celebrationBody')}</p>
-            <p className="form-actions">
-              <ButtonLink to={row.url} variant="secondary" size="sm">
-                {t('celebrationOpen')}
-              </ButtonLink>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onDismissCelebration(`${row.baby_id}:${row.key}`)}
-              >
-                {t('dismiss')}
-              </Button>
-            </p>
-          </Notice>
-        </div>
+        <CelebrationCard
+          kicker={t('homeNoticeCelebration')}
+          title={celebrationTitle(t, row.key, babyName)}
+          body={t('celebrationBody')}
+          href={row.url}
+          openLabel={t('celebrationOpen')}
+          dismissLabel={t('dismiss')}
+          onDismiss={() => onDismissCelebration(`${row.baby_id}:${row.key}`)}
+        />
       ),
     })),
     ...nudges.map((nudge) => ({
       id: `nudge:${nudge.key}`,
       label: t('homeNoticeReminder'),
       content: (
-        <div className="home-notice-slide">
-          <p className="home-notice-type">{t('homeNoticeReminder')}</p>
-          <Notice tone="info" title={nudge.title}>
-            <p>{nudge.body}</p>
-            <p className="form-actions">
-              <ButtonLink to={nudge.url} variant="secondary" size="sm">
-                {t('careNudgeOpen')}
-              </ButtonLink>
-              <Button variant="ghost" size="sm" onClick={() => onDismissNudge(nudge.key)}>
-                {t('dismiss')}
-              </Button>
-            </p>
-          </Notice>
-        </div>
+        <NoticeCard
+          kicker={t('homeNoticeReminder')}
+          title={nudge.title}
+          body={nudge.body}
+          actionHref={nudge.url}
+          actionLabel={t('careNudgeOpen')}
+          dismissLabel={t('dismiss')}
+          onDismiss={() => onDismissNudge(nudge.key)}
+        />
       ),
     })),
     ...(tip
@@ -422,7 +410,7 @@ function HomeNoticesCarousel({
           {
             id: 'tip',
             label: t('todayTip'),
-            content: <TipCard tip={tip} label={t('todayTip')} />,
+            content: <DailyTipCard tip={tip} label={t('todayTip')} />,
           },
         ]
       : []),
