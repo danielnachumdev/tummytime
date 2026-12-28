@@ -19,7 +19,7 @@
     "i18next": "^27.2.17",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
-    "react-i18next": "^18.0.3",
+    "react-i18next": "^18.0.5",
     "react-router-dom": "^7.18.8",
     "recharts": "^3.11.3"
   },
